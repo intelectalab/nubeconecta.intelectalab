@@ -58,7 +58,7 @@ export function copyText(t: string, toast: (a: string, b?: string, k?: 'ok' | 'i
 }
 
 /** Campo de solo lectura con el código y botón «Copiar» (.scbox). */
-export function ScBox({ code, id, label = 'Shortcode' }: { code: string; id?: string; label?: string }) {
+export function ScBox({ code, id, label = 'Bloque' }: { code: string; id?: string; label?: string }) {
   const { toast } = useApp();
   const ref = useRef<HTMLInputElement>(null);
   return (

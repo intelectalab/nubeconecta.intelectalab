@@ -56,8 +56,8 @@ export default function WpSitios({ onCount }: { onCount?: (n: number | null) => 
 
   async function test(s: WpSite) {
     setBusyId(s.id);
-    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de webhook', result ? `${result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible en backend real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
-    catch (e) { toast('No se pudo probar el webhook', errorText(e), 'err'); if (isProblem(e) && e.code === 'version_conflict') res.reload(); }
+    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de aviso automático', result ? `${result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible en backend real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
+    catch (e) { toast('No se pudo probar el aviso automático', errorText(e), 'err'); if (isProblem(e) && e.code === 'version_conflict') res.reload(); }
     finally { setBusyId(null); }
   }
   async function rotate(s: WpSite) {
@@ -98,9 +98,9 @@ export default function WpSitios({ onCount }: { onCount?: (n: number | null) => 
     {openSite ? <TokenPanel siteId={openSite} site={rows.find((s) => s.id === openSite)} onChanged={changed} /> : null}
     <CacheInvalidations result={inv} can={can} onChanged={changed} />
     <section>
-      <h3 className="fs">Shortcodes usados por sitio <span className="sub" style={{ fontWeight: 500 }}>detectados por el plugin</span></h3>
-      <SoonNote label="Datos de ejemplo">El uso de shortcodes por sitio se mostrará cuando el plugin lo reporte al backend.</SoonNote>
-      <div className="tw" style={{ border: '1px solid var(--border)', borderRadius: 8 }}><table className="t"><thead><tr><th>Sitio</th><th>Shortcode</th><th>Página</th><th>Última vista</th></tr></thead><tbody>{SCUSE.filter((r) => brand === 'all' || WPS.find((w) => w.id === r[0])?.brand === brand).map((r, i) => <tr key={i}><td className="nw">{WPS.find((w) => w.id === r[0])?.host ?? r[0]}</td><td className="mono" style={{ minWidth: 220 }}>[{r[1]}]</td><td className="mono">{r[2]}</td><td className="num">{r[3]}</td></tr>)}</tbody></table></div>
+      <h3 className="fs">Bloques usados por sitio <span className="sub" style={{ fontWeight: 500 }}>detectados por el plugin</span></h3>
+      <SoonNote label="Datos de ejemplo">El uso de bloques por sitio se mostrará cuando el plugin lo reporte al backend.</SoonNote>
+      <div className="tw" style={{ border: '1px solid var(--border)', borderRadius: 8 }}><table className="t"><thead><tr><th>Sitio</th><th>Bloque</th><th>Página</th><th>Última vista</th></tr></thead><tbody>{SCUSE.filter((r) => brand === 'all' || WPS.find((w) => w.id === r[0])?.brand === brand).map((r, i) => <tr key={i}><td className="nw">{WPS.find((w) => w.id === r[0])?.host ?? r[0]}</td><td className="mono" style={{ minWidth: 220 }}>[{r[1]}]</td><td className="mono">{r[2]}</td><td className="num">{r[3]}</td></tr>)}</tbody></table></div>
     </section>
     {editing ? <SiteForm site={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={changed} /> : null}
   </div>;
@@ -140,11 +140,11 @@ function SiteForm({ site, onClose, onSaved }: { site?: WpSite; onClose: () => vo
       {embed ? <label className="field full">Orígenes permitidos* (uno por línea · HTTPS, p. ej. https://www.miempresa.pe)<textarea required className="input" rows={3} value={origins} onChange={(e) => setOrigins(e.target.value)} placeholder={'https://www.miempresa.pe\nhttps://miempresa.pe'} /></label>
         : <>
           <label className="field">ID del sitio en Multisite<input type="number" min={1} className="input" value={networkId} onChange={(e) => setNetworkId(e.target.value)} /></label>
-          <label className="field">URL del webhook del plugin<input type="url" className="input" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://…" /></label>
+          <label className="field">URL del aviso automático del plugin<input type="url" className="input" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://…" /></label>
           <label className="field full">Orígenes permitidos (uno por línea)<textarea className="input" rows={3} value={origins} onChange={(e) => setOrigins(e.target.value)} /></label>
           <label className="field full">URL de agradecimiento<input type="url" className="input" value={thankYouUrl} onChange={(e) => setThankYouUrl(e.target.value)} /></label>
         </>}
-      {embed ? <div className="field full"><Note icon="info">Una web a medida no usa webhook: se activa al guardar con al menos un origen. Después crea una <b>clave publicable</b> en «Tokens» para obtener el fragmento a pegar.</Note></div> : null}
+      {embed ? <div className="field full"><Note icon="info">Una web a medida no usa aviso automático: se activa al guardar con al menos un origen. Después crea una <b>clave publicable</b> en «Tokens» para obtener el fragmento a pegar.</Note></div> : null}
     </div><div className="err" role="alert">{message}</div><div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || !can(site ? 'web_connector.site.update' : 'web_connector.site.create')}>{busy ? 'Guardando…' : 'Guardar'}</button></div></form>
   </Modal>;
 }

@@ -23,12 +23,12 @@ export default function WpGenerador({ name, setName, vals, setVals, brand, setBr
   const [fmt, setFmt] = useState<'wp' | 'embed'>('wp');
   return (
     <div className="card-b" style={{ paddingTop: 16 }}>
-      <SoonNote>La configuración de shortcodes se leerá y guardará desde el plugin cuando esté disponible la administración en el backend.</SoonNote>
+      <SoonNote>La configuración de los bloques se leerá y guardará desde el plugin cuando esté disponible la administración en el backend.</SoonNote>
       <div className="grid g-2">
         <div className="stack">
           <div className="form-grid">
             <label className="field full" htmlFor="scN">
-              Shortcode
+              Bloque
               <select id="scN" className="select" value={sc} onChange={(e) => setName(e.target.value)}>
                 {Object.keys(SCDEF).map((k) => (
                   <option key={k} value={k}>

@@ -18,7 +18,7 @@ import type { ScVals } from './web-config/wpData';
 
 type Tab = 'sitios' | 'generador' | 'widget' | 'formularios' | 'contacto' | 'legales';
 const TABS: Tab[] = ['sitios', 'generador', 'widget', 'formularios', 'contacto', 'legales'];
-const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Sitios conectados', generador: 'Generador de shortcodes', formularios: 'Formularios', contacto: 'Contacto por marca', legales: 'Documentos legales' };
+const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Sitios conectados', generador: 'Generador de bloques', formularios: 'Formularios', contacto: 'Contacto por marca', legales: 'Documentos legales' };
 
 export default function WpView({ param }: ViewProps) {
   const { brand } = useApp();
@@ -49,9 +49,9 @@ export default function WpView({ param }: ViewProps) {
   return (
     <>
       <PageHead
-        crumbs={[['Web', 'wp'], ['WordPress y shortcodes', 'wp']]}
+        crumbs={[['Web', 'wp'], ['Tu web', 'wp']]}
         title="Tu web"
-        sub="Las webs públicas viven en WordPress; aquí se conectan los sitios y se generan los shortcodes que muestran datos del sistema."
+        sub="Conecta tu sitio web y genera los bloques que muestran datos del sistema (planes, precios, formularios) en tus páginas."
       />
       <section className="card">
         <Tabs<Tab>
@@ -60,7 +60,7 @@ export default function WpView({ param }: ViewProps) {
           onChange={setTab}
           tabs={[
             { id: 'sitios', label: 'Sitios conectados', count: nSites ?? undefined },
-            { id: 'generador', label: 'Generador de shortcodes', count: Object.keys(SCDEF).length },
+            { id: 'generador', label: 'Generador de bloques', count: Object.keys(SCDEF).length },
             { id: 'widget', label: 'Widget embebible' },
             { id: 'formularios', label: 'Formularios' },
             { id: 'contacto', label: 'Contacto por marca' },

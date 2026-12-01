@@ -58,7 +58,7 @@ function TicketInbox({ param }: { param?: string | null }) {
     {s ? <StatLine items={[
       { label: 'Tickets', value: s.total, to: 'tickets', param: filterParam({}) },
       { label: 'Sin asignar', value: s.unassigned, tone: 'warn', to: 'tickets', param: filterParam({ unassigned: '1' }) },
-      { label: 'Fuera de SLA', value: s.sla_breached, tone: 'danger', to: 'tickets', param: filterParam({ sla: 'breached' }) },
+      { label: 'Fuera de plazo', value: s.sla_breached, tone: 'danger', to: 'tickets', param: filterParam({ sla: 'breached' }) },
       { label: 'Escalados', value: s.escalated, tone: 'high', to: 'tickets', param: filterParam({ status: 'escalated' }) },
     ]} /> : null}
     {creating ? <form className="card card-b" onSubmit={submit} style={{ display: 'grid', gap: 12, marginBottom: 16 }}>

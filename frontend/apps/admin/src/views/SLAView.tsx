@@ -71,7 +71,7 @@ export default function SLAView() {
           `}</style>
         </div>
         
-        <h2 className="sec" style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Matriz de Cumplimiento de SLA</h2>
+        <h2 className="sec" style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Matriz de cumplimiento de tiempos de respuesta</h2>
       </div>
       
       <div className="tw" style={{ overflowX: 'auto' }}>

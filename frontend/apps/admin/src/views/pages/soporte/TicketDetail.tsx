@@ -113,7 +113,7 @@ export default function TicketDetail({ id }: { id: string }) {
             <div className="field">Cliente<div>{t.customer ? <a className="rowlink" href={href('cliente', t.customer.id)}>{t.customer.name}</a> : 'Sin cliente asociado'}</div></div>
             {t.department || t.category ? <div className="field">Clasificación<div className="sub">{[t.department, t.category].filter(Boolean).join(' · ') || '—'}</div></div> : null}
           </div></section>
-          <section className="card"><div className="card-h"><h2 className="sec">SLA</h2>{t.sla_breached ? <Chip kind="danger">Incumplido</Chip> : null}</div><div className="card-b" style={{ display: 'grid', gap: 10 }}>
+          <section className="card"><div className="card-h"><h2 className="sec">Tiempos de respuesta</h2>{t.sla_breached ? <Chip kind="danger">Incumplido</Chip> : null}</div><div className="card-b" style={{ display: 'grid', gap: 10 }}>
             <div><small className="sub">Primera respuesta</small><div>{t.first_responded_at ? <Chip kind="ok" icon="check">Cumplida</Chip> : fmtDue(t.first_response_due_at) ? <Chip kind="warn" icon="clock">Vence {fmtDue(t.first_response_due_at)}</Chip> : <span className="sub">—</span>}</div></div>
             <div><small className="sub">Resolución</small><div>{t.resolved_at ? <Chip kind="ok" icon="check">Resuelto</Chip> : fmtDue(t.resolution_due_at) ? <Chip kind={t.sla_breached ? 'danger' : 'warn'} icon="clock">Vence {fmtDue(t.resolution_due_at)}</Chip> : <span className="sub">—</span>}</div></div>
           </div></section>
