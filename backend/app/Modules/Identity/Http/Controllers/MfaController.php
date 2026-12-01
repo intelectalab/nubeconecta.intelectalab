@@ -22,15 +22,22 @@ final class MfaController
 
     public function __construct(private readonly MfaService $mfa) {}
 
-    public function startTotp(Request $request, SecurityPolicy $policy): JsonResponse
+    public function startTotp(Request $request, SecurityPolicy $policy, AuthSessionManager $sessions): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
         if (! $policy->totpEnabled()) {
             throw ProblemException::forbidden('El segundo factor por aplicación está desactivado.');
         }
+        // Cambiar/reconfigurar la app estando ya activo exige MFA reciente (step-up con el
+        // código de la app actual), para que una sesión robada no pueda reemplazar el 2FA.
         if ($user->hasMfa()) {
-            throw new ProblemException(409, 'conflict', 'El segundo factor ya está activo.');
+            $session = $sessions->current($request);
+            $recent = $session?->mfa_verified_at !== null
+                && $session->mfa_verified_at->greaterThan(now()->subMinutes($policy->sensitiveMfaMaxAgeMinutes()));
+            if (! $recent) {
+                throw ProblemException::mfaRequired('Confirma el código de tu aplicación actual para cambiarla.');
+            }
         }
 
         $secret = Totp::generateSecret();

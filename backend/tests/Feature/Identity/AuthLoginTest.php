@@ -123,6 +123,14 @@ final class AuthLoginTest extends IdentityTestCase
         $this->assertProblem($this->deleteJson('/api/v1/auth/mfa/totp'), 403, 'mfa_required');
     }
 
+    public function test_changing_totp_app_requires_recent_mfa_step_up(): void
+    {
+        $user = $this->makeUser(['support'], self::PASSWORD, mfa: true);
+        $this->actingAs($user); // sesión sin marca de MFA reciente
+        // Cambiar/reconfigurar la app estando el 2FA activo exige confirmar el código actual (step-up reciente).
+        $this->assertProblem($this->postJson('/api/v1/auth/mfa/totp'), 403, 'mfa_required');
+    }
+
     public function test_recovery_code_is_single_use(): void
     {
         $user = $this->makeUser(['support'], self::PASSWORD);

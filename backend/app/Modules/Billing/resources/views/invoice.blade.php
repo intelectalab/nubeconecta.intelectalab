@@ -136,7 +136,7 @@
         @foreach ($doc['items'] as $item)
             <tr>
                 <td class="n mono">{{ rtrim(rtrim($item['quantity'], '0'), '.') }}</td>
-                <td>ZZ (servicio)</td>
+                <td>Servicio</td>
                 <td>{{ $item['description'] }}@if ($item['period_start'])<br><span class="issuer-meta">Periodo: {{ \Illuminate\Support\Carbon::parse($item['period_start'])->format('d/m/Y') }} al {{ \Illuminate\Support\Carbon::parse($item['period_end'])->format('d/m/Y') }}</span>@endif</td>
                 <td class="n mono">{{ $money($item['unit_price_minor']) }}</td>
                 <td class="n mono">{{ $money($item['subtotal_minor']) }}</td>

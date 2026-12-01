@@ -14,6 +14,7 @@ import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } fro
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
+import { ChangeMfaModal } from './components/ChangeMfaModal';
 import { DialogHost } from './components/dialogs';
 import { Icon, LogoMark } from './components/Icon';
 import { overlayOpen } from './components/Modal';
@@ -131,6 +132,7 @@ function Shell() {
   });
   const [pop, setPop] = useState<null | 'notif' | 'user'>(null);
   const [palOpen, setPalOpen] = useState(false);
+  const [mfaOpen, setMfaOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const btnMenu = useRef<HTMLButtonElement>(null);
   const btnNotif = useRef<HTMLButtonElement>(null);
@@ -449,6 +451,12 @@ function Shell() {
                         Cobranza y SLA
                       </button>
                     ) : null}
+                    {session.demo ? null : (
+                      <button type="button" className="mi" onClick={() => { setPop(null); setMfaOpen(true); }}>
+                        <Icon name="shield" />
+                        Verificación en dos pasos
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="mi"
@@ -573,6 +581,7 @@ function Shell() {
       </div>
       <DialogHost />
       <Palette open={palOpen} onClose={() => setPalOpen(false)} />
+      {mfaOpen ? <ChangeMfaModal email={me.email} onClose={() => setMfaOpen(false)} onDone={() => toast('Verificación en dos pasos actualizada', 'Tu nueva aplicación quedó activa.')} /> : null}
     </>
   );
 }
