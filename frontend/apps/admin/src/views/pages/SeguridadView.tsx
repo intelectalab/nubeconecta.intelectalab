@@ -46,7 +46,7 @@ function RoleMfaEditor({ value, roles, rolesMessage, disabled, onChange }: { val
             value={map[role.code] ?? ''}
             onChange={(next) => set(role.code, next)}
             disabled={disabled}
-            label={`MFA para ${role.name}`}
+            label={`Verificación en dos pasos para ${role.name}`}
             options={[['', 'Según global'], ['required', 'Obligatorio'], ['optional', 'Opcional']]}
           />
         </label>
@@ -75,7 +75,7 @@ function JsonSetting({ setting, value, roles, rolesMessage, disabled, onChange }
 
 const SECTIONS = [
   { title: 'Contraseñas', icon: 'lock', keys: ['security.password.min_length', 'security.password.complexity', 'security.password.expiry_days', 'security.password.history_count'] },
-  { title: 'MFA (doble factor)', icon: 'shield', keys: ['security.mfa.required_for_admin', 'security.mfa.required_for_staff', 'security.mfa.required_for_customers', 'security.mfa.required_by_role', 'security.mfa.app_enabled', 'security.mfa.email_enabled', 'security.mfa.email_code_ttl_minutes', 'security.mfa.email_code_max_attempts', 'security.sensitive_action_mfa_max_age_minutes'] },
+  { title: 'Verificación en dos pasos', icon: 'shield', keys: ['security.mfa.required_for_admin', 'security.mfa.required_for_staff', 'security.mfa.required_for_customers', 'security.mfa.required_by_role', 'security.mfa.app_enabled', 'security.mfa.email_enabled', 'security.mfa.email_code_ttl_minutes', 'security.mfa.email_code_max_attempts', 'security.sensitive_action_mfa_max_age_minutes'] },
   { title: 'Acceso y sesión', icon: 'clock', keys: ['security.login_max_attempts', 'security.login_lockout_minutes', 'security.session_duration_hours', 'security.trusted_device_days'] },
   { title: 'Bóveda', icon: 'lock', keys: ['security.vault.reveal_limit_per_hour'] },
 ];
@@ -86,15 +86,15 @@ const LABELS: Record<string, string> = {
   'security.password.complexity': 'Complejidad de la contraseña',
   'security.password.expiry_days': 'Caducidad de la contraseña (días)',
   'security.password.history_count': 'Historial de contraseñas',
-  'security.mfa.required_for_admin': 'MFA obligatorio para administradores',
-  'security.mfa.required_for_staff': 'MFA obligatorio para el personal',
-  'security.mfa.required_for_customers': 'MFA obligatorio para clientes',
-  'security.mfa.required_by_role': 'MFA por rol',
-  'security.mfa.app_enabled': 'MFA con app de autenticación',
-  'security.mfa.email_enabled': 'MFA con código por correo',
+  'security.mfa.required_for_admin': 'Verificación en dos pasos obligatoria para administradores',
+  'security.mfa.required_for_staff': 'Verificación en dos pasos obligatoria para el personal',
+  'security.mfa.required_for_customers': 'Verificación en dos pasos obligatoria para clientes',
+  'security.mfa.required_by_role': 'Verificación en dos pasos por rol',
+  'security.mfa.app_enabled': 'Verificación en dos pasos con app',
+  'security.mfa.email_enabled': 'Verificación en dos pasos por correo',
   'security.mfa.email_code_ttl_minutes': 'Validez del código por correo (minutos)',
   'security.mfa.email_code_max_attempts': 'Intentos por código de correo',
-  'security.sensitive_action_mfa_max_age_minutes': 'Antigüedad máxima del MFA en acciones sensibles (min)',
+  'security.sensitive_action_mfa_max_age_minutes': 'Antigüedad máxima de la verificación en acciones sensibles (min)',
   'security.login_max_attempts': 'Intentos de inicio de sesión antes del bloqueo',
   'security.login_lockout_minutes': 'Minutos de bloqueo de cuenta',
   'security.session_duration_hours': 'Duración de la sesión (horas)',
@@ -223,7 +223,7 @@ export default function SeguridadView() {
   const roleList = useLoad(() => canRoles ? identityApi.roles.list() : Promise.resolve(null), [canRoles]);
   const roles = roleList.data?.data ?? [];
   const rolesMessage = !canRoles
-    ? 'Requiere el permiso identity.role.view para configurar el MFA por rol.'
+    ? 'Requiere el permiso identity.role.view para configurar la verificación en dos pasos por rol.'
     : roleList.loading ? 'Cargando roles…'
     : roleList.error ? `No se pudieron cargar los roles: ${errorText(roleList.error)}`
     : 'No hay roles para configurar.';

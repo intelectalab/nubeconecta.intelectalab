@@ -117,7 +117,7 @@ export default function AjustesView() {
   ];
 
   return <>
-    <PageHead crumbs={[[ 'Configuración', 'ajustes' ], [ 'Cobranza y SLA', 'ajustes' ]]} title="Cobranza y SLA" sub="Horario, feriados y ajustes de cobranza que gobiernan los vencimientos." />
+    <PageHead crumbs={[[ 'Configuración', 'ajustes' ], [ 'Cobranza y tiempos de respuesta', 'ajustes' ]]} title="Cobranza y tiempos de respuesta" sub="Horario, feriados y ajustes de cobranza que gobiernan los vencimientos." />
 
     <section className="card" style={{ marginBottom: 16 }}>
       <div className="card-h"><h2 className="sec">Horario de atención</h2><button className="btn primary" type="button" onClick={() => void saveHours()} disabled={!can('settings.business_hours.update') || savingHours || hours.loading || !!hours.error}><Icon name="check" size="sm" />Guardar horario</button></div>
@@ -150,6 +150,6 @@ export default function AjustesView() {
       })}</div>}</div>
     </section>
 
-    <section className="card"><div className="card-h"><h2 className="sec">SLA por severidad</h2></div><div className="card-b"><Note>La configuración de SLA requiere backend (pendiente).</Note></div></section>
+    <section className="card"><div className="card-h"><h2 className="sec">Tiempos de respuesta por severidad</h2></div><div className="card-b"><Note>La configuración de tiempos de respuesta requiere backend (pendiente).</Note></div></section>
   </>;
 }

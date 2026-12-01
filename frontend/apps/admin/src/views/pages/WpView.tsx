@@ -50,7 +50,7 @@ export default function WpView({ param }: ViewProps) {
     <>
       <PageHead
         crumbs={[['Web', 'wp'], ['WordPress y shortcodes', 'wp']]}
-        title="WordPress y shortcodes"
+        title="Tu web"
         sub="Las webs públicas viven en WordPress; aquí se conectan los sitios y se generan los shortcodes que muestran datos del sistema."
       />
       <section className="card">

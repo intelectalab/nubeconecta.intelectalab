@@ -321,7 +321,7 @@ function CrmDemo({ param }: { param?: string | null }) {
     <>
       <PageHead
         crumbs={[['Comercial', 'crm'], ['CRM']]}
-        title="CRM"
+        title="Embudo de ventas"
         sub="Embudo comercial, origen de prospectos y seguimientos del día."
         actions={
           <button type="button" className="btn primary" onClick={newLead}>
@@ -349,7 +349,7 @@ function CrmDemo({ param }: { param?: string | null }) {
             value={view}
             onChange={setView}
             options={[
-              ['kanban', 'Kanban', 'cols'],
+              ['kanban', 'Tablero', 'cols'],
               ['lista', 'Lista', 'list'],
             ]}
           />

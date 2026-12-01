@@ -377,7 +377,7 @@ export default function CrmLive({ param }: ViewProps) {
     <>
       <PageHead
         crumbs={[['Comercial', 'crm'], ['CRM']]}
-        title="CRM"
+        title="Embudo de ventas"
         sub="Prospectos del embudo comercial: desde la solicitud web hasta el cliente."
         actions={
           canCreate ? (
@@ -409,7 +409,7 @@ export default function CrmLive({ param }: ViewProps) {
               setCursor(null);
             }}
             options={[
-              ['kanban', 'Kanban', 'cols'],
+              ['kanban', 'Tablero', 'cols'],
               ['lista', 'Lista', 'list'],
             ]}
           />

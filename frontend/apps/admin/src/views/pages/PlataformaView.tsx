@@ -19,7 +19,7 @@ import { hub } from '../../auth/client';
 const tenancy = hub.tenancy;
 
 type Tab = 'inquilinos' | 'planes';
-const TABS: TabDef<Tab>[] = [{ id: 'inquilinos', label: 'Inquilinos' }, { id: 'planes', label: 'Planes' }];
+const TABS: TabDef<Tab>[] = [{ id: 'inquilinos', label: 'Empresas' }, { id: 'planes', label: 'Planes' }];
 
 const SAAS_CHIP: Record<SaasStatus, 'ok' | 'info' | 'warn' | 'danger' | ''> = { active: 'ok', trial: 'info', suspended: 'danger', cancelled: '' };
 const SAAS_LABEL: Record<SaasStatus, string> = { active: 'Activo', trial: 'Prueba', suspended: 'Suspendido', cancelled: 'Cancelado' };
@@ -31,7 +31,7 @@ export default function PlataformaView({ param }: ViewProps) {
 
   return (
     <>
-      <PageHead title="Plataforma SaaS" sub="Inquilinos y planes de suscripción" />
+      <PageHead title="Empresas" sub="Empresas que usan el sistema y sus planes de suscripción" />
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="Secciones de la plataforma" />
       {tab === 'inquilinos' ? <TenantsTab /> : <PlansTab />}
     </>
@@ -59,13 +59,13 @@ function TenantsTab() {
   const toggleStatus = (t: Tenant) => {
     const suspend = t.status === 'active';
     dialogs.confirm({
-      title: suspend ? 'Suspender inquilino' : 'Reactivar inquilino',
+      title: suspend ? 'Suspender empresa' : 'Reactivar empresa',
       body: <p>{suspend ? <>Se suspenderá <strong>{t.name}</strong> y se cerrarán las sesiones de sus usuarios.</> : <>Se reactivará <strong>{t.name}</strong>.</>}</p>,
       okLabel: suspend ? 'Suspender' : 'Reactivar',
       onOk: async () => {
         try {
           await (suspend ? tenancy.suspendTenant(t.id) : tenancy.reactivateTenant(t.id));
-          toast(suspend ? 'Inquilino suspendido' : 'Inquilino reactivado');
+          toast(suspend ? 'Empresa suspendida' : 'Empresa reactivada');
           res.reload();
         } catch (e) {
           toast('No se pudo', errorText(e), 'err');
@@ -75,7 +75,7 @@ function TenantsTab() {
   };
 
   const cols: Column<Tenant>[] = [
-    { key: 'name', header: 'Inquilino', render: (t) => <div><strong>{t.name}</strong><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
+    { key: 'name', header: 'Empresa', render: (t) => <div><strong>{t.name}</strong><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
     { key: 'plan', header: 'Plan', render: (t) => t.plan?.name ?? '—' },
     { key: 'usage', header: 'Uso (staff / clientes / servicios)', render: (t) => <UsageCell t={t} /> },
     { key: 'saas', header: 'Suscripción', render: (t) => (t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—') },
@@ -94,12 +94,12 @@ function TenantsTab() {
   return (
     <div className="card" style={{ marginTop: 12 }}>
       <Toolbar>
-        {canCreate ? <button className="btn primary" onClick={() => setForm(true)}><Icon name="plus" size="sm" /> Nuevo inquilino</button> : null}
+        {canCreate ? <button className="btn primary" onClick={() => setForm(true)}><Icon name="plus" size="sm" /> Nueva empresa</button> : null}
       </Toolbar>
       {res.error ? <div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div>
         : res.loading ? <div className="card-b"><Skeleton rows={5} /></div>
-          : rows.length === 0 ? <div className="card-b"><EmptyState title="Sin inquilinos" text="Aún no hay inquilinos. Crea el primero." icon="building" /></div>
-            : <DataTable columns={cols} rows={rows} rowKey={(t) => t.id} caption="Inquilinos" defaultSort={{ key: 'created', dir: -1 }} />}
+          : rows.length === 0 ? <div className="card-b"><EmptyState title="Sin empresas" text="Aún no hay empresas. Crea la primera." icon="building" /></div>
+            : <DataTable columns={cols} rows={rows} rowKey={(t) => t.id} caption="Empresas" defaultSort={{ key: 'created', dir: -1 }} />}
 
       {form ? <TenantForm plans={activePlans} onClose={() => setForm(false)} onCreated={(c) => { setForm(false); setCreated(c); res.reload(); }} /> : null}
       {created ? <CredentialsModal created={created} onClose={() => setCreated(null)} /> : null}
@@ -149,7 +149,7 @@ function RenewModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () 
   return (
     <Modal open bare onClose={onClose} title="Renovar suscripción" sub={tenant.name}>
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
-        <Note icon="info">Fija una nueva fecha de vencimiento y reactiva al inquilino si estaba suspendido. El cobro se gestiona aparte.</Note>
+        <Note icon="info">Fija una nueva fecha de vencimiento y reactiva la empresa si estaba suspendida. El cobro se gestiona aparte.</Note>
         <label className="field full">Nueva fecha de vencimiento*<input required type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || !date}>Renovar</button></div>
       </form>
@@ -180,7 +180,7 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
         saas_plan_id: planId || null, saas_renewal_date: renewal || null,
         admin_name: adminName, admin_email: adminEmail,
       });
-      toast('Inquilino creado');
+      toast('Empresa creada');
       onCreated(created);
     } catch (err) {
       toast('No se pudo crear', errorText(err), 'err');
@@ -190,18 +190,18 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
   }
 
   return (
-    <Modal open wide bare onClose={onClose} title="Nuevo inquilino" sub="Crea la organización, sus roles y su primer administrador">
+    <Modal open wide bare onClose={onClose} title="Nueva empresa" sub="Crea la organización, sus roles y su primer administrador">
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
         <label className="field">Nombre*<input required className="input" value={name} onChange={(e) => { setName(e.target.value); if (!slug) setSlug(''); }} /></label>
-        <label className="field">Identificador (slug)*<input required className="input" value={slug} placeholder={slugify(name) || 'mi-inquilino'} pattern="[a-z0-9\-]+" onChange={(e) => setSlug(e.target.value)} /></label>
+        <label className="field">Identificador (slug)*<input required className="input" value={slug} placeholder={slugify(name) || 'mi-empresa'} pattern="[a-z0-9\-]+" onChange={(e) => setSlug(e.target.value)} /></label>
         <label className="field">Subdominio<input className="input" value={subdomain} placeholder="hostinga" pattern="[a-z0-9][a-z0-9-]*" onChange={(e) => setSubdomain(e.target.value.toLowerCase())} /></label>
         <label className="field">País<select className="input" value={country} onChange={(e) => setCountry(e.target.value)}>{COUNTRY_OPTIONS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
         <label className="field">Plan<select className="input" value={planId} onChange={(e) => setPlanId(e.target.value)}><option value="">— Sin plan —</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         <label className="field">Renovación<input className="input" type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} /></label>
-        <div className="field full" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, fontWeight: 600 }}>Primer administrador del inquilino</div>
+        <div className="field full" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, fontWeight: 600 }}>Primer administrador de la empresa</div>
         <label className="field">Nombre del admin*<input required className="input" value={adminName} onChange={(e) => setAdminName(e.target.value)} /></label>
         <label className="field">Correo del admin*<input required className="input" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} /></label>
-        <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Crear inquilino</button></div>
+        <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Crear empresa</button></div>
       </form>
     </Modal>
   );
@@ -209,9 +209,9 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
 
 function CredentialsModal({ created, onClose }: { created: TenantCreated; onClose: () => void }) {
   return (
-    <Modal open bare onClose={onClose} title="Inquilino creado" sub="Guarda estas credenciales ahora">
+    <Modal open bare onClose={onClose} title="Empresa creada" sub="Guarda estas credenciales ahora">
       <div className="modal-b">
-        <Note icon="info">Esta contraseña temporal se muestra <strong>una sola vez</strong>. Entrégasela al administrador del inquilino: al entrar deberá cambiarla y activar el segundo factor (2FA).</Note>
+        <Note icon="info">Esta contraseña temporal se muestra <strong>una sola vez</strong>. Entrégasela al administrador de la empresa: al entrar deberá cambiarla y activar la verificación en dos pasos.</Note>
         <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
           <div><span className="muted sm">Correo</span><div className="mono strong">{created.admin.email}</div></div>
           <div><span className="muted sm">Contraseña temporal</span><div className="mono strong" style={{ fontSize: 16 }}>{created.temporary_password}</div></div>
@@ -263,7 +263,7 @@ function PlansTab() {
   const [form, setForm] = useState<SaasPlan | 'new' | null>(null);
 
   const archive = (p: SaasPlan) => dialogs.confirm({
-    title: 'Archivar plan', body: <p>¿Archivar el plan <strong>{p.name}</strong>? Dejará de ofrecerse a inquilinos nuevos.</p>, okLabel: 'Archivar',
+    title: 'Archivar plan', body: <p>¿Archivar el plan <strong>{p.name}</strong>? Dejará de ofrecerse a empresas nuevas.</p>, okLabel: 'Archivar',
     onOk: async () => { try { await tenancy.archivePlan(p.id); toast('Plan archivado'); res.reload(); } catch (e) { toast('No se pudo', errorText(e), 'err'); } },
   });
 
