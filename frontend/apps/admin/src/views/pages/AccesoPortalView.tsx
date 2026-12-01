@@ -4,6 +4,7 @@ import { Icon } from '@hub/ui';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { hub } from '../../auth/client';
+import { mix } from '../../data/format';
 import { Note, PageHead, Skeleton } from '../../components/ui';
 import { errorText, useCan } from './clientes/shared';
 
@@ -30,6 +31,17 @@ const DEFAULT: Branding = {
 const isBranding = (value: unknown): value is Branding => !!value && typeof value === 'object' && !Array.isArray(value);
 const HEX = /^#[\da-f]{6}$/i;
 const COLOR_DEFAULTS: Record<keyof Branding['colors'], string> = { bg_from: '#17326b', bg_mid: '#0c1833', bg_to: '#060b18', accent: '#c9d8ff' };
+// Fondos listos para el login: el usuario elige uno (o un color base) y
+// generamos el degradado (inicial → medio → final) oscureciendo el color base.
+const LOGIN_PRESETS: { name: string; base: string; accent: string }[] = [
+  { name: 'Azul noche', base: '#17326b', accent: '#c9d8ff' },
+  { name: 'Verde bosque', base: '#10452f', accent: '#bfe9cf' },
+  { name: 'Morado real', base: '#3a2063', accent: '#e0ccff' },
+  { name: 'Teal profundo', base: '#0e4650', accent: '#bdeef0' },
+  { name: 'Vino', base: '#5c1230', accent: '#f2c7d6' },
+  { name: 'Grafito', base: '#1f2a44', accent: '#cfd8ec' },
+];
+const gradientFrom = (base: string): Pick<Branding['colors'], 'bg_from' | 'bg_mid' | 'bg_to'> => ({ bg_from: base, bg_mid: mix(base, '#000000', 0.5), bg_to: mix(base, '#000000', 0.75) });
 
 /** Divide el nombre para acentuar la 2.ª parte: por espacio, por mayúscula interna (NubeConecta) o, si no hay corte, todo el nombre. */
 function splitBrand(name: string): [string, string] {
@@ -93,6 +105,10 @@ export default function AccesoPortalView(_props: ViewProps) {
     } finally { setBusy(false); }
   };
   const change = (key: keyof Branding, next: string) => setValue((old) => ({ ...old, [key]: next }));
+  const curBase = value.colors.bg_from ?? COLOR_DEFAULTS.bg_from;
+  const curAccent = value.colors.accent ?? COLOR_DEFAULTS.accent;
+  const applyBase = (base: string) => setValue((old) => ({ ...old, colors: { ...old.colors, ...gradientFrom(base) } }));
+  const applyPreset = (p: typeof LOGIN_PRESETS[number]) => setValue((old) => ({ ...old, colors: { ...gradientFrom(p.base), accent: p.accent } }));
 
   return <>
     <PageHead crumbs={[[ 'Configuración', 'ajustes' ], [ 'Acceso del portal', 'acceso-portal' ]]} title="Acceso del portal" sub="Branding global del login de clientes, activación y restablecimiento." actions={<button className="btn primary" type="button" onClick={() => void save()} disabled={!canEdit || busy || loading}><Icon name="check" />Guardar</button>} />
@@ -109,8 +125,12 @@ export default function AccesoPortalView(_props: ViewProps) {
         <div className="field full" style={{ marginTop: 8 }}><b>Pie de página</b><p className="sub" style={{ margin: 0 }}>Datos legales y de contacto al final del login.</p></div>
         <label className="field">Pie de página · línea 1<input className="input" maxLength={180} value={value.footer_line1} disabled={!canEdit || busy} onChange={(e) => change('footer_line1', e.target.value)} /></label>
         <label className="field">Pie de página · línea 2<input className="input" maxLength={180} value={value.footer_line2} disabled={!canEdit || busy} onChange={(e) => change('footer_line2', e.target.value)} /></label>
-        <div className="field full" style={{ marginTop: 8 }}><b>Colores</b><p className="sub" style={{ margin: 0 }}>Degradado del fondo (inicial, medio, final) y acento del nombre de marca. Vacío = color predeterminado.</p></div>
-        {([['bg_from', 'Fondo inicial'], ['bg_mid', 'Fondo medio'], ['bg_to', 'Fondo final'], ['accent', 'Acento']] as const).map(([key, label]) => <label className="field" key={key}>{label}<div style={{ display: 'flex', gap: 8 }}><input type="color" aria-label={label} value={value.colors[key] ?? COLOR_DEFAULTS[key]} disabled={!canEdit || busy} onChange={(e) => setColor(key, e.target.value)} /><input className="input" placeholder="Predeterminado" value={value.colors[key] ?? ''} maxLength={7} disabled={!canEdit || busy} onChange={(e) => setColor(key, e.target.value || '')} /></div></label>)}
+        <div className="field full" style={{ marginTop: 8 }}><b>Colores del acceso</b><p className="sub" style={{ margin: '2px 0 8px' }}>Elige un fondo listo o un color base; generamos el degradado por ti.</p>
+          <div className="theme-presets">{LOGIN_PRESETS.map((p) => { const on = curBase.toLowerCase() === p.base.toLowerCase(); return <button key={p.name} type="button" className={`theme-preset${on ? ' on' : ''}`} disabled={!canEdit || busy} onClick={() => applyPreset(p)}><span className="tp-grad" style={{ background: `linear-gradient(135deg, ${p.base}, ${mix(p.base, '#000000', 0.6)})` }} />{p.name}</button>; })}</div>
+        </div>
+        <label className="field">Color base del fondo<div style={{ display: 'flex', gap: 8 }}><input type="color" aria-label="Color base del fondo" value={curBase} disabled={!canEdit || busy} onChange={(e) => applyBase(e.target.value)} /><input className="input mono" value={curBase} disabled={!canEdit || busy} onChange={(e) => { if (HEX.test(e.target.value)) applyBase(e.target.value); }} /></div></label>
+        <label className="field">Color de acento<div style={{ display: 'flex', gap: 8 }}><input type="color" aria-label="Color de acento" value={curAccent} disabled={!canEdit || busy} onChange={(e) => setColor('accent', e.target.value)} /><input className="input mono" value={curAccent} disabled={!canEdit || busy} onChange={(e) => setColor('accent', e.target.value || '')} /></div><small className="sub">Resalta la 2.ª parte del nombre de la marca.</small></label>
+        <details className="theme-adv"><summary>Ajustar el degradado manualmente</summary><div className="form-grid" style={{ marginTop: 10 }}>{([['bg_from', 'Fondo inicial'], ['bg_mid', 'Fondo medio'], ['bg_to', 'Fondo final'], ['accent', 'Acento']] as const).map(([key, label]) => <label className="field" key={key}>{label}<div style={{ display: 'flex', gap: 8 }}><input type="color" aria-label={label} value={value.colors[key] ?? COLOR_DEFAULTS[key]} disabled={!canEdit || busy} onChange={(e) => setColor(key, e.target.value)} /><input className="input" placeholder="Predeterminado" value={value.colors[key] ?? ''} maxLength={7} disabled={!canEdit || busy} onChange={(e) => setColor(key, e.target.value || '')} /></div></label>)}</div></details>
       </div></div></section>
       <section aria-label="Vista previa"><h2 className="sec" style={{ margin: '0 0 4px' }}>Vista previa</h2><p className="sub" style={{ margin: '0 0 12px' }}>Así se verá la pantalla de acceso de clientes; se actualiza mientras edita, pero solo se publica al pulsar Guardar.</p><LoginPreview value={value} /></section>
     </div>}

@@ -9,7 +9,7 @@ import type { BrandThemeVersion, BrandThemeSurface, ContrastPair } from '@hub/ap
 import { isProblem } from '@hub/api';
 import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { MwBar, ScBox } from './web-config/shared';
-import { bestFg, mix } from '../../data/format';
+import { bestFg, contrast, mix } from '../../data/format';
 import { fontCss } from '../../data/web';
 
 type Tokens = Record<string, unknown>;
@@ -33,17 +33,35 @@ const title = (s: string) => s.split('_').map((x) => x[0]?.toUpperCase() + x.sli
 type Mode = 'light' | 'dark';
 const MODES: { id: Mode; label: string }[] = [{ id: 'light', label: 'Claro' }, { id: 'dark', label: 'Oscuro' }];
 const COLOR_HELP: Record<string, string> = { primary: 'Botones y elementos activos', on_primary: 'Texto sobre el color primario', secondary: 'Apoyo y detalles', on_secondary: 'Texto sobre el secundario', accent: 'Resaltes y etiquetas', on_accent: 'Texto sobre el acento', background: 'Fondo de pantallas', text: 'Color del texto', text_muted: 'Texto secundario / notas' };
-// Paleta inicial editable para empezar sin partir de cero: claves que usan la
-// vista previa y el contraste WCAG (text/background obligatorio), con valores
-// que ya cumplen el umbral; la marca luego los ajusta. La tipografía usa una
-// fuente permitida (brands.theme.allowed_fonts) para que guarde sin error.
-const STARTER_TOKENS: Tokens = {
-  colors: {
-    light: { primary: '#0a3fc4', on_primary: '#ffffff', secondary: '#324c75', on_secondary: '#ffffff', accent: '#ef9c24', on_accent: '#1f2937', background: '#ffffff', text: '#0f172a', text_muted: '#475569' },
-    dark: { primary: '#0a3fc4', on_primary: '#ffffff', secondary: '#324c75', on_secondary: '#ffffff', accent: '#ef9c24', on_accent: '#1f2937', background: '#0f172a', text: '#e2e8f0', text_muted: '#94a3b8' },
-  },
-  typography: { font_family: 'Inter' },
-};
+// Tipografías permitidas (brands.theme.allowed_fonts) para que guarde sin error.
+const FONTS = ['Inter', 'Roboto', 'Open Sans', 'Montserrat', 'Source Sans 3'];
+// Estilos listos: el usuario elige uno y ya; todos pasan el contraste WCAG.
+const PRESETS: { name: string; primary: string; accent: string }[] = [
+  { name: 'Azul profesional', primary: '#0a3fc4', accent: '#ef9c24' },
+  { name: 'Verde confianza', primary: '#0f7a4f', accent: '#f0a92e' },
+  { name: 'Morado moderno', primary: '#6b2fb3', accent: '#f25f9c' },
+  { name: 'Rojo energía', primary: '#c62434', accent: '#2563eb' },
+  { name: 'Turquesa fresco', primary: '#0d7490', accent: '#f59e0b' },
+  { name: 'Grafito sobrio', primary: '#1f2a44', accent: '#e0683a' },
+];
+const okContrast = (fg: string, bg: string) => contrast(fg, bg) >= 4.5;
+// A partir de un par de colores de marca deriva la paleta completa (claro + oscuro,
+// tonos de apoyo, texto y contraste de los botones) para que el usuario solo elija
+// lo esencial y el resto quede bien y legible automáticamente.
+function derive(primary: string, accent: string, font: string): Tokens {
+  const make = (bg: string) => {
+    // El tono de apoyo se oscurece (claro) o aclara (oscuro) para no caer en la
+    // banda media donde ningún texto alcanza 4.5:1; los demás pares también cumplen.
+    const secondary = bg === '#ffffff' ? mix(primary, '#000000', 0.26) : mix(primary, '#ffffff', 0.34);
+    return {
+      primary, on_primary: bestFg(primary),
+      secondary, on_secondary: bestFg(secondary),
+      accent, on_accent: bestFg(accent),
+      background: bg, text: bestFg(bg), text_muted: mix(bestFg(bg), bg, 0.35),
+    };
+  };
+  return { colors: { light: make('#ffffff'), dark: make('#0f172a') }, typography: { font_family: font } };
+}
 const NAV: Record<'portal' | 'admin', string[]> = { portal: ['Inicio', 'Servicios', 'Facturas', 'Soporte'], admin: ['Panel', 'Clientes', 'Facturación', 'Ajustes'] };
 const full = (c: string, fallback: string) => {
   if (/^#[\da-f]{6}$/i.test(c)) return c;
@@ -51,26 +69,49 @@ const full = (c: string, fallback: string) => {
   return fallback;
 };
 
-function Preview({ brand, tokens, surface, mode }: { brand: string; tokens: Tokens; surface: BrandThemeSurface; mode: Mode }) {
+function Preview({ brand, tokens, surface, mode, logoUrl }: { brand: string; tokens: Tokens; surface: BrandThemeSurface; mode: Mode; logoUrl?: string }) {
   const palette = (tokens.colors as Record<string, Record<string, string>> | undefined)?.[mode] ?? {};
   const dark = mode === 'dark';
   const primary = full(palette.primary ?? '', '#0a3fc4');
-  const secondary = full(palette.secondary ?? '', '#324c75');
+  const secondary = full(palette.secondary ?? '', dark ? '#9fb4e8' : '#324c75');
   const accent = full(palette.accent ?? '', '#ef9c24');
   const background = full(palette.background ?? '', dark ? '#0f172a' : '#ffffff');
   const foreground = full(palette.text ?? '', bestFg(background));
   const fonts = leaves(tokens).filter((x) => /(^|_)font(_family)?$/i.test(x.path[x.path.length - 1] ?? ''));
   const font = fonts[0]?.value ? fontCss(fonts[0].value) : undefined;
-  const style = { '--mw-p': primary, '--mw-pfg': bestFg(primary), '--mw-s': secondary, '--mw-a': accent, '--mw-bg': background, '--mw-fg': foreground, '--mw-soft': mix(background, primary, 0.08), '--mw-line': mix(background, foreground, 0.14), '--mw-mut': mix(foreground, background, 0.38), '--mw-r': '10px', ...(font ? { '--mw-fh': font, '--mw-fb': font } : {}) } as React.CSSProperties;
-  const nav = surface === 'email' ? null : NAV[surface];
-  const bar = surface === 'email' ? `Asunto: Tu factura vence pronto · ${brand}` : `${brand} · ${surface === 'admin' ? 'Panel interno' : 'Portal del cliente'}`;
-  return <div className={`mw ${surface === 'email' ? 'mw-mail' : 'mw-portal'}`} style={style}>
-    <MwBar>{bar}</MwBar>
-    {nav ? <aside><b className="mw-logo" style={{ color: 'var(--mw-p)' }}>{brand}</b>{nav.map((n, i) => <span key={n} className={i === 0 ? 'on' : undefined}>{n}</span>)}</aside> : null}
-    <div className="mp-main">{surface === 'admin'
-      ? <><h3 className="mw-h">Resumen del día</h3><p style={{ margin: 0 }}>Tienes <b>3 tickets</b> por atender y <b>2 facturas</b> por vencer.</p><span className="mw-b" style={{ justifySelf: 'start' }}>Nuevo cliente</span><div className="mp-cards"><div><small className="mw-mut">Ingresos del mes</small><b>S/ 24,310</b></div><div><small className="mw-mut">Clientes activos</small><b>128</b></div></div></>
-      : <><h3 className="mw-h">Hola, Mariela</h3><p style={{ margin: 0 }}>Tu factura por <b>S/ 212.40</b> vence pronto.</p><span className="mw-b" style={{ justifySelf: 'start' }}>Pagar ahora</span><p className="mw-mut" style={{ margin: 0 }}>Consulta tus servicios y comprobantes.</p><div className="mp-cards"><div><small className="mw-mut">Saldo pendiente</small><b>S/ 1,647.28</b></div><div><small className="mw-mut">Servicios activos</small><b>7</b></div></div></>}
-      <span style={{ color: 'var(--mw-s)', borderColor: 'var(--mw-a)', borderBottom: '2px solid var(--mw-a)', justifySelf: 'start' }}>Color secundario y acento</span></div>
+  const style = { '--mw-p': primary, '--mw-pfg': bestFg(primary), '--mw-s': secondary, '--mw-sfg': bestFg(secondary), '--mw-a': accent, '--mw-afg': bestFg(accent), '--mw-bg': background, '--mw-fg': foreground, '--mw-soft': mix(background, primary, 0.08), '--mw-line': mix(background, foreground, 0.14), '--mw-mut': mix(foreground, background, 0.38), '--mw-r': '10px', ...(font ? { '--mw-fh': font, '--mw-fb': font } : {}) } as React.CSSProperties;
+  const logo = logoUrl ? <img className="mw-logo-img" src={logoUrl} alt={brand} /> : <b className="mw-logo">{brand}</b>;
+
+  if (surface === 'email') {
+    return <div className="mw" style={style}>
+      <MwBar>{`Asunto: Tu factura vence pronto · ${brand}`}</MwBar>
+      <div className="mw-sec">
+        <div className="mw-mailhead">{logo}</div>
+        <h3 className="mw-h">Hola, Mariela</h3>
+        <p style={{ margin: '0 0 10px' }}>Tu factura <b>F001-00128</b> por <b>S/ 212.40</b> vence el 15/12.</p>
+        <span className="mw-b">Pagar ahora</span>
+        <p className="mw-mut" style={{ margin: '12px 0 0' }}>Gracias por confiar en {brand}.</p>
+      </div>
+    </div>;
+  }
+
+  const isAdmin = surface === 'admin';
+  const nav = NAV[isAdmin ? 'admin' : 'portal'];
+  return <div className="mw" style={style}>
+    <MwBar>{`${brand} · ${isAdmin ? 'Panel interno' : 'Portal del cliente'}`}</MwBar>
+    <div className="mw-nav">{logo}<nav>{nav.map((n, i) => <span key={n} className={i === 0 ? 'on' : undefined}>{n}</span>)}<span className="mw-b sm">{isAdmin ? 'Nuevo' : 'Mi cuenta'}</span></nav></div>
+    <div className="mw-hero">{isAdmin
+      ? <><h2 className="mw-h">Resumen del día</h2><p>Tienes <b>3 tickets</b> por atender y <b>2 facturas</b> por vencer.</p><span className="mw-b">Nuevo cliente</span> <span className="mw-b o">Ver reportes</span></>
+      : <><h2 className="mw-h">Hola, Mariela</h2><p>Tu factura por <b>S/ 212.40</b> vence pronto.</p><span className="mw-b">Pagar ahora</span> <span className="mw-b o">Ver detalle</span></>}
+    </div>
+    <div className="mw-sec">
+      <div className="mp-cards">{isAdmin
+        ? <><div><small className="mw-mut">Ingresos del mes</small><b>S/ 24,310</b></div><div><small className="mw-mut">Clientes activos</small><b>128</b></div></>
+        : <><div><small className="mw-mut">Saldo pendiente</small><b>S/ 1,647.28</b></div><div><small className="mw-mut">Servicios activos</small><b>7</b></div></>}
+        <div className="mw-plan hl"><span className="mw-tag">Recomendado</span><small className="mw-mut">{isAdmin ? 'Meta del mes' : 'Plan Pro'}</small><b className="mw-price"><span>S/</span>99<small>/mes</small></b></div>
+      </div>
+      <p className="mw-chiprow"><span className="mw-chip">En línea</span><a className="mw-link">Ver todo</a><span className="mw-mut">· apoyo y acento de tu marca</span></p>
+    </div>
   </div>;
 }
 
@@ -166,6 +207,14 @@ export default function AparienciaView({ param }: ViewProps) {
     } });
   }
   const badPairs = report?.filter((p) => !p.passes) ?? [];
+  // Edición sencilla: el usuario elige un estilo o un par de colores y derivamos el resto.
+  const hasColors = colorFields.length > 0;
+  const lc = (tokens.colors as Record<string, Record<string, string>> | undefined)?.light ?? {};
+  const curPrimary = full(lc.primary ?? '', '#0a3fc4');
+  const curAccent = full(lc.accent ?? '', '#ef9c24');
+  const curFont = fontFields[0]?.value ?? 'Inter';
+  const editable = version?.status === 'draft' && can('brands.theme.update');
+  const applySimple = (p: string, a: string, f: string) => setTokens(derive(p, a, f));
 
   return <>
     <PageHead crumbs={[["Configuración", 'ajustes'], ['Apariencia', 'apariencia']]} title="Apariencia" sub="Temas visuales por marca, gestionados como versiones publicables." actions={<>
@@ -187,11 +236,25 @@ export default function AparienciaView({ param }: ViewProps) {
             {!versions.length && !version ? <section className="card card-b"><Note>El tema todavía no tiene versiones.</Note>{can('brands.theme.create') ? <button className="btn primary" disabled={busy} onClick={() => void newVersion()}>Crear primera versión</button> : null}</section> : null}
             {version ? <div className="grid g-2"><section className="card" aria-label="Editor de apariencia"><div className="card-b" style={{ paddingTop: 16 }}>
               <div className="form-grid">
-                {(['light', 'dark'] as const).map((m) => { const group = colorFields.filter((f) => f.path[1] === m); const others = m === 'light' ? colorFields.filter((f) => f.path[1] !== 'light' && f.path[1] !== 'dark') : []; const all = [...group, ...others]; return all.length ? <div className="field full" key={m}><b>{others.length && m === 'light' ? 'Colores' : `Colores · modo ${m === 'light' ? 'claro' : 'oscuro'}`}</b><p className="sub" style={{ margin: '2px 0 8px' }}>{m === 'light' ? 'Paleta usada cuando el usuario ve la interfaz en modo claro.' : 'Paleta usada en modo oscuro.'}</p><div className="form-grid">{all.map(({ path, value }) => <label className="field" key={path.join('.')}><span>{title(path[path.length - 1])}{COLOR_HELP[path[path.length - 1]] ? <small className="sub"> · {COLOR_HELP[path[path.length - 1]]}</small> : null}</span><div className="colorf"><input type="color" value={full(value, '#000000')} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} aria-label={path.join(' ')} /><input className="input mono" value={value} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} /></div></label>)}</div></div> : null; })}
-                {fontFields.map(({ path, value }) => <label className="field" key={path.join('.')}><span>Tipografía · {path.map(title).join(' · ')}</span><input className="input" value={value} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} /></label>)}
-                {!colorFields.length && !fontFields.length ? <div className="field full"><Note>Esta versión aún no tiene colores ni tipografía.{version.status === 'draft' && can('brands.theme.update') ? ' Empieza con una paleta base y ajústala a tu marca; la vista previa de la derecha va mostrando los cambios.' : ''}</Note>{version.status === 'draft' && can('brands.theme.update') ? <button type="button" className="btn primary" style={{ marginTop: 8, justifySelf: 'start' }} onClick={() => setTokens(structuredClone(STARTER_TOKENS))}><Icon name="plus" size="sm" /> Empezar con una paleta base</button> : null}</div> : null}
+                {!hasColors ? <div className="field full">
+                  <b>Elige un punto de partida</b>
+                  <p className="sub" style={{ margin: '2px 0 10px' }}>Toca un estilo y, si quieres, cámbiale el color. Ajustamos el contraste y el modo oscuro por ti.</p>
+                  <div className="theme-presets">{PRESETS.map((p) => <button key={p.name} type="button" className="theme-preset" disabled={!editable} onClick={() => applySimple(p.primary, p.accent, curFont)}><span className="tp-sw"><i style={{ background: p.primary }} /><i style={{ background: p.accent }} /></span>{p.name}</button>)}</div>
+                </div> : <>
+                  <div className="field full">
+                    <b>Estilo</b>
+                    <p className="sub" style={{ margin: '2px 0 8px' }}>Un estilo listo, o ajusta tus colores abajo; el resto se calcula solo.</p>
+                    <div className="theme-presets">{PRESETS.map((p) => { const on = curPrimary.toLowerCase() === p.primary.toLowerCase() && curAccent.toLowerCase() === p.accent.toLowerCase(); return <button key={p.name} type="button" className={`theme-preset${on ? ' on' : ''}`} disabled={!editable} onClick={() => applySimple(p.primary, p.accent, curFont)}><span className="tp-sw"><i style={{ background: p.primary }} /><i style={{ background: p.accent }} /></span>{p.name}</button>; })}</div>
+                  </div>
+                  <div className="field full"><b>Tus colores</b><div className="form-grid" style={{ marginTop: 6 }}>
+                    <label className="field"><span>Color principal <small className="sub">· botones y enlaces</small></span><div className="colorf"><input type="color" value={curPrimary} disabled={!editable} onChange={(e) => applySimple(e.target.value, curAccent, curFont)} aria-label="Color principal" /><input className="input mono" value={curPrimary} disabled={!editable} onChange={(e) => applySimple(full(e.target.value, curPrimary), curAccent, curFont)} /></div>{!okContrast(bestFg(curPrimary), curPrimary) ? <small className="sub" style={{ color: '#a01919' }}>Contraste bajo; prueba un tono más oscuro.</small> : null}</label>
+                    <label className="field"><span>Color de acento <small className="sub">· resaltes y etiquetas</small></span><div className="colorf"><input type="color" value={curAccent} disabled={!editable} onChange={(e) => applySimple(curPrimary, e.target.value, curFont)} aria-label="Color de acento" /><input className="input mono" value={curAccent} disabled={!editable} onChange={(e) => applySimple(curPrimary, full(e.target.value, curAccent), curFont)} /></div>{!okContrast(bestFg(curAccent), curAccent) ? <small className="sub" style={{ color: '#a01919' }}>Contraste bajo; prueba un tono más intenso.</small> : null}</label>
+                  </div></div>
+                  <label className="field full"><span>Tipografía</span><select className="select" value={curFont} disabled={!editable} onChange={(e) => applySimple(curPrimary, curAccent, e.target.value)}>{FONTS.map((f) => <option key={f} value={f}>{f}</option>)}</select></label>
+                  <details className="theme-adv"><summary>Opciones avanzadas (ajustar cada color)</summary><div className="form-grid" style={{ marginTop: 10 }}>{(['light', 'dark'] as const).map((m) => { const group = colorFields.filter((f) => f.path[1] === m); return group.length ? <div className="field full" key={m}><b>Colores · modo {m === 'light' ? 'claro' : 'oscuro'}</b><div className="form-grid">{group.map(({ path, value }) => <label className="field" key={path.join('.')}><span>{title(path[path.length - 1])}{COLOR_HELP[path[path.length - 1]] ? <small className="sub"> · {COLOR_HELP[path[path.length - 1]]}</small> : null}</span><div className="colorf"><input type="color" value={full(value, '#000000')} disabled={!editable} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} aria-label={path.join(' ')} /><input className="input mono" value={value} disabled={!editable} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} /></div></label>)}</div></div> : null; })}</div></details>
+                </>}
                 <label className="field full">Nota del cambio (opcional, queda en el historial)<textarea className="input" rows={2} maxLength={2000} value={changeNote} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setChangeNote(e.target.value)} /></label>
-                <div className="field full"><b>Logo</b><p className="sub">Identificador de archivo (solo lectura): la carga de archivos aún no está disponible desde este editor.</p>{version.logo_file_id ? <code>{version.logo_file_id}</code> : 'Sin logo asociado'}<div style={{ marginTop: 8 }}><b>Favicon</b><p className="sub">Identificador de archivo (solo lectura).</p>{version.favicon_file_id ? <code>{version.favicon_file_id}</code> : 'Sin favicon asociado'}</div></div>
+                <div className="field full"><b>Logo</b><p className="sub">Mientras habilitamos la subida de imágenes, la vista previa usa el nombre de tu marca como logotipo. {version.logo_file_id ? <>Logo asociado: <code>{version.logo_file_id}</code></> : 'Aún sin imagen de logo.'}</p><div style={{ marginTop: 8 }}><b>Favicon</b> <span className="sub">{version.favicon_file_id ? <code>{version.favicon_file_id}</code> : 'sin favicon asociado'}</span></div></div>
               </div></div>
               <div className="card-h"><h2 className="sec">Contraste WCAG</h2>{version.contrast_lowest_ratio != null ? <span className="sub">Mínimo {version.contrast_min_ratio}:1 · menor {version.contrast_lowest_ratio}:1 · {fDateTime(version.contrast_checked_at)}</span> : <span className="sub">Aún no verificado</span>}</div>
               <div className="card-b">{report ? badPairs.length ? <Note kind="warn">{badPairs.length} pares no alcanzan el umbral configurado.</Note> : <Note>Todos los pares evaluados cumplen el umbral configurado.</Note> : null}<ul className="checks">{(report ?? []).map((p, i) => <li key={`${p.mode}-${p.foreground}-${i}`} className={p.passes ? 'ok' : 'no'}><Icon name={p.passes ? 'check' : 'tri'} size="sm" /><span>{p.mode}: {p.foreground} sobre {p.background}<small>{p.ratio}:1 · {p.foreground_color} / {p.background_color}</small></span></li>)}</ul>

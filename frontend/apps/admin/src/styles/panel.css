@@ -676,6 +676,24 @@ input[type=range]{accent-color:var(--brand);width:100%}
 .mp-cards b{font-family:var(--mw-fh);font-size:16px}
 .mp-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--mw-line);padding:6px 0;flex-wrap:wrap}
 @media (max-width:520px){.mw-portal{grid-template-columns:minmax(0,1fr)}.mw-portal aside{grid-auto-flow:column;overflow-x:auto;border-right:0}}
+/* Vista previa de Apariencia: nav superior, chips y correo */
+.mw-nav nav span.on{color:var(--mw-p);font-weight:700;border-bottom:2px solid var(--mw-p);padding-bottom:1px}
+.mw-chiprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 0;font-size:11px}
+.mw-chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--mw-s);color:var(--mw-sfg);font-size:10.5px;font-weight:700}
+.mw-mailhead{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--mw-line)}
+.mw-price small{font-size:11px;font-weight:500;color:var(--mw-mut)}
+/* Editor de Apariencia: estilos listos (presets) */
+.theme-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.theme-preset{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);color:var(--text);cursor:pointer;font-size:12.5px;text-align:left;transition:border-color .12s,box-shadow .12s}
+.theme-preset:hover:not(:disabled){border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.theme-preset.on{border-color:var(--brand);box-shadow:inset 0 0 0 2px var(--brand)}
+.theme-preset:disabled{opacity:.6;cursor:default}
+.theme-preset .tp-sw{display:inline-flex;flex:none;border-radius:999px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.theme-preset .tp-sw i{width:16px;height:16px;display:block}
+.theme-preset .tp-grad{width:22px;height:22px;flex:none;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.theme-adv{margin-top:4px;border-top:1px solid var(--border);padding-top:10px}
+.theme-adv>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+.theme-adv>summary:hover{color:var(--text)}
 
 /* ===== v3 ===== */
 .nav-title{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:transparent;cursor:pointer;border-radius:6px;font-family:inherit}
