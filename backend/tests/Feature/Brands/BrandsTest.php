@@ -108,7 +108,13 @@ final class BrandsTest extends IdentityTestCase
         $this->assertLessThan(4.5, $checked['contrast_lowest_ratio']);
 
         $preview = $this->postJson("/api/v1/admin/brand-theme-versions/{$low['id']}/preview-link")->assertCreated()->json('data.token');
-        $this->getJson("/api/v1/public/brand-theme-previews/{$preview}")->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertJsonPath('data.preview', true);
+        // La vista previa firmada devuelve una PÁGINA HTML temática (no JSON), sin indexar.
+        $this->get("/api/v1/public/brand-theme-previews/{$preview}")
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertHeader('Content-Type', 'text/html; charset=utf-8')
+            ->assertSee('Vista previa del tema', false)
+            ->assertSee('--p:', false);
 
         $good = $this->postJson($versions, ['tokens' => self::tokens()])->assertCreated()->json('data');
         $this->assertSame(2, $good['version_number']);

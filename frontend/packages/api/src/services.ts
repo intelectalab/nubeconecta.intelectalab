@@ -69,6 +69,15 @@ export interface ServiceFilters {
 
 export type ServiceAction = 'activate' | 'suspend' | 'reactivate' | 'cancel';
 
+/** Conteos para la franja de resumen del listado de servicios. */
+export interface ServiceSummary {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
+  due_30: number;
+}
+
 interface Envelope<T> {
   data: T;
 }
@@ -85,6 +94,7 @@ export function createServicesApi(http: HttpClient) {
   const portal = '/api/v1/portal/services';
   return {
     list: list(admin),
+    summary: () => http.get<Envelope<ServiceSummary>>(`${admin}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Service>>(`${admin}/${enc(id)}`).then(unwrap),
     /** suspend, reactivate y cancel exigen motivo. */
     transition: (id: string, action: ServiceAction, reason?: string, version?: number, idempotencyKey = newIdempotencyKey()) =>

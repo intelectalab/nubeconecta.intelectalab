@@ -30,6 +30,26 @@ final class ContractController
         return CursorPagination::respond($query, $request, ['created_at', 'number', 'status', 'starts_on', 'ends_on'], ContractResource::class);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Contract::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'signed_active') as active,"
+            ." count(*) filter (where status = 'sent') as sent,"
+            ." count(*) filter (where status = 'in_review') as in_review,"
+            ." count(*) filter (where status = 'expired') as expired"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'active' => (int) $row->active,
+            'sent' => (int) $row->sent,
+            'in_review' => (int) $row->in_review,
+            'expired' => (int) $row->expired,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         return (new ContractResource($this->contracts->create($request->validate($this->contracts->rules()), $request->header('Idempotency-Key'))))->response()->setStatusCode(201);

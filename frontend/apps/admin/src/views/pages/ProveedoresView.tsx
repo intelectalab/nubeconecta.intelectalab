@@ -1,22 +1,28 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isProblem, type Provider, type ProviderAccount, type ProviderInput, type ProviderAccountInput, type ProviderType } from '@hub/api';
 import { useApp } from '../../app/context';
+import { filterParam, parseFilterParam } from '../../app/filterParam';
+import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
-import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Toolbar } from '../../components/ui';
+import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
 import { CustomerSearch } from './clientes/CustomerSearch';
 import { errorText, fDate, useCan, useLoad } from './clientes/shared';
 import { PROVIDER_STATUS_CHIP, PROVIDER_TYPE_LABEL, providersApi } from './proveedores/shared';
 
 const types = Object.keys(PROVIDER_TYPE_LABEL) as ProviderType[];
 const PER = 25;
-export default function ProveedoresView() {
+export default function ProveedoresView({ param }: ViewProps) {
   const { toast, dialogs } = useApp(); const can = useCan();
   const [type, setType] = useState(''); const [status, setStatus] = useState(''); const [origin, setOrigin] = useState(''); const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null); const [reload, setReload] = useState(0); const [form, setForm] = useState<Provider | null | 'new'>(null); const [detail, setDetail] = useState<Provider | null>(null);
+  // Un token f~ (de un tile) aplica los filtros de estado/origen.
+  useEffect(() => { const f = parseFilterParam(param); if (!f) return; setStatus(f.status ?? ''); setOrigin(f.origin ?? ''); setCursor(null); }, [param]);
   const filter = useMemo(() => ({ type: type as ProviderType | '', status: status as 'active' | 'inactive' | '', origin: origin as 'company' | 'customer' | '' }), [type, status, origin]);
   const res = useLoad(() => providersApi.list({ filter, q: q || undefined, cursor, size: PER, sort: 'name' }), [filter, q, cursor, reload]);
+  const summary = useLoad(() => providersApi.summary(), [reload]);
+  const s = summary.data;
   const rows = res.data?.data ?? []; const meta = res.data?.meta; const refresh = () => setReload(x => x + 1);
   const remove = (p: Provider) => dialogs.confirm({ title: 'Eliminar proveedor', body: <p>¿Eliminar {p.name}?</p>, okLabel: 'Eliminar', onOk: async () => { try { await providersApi.remove(p.id, p.version); toast('Proveedor eliminado', p.name); refresh(); } catch (e) { if (isProblem(e) && e.status === 409) refresh(); toast('No se pudo eliminar', errorText(e), 'err'); } } });
   const cols: Column<Provider>[] = [
@@ -28,6 +34,12 @@ export default function ProveedoresView() {
     { key: 'actions', header: 'Acciones', align: 'r', render: p => <span className="nw">{can('providers.provider.update') ? <button className="btn sm" onClick={() => setForm(p)}>Editar</button> : null} {can('providers.provider.delete') ? <button className="btn sm danger" onClick={() => remove(p)}>Eliminar</button> : null}</span> },
   ];
   return <><PageHead crumbs={[[ 'Infraestructura', 'infra' ], ['Proveedores']]} title="Proveedores" sub="Proveedores externos y sus cuentas." actions={can('providers.provider.create') ? <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" size="sm"/> Nuevo proveedor</button> : null}/>
+    {s ? <StatLine items={[
+      { label: 'Proveedores', value: s.total, to: 'proveedores', param: filterParam({}) },
+      { label: 'Activos', value: s.active, tone: 'ok', to: 'proveedores', param: filterParam({ status: 'active' }) },
+      { label: 'Inactivos', value: s.inactive, to: 'proveedores', param: filterParam({ status: 'inactive' }) },
+      { label: 'De clientes', value: s.customer_origin, tone: 'info', to: 'proveedores', param: filterParam({ origin: 'customer' }) },
+    ]} /> : null}
     <section className="card"><Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}><SearchBox label="Buscar proveedores" placeholder="Buscar…" value={q} onChange={(v) => {setQ(v);setCursor(null)}} />
       <Select label="Tipo" value={type} onChange={v => {setType(v);setCursor(null)}} options={[['','Todos los tipos'], ...types.map(t => [t, PROVIDER_TYPE_LABEL[t]] as [string,string])]} />
       <Select label="Estado" value={status} onChange={v => {setStatus(v);setCursor(null)}} options={[['','Todos los estados'],['active','Activo'],['inactive','Inactivo']]} />

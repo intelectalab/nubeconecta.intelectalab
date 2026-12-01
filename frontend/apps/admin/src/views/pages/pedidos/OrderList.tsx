@@ -13,7 +13,8 @@ import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Modal';
-import { Chip, EmptyState, Kv, Note, PageHead, Select, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Kv, Note, PageHead, Select, StatLine, Toolbar } from '../../../components/ui';
+import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { displayName, errorText, fDateTime, isUuid, moneyMinor, useCan, useLoad } from '../clientes/shared';
 import { SERVICE_CHIP, servicesApi } from '../servicios/shared';
 import { INVOICE_CHIP, invoiceNumber, invoicesApi } from '../facturas/shared';
@@ -21,7 +22,6 @@ import { OrderForm } from './OrderForm';
 import { ORDER_CHIP, ordersApi } from './shared';
 
 const PER = 25;
-const MVP_STATUSES: OrderStatus[] = ['draft', 'approved', 'cancelled'];
 
 export default function OrderList({ param }: { param?: string | null }) {
   const { toast } = useApp();
@@ -34,13 +34,23 @@ export default function OrderList({ param }: { param?: string | null }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
-  // #pedidos/<uuid> abre la ficha (enlace desde el servicio o el comprobante).
+  // #pedidos/<uuid> abre la ficha; un token f~ aplica el filtro de un tile.
   useEffect(() => {
+    if (!param) return;
+    const f = parseFilterParam(param);
+    if (f) {
+      setSt(f.st ?? '');
+      setCursor(null);
+      return;
+    }
     if (isUuid(param)) setOpenId(param);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [param]);
 
   const filter = useMemo<OrderFilters>(() => ({ status: st as OrderFilters['status'], currency: cur as OrderFilters['currency'], created_from: from || undefined, created_to: to || undefined }), [st, cur, from, to]);
   const res = useLoad(() => ordersApi.list({ filter, sort, cursor, size: PER }), [filter, sort, cursor]);
+  const summary = useLoad(() => ordersApi.summary(), []);
+  const s = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const filtered = !!(st || cur || from || to);
@@ -98,9 +108,20 @@ export default function OrderList({ param }: { param?: string | null }) {
           ) : null
         }
       />
+      {s ? (
+        <StatLine
+          items={[
+            { label: 'Pedidos', value: s.total, to: 'pedidos', param: filterParam({}) },
+            { label: 'Revisión manual', value: s.manual_review, tone: 'warn', to: 'pedidos', param: filterParam({ st: 'manual_review' }) },
+            { label: 'Aprovisionando', value: s.provisioning, tone: 'info', to: 'pedidos', param: filterParam({ st: 'provisioning' }) },
+            { label: 'Fallidos', value: s.failed, tone: 'danger', to: 'pedidos', param: filterParam({ st: 'failed' }) },
+            { label: 'Activos', value: s.active, tone: 'ok', to: 'pedidos', param: filterParam({ st: 'active' }) },
+          ]}
+        />
+      ) : null}
       <section className="card">
         <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
-          <Select value={st} onChange={upd(setSt)} label="Estado" options={[['', 'Todos los estados'], ...MVP_STATUSES.map((s): [string, string] => [s, ORDER_STATUS_LABELS[s]])]} />
+          <Select value={st} onChange={upd(setSt)} label="Estado" options={[['', 'Todos los estados'], ...(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((s): [string, string] => [s, ORDER_STATUS_LABELS[s]])]} />
           <Select value={cur} onChange={upd(setCur)} label="Moneda" options={[['', 'Todas las monedas'], ['PEN', 'Soles'], ['USD', 'Dólares']]} />
           <label className="sub" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             Desde
@@ -166,11 +187,12 @@ export default function OrderList({ param }: { param?: string | null }) {
             setCreating(false);
             toast('Pedido creado', `${o.number} · ${moneyMinor(o.total_minor, o.currency)}`);
             res.reload();
+            summary.reload();
             setOpenId(o.id);
           }}
         />
       ) : null}
-      {openId ? <OrderSheet id={openId} onClose={() => setOpenId(null)} onChanged={res.reload} /> : null}
+      {openId ? <OrderSheet id={openId} onClose={() => setOpenId(null)} onChanged={() => { res.reload(); summary.reload(); }} /> : null}
     </>
   );
 }

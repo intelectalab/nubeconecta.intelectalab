@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('contracts', [ContractController::class, 'index'])->middleware('permission:contracts.contract.view')->name('contracts.index');
+    Route::get('contracts/summary', [ContractController::class, 'summary'])->middleware('permission:contracts.contract.view')->name('contracts.summary');
     Route::post('contracts', [ContractController::class, 'store'])->middleware(['permission:contracts.contract.create', 'idempotency'])->name('contracts.store');
     Route::get('contracts/{id}', [ContractController::class, 'show'])->whereUuid('id')->middleware('permission:contracts.contract.view')->name('contracts.show');
     Route::patch('contracts/{id}', [ContractController::class, 'update'])->whereUuid('id')->middleware('permission:contracts.contract.update')->name('contracts.update');

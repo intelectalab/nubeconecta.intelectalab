@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('invoices', [InvoiceController::class, 'index'])->middleware('permission:billing.invoice.view')->name('invoices.index');
+    Route::get('invoices/summary', [InvoiceController::class, 'summary'])->middleware('permission:billing.invoice.view')->name('invoices.summary');
     Route::get('invoices/{id}', [InvoiceController::class, 'show'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('invoices.show');
     Route::get('invoices/{id}/document', [InvoiceController::class, 'document'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('invoices.document');
     Route::post('invoices/{id}/issue', [InvoiceController::class, 'issue'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('invoices.issue');

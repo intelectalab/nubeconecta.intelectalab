@@ -87,6 +87,9 @@ export interface PortalContract {
   created_at: string | null;
 }
 
+/** Conteos para la franja de resumen del listado de contratos. */
+export interface ContractSummary { total: number; active: number; sent: number; in_review: number; expired: number; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -96,6 +99,7 @@ export function createContractsApi(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: ContractFilters } = {}) =>
       http.get<CursorPage<Contract>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    summary: () => http.get<Envelope<ContractSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Contract>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: ContractInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Contract>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: ContractUpdateInput) => http.patch<Envelope<Contract>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

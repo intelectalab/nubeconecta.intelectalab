@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { isProblem, type Ticket, type TicketChannel, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
 import { useApp } from '../../app/context';
-import { parseFilterParam } from '../../app/filterParam';
+import { filterParam, parseFilterParam } from '../../app/filterParam';
 import type { ViewProps } from '../../app/routes';
 import { Icon } from '../../components/Icon';
-import { Chip, EmptyState, Note, PageHead, Select, Skeleton, Toolbar } from '../../components/ui';
+import { Chip, EmptyState, Note, PageHead, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
 import { errorText, useCan, useLoad } from './clientes/shared';
 import { supportApi } from './soporte/api';
 import TicketDetail from './soporte/TicketDetail';
@@ -24,31 +24,43 @@ function TicketInbox({ param }: { param?: string | null }) {
   const can = useCan();
   const [status, setStatus] = useState<TicketStatus | ''>('');
   const [priority, setPriority] = useState<TicketPriority | ''>('');
-  // Token de filtro (f~status=open,priority=high) desde un tile o desde Inicio.
+  const [sla, setSla] = useState<'breached' | ''>('');
+  const [unassigned, setUnassigned] = useState(false);
+  // Token de filtro (f~status=open,sla=breached,unassigned=1) desde un tile o desde Inicio.
   useEffect(() => {
     const f = parseFilterParam(param);
     if (!f) return;
     setStatus(STATUS.some(([k]) => k === f.status) ? (f.status as TicketStatus) : '');
     setPriority(PRIORITY.some(([k]) => k === f.priority) ? (f.priority as TicketPriority) : '');
+    setSla(f.sla === 'breached' ? 'breached' : '');
+    setUnassigned(f.unassigned === '1');
   }, [param]);
   const [creating, setCreating] = useState(false);
   const [subject, setSubject] = useState('');
   const [channel, setChannel] = useState<TicketChannel>('email');
   const [type, setType] = useState<TicketType>('question');
   const [busy, setBusy] = useState(false);
-  const list = useLoad(() => supportApi.tickets.list({ size: 50, filter: { status, priority } }), [status, priority]);
+  const list = useLoad(() => supportApi.tickets.list({ size: 50, filter: { status, priority, sla: sla || undefined, unassigned } }), [status, priority, sla, unassigned]);
+  const summary = useLoad(() => supportApi.tickets.summary(), []);
+  const s = summary.data;
   const rows = list.data?.data ?? [];
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
       const ticket = await supportApi.tickets.create({ subject: subject.trim(), channel, type });
       toast('Ticket creado', ticket.number);
-      setCreating(false); setSubject(''); list.reload(); navigate('tickets', ticket.id);
+      setCreating(false); setSubject(''); list.reload(); summary.reload(); navigate('tickets', ticket.id);
     } catch (err) { toast(isProblem(err) && err.status === 422 ? 'Revise los campos' : 'No se pudo crear el ticket', errorText(err), 'err'); }
     finally { setBusy(false); }
   };
   return <>
     <PageHead crumbs={[["Soporte", 'tickets'], ['Tickets', 'tickets']]} title="Tickets" sub="Bandeja de soporte" actions={can('helpdesk.ticket.create') ? <button className="btn primary" type="button" onClick={() => setCreating((v) => !v)}><Icon name="plus" size="sm" /> Nuevo ticket</button> : null} />
+    {s ? <StatLine items={[
+      { label: 'Tickets', value: s.total, to: 'tickets', param: filterParam({}) },
+      { label: 'Sin asignar', value: s.unassigned, tone: 'warn', to: 'tickets', param: filterParam({ unassigned: '1' }) },
+      { label: 'Fuera de SLA', value: s.sla_breached, tone: 'danger', to: 'tickets', param: filterParam({ sla: 'breached' }) },
+      { label: 'Escalados', value: s.escalated, tone: 'high', to: 'tickets', param: filterParam({ status: 'escalated' }) },
+    ]} /> : null}
     {creating ? <form className="card card-b" onSubmit={submit} style={{ display: 'grid', gap: 12, marginBottom: 16 }}>
       <label className="field">Asunto<input className="input" required maxLength={500} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

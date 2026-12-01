@@ -34,7 +34,12 @@ final class PortalInvoiceController
 
     public function document(Request $request, string $id, InvoiceService $invoices): Response
     {
-        return InvoiceController::render($invoices, $this->own($request)->findOrFail($id), $request->boolean('download'));
+        $invoice = $this->own($request)->findOrFail($id);
+        if ($request->query('format') === 'pdf') {
+            return InvoiceController::renderPdf($invoices, $invoice);
+        }
+
+        return InvoiceController::render($invoices, $invoice, $request->boolean('download'));
     }
 
     private function own(Request $request): Builder

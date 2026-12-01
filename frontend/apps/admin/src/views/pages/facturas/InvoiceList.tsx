@@ -14,7 +14,8 @@ import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
 import { Modal, Sheet } from '../../../components/Modal';
-import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, StatLine, Toolbar } from '../../../components/ui';
+import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { displayName, downloadBlob, errorText, fDate, fDateTime, isUuid, moneyMinor, useCan, useLoad } from '../clientes/shared';
 import { FISCAL_CHIP, INVOICE_CHIP, invoiceNumber, invoicesApi, MVP_INVOICE_STATUSES } from './shared';
 import PaymentForm from '../cobranza/PaymentForm';
@@ -39,9 +40,16 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
   const [cursor, setCursor] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
 
-  // #facturas/<uuid> abre la ficha (p. ej. desde el pedido); otro texto se usa como búsqueda.
+  // #facturas/<uuid> abre la ficha; un token f~ aplica el filtro de un tile; otro texto se usa como búsqueda.
   useEffect(() => {
     if (!param) return;
+    const f = parseFilterParam(param);
+    if (f) {
+      setSt(f.st ?? '');
+      setOpenId(null);
+      setCursor(null);
+      return;
+    }
     if (isUuid(param)) setOpenId(param);
     else setQ(param);
     setCursor(null);
@@ -56,6 +64,9 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const filtered = !!(q || st || type || fiscal || cur || from || to);
+  const summary = useLoad(() => (embedded ? Promise.resolve(null) : invoicesApi.summary()), [embedded]);
+  const s = summary.data;
+  const reloadList = () => { res.reload(); summary.reload(); };
 
   const upd = (f: (v: string) => void) => (v: string) => {
     f(v);
@@ -115,6 +126,17 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
           El saldo es lo pendiente tras los pagos validados. Abra un comprobante para registrar un pago; los vouchers del portal se validan en Cobranza.
         </Note>
       )}
+      {embedded || !s ? null : (
+        <StatLine
+          items={[
+            { label: 'Comprobantes', value: s.total, to: 'facturas', param: filterParam({}) },
+            { label: 'Borradores', value: s.draft, to: 'facturas', param: filterParam({ st: 'draft' }) },
+            { label: 'Emitidas', value: s.issued, tone: 'info', to: 'facturas', param: filterParam({ st: 'issued' }) },
+            { label: 'Vencidas', value: s.overdue, tone: 'danger', to: 'facturas', param: filterParam({ st: 'overdue' }) },
+            { label: 'Pagadas', value: s.paid, tone: 'ok', to: 'facturas', param: filterParam({ st: 'paid' }) },
+          ]}
+        />
+      )}
       <section className="card">
         <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
           {embedded ? null : <SearchBox value={q} onChange={upd(setQ)} label="Buscar comprobantes" placeholder="Número, cliente o RUC" />}
@@ -169,7 +191,7 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
           </>
         )}
       </section>
-      {openId ? <InvoiceSheet id={openId} onClose={() => setOpenId(null)} onChanged={res.reload} /> : null}
+      {openId ? <InvoiceSheet id={openId} onClose={() => setOpenId(null)} onChanged={reloadList} /> : null}
     </>
   );
 }
@@ -216,7 +238,7 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
     if (!i) return;
     setMsg(null);
     try {
-      downloadBlob(await invoicesApi.document(i.id), `${i.number ?? 'borrador-' + i.id.slice(0, 8)}.html`);
+      downloadBlob(await invoicesApi.documentPdf(i.id), `${i.number ?? 'borrador-' + i.id.slice(0, 8)}.pdf`);
     } catch (e) {
       setMsg(errorText(e));
     }

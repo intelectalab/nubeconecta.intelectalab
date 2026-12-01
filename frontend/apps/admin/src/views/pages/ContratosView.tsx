@@ -5,7 +5,8 @@ import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
-import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Toolbar } from '../../components/ui';
+import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
+import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { CustomerSearch } from './clientes/CustomerSearch';
 import { errorText, fDate, useCan, useLoad, useLookups } from './clientes/shared';
 import { CONTRACT_CHIP, contractsApi } from './contratos/shared';
@@ -14,18 +15,22 @@ const STATUS: Record<ContractStatus, string> = { draft: 'Borrador', in_review: '
 const PER = 25;
 
 export default function ContratosView({ param }: ViewProps) {
-  return param ? <ContractDetail id={param} onBack={() => { window.location.hash = '#contratos'; }} /> : <ContractList />;
+  const f = parseFilterParam(param);
+  // Un token f~ muestra la lista filtrada; un uuid abre el detalle.
+  return param && !f ? <ContractDetail id={param} onBack={() => { window.location.hash = '#contratos'; }} /> : <ContractList key={param ?? ''} initialStatus={f?.status ?? ''} />;
 }
 
-function ContractList() {
+function ContractList({ initialStatus = '' }: { initialStatus?: string }) {
   const can = useCan();
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(initialStatus);
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [reload, setReload] = useState(0);
   const filter = useMemo<ContractFilters>(() => ({ status: status as ContractStatus | '' }), [status]);
   const res = useLoad(() => contractsApi.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, reload]);
+  const summary = useLoad(() => contractsApi.summary(), [reload]);
+  const s = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const cols: Column<Contract>[] = [
@@ -39,6 +44,13 @@ function ContractList() {
   return <>
     <PageHead crumbs={[[ 'Comercial', 'contratos' ], ['Contratos']]} title="Contratos" sub="Contratos y versiones vigentes."
       actions={can('contracts.contract.create') ? <button type="button" className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" size="sm" />Nuevo contrato</button> : null} />
+    {s ? <StatLine items={[
+      { label: 'Contratos', value: s.total, to: 'contratos', param: filterParam({}) },
+      { label: 'Vigentes', value: s.active, tone: 'ok', to: 'contratos', param: filterParam({ status: 'signed_active' }) },
+      { label: 'Enviados', value: s.sent, tone: 'info', to: 'contratos', param: filterParam({ status: 'sent' }) },
+      { label: 'En revisión', value: s.in_review, tone: 'warn', to: 'contratos', param: filterParam({ status: 'in_review' }) },
+      { label: 'Vencidos', value: s.expired, tone: 'danger', to: 'contratos', param: filterParam({ status: 'expired' }) },
+    ]} /> : null}
     <section className="card">
       <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}><SearchBox label="Buscar contratos" placeholder="Buscar número o cliente…" value={q} onChange={(v) => { setQ(v); setCursor(null); }} />
         <Select value={status} onChange={changeStatus} label="Estado" options={[['', 'Todos los estados'], ...Object.entries(STATUS)]} />

@@ -156,10 +156,10 @@ kbd{font-family:var(--f-mono);font-size:11px;padding:1px 5px;border-radius:4px;b
 .crumbs a:hover{color:var(--brand-text);text-decoration:underline}
 .crumbs .i{width:13px;height:13px;opacity:.6}
 .crumbs [aria-current]{color:var(--text-2);font-weight:600}
-.phead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+.phead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .phead h1{font-size:24px;font-weight:700;line-height:1.2}
 .phead p{margin:4px 0 0;color:var(--muted)}
-.phead .acts{display:flex;gap:8px;flex-wrap:wrap}
+.phead .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 h2.sec{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
 
 /* ===== Basic components ===== */
@@ -438,6 +438,14 @@ a.rowlink:hover,button.rowlink:hover,a.rowlink:focus-visible,button.rowlink:focu
 .pop-list .pn-when{flex:none;margin-left:auto;color:var(--faint);font-size:11px;white-space:nowrap}
 .pop-list .pill{flex:none;align-self:center;min-width:22px;height:20px;padding:0 7px;border-radius:10px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .pop-empty{padding:16px 14px;color:var(--muted);font-size:13px;text-align:center}
+.pop-legend{display:flex;gap:14px;align-items:center;margin:0;padding:10px 14px;background:var(--hover);border-bottom:1px solid var(--border)}
+.pop-legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600}
+.pop-legend span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.pop-legend span:last-child::before{background:var(--faint)}
+.pop-h + .pop-list{border-top:0}
+.pop-foot{padding:10px 14px;border-top:1px solid var(--border);text-align:center}
+.pop-foot a{color:var(--brand);font-size:13px;font-weight:600;text-decoration:none}
+.pop-foot a:hover{text-decoration:underline}
 .anchor{position:relative;flex:none}
 .umenu{padding:6px}
 .umenu .who{padding:10px 10px 12px;border-bottom:1px solid var(--border);margin-bottom:6px}

@@ -48,6 +48,29 @@ final class ServiceController
         return CursorPagination::respond($query, $request, ['created_at', 'code', 'commercial_due_date', 'status'], ServiceResource::class);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $today = now()->toDateString();
+        $in30 = now()->addDays(30)->toDateString();
+        $row = Service::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'active') as active,"
+            ." count(*) filter (where status = 'pending') as pending,"
+            ." count(*) filter (where status = 'suspended') as suspended,"
+            ." count(*) filter (where status = 'active' and commercial_due_date between ? and ?) as due_30",
+            [$today, $in30],
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'active' => (int) $row->active,
+            'pending' => (int) $row->pending,
+            'suspended' => (int) $row->suspended,
+            'due_30' => (int) $row->due_30,
+        ]]);
+    }
+
     /** Filtros comunes del panel y del portal. @param list<string> $columns */
     public static function filter(Builder $query, Request $request, array $columns): void
     {

@@ -54,6 +54,9 @@ export interface TaskFilters {
   customer_id?: string;
 }
 
+/** Conteos para la franja de resumen del listado de tareas. */
+export interface TaskSummary { total: number; todo: number; in_progress: number; blocked: number; in_review: number; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -63,6 +66,7 @@ export function createWorkApi(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: TaskFilters } = {}) =>
       http.get<CursorPage<Task>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    summary: () => http.get<Envelope<TaskSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Task>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: TaskInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Task>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: TaskUpdateInput) => http.patch<Envelope<Task>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

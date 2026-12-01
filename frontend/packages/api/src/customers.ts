@@ -234,6 +234,14 @@ export interface CustomerFilters {
   tag?: string;
 }
 
+/** Conteos para la franja de resumen del listado de clientes. */
+export interface CustomerSummary {
+  total: number;
+  active: number;
+  inactive: number;
+  with_overdue: number;
+}
+
 export interface ListParams {
   q?: string;
   sort?: string;
@@ -271,6 +279,7 @@ export function createCustomersApi(http: HttpClient) {
     portalRecordConsent: (input: PortalConsentInput) => http.post<Envelope<ConsentSummary>>(`${portal}/communication-consents`, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     list: (params: ListParams & { filter?: CustomerFilters } = {}) =>
       http.get<CursorPage<Customer>>(`${base}/customers${toQuery({ ...page(params), filter: { ...params.filter, has_overdue_debt: params.filter?.has_overdue_debt ? '1' : undefined } })}`),
+    summary: () => http.get<Envelope<CustomerSummary>>(`${base}/customers/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Customer>>(`${base}/customers/${enc(id)}`).then(unwrap),
     overview: (id: string) => http.get<Envelope<CustomerOverview>>(`${base}/customers/${enc(id)}/overview`).then(unwrap),
     create: (input: CustomerInput, idempotencyKey = newIdempotencyKey()) =>

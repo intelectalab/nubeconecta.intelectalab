@@ -21,6 +21,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     };
 
     $crud('tickets', TicketController::class, 'helpdesk.ticket');
+    Route::get('tickets/summary', [TicketController::class, 'summary'])->middleware('permission:helpdesk.ticket.view')->name('tickets.summary');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');
     $crud('complaints', ComplaintController::class, 'helpdesk.complaint');
     Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:helpdesk.complaint.respond', 'idempotency:optional'])->name('complaints.responses.store');

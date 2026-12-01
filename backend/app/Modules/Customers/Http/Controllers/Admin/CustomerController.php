@@ -46,6 +46,24 @@ final class CustomerController
         return CursorPagination::respond($this->filtered($request), $request, ['code', 'legal_name', 'trade_name', 'country', 'created_at', 'updated_at'], CustomerResource::class, 'legal_name');
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Customer::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'active') as active,"
+            ." count(*) filter (where status = 'inactive') as inactive,"
+            ." count(*) filter (where exists (select 1 from invoices i where i.customer_id = customers.id and i.status = 'overdue' and i.balance_minor > 0)) as with_overdue"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'active' => (int) $row->active,
+            'inactive' => (int) $row->inactive,
+            'with_overdue' => (int) $row->with_overdue,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         app(\App\Shared\Organization\PlanLimits::class)->assertCanAdd('customers');

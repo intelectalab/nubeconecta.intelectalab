@@ -5,7 +5,8 @@ import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
-import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Toolbar } from '../../components/ui';
+import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
+import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { CustomerSearch } from './clientes/CustomerSearch';
 import { errorText, fDate, fDateTime, moneyMinor, useCan, useLoad, useLookups } from './clientes/shared';
 import { quotesApi, QUOTE_CHIP } from './cotizaciones/shared';
@@ -17,12 +18,14 @@ const formatInputMoney = (minor: number) => (minor / 100).toFixed(2);
 const toMinor = (amount: string) => Math.round((Number(amount) || 0) * 100);
 
 export default function CotizacionesView({ param }: ViewProps) {
-  return param ? <QuoteDetail id={param} onBack={() => { window.location.hash = '#cotizaciones'; }} /> : <QuoteList />;
+  const f = parseFilterParam(param);
+  // Un token f~ muestra la lista filtrada; un uuid abre el detalle.
+  return param && !f ? <QuoteDetail id={param} onBack={() => { window.location.hash = '#cotizaciones'; }} /> : <QuoteList key={param ?? ''} initialStatus={f?.status ?? ''} />;
 }
 
-function QuoteList() {
+function QuoteList({ initialStatus = '' }: { initialStatus?: string }) {
   const can = useCan();
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(initialStatus);
   const [currency, setCurrency] = useState('');
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
@@ -30,6 +33,8 @@ function QuoteList() {
   const [refresh, setRefresh] = useState(0);
   const filter = useMemo<QuoteFilters>(() => ({ status: status as QuoteStatus | '', currency: currency as Currency | '' }), [status, currency]);
   const res = useLoad(() => quotesApi.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, refresh]);
+  const summary = useLoad(() => quotesApi.summary(), [refresh]);
+  const s = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const columns: Column<Quote>[] = [
@@ -46,6 +51,13 @@ function QuoteList() {
   return <>
     <PageHead crumbs={[[ 'Comercial', 'cotizaciones' ], ['Cotizaciones']]} title="Cotizaciones" sub="Propuestas comerciales y sus versiones vigentes."
       actions={can('sales.quote.create') ? <button type="button" className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" size="sm" />Nueva cotización</button> : null} />
+    {s ? <StatLine items={[
+      { label: 'Cotizaciones', value: s.total, to: 'cotizaciones', param: filterParam({}) },
+      { label: 'Borradores', value: s.draft, to: 'cotizaciones', param: filterParam({ status: 'draft' }) },
+      { label: 'Enviadas', value: s.sent, tone: 'info', to: 'cotizaciones', param: filterParam({ status: 'sent' }) },
+      { label: 'Aceptadas', value: s.accepted, tone: 'ok', to: 'cotizaciones', param: filterParam({ status: 'accepted' }) },
+      { label: 'Vencidas', value: s.expired, tone: 'warn', to: 'cotizaciones', param: filterParam({ status: 'expired' }) },
+    ]} /> : null}
     <section className="card">
       <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}><SearchBox label="Buscar cotizaciones" placeholder="Buscar número o cliente…" value={q} onChange={(v) => { setQ(v); setCursor(null); }} />
         <Select value={status} onChange={changeFilter(setStatus)} label="Estado" options={[['', 'Todos los estados'], ...Object.entries(QUOTE_STATUS_LABELS)]} />

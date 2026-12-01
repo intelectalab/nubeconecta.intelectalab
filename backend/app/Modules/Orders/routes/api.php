@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('orders', [OrderController::class, 'index'])->middleware('permission:orders.order.view')->name('orders.index');
+    Route::get('orders/summary', [OrderController::class, 'summary'])->middleware('permission:orders.order.view')->name('orders.summary');
     Route::post('orders', [OrderController::class, 'store'])->middleware(['permission:orders.order.create', 'idempotency'])->name('orders.store');
     Route::post('orders/totals-preview', [OrderController::class, 'preview'])->middleware('permission:orders.order.create')->name('orders.totals-preview');
     Route::get('orders/{id}', [OrderController::class, 'show'])->whereUuid('id')->middleware('permission:orders.order.view')->name('orders.show');

@@ -22,7 +22,10 @@
     * { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--ink); background: #f3f4f6; margin: 0; padding: 24px; }
     .sheet { max-width: 820px; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-top: 5px solid var(--accent); border-radius: 10px; padding: 28px 32px 24px; }
-    .head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+    table.head { width: 100%; border-collapse: collapse; }
+    table.head td { vertical-align: top; }
+    table.head td.r { text-align: right; }
+    .docbox { display: inline-block; text-align: center; }
     .issuer-name { font-size: 17px; font-weight: 700; color: var(--accent); letter-spacing: .2px; }
     .issuer-meta { color: var(--soft); font-size: 11.5px; margin-top: 3px; }
     .docbox { border: 1.5px solid var(--accent); border-radius: 8px; padding: 10px 18px; text-align: center; min-width: 230px; }
@@ -36,22 +39,26 @@
     .banner.draft { background: #fffbeb; color: #92540a; border: 1px dashed #b45309; }
     .banner.sim { background: #eef5ff; color: #1f3b63; border: 1px dashed #2f5b8f; }
     .banner.void { background: #fdecec; color: #a01919; border: 1px dashed #b91c1c; }
-    .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 4px; }
+    table.parties { width: 100%; border-collapse: separate; border-spacing: 14px 0; margin: 18px -14px 4px; }
+    table.parties td { width: 50%; vertical-align: top; }
     .party { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
     .party h4 { margin: 0 0 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--soft); font-weight: 700; }
-    .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
-    .kv dt { color: var(--soft); white-space: nowrap; } .kv dd { margin: 0; font-weight: 600; }
+    table.kv { border-collapse: collapse; }
+    table.kv td { padding: 2px 0; vertical-align: top; }
+    table.kv td.k { color: var(--soft); white-space: nowrap; padding-right: 10px; } table.kv td.v { font-weight: 600; }
     table.items { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 12px; }
     table.items thead th { background: var(--accent); color: #fff; padding: 8px 10px; text-align: left; font-size: 11px; letter-spacing: .3px; }
     table.items tbody td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
     table.items tbody tr:nth-child(even) td { background: #fafbfc; }
     .n { text-align: right; white-space: nowrap; }
     .mono { font-variant-numeric: tabular-nums; }
-    .foot { display: flex; justify-content: space-between; gap: 24px; margin-top: 18px; align-items: flex-start; }
-    .words { flex: 1; }
+    table.foot { width: 100%; border-collapse: collapse; margin-top: 18px; }
+    table.foot td { vertical-align: top; }
+    table.foot td.r { text-align: right; }
+    .words { }
     .words .lbl { color: var(--soft); font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; }
     .words .amt { font-weight: 700; margin-top: 2px; }
-    table.totals { width: 300px; border-collapse: collapse; }
+    table.totals { width: 300px; border-collapse: collapse; margin-left: auto; }
     table.totals th { text-align: left; color: var(--soft); font-weight: 600; padding: 5px 8px; }
     table.totals td { text-align: right; padding: 5px 8px; white-space: nowrap; }
     table.totals tr.total th, table.totals tr.total td { background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 700; border-radius: 6px; }
@@ -67,18 +74,22 @@
 </head>
 <body>
 <div class="sheet">
-    <div class="head">
-        <div>
+    <table class="head">
+        <tr>
+        <td>
             <div class="issuer-name">{{ $doc['issuer']['legal_name'] }}</div>
             @if ($doc['issuer']['brand'])<div class="issuer-meta">Marca: {{ $doc['issuer']['brand'] }}</div>@endif
             <div class="issuer-meta">{{ $doc['issuer']['address'] ?? 'Domicilio fiscal no registrado' }}</div>
-        </div>
-        <div class="docbox">
+        </td>
+        <td class="r">
+            <div class="docbox">
             <div class="ruc">RUC {{ $doc['issuer']['tax_id'] }}</div>
             <span class="type">{{ mb_strtoupper($doc['type_label']) }}</span>
             <div class="num">{{ $doc['full_number'] ?? 'SIN NUMERAR' }}</div>
-        </div>
-    </div>
+            </div>
+        </td>
+        </tr>
+    </table>
 
     @if ($draft)
         <div class="banner draft">BORRADOR — sin serie ni número, sin valor fiscal.</div>
@@ -90,26 +101,32 @@
         <div class="banner void">ANULADO el {{ $invoice->voided_at?->format('d/m/Y') }}</div>
     @endif
 
-    <div class="parties">
+    <table class="parties">
+        <tr>
+        <td>
         <div class="party">
             <h4>Cliente</h4>
-            <dl class="kv">
-                <dt>Razón social</dt><dd>{{ $doc['customer']['legal_name'] }}</dd>
-                <dt>{{ $docLabel($doc['customer']['tax_id_type']) }}</dt><dd>{{ $doc['customer']['tax_id'] ?? '—' }}</dd>
-                <dt>Dirección</dt><dd>{{ $doc['customer']['address'] ?? '—' }}</dd>
-            </dl>
+            <table class="kv">
+                <tr><td class="k">Razón social</td><td class="v">{{ $doc['customer']['legal_name'] }}</td></tr>
+                <tr><td class="k">{{ $docLabel($doc['customer']['tax_id_type']) }}</td><td class="v">{{ $doc['customer']['tax_id'] ?? '—' }}</td></tr>
+                <tr><td class="k">Dirección</td><td class="v">{{ $doc['customer']['address'] ?? '—' }}</td></tr>
+            </table>
         </div>
+        </td>
+        <td>
         <div class="party">
             <h4>Comprobante</h4>
-            <dl class="kv">
-                <dt>Emisión</dt><dd>{{ $doc['issue_date'] ? \Illuminate\Support\Carbon::parse($doc['issue_date'])->format('d/m/Y') : '—' }}</dd>
-                <dt>Vencimiento</dt><dd>{{ $doc['due_date'] ? \Illuminate\Support\Carbon::parse($doc['due_date'])->format('d/m/Y') : '—' }}</dd>
-                <dt>Moneda</dt><dd>{{ $currencyName }}</dd>
-                <dt>Forma de pago</dt><dd>{{ $credit ? 'Crédito' : 'Contado' }}</dd>
-                <dt>Estado</dt><dd><span class="badge {{ $statusTone }}">{{ $statusLabel }}</span> <span class="issuer-meta">{{ $fiscalLabel }}</span></dd>
-            </dl>
+            <table class="kv">
+                <tr><td class="k">Emisión</td><td class="v">{{ $doc['issue_date'] ? \Illuminate\Support\Carbon::parse($doc['issue_date'])->format('d/m/Y') : '—' }}</td></tr>
+                <tr><td class="k">Vencimiento</td><td class="v">{{ $doc['due_date'] ? \Illuminate\Support\Carbon::parse($doc['due_date'])->format('d/m/Y') : '—' }}</td></tr>
+                <tr><td class="k">Moneda</td><td class="v">{{ $currencyName }}</td></tr>
+                <tr><td class="k">Forma de pago</td><td class="v">{{ $credit ? 'Crédito' : 'Contado' }}</td></tr>
+                <tr><td class="k">Estado</td><td class="v"><span class="badge {{ $statusTone }}">{{ $statusLabel }}</span> <span class="issuer-meta">{{ $fiscalLabel }}</span></td></tr>
+            </table>
         </div>
-    </div>
+        </td>
+        </tr>
+    </table>
 
     <table class="items">
         <thead>
@@ -128,11 +145,13 @@
         </tbody>
     </table>
 
-    <div class="foot">
-        <div class="words">
+    <table class="foot">
+        <tr>
+        <td class="words">
             <div class="lbl">Son</div>
             <div class="amt">{{ $words }}</div>
-        </div>
+        </td>
+        <td class="r">
         <table class="totals">
             <tr><th>Op. gravada</th><td class="mono">{{ $symbol }} {{ $money($doc['taxable_minor']) }}</td></tr>
             @if ($doc['unaffected_minor'] > 0)
@@ -144,7 +163,9 @@
                 <tr class="due"><th>Saldo pendiente</th><td class="mono">{{ $symbol }} {{ $money($invoice->balance_minor) }}</td></tr>
             @endif
         </table>
-    </div>
+        </td>
+        </tr>
+    </table>
 
     <div class="notes">
         @if ($doc['tax_treatment'] === 'export')

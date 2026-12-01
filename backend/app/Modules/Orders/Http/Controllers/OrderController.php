@@ -55,6 +55,26 @@ final class OrderController
         return CursorPagination::respond($query, $request, ['created_at', 'number', 'total_minor', 'status'], OrderResource::class);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Order::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'manual_review') as manual_review,"
+            ." count(*) filter (where status = 'provisioning') as provisioning,"
+            ." count(*) filter (where status = 'failed') as failed,"
+            ." count(*) filter (where status = 'active') as active"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'manual_review' => (int) $row->manual_review,
+            'provisioning' => (int) $row->provisioning,
+            'failed' => (int) $row->failed,
+            'active' => (int) $row->active,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $order = $this->orders->create($request->validate($this->orders->rules()), $request->header('Idempotency-Key'));

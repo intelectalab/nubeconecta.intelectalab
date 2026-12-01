@@ -10,10 +10,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { currentPrice, cycleLabel, isProblem, type Plan, type Product } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
+import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Modal';
-import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, Skeleton, Spinner, Switch, Tabs, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, Skeleton, Spinner, StatLine, Switch, Tabs, Toolbar } from '../../../components/ui';
 import { errorText, moneyMinor, useCan, useLoad, useLookups } from '../clientes/shared';
 import { PlanForm, ProductForm } from './CatalogForms';
 import { ServiceTypesPanel } from './ServiceTypes';
@@ -46,8 +47,10 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const cats = useLoad(() => catalogApi.categories.list({ size: 100, sort: 'sort_order' }).then((r) => r.data), []);
   const categories = cats.data ?? [];
 
-  // #catalogo/<código de categoría> preselecciona la pestaña.
+  // #catalogo/<código de categoría> preselecciona la pestaña; un token f~ aplica el filtro activo/inactivo.
   useEffect(() => {
+    const f = parseFilterParam(param);
+    if (f) { setMode('productos'); setSt(f.active ?? ''); setCursor(null); return; }
     const m = param ? categories.find((c) => c.code === param || c.id === param) : undefined;
     if (m) setCat(m.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -63,6 +66,8 @@ export default function CatalogList({ param }: { param?: string | null }) {
 
   const filter = useMemo(() => ({ category_id: cat || undefined, is_active: st === '' ? undefined : st === '1' }), [cat, st]);
   const res = useLoad(() => catalogApi.products.list({ q: qDeb, filter, cursor, size: PER }), [qDeb, filter, cursor]);
+  const summary = useLoad(() => catalogApi.products.summary(), []);
+  const sm = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const brandName = (id: string | null) => (id ? (brands.find((b) => b.id === id)?.name ?? 'Una marca') : 'Todas');
@@ -179,6 +184,16 @@ export default function CatalogList({ param }: { param?: string | null }) {
         }
       />
       <Tabs tabs={[{ id: 'productos', label: 'Productos' }, { id: 'tipos', label: 'Tipos de servicio' }, { id: 'dominios', label: 'Dominios' }]} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      {sm ? (
+        <StatLine
+          items={[
+            { label: 'Productos', value: sm.total, to: 'catalogo', param: filterParam({}) },
+            { label: 'Activos', value: sm.active, tone: 'ok', to: 'catalogo', param: filterParam({ active: '1' }) },
+            { label: 'Inactivos', value: sm.inactive, to: 'catalogo', param: filterParam({ active: '0' }) },
+            { label: 'Vendibles online', value: sm.sellable, tone: 'info' },
+          ]}
+        />
+      ) : null}
       {cats.error ? (
         <Note kind="warn" icon="tri" role="alert">
           No se pudieron cargar las categorías: {errorText(cats.error)}

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('customers', [CustomerController::class, 'index'])->middleware('permission:customers.customer.view')->name('customers.index');
+    Route::get('customers/summary', [CustomerController::class, 'summary'])->middleware('permission:customers.customer.view')->name('customers.summary');
     Route::post('customers', [CustomerController::class, 'store'])->middleware(['permission:customers.customer.create', 'idempotency:optional'])->name('customers.store');
     Route::get('customers/duplicates', [CustomerController::class, 'duplicates'])->middleware('permission:customers.customer.view')->name('customers.duplicates');
     Route::get('customers/tax-id-lookup', [CustomerController::class, 'taxIdLookup'])->middleware('permission:customers.customer.view')->name('customers.tax-id-lookup');

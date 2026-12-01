@@ -94,6 +94,9 @@ export interface ProviderFilters {
   customer_id?: string;
 }
 
+/** Conteos para la franja de resumen del listado de proveedores. */
+export interface ProviderSummary { total: number; active: number; inactive: number; customer_origin: number; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -103,6 +106,7 @@ export function createProvidersApi(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: ProviderFilters } = {}) =>
       http.get<CursorPage<Provider>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    summary: () => http.get<Envelope<ProviderSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Provider>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: ProviderInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Provider>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: ProviderUpdateInput) => http.patch<Envelope<Provider>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

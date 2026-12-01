@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('services', [ServiceController::class, 'index'])->middleware('permission:services.service.view')->name('services.index');
+    Route::get('services/summary', [ServiceController::class, 'summary'])->middleware('permission:services.service.view')->name('services.summary');
     Route::get('services/{id}', [ServiceController::class, 'show'])->whereUuid('id')->middleware('permission:services.service.view')->name('services.show');
     Route::post('services/{id}/activate', [ServiceController::class, 'activate'])->whereUuid('id')->middleware(['permission:services.service.update', 'idempotency'])->name('services.activate');
     Route::post('services/{id}/suspend', [ServiceController::class, 'suspend'])->whereUuid('id')->middleware(['permission:services.service.suspend', 'idempotency'])->name('services.suspend');

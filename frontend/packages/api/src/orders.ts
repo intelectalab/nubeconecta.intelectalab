@@ -95,6 +95,15 @@ export interface OrderFilters {
   created_to?: string;
 }
 
+/** Conteos para la franja de resumen del listado de pedidos. */
+export interface OrderSummary {
+  total: number;
+  manual_review: number;
+  provisioning: number;
+  failed: number;
+  active: number;
+}
+
 interface Envelope<T> {
   data: T;
 }
@@ -107,6 +116,7 @@ export function createOrdersApi(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: OrderFilters } = {}) =>
       http.get<CursorPage<Order>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    summary: () => http.get<Envelope<OrderSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Order>>(`${base}/${enc(id)}`).then(unwrap),
     preview: (input: OrderInput) => http.post<Envelope<OrderPreview>>(`${base}/totals-preview`, input).then(unwrap),
     create: (input: OrderInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Order>>(base, input, { idempotencyKey }).then(unwrap),

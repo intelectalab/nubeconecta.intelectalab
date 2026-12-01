@@ -267,7 +267,8 @@ function Shell() {
   const feedItems: UserNotification[] = feedLoad.data?.data ?? [];
   const feedUnread = feedLoad.data?.meta.unread_count ?? 0;
   // Badge = pendientes de "Atención hoy" + no leídas del feed (ambos visibles en el popover).
-  const bellTotal = bellItems.reduce((s, i) => s + i.n, 0) + feedUnread;
+  const attentionCount = bellItems.reduce((s, i) => s + i.n, 0);
+  const bellTotal = attentionCount + feedUnread;
   const markFeedRead = (id: string) => {
     void hub.notifications.feed.markRead(id).then(feedLoad.reload, () => undefined);
   };
@@ -321,13 +322,17 @@ function Shell() {
             <span>Ver portal del cliente</span>
           </a>
           <div className="anchor">
-            <button ref={btnNotif} type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={`Notificaciones, ${bellTotal} pendientes`} aria-haspopup="true" aria-expanded={pop === 'notif'}>
+            <button ref={btnNotif} type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={bellTotal ? `Notificaciones: ${attentionCount} para atender hoy y ${feedUnread} sin leer` : 'Notificaciones: sin novedades'} aria-haspopup="true" aria-expanded={pop === 'notif'}>
               <Icon name="bell" />
               {bellTotal ? <span className="dot">{bellTotal}</span> : null}
             </button>
             <div className={`pop${pop === 'notif' ? ' open' : ''}`} role="region" aria-label="Notificaciones">
               {pop === 'notif' ? (
                 <>
+                  <p className="pop-legend">
+                    <span>{attentionCount} para atender hoy</span>
+                    <span>{feedUnread} sin leer</span>
+                  </p>
                   <div className="pop-h">
                     <b>Atención hoy</b>
                     <button type="button" className="btn ghost sm" autoFocus onClick={() => { attentionLoad.reload(); feedLoad.reload(); }}>
@@ -396,6 +401,9 @@ function Shell() {
                       </ul>
                     </>
                   ) : null}
+                  <div className="pop-foot">
+                    <a href="#inicio" onClick={() => setPop(null)}>Ver todo en el inicio</a>
+                  </div>
                 </>
               ) : null}
             </div>

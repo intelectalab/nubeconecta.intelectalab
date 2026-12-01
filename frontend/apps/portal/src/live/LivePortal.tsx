@@ -862,7 +862,7 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
   const doc = async () => {
     if (!i) return;
     try {
-      download(await hub.billing.portalDocument(i.id), `${i.number ?? 'comprobante'}.html`);
+      download(await hub.billing.portalDocumentPdf(i.id), `${i.number ?? 'comprobante'}.pdf`);
     } catch (e) {
       setMsg(errorText(e));
     }

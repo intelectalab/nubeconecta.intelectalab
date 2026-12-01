@@ -38,6 +38,26 @@ final class QuoteController
         return CursorPagination::respond($query, $request, ['created_at', 'number', 'status', 'valid_until'], QuoteResource::class);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Quote::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'draft') as draft,"
+            ." count(*) filter (where status = 'sent') as sent,"
+            ." count(*) filter (where status = 'accepted') as accepted,"
+            ." count(*) filter (where status = 'expired') as expired"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'draft' => (int) $row->draft,
+            'sent' => (int) $row->sent,
+            'accepted' => (int) $row->accepted,
+            'expired' => (int) $row->expired,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $quote = $this->quotes->create($request->validate($this->quotes->rules()), $request->header('Idempotency-Key'));

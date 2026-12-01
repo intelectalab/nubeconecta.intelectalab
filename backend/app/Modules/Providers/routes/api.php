@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('providers', [ProviderController::class, 'index'])->middleware('permission:providers.provider.view')->name('providers.index');
+    Route::get('providers/summary', [ProviderController::class, 'summary'])->middleware('permission:providers.provider.view')->name('providers.summary');
     Route::post('providers', [ProviderController::class, 'store'])->middleware(['permission:providers.provider.create', 'idempotency:optional'])->name('providers.store');
     Route::get('providers/{id}', [ProviderController::class, 'show'])->whereUuid('id')->middleware('permission:providers.provider.view')->name('providers.show');
     Route::patch('providers/{id}', [ProviderController::class, 'update'])->whereUuid('id')->middleware('permission:providers.provider.update')->name('providers.update');

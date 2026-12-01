@@ -45,7 +45,32 @@ final class TicketController
             $value = $request->query($field);
             if (is_string($value) && Str::isUuid($value)) $query->where($field, $value);
         }
+        if ($request->query('sla') === 'breached') $query->where('sla_breached', true);
+        if (filter_var($request->query('unassigned'), FILTER_VALIDATE_BOOLEAN)) $query->whereNull('assignee_id')->whereNotIn('status', ['resolved', 'closed']);
         return CursorPagination::respond($query, $request, ['number', 'created_at', 'updated_at'], TicketResource::class, '-created_at');
+    }
+
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        // OJO: el alias NO debe coincidir con una columna con cast del modelo. `sla_breached`
+        // es boolean en Ticket; si el agregado se aliara igual, Eloquent castearía el conteo
+        // (p. ej. 2 → true → (int) 1). Por eso se usa el alias `breached`.
+        $row = Ticket::query()->whereNull('deleted_at')->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status not in ('resolved','closed')) as open_count,"
+            .' count(*) filter (where sla_breached) as breached,'
+            ." count(*) filter (where assignee_id is null and status not in ('resolved','closed')) as unassigned,"
+            ." count(*) filter (where status = 'escalated') as escalated"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'open' => (int) $row->open_count,
+            'sla_breached' => (int) $row->breached,
+            'unassigned' => (int) $row->unassigned,
+            'escalated' => (int) $row->escalated,
+        ]]);
     }
 
     public function show(string $id): TicketResource { return new TicketResource(Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'messages.authorUser:id,name', 'messages.authorContact:id,name', 'attachments'])->findOrFail($id)); }

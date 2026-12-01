@@ -39,6 +39,21 @@ final class SupportTest extends IdentityTestCase
         $this->getJson('/api/v1/admin/tickets/'.Str::uuid())->assertNotFound();
     }
 
+    public function test_ticket_summary_counts_breached_and_unassigned(): void
+    {
+        $a = $this->postJson('/api/v1/admin/tickets', ['brand_id' => $this->brand, 'channel' => 'portal', 'subject' => 'A'])->assertCreated()->json('data.id');
+        $b = $this->postJson('/api/v1/admin/tickets', ['brand_id' => $this->brand, 'channel' => 'portal', 'subject' => 'B'])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/admin/tickets', ['brand_id' => $this->brand, 'channel' => 'portal', 'subject' => 'C'])->assertCreated();
+        \Illuminate\Support\Facades\DB::table('tickets')->whereIn('id', [$a, $b])->update(['sla_breached' => true]);
+
+        $s = $this->getJson('/api/v1/admin/tickets/summary')->assertOk()->json('data');
+        $this->assertSame(3, $s['total']);
+        // Regresión: `sla_breached` es columna boolean en el modelo; si el agregado se aliara
+        // igual, el cast colapsaría el conteo 2 → true → 1. Debe seguir siendo 2.
+        $this->assertSame(2, $s['sla_breached']);
+        $this->assertSame(3, $s['unassigned']); // ninguno asignado
+    }
+
     public function test_tickets_index_filters_by_customer(): void
     {
         $customer = $this->postJson('/api/v1/admin/customers', [

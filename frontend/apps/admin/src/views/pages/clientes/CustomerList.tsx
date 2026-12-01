@@ -9,7 +9,8 @@ import { useViewState } from '../../../app/storage';
 import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
-import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Note, PageHead, SearchBox, Select, StatLine, Toolbar } from '../../../components/ui';
+import { filterParam } from '../../../app/filterParam';
 import { CustomerForm } from './CustomerForm';
 import { COUNTRY_OPTIONS, countryName, customersApi, docOf, downloadBlob, errorText, moneyMinor, STATUS_LABEL, useCan, useLoad, useLookups } from './shared';
 
@@ -52,6 +53,8 @@ export default function CustomerList() {
   );
 
   const res = useLoad(() => customersApi.list({ q: qDeb, filter, sort, cursor, size: PER }), [qDeb, filter, sort, cursor]);
+  const summary = useLoad(() => customersApi.summary(), []);
+  const s = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const brandName = (id: string) => brands.find((b) => b.id === id)?.name ?? '—';
@@ -156,6 +159,16 @@ export default function CustomerList() {
           </>
         }
       />
+      {s ? (
+        <StatLine
+          items={[
+            { label: 'Clientes', value: s.total, to: 'clientes', param: filterParam({}) },
+            { label: 'Activos', value: s.active, tone: 'ok', to: 'clientes', param: filterParam({ st: 'active' }) },
+            { label: 'Inactivos', value: s.inactive, to: 'clientes', param: filterParam({ st: 'inactive' }) },
+            { label: 'Con deuda vencida', value: s.with_overdue, tone: 'danger', to: 'clientes', param: filterParam({ deuda: '1' }) },
+          ]}
+        />
+      ) : null}
       <section className="card">
         <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
           <SearchBox value={q} onChange={upd(setQ)} placeholder="Nombre, documento, código o correo…" label="Buscar clientes" />

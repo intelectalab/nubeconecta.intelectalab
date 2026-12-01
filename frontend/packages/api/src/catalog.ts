@@ -167,6 +167,9 @@ export interface ProductFilters {
   billing_type?: BillingType | '';
 }
 
+/** Conteos para la franja de resumen del listado de productos. */
+export interface ProductSummary { total: number; active: number; inactive: number; sellable: number; }
+
 /** Precio vigente hoy de un plan en una moneda (mismo criterio que el backend). */
 export function currentPrice(plan: Plan, currency: Currency, today = new Date().toISOString().slice(0, 10)): PlanPrice | undefined {
   return (plan.prices ?? [])
@@ -277,6 +280,7 @@ export function createCatalogApi(http: HttpClient) {
       ...products,
       list: (params: ListParams & { filter?: ProductFilters } = {}) =>
         products.list({ ...params, filter: { ...params.filter, is_active: bool(params.filter?.is_active), sellable_online: bool(params.filter?.sellable_online) } }),
+      summary: () => http.get<Envelope<ProductSummary>>('/api/v1/admin/products/summary').then((r) => r.data),
       addons: {
         list: (productId: string) => http.get<Envelope<ProductAddon[]>>(encProduct(productId)).then((r) => r.data),
         attach: (productId: string, input: ProductAddonInput) => http.post<Envelope<ProductAddon>>(encProduct(productId), input).then((r) => r.data),

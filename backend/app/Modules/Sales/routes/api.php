@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     Route::get('quotes', [QuoteController::class, 'index'])->middleware('permission:sales.quote.view')->name('quotes.index');
+    Route::get('quotes/summary', [QuoteController::class, 'summary'])->middleware('permission:sales.quote.view')->name('quotes.summary');
     Route::post('quotes', [QuoteController::class, 'store'])->middleware(['permission:sales.quote.create', 'idempotency'])->name('quotes.store');
     Route::get('quotes/{id}', [QuoteController::class, 'show'])->whereUuid('id')->middleware('permission:sales.quote.view')->name('quotes.show');
     Route::patch('quotes/{id}', [QuoteController::class, 'update'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('quotes.update');

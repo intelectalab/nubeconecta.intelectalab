@@ -33,6 +33,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 
     $crud('product-categories', ProductCategoryController::class, 'catalog.product_category');
     $crud('products', ProductController::class, 'catalog.product');
+    Route::get('products/summary', [ProductController::class, 'summary'])->middleware('permission:catalog.product.view')->name('products.summary');
     $crud('plans', PlanController::class, 'catalog.plan');
     $crud('plan-prices', PlanPriceController::class, 'catalog.plan_price');
     $crud('product-listings', ProductListingController::class, 'catalog.product_listing');

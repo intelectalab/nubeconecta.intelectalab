@@ -13,10 +13,11 @@ import { isProblem, newIdempotencyKey, SERVICE_STATUS_LABELS, type Service, type
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
 import { href } from '../../../app/routeMeta';
+import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Modal';
-import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, StatLine, Toolbar } from '../../../components/ui';
 import { displayName, errorText, fDate, fDateTime, isUuid, moneyMinor, useCan, useLoad } from '../clientes/shared';
 import { cycleLabel, MVP_SERVICE_STATUSES, SERVICE_ACTIONS, SERVICE_CHIP, servicesApi } from './shared';
 
@@ -35,9 +36,18 @@ export default function ServiceList({ param, customerId }: { param?: string | nu
   const [cursor, setCursor] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
 
-  // #servicios/<uuid> abre la ficha (p. ej. desde el pedido); otro texto se usa como búsqueda.
+  // #servicios/<uuid> abre la ficha; un token f~ aplica el filtro de un tile; otro texto se usa como búsqueda.
   useEffect(() => {
     if (!param) return;
+    const f = parseFilterParam(param);
+    if (f) {
+      setSt(f.st ?? '');
+      setFrom(f.from ?? '');
+      setTo(f.to ?? '');
+      setOpenId(null);
+      setCursor(null);
+      return;
+    }
     if (isUuid(param)) setOpenId(param);
     else setQ(param);
     setCursor(null);
@@ -49,6 +59,10 @@ export default function ServiceList({ param, customerId }: { param?: string | nu
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
   const filtered = !!(q || st || from || to);
+  const summary = useLoad(() => (embedded ? Promise.resolve(null) : servicesApi.summary()), [embedded]);
+  const s = summary.data;
+  const today = new Date().toISOString().slice(0, 10);
+  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 
   const upd = (f: (v: string) => void) => (v: string) => {
     f(v);
@@ -105,6 +119,17 @@ export default function ServiceList({ param, customerId }: { param?: string | nu
   return (
     <>
       {embedded ? null : <PageHead crumbs={[['Operación', 'servicios'], ['Servicios']]} title="Servicios" sub="Servicios contratados por los clientes, creados al aprobar cada pedido." />}
+      {embedded || !s ? null : (
+        <StatLine
+          items={[
+            { label: 'Servicios', value: s.total, to: 'servicios', param: filterParam({}) },
+            { label: 'Activos', value: s.active, tone: 'ok', to: 'servicios', param: filterParam({ st: 'active' }) },
+            { label: 'Pendientes', value: s.pending, tone: 'info', to: 'servicios', param: filterParam({ st: 'pending' }) },
+            { label: 'Suspendidos', value: s.suspended, tone: 'warn', to: 'servicios', param: filterParam({ st: 'suspended' }) },
+            { label: 'Vencen en 30 días', value: s.due_30, tone: 'high', to: 'servicios', param: filterParam({ st: 'active', from: today, to: in30 }) },
+          ]}
+        />
+      )}
       <section className="card">
         <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
           {embedded ? null : <SearchBox value={q} onChange={upd(setQ)} label="Buscar servicios" placeholder="Código, nombre o cliente" />}
@@ -156,7 +181,7 @@ export default function ServiceList({ param, customerId }: { param?: string | nu
           </>
         )}
       </section>
-      {openId ? <ServiceSheet id={openId} onClose={() => setOpenId(null)} onChanged={res.reload} /> : null}
+      {openId ? <ServiceSheet id={openId} onClose={() => setOpenId(null)} onChanged={() => { res.reload(); summary.reload(); }} /> : null}
     </>
   );
 }

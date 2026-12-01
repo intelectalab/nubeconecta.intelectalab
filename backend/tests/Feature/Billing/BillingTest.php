@@ -31,6 +31,30 @@ final class BillingTest extends SalesFlowTestCase
         return $this->postJson("/api/v1/admin/invoices/{$id}/issue", [], $this->key())->assertOk()->json('data');
     }
 
+    public function test_invoice_summary_counts_by_status(): void
+    {
+        $base = $this->getJson('/api/v1/admin/invoices/summary')->assertOk()->json('data');
+        $this->orderInvoice($this->approvedOrder()); // queda en borrador
+        $this->issue($this->orderInvoice($this->approvedOrder())['id']); // emitido, con saldo
+
+        $s = $this->getJson('/api/v1/admin/invoices/summary')->assertOk()->json('data');
+        $this->assertSame($base['total'] + 2, $s['total']);
+        $this->assertSame($base['draft'] + 1, $s['draft']);
+        $this->assertSame($base['issued'] + 1, $s['issued']);
+        $this->assertSame($base['receivable'] + 1, $s['receivable']);
+        $this->assertArrayHasKey('overdue', $s);
+        $this->assertArrayHasKey('paid', $s);
+    }
+
+    public function test_invoice_document_downloads_as_pdf(): void
+    {
+        $draft = $this->orderInvoice($this->approvedOrder());
+        $res = $this->get("/api/v1/admin/invoices/{$draft['id']}/document?format=pdf");
+        $res->assertOk();
+        $res->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF', $res->getContent());
+    }
+
     public function test_order_approval_drafts_invoice_with_exact_totals(): void
     {
         $order = $this->approvedOrder();

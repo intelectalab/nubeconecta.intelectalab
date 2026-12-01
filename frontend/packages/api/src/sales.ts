@@ -222,6 +222,9 @@ export interface QuoteFilters {
   currency?: 'PEN' | 'USD' | '';
 }
 
+/** Conteos para la franja de resumen del listado de cotizaciones. */
+export interface QuoteSummary { total: number; draft: number; sent: number; accepted: number; expired: number; }
+
 interface Envelope<T> {
   data: T;
 }
@@ -255,6 +258,7 @@ export function createSalesApi(http: HttpClient) {
     quotes: {
       list: (params: ListParams & { filter?: QuoteFilters } = {}) =>
         http.get<CursorPage<Quote>>(`${quotesBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+      summary: () => http.get<Envelope<QuoteSummary>>(`${quotesBase}/summary`).then(unwrap),
       get: (id: string) => http.get<Envelope<Quote>>(`${quotesBase}/${enc(id)}`).then(unwrap),
       create: (input: QuoteInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Quote>>(quotesBase, input, { idempotencyKey }).then(unwrap),
       update: (id: string, version: number, input: QuoteUpdateInput) => http.patch<Envelope<Quote>>(`${quotesBase}/${enc(id)}`, { ...input, version }).then(unwrap),

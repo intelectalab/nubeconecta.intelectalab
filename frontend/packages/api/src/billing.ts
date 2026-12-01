@@ -121,6 +121,16 @@ export interface InvoiceFilters {
   order_id?: string;
 }
 
+/** Conteos para la franja de resumen del listado de comprobantes. */
+export interface InvoiceSummary {
+  total: number;
+  draft: number;
+  issued: number;
+  overdue: number;
+  paid: number;
+  receivable: number;
+}
+
 export interface InvoicePaymentLine {
   payment_id: string;
   amount_minor: number;
@@ -335,6 +345,7 @@ export function createBillingApi(http: HttpClient) {
   const portal = '/api/v1/portal/invoices';
   return {
     cashflow: () => http.get<Envelope<Cashflow>>('/api/v1/admin/billing/cashflow').then(unwrap),
+    summary: () => http.get<Envelope<InvoiceSummary>>(`${admin}/summary`).then(unwrap),
     list: list(admin),
     get: (id: string) => http.get<Envelope<Invoice>>(`${admin}/${enc(id)}`).then(unwrap),
     issue: (id: string, version?: number, idempotencyKey = newIdempotencyKey()) =>
@@ -345,10 +356,13 @@ export function createBillingApi(http: HttpClient) {
     documentPath: (id: string, download = false) => `${admin}/${enc(id)}/document${download ? '?download=1' : ''}`,
     /** Representación impresa (HTML) como archivo, con la sesión actual. */
     document: (id: string) => http.getBlob(`${admin}/${enc(id)}/document?download=1`),
+    /** Comprobante como PDF descargable, con la sesión actual. */
+    documentPdf: (id: string) => http.getBlob(`${admin}/${enc(id)}/document?format=pdf`),
     portalList: list(portal),
     portalGet: (id: string) => http.get<Envelope<Invoice>>(`${portal}/${enc(id)}`).then(unwrap),
     portalDocumentPath: (id: string, download = false) => `${portal}/${enc(id)}/document${download ? '?download=1' : ''}`,
     portalDocument: (id: string) => http.getBlob(`${portal}/${enc(id)}/document?download=1`),
+    portalDocumentPdf: (id: string) => http.getBlob(`${portal}/${enc(id)}/document?format=pdf`),
     ...createPaymentsApi(http),
   };
 }

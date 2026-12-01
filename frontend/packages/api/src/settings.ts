@@ -1,11 +1,14 @@
 import { toQuery, type HttpClient } from './http';
 
 export type SettingScope = 'global' | 'brand' | 'product' | 'customer' | 'contract';
+export type SettingSource = SettingScope | 'default' | 'undefined';
 export type SettingValue = string | number | boolean | null | unknown[] | Record<string, unknown>;
+/** El backend devuelve el valor resuelto envuelto con su origen y versión. */
+export interface SettingEffective { value: SettingValue; source: SettingSource; version: number | null; }
 export interface SettingDefinition {
   key: string; group: string; description: string; type: string; unit: string | null;
   enum_values: string[] | null; default: SettingValue; requires_definition: boolean;
-  levels: SettingScope[]; edit_permission: string; notes: string | null; effective: SettingValue;
+  levels: SettingScope[]; edit_permission: string; notes: string | null; effective: SettingEffective;
 }
 export interface SettingOverride { id: string; key: string; scope_type: SettingScope; scope_id: string | null; value: SettingValue; version: number; }
 export interface SettingDetail extends SettingDefinition { values?: SettingOverride[]; }

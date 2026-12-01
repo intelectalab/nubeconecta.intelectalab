@@ -41,6 +41,24 @@ final class ProviderController
         return CursorPagination::respond($query, $request, ['code', 'name', 'type', 'status', 'created_at', 'updated_at'], ProviderResource::class, 'name');
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Provider::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'active') as active,"
+            ." count(*) filter (where status = 'inactive') as inactive,"
+            ." count(*) filter (where origin = 'customer') as customer_origin"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'active' => (int) $row->active,
+            'inactive' => (int) $row->inactive,
+            'customer_origin' => (int) $row->customer_origin,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate($this->providers->rules());

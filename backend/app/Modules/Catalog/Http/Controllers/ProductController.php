@@ -103,6 +103,24 @@ final class ProductController extends ResourceController
         return parent::index($request);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = \App\Modules\Catalog\Models\Product::query()->selectRaw(
+            'count(*) as total,'
+            .' count(*) filter (where is_active) as active,'
+            .' count(*) filter (where not is_active) as inactive,'
+            .' count(*) filter (where sellable_online) as sellable'
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'active' => (int) $row->active,
+            'inactive' => (int) $row->inactive,
+            'sellable' => (int) $row->sellable,
+        ]]);
+    }
+
     protected function beforeDelete(Model $model): void
     {
         if (DB::table('order_items')->where('product_id', $model->getKey())->exists() || DB::table('services')->where('product_id', $model->getKey())->exists()) {

@@ -10,6 +10,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Billing\Support\AmountInWords;
 use App\Shared\Pagination\CursorPagination;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,6 +46,28 @@ final class InvoiceController
         }
 
         return CursorPagination::respond($query, $request, ['created_at', 'issue_date', 'due_date', 'total_minor', 'number'], InvoiceResource::class);
+    }
+
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Invoice::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'draft') as draft,"
+            ." count(*) filter (where status = 'issued') as issued,"
+            ." count(*) filter (where status = 'overdue') as overdue,"
+            ." count(*) filter (where status = 'paid') as paid,"
+            ." count(*) filter (where status in ('issued','partially_paid','overdue') and balance_minor > 0) as receivable"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'draft' => (int) $row->draft,
+            'issued' => (int) $row->issued,
+            'overdue' => (int) $row->overdue,
+            'paid' => (int) $row->paid,
+            'receivable' => (int) $row->receivable,
+        ]]);
     }
 
     /** @return array<string, list<mixed>> */
@@ -105,18 +128,36 @@ final class InvoiceController
 
     public function document(Request $request, string $id): Response
     {
-        return self::render($this->invoices, Invoice::query()->findOrFail($id), $request->boolean('download'));
+        $invoice = Invoice::query()->findOrFail($id);
+        if ($request->query('format') === 'pdf') {
+            return self::renderPdf($this->invoices, $invoice);
+        }
+
+        return self::render($this->invoices, $invoice, $request->boolean('download'));
+    }
+
+    /** @return array<string, mixed> variables de la representación impresa */
+    private static function documentData(InvoiceService $invoices, Invoice $invoice): array
+    {
+        $doc = $invoices->document($invoice);
+
+        return [
+            'doc' => $doc, 'invoice' => $invoice, 'words' => AmountInWords::format($doc['total_minor'], $doc['currency']),
+            'simulated' => (bool) ($invoice->custom['einvoice']['simulated'] ?? false),
+        ];
+    }
+
+    private static function baseName(array $doc, Invoice $invoice): string
+    {
+        return $doc['full_number'] ?? 'borrador-'.substr($invoice->id, 0, 8);
     }
 
     /** Representación impresa en HTML (imprimible a PDF desde el navegador); `download=1` la entrega como adjunto. */
     public static function render(InvoiceService $invoices, Invoice $invoice, bool $download): Response
     {
-        $doc = $invoices->document($invoice);
-        $html = view('billing::invoice', [
-            'doc' => $doc, 'invoice' => $invoice, 'words' => AmountInWords::format($doc['total_minor'], $doc['currency']),
-            'simulated' => (bool) ($invoice->custom['einvoice']['simulated'] ?? false),
-        ])->render();
-        $name = ($doc['full_number'] ?? 'borrador-'.substr($invoice->id, 0, 8)).'.html';
+        $data = self::documentData($invoices, $invoice);
+        $html = view('billing::invoice', $data)->render();
+        $name = self::baseName($data['doc'], $invoice).'.html';
 
         return response($html, 200, [
             'Content-Type' => 'text/html; charset=utf-8',
@@ -124,5 +165,15 @@ final class InvoiceController
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'",
         ]);
+    }
+
+    /** Comprobante como PDF descargable (dompdf, sin binarios externos). */
+    public static function renderPdf(InvoiceService $invoices, Invoice $invoice): Response
+    {
+        $data = self::documentData($invoices, $invoice);
+        $name = self::baseName($data['doc'], $invoice).'.pdf';
+        $pdf = Pdf::loadView('billing::invoice', $data)->setPaper('a4');
+
+        return $pdf->download($name);
     }
 }

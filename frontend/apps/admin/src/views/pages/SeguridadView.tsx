@@ -169,7 +169,7 @@ function SecuritySetting({ setting, canEdit, busy, roles, rolesMessage, save }: 
   rolesMessage: string;
   save: (setting: SettingDefinition, value: SettingValue) => void;
 }) {
-  const value = setting.effective ?? setting.default;
+  const value = setting.effective.value ?? setting.default;
   const label = settingLabel(setting);
   const disabled = !canEdit || busy;
 
@@ -231,7 +231,7 @@ export default function SeguridadView() {
   const saveSetting = async (setting: SettingDefinition, value: SettingValue) => {
     setSavingKey(setting.key);
     try {
-      await settingsApi.settings.put(setting.key, { scope_type: 'global', value });
+      await settingsApi.settings.put(setting.key, { scope_type: 'global', value, version: setting.effective.version ?? undefined });
       toast('Ajuste de seguridad guardado', LABELS[setting.key]);
       settings.reload();
     } catch (error) {

@@ -30,7 +30,9 @@ export interface TicketInput {
 export interface TicketMessageInput {
   author_type?: 'staff'; channel: TicketMessageChannel; body: string; is_internal?: boolean; in_reply_to?: string | null;
 }
-export interface TicketFilters { status?: TicketStatus | ''; priority?: TicketPriority | ''; assignee_id?: string; customer_id?: string; brand_id?: string; }
+export interface TicketFilters { status?: TicketStatus | ''; priority?: TicketPriority | ''; assignee_id?: string; customer_id?: string; brand_id?: string; sla?: 'breached' | ''; unassigned?: boolean; }
+/** Conteos para la franja de resumen del listado de tickets. */
+export interface TicketSummary { total: number; open: number; sla_breached: number; unassigned: number; escalated: number; }
 
 /** Representación segura para el cliente del portal. */
 export type PortalTicketType = 'incident' | 'request' | 'question' | 'billing';
@@ -171,8 +173,9 @@ function crud<T, I>(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: TicketFilters } = {}) => {
       const f = params.filter;
-      return http.get<CursorPage<T>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, priority: f?.priority || undefined, assignee_id: f?.assignee_id, customer_id: f?.customer_id || undefined, brand_id: f?.brand_id || undefined })}`);
+      return http.get<CursorPage<T>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, priority: f?.priority || undefined, assignee_id: f?.assignee_id, customer_id: f?.customer_id || undefined, brand_id: f?.brand_id || undefined, sla: f?.sla || undefined, unassigned: f?.unassigned ? '1' : undefined })}`);
     },
+    summary: () => http.get<Envelope<TicketSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<T>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: I, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<T>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: I) => http.patch<Envelope<T>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

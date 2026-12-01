@@ -47,6 +47,26 @@ final class TaskController
         return CursorPagination::respond($query, $request, ['created_at', 'number', 'title', 'due_at', 'status', 'priority'], TaskResource::class);
     }
 
+    /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
+    public function summary(): JsonResponse
+    {
+        $row = Task::query()->selectRaw(
+            'count(*) as total,'
+            ." count(*) filter (where status = 'todo') as todo,"
+            ." count(*) filter (where status = 'in_progress') as in_progress,"
+            ." count(*) filter (where status = 'blocked') as blocked,"
+            ." count(*) filter (where status = 'in_review') as in_review"
+        )->first();
+
+        return response()->json(['data' => [
+            'total' => (int) $row->total,
+            'todo' => (int) $row->todo,
+            'in_progress' => (int) $row->in_progress,
+            'blocked' => (int) $row->blocked,
+            'in_review' => (int) $row->in_review,
+        ]]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $task = $this->tasks->create($request->validate($this->tasks->rules()), $request->header('Idempotency-Key'));
