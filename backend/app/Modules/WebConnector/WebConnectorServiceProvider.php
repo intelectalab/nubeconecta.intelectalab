@@ -9,6 +9,7 @@ use App\Modules\Brands\Events\BrandThemeVersionReverted;
 use App\Modules\Brands\Events\BrandUpdated;
 use App\Modules\Catalog\Events\PlanChanged;
 use App\Modules\Catalog\Events\PlanPriceChanged;
+use App\Modules\Catalog\Events\ProductCatalogChanged;
 use App\Modules\WebConnector\Console\DemoWebCommand;
 use App\Modules\WebConnector\Contracts\CaptchaVerifier;
 use App\Modules\WebConnector\Contracts\DomainAvailabilityChecker;
@@ -18,6 +19,7 @@ use App\Modules\WebConnector\Services\Domains\SocketWhoisClient;
 use App\Modules\WebConnector\Http\Middleware\AuthenticateWpSite;
 use App\Modules\WebConnector\Listeners\InvalidateBrandSites;
 use App\Modules\WebConnector\Listeners\InvalidateCatalogSites;
+use App\Modules\WebConnector\Listeners\InvalidateProductSites;
 use App\Modules\WebConnector\Services\CacheInvalidator;
 use App\Modules\WebConnector\Services\NullCaptchaVerifier;
 use App\Modules\WebConnector\Services\SecretStore;
@@ -68,6 +70,7 @@ final class WebConnectorServiceProvider extends ServiceProvider
 
         Event::listen([BrandUpdated::class, BrandThemeVersionPublished::class, BrandThemeVersionReverted::class], InvalidateBrandSites::class);
         Event::listen([PlanChanged::class, PlanPriceChanged::class], InvalidateCatalogSites::class);
+        Event::listen(ProductCatalogChanged::class, InvalidateProductSites::class);
 
         AboutCommand::add('Hub', fn () => [
             'Vault key' => (static function (): string {

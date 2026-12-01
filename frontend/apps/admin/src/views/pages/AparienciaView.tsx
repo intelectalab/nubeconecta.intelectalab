@@ -32,7 +32,18 @@ const title = (s: string) => s.split('_').map((x) => x[0]?.toUpperCase() + x.sli
 
 type Mode = 'light' | 'dark';
 const MODES: { id: Mode; label: string }[] = [{ id: 'light', label: 'Claro' }, { id: 'dark', label: 'Oscuro' }];
-const COLOR_HELP: Record<string, string> = { primary: 'Botones y elementos activos', secondary: 'Apoyo y detalles', accent: 'Resaltes y etiquetas', background: 'Fondo de pantallas', text: 'Color del texto' };
+const COLOR_HELP: Record<string, string> = { primary: 'Botones y elementos activos', on_primary: 'Texto sobre el color primario', secondary: 'Apoyo y detalles', on_secondary: 'Texto sobre el secundario', accent: 'Resaltes y etiquetas', on_accent: 'Texto sobre el acento', background: 'Fondo de pantallas', text: 'Color del texto', text_muted: 'Texto secundario / notas' };
+// Paleta inicial editable para empezar sin partir de cero: claves que usan la
+// vista previa y el contraste WCAG (text/background obligatorio), con valores
+// que ya cumplen el umbral; la marca luego los ajusta. La tipografía usa una
+// fuente permitida (brands.theme.allowed_fonts) para que guarde sin error.
+const STARTER_TOKENS: Tokens = {
+  colors: {
+    light: { primary: '#0a3fc4', on_primary: '#ffffff', secondary: '#324c75', on_secondary: '#ffffff', accent: '#ef9c24', on_accent: '#1f2937', background: '#ffffff', text: '#0f172a', text_muted: '#475569' },
+    dark: { primary: '#0a3fc4', on_primary: '#ffffff', secondary: '#324c75', on_secondary: '#ffffff', accent: '#ef9c24', on_accent: '#1f2937', background: '#0f172a', text: '#e2e8f0', text_muted: '#94a3b8' },
+  },
+  typography: { font_family: 'Inter' },
+};
 const NAV: Record<'portal' | 'admin', string[]> = { portal: ['Inicio', 'Servicios', 'Facturas', 'Soporte'], admin: ['Panel', 'Clientes', 'Facturación', 'Ajustes'] };
 const full = (c: string, fallback: string) => {
   if (/^#[\da-f]{6}$/i.test(c)) return c;
@@ -178,7 +189,7 @@ export default function AparienciaView({ param }: ViewProps) {
               <div className="form-grid">
                 {(['light', 'dark'] as const).map((m) => { const group = colorFields.filter((f) => f.path[1] === m); const others = m === 'light' ? colorFields.filter((f) => f.path[1] !== 'light' && f.path[1] !== 'dark') : []; const all = [...group, ...others]; return all.length ? <div className="field full" key={m}><b>{others.length && m === 'light' ? 'Colores' : `Colores · modo ${m === 'light' ? 'claro' : 'oscuro'}`}</b><p className="sub" style={{ margin: '2px 0 8px' }}>{m === 'light' ? 'Paleta usada cuando el usuario ve la interfaz en modo claro.' : 'Paleta usada en modo oscuro.'}</p><div className="form-grid">{all.map(({ path, value }) => <label className="field" key={path.join('.')}><span>{title(path[path.length - 1])}{COLOR_HELP[path[path.length - 1]] ? <small className="sub"> · {COLOR_HELP[path[path.length - 1]]}</small> : null}</span><div className="colorf"><input type="color" value={full(value, '#000000')} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} aria-label={path.join(' ')} /><input className="input mono" value={value} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} /></div></label>)}</div></div> : null; })}
                 {fontFields.map(({ path, value }) => <label className="field" key={path.join('.')}><span>Tipografía · {path.map(title).join(' · ')}</span><input className="input" value={value} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setTokens(pathSet(tokens, path, e.target.value))} /></label>)}
-                {!colorFields.length && !fontFields.length ? <div className="field full"><Note>Esta versión no contiene tokens de color ni tipografía editables.</Note></div> : null}
+                {!colorFields.length && !fontFields.length ? <div className="field full"><Note>Esta versión aún no tiene colores ni tipografía.{version.status === 'draft' && can('brands.theme.update') ? ' Empieza con una paleta base y ajústala a tu marca; la vista previa de la derecha va mostrando los cambios.' : ''}</Note>{version.status === 'draft' && can('brands.theme.update') ? <button type="button" className="btn primary" style={{ marginTop: 8, justifySelf: 'start' }} onClick={() => setTokens(structuredClone(STARTER_TOKENS))}><Icon name="plus" size="sm" /> Empezar con una paleta base</button> : null}</div> : null}
                 <label className="field full">Nota del cambio (opcional, queda en el historial)<textarea className="input" rows={2} maxLength={2000} value={changeNote} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setChangeNote(e.target.value)} /></label>
                 <div className="field full"><b>Logo</b><p className="sub">Identificador de archivo (solo lectura): la carga de archivos aún no está disponible desde este editor.</p>{version.logo_file_id ? <code>{version.logo_file_id}</code> : 'Sin logo asociado'}<div style={{ marginTop: 8 }}><b>Favicon</b><p className="sub">Identificador de archivo (solo lectura).</p>{version.favicon_file_id ? <code>{version.favicon_file_id}</code> : 'Sin favicon asociado'}</div></div>
               </div></div>

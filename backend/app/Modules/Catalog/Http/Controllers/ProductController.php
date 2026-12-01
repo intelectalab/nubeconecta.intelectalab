@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Http\Controllers;
 
+use App\Modules\Catalog\Events\ProductCatalogChanged;
 use App\Modules\Catalog\Models\Product;
 use App\Shared\Http\Controllers\ResourceController;
 use App\Shared\Http\Problem\ProblemException;
@@ -126,5 +127,15 @@ final class ProductController extends ResourceController
         if (DB::table('order_items')->where('product_id', $model->getKey())->exists() || DB::table('services')->where('product_id', $model->getKey())->exists()) {
             throw new ProblemException(409, 'product_in_use', 'El producto tiene pedidos o servicios: desactívelo en lugar de borrarlo.');
         }
+    }
+
+    protected function afterSave(Model $model, bool $creating, ?array $before): void
+    {
+        ProductCatalogChanged::dispatch($model->organization_id, $model->getKey(), null, $creating ? 'created' : 'updated');
+    }
+
+    protected function afterDelete(Model $model): void
+    {
+        ProductCatalogChanged::dispatch($model->organization_id, $model->getKey(), null, 'deleted');
     }
 }

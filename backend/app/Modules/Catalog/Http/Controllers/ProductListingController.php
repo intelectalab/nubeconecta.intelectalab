@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Http\Controllers;
 
+use App\Modules\Catalog\Events\ProductCatalogChanged;
 use App\Modules\Catalog\Models\ProductListing;
 use App\Shared\Http\Controllers\ResourceController;
 use App\Shared\Http\Problem\ProblemException;
@@ -72,5 +73,15 @@ final class ProductListingController extends ResourceController
         if ($productBrand !== null && $productBrand !== $model->getAttribute('brand_id')) {
             throw ProblemException::validation(['brand_id' => ['El producto pertenece a otra marca.']]);
         }
+    }
+
+    protected function afterSave(Model $model, bool $creating, ?array $before): void
+    {
+        ProductCatalogChanged::dispatch($model->organization_id, (string) $model->getAttribute('product_id'), (string) $model->getAttribute('brand_id'), $creating ? 'created' : 'updated');
+    }
+
+    protected function afterDelete(Model $model): void
+    {
+        ProductCatalogChanged::dispatch($model->organization_id, (string) $model->getAttribute('product_id'), (string) $model->getAttribute('brand_id'), 'deleted');
     }
 }

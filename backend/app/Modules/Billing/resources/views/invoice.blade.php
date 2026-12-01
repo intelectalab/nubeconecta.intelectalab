@@ -39,9 +39,12 @@
     .banner.draft { background: #fffbeb; color: #92540a; border: 1px dashed #b45309; }
     .banner.sim { background: #eef5ff; color: #1f3b63; border: 1px dashed #2f5b8f; }
     .banner.void { background: #fdecec; color: #a01919; border: 1px dashed #b91c1c; }
-    table.parties { width: 100%; border-collapse: separate; border-spacing: 14px 0; margin: 18px -14px 4px; }
+    table.parties { width: 100%; border-collapse: collapse; margin: 18px 0 4px; }
     table.parties td { width: 50%; vertical-align: top; }
+    table.parties td.pl { padding-right: 7px; }
+    table.parties td.pr { padding-left: 7px; }
     .party { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+    table.kv td.v .fiscal { display: block; font-weight: 400; color: var(--soft); font-size: 10.5px; margin-top: 4px; }
     .party h4 { margin: 0 0 8px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: var(--soft); font-weight: 700; }
     table.kv { border-collapse: collapse; }
     table.kv td { padding: 2px 0; vertical-align: top; }
@@ -103,7 +106,7 @@
 
     <table class="parties">
         <tr>
-        <td>
+        <td class="pl">
         <div class="party">
             <h4>Cliente</h4>
             <table class="kv">
@@ -113,7 +116,7 @@
             </table>
         </div>
         </td>
-        <td>
+        <td class="pr">
         <div class="party">
             <h4>Comprobante</h4>
             <table class="kv">
@@ -121,7 +124,7 @@
                 <tr><td class="k">Vencimiento</td><td class="v">{{ $doc['due_date'] ? \Illuminate\Support\Carbon::parse($doc['due_date'])->format('d/m/Y') : '—' }}</td></tr>
                 <tr><td class="k">Moneda</td><td class="v">{{ $currencyName }}</td></tr>
                 <tr><td class="k">Forma de pago</td><td class="v">{{ $credit ? 'Crédito' : 'Contado' }}</td></tr>
-                <tr><td class="k">Estado</td><td class="v"><span class="badge {{ $statusTone }}">{{ $statusLabel }}</span> <span class="issuer-meta">{{ $fiscalLabel }}</span></td></tr>
+                <tr><td class="k">Estado</td><td class="v"><span class="badge {{ $statusTone }}">{{ $statusLabel }}</span><span class="fiscal">{{ $fiscalLabel }}</span></td></tr>
             </table>
         </div>
         </td>

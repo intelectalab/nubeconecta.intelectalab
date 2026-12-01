@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\WebConnector;
 
 use App\Models\User;
+use App\Modules\Catalog\Events\ProductCatalogChanged;
+use App\Modules\WebConnector\Listeners\InvalidateProductSites;
 use App\Shared\Http\OutboundUrlGuard;
 use App\Modules\WebConnector\Events\WebFormSubmitted;
 use App\Modules\WebConnector\Events\WpCacheInvalidationFailed;
@@ -206,6 +208,26 @@ final class WebConnectorTest extends IdentityTestCase
         });
         $this->assertSame('delivered', DB::table('wp_cache_invalidations')->where('wp_site_id', $site)->where('scope', 'plan')->value('status'));
         $this->assertNotNull(DB::table('wp_sites')->where('id', $site)->value('last_invalidation_at'));
+    }
+
+    public function test_product_and_listing_changes_queue_catalog_invalidation_for_brand_sites(): void
+    {
+        $brand = $this->brand('marca-a');
+        ['site' => $site] = $this->activeSite($brand);
+        $org = DB::table('brands')->where('id', $brand)->value('organization_id');
+        $category = $this->postJson('/api/v1/admin/product-categories', ['code' => 'hosting', 'name' => 'Hosting', 'kind' => 'shared_hosting'])->assertCreated()->json('data.id');
+
+        // El controlador avisa al crear el producto (sin marca: todas las suyas) y su ficha por marca.
+        Event::fake([ProductCatalogChanged::class]);
+        $product = $this->postJson('/api/v1/admin/products', ['code' => 'HOST', 'category_id' => $category, 'brand_id' => $brand, 'name' => 'Hosting', 'billing_type' => 'recurring'])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $product, 'brand_id' => $brand, 'display_name' => ['es' => 'Hosting']])->assertCreated();
+        Event::assertDispatched(ProductCatalogChanged::class, fn (ProductCatalogChanged $e) => $e->productId === $product && $e->brandId === null && $e->action === 'created');
+        Event::assertDispatched(ProductCatalogChanged::class, fn (ProductCatalogChanged $e) => $e->productId === $product && $e->brandId === $brand && $e->action === 'created');
+
+        // El listener encola y entrega un aviso `catalog` al sitio activo de la marca del producto.
+        (new InvalidateProductSites($this->app->make(\App\Modules\WebConnector\Services\CacheInvalidator::class)))
+            ->handle(new ProductCatalogChanged((string) $org, $product, null, 'updated'));
+        $this->assertSame('delivered', DB::table('wp_cache_invalidations')->where('wp_site_id', $site)->where('scope', 'catalog')->value('status'));
     }
 
     public function test_brand_change_queues_invalidation_with_retries_and_manual_retry(): void
