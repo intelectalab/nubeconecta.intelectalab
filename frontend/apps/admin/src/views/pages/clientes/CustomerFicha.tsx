@@ -7,7 +7,7 @@
  * pinta la vista con datos de ejemplo (`mockTab`).
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AGING_LABELS, SERVICE_STATUS_LABELS, isProblem, newIdempotencyKey, CONTACT_ROLES, type AgingBucket, type AuditEvent, type Contact, type ContactInput, type ContactRole, type Contract, type ContractStatus, type Customer, type CustomerNote, type PortalRole, type Service, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
+import { AGING_LABELS, SERVICE_STATUS_LABELS, isProblem, newIdempotencyKey, CONTACT_ROLES, type AgingBucket, type AuditEvent, type Contact, type ContactInput, type ContactRole, type Contract, type ContractStatus, type Customer, type CustomerNote, type PortalInvitationLink, type PortalRole, type Service, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
@@ -413,6 +413,43 @@ function Contactos({ customer, billingMissing, onChange }: { customer: Customer;
     }
   };
 
+  /** Modal con el enlace de invitación y botón para copiarlo (para entregarlo a mano). */
+  const showInviteLink = (d: PortalInvitationLink) => {
+    dialogs.open(
+      <div style={{ display: 'grid', gap: 12 }}>
+        <p className="sub" style={{ margin: 0 }}>
+          Envíale este enlace a <b>{d.email}</b> para que cree su contraseña y entre al portal. Es de un solo uso y vence en {d.expires_hours} h.
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="input" readOnly value={d.link} onFocus={(e) => e.currentTarget.select()} style={{ flex: 1 }} aria-label="Enlace de invitación" />
+          <button
+            type="button"
+            className="btn sm primary"
+            onClick={() => {
+              void navigator.clipboard?.writeText(d.link);
+              toast('Enlace copiado');
+            }}
+          >
+            Copiar
+          </button>
+        </div>
+        <Note kind="warn" icon="tri">
+          Al generar este enlace, cualquier enlace de invitación anterior deja de funcionar.
+        </Note>
+      </div>,
+      { title: 'Enlace de invitación al portal', footer: <button type="button" className="btn" onClick={dialogs.close}>Cerrar</button> },
+    );
+  };
+
+  /** Genera y muestra el enlace de invitación del contacto. */
+  const inviteLink = async (id: string) => {
+    try {
+      showInviteLink(await customersApi.contacts.portalInvitationLink(id));
+    } catch (e) {
+      toast('No se pudo generar el enlace', errorText(e), 'err');
+    }
+  };
+
   const rows = list.data?.data ?? [];
   return (
     <section className="card">
@@ -494,9 +531,16 @@ function Contactos({ customer, billingMissing, onChange }: { customer: Customer;
                         </button>{' '}
                         {k.portal_role ? (
                           <>
-                            <button type="button" className="btn sm" onClick={() => void run(() => customersApi.contacts.resendInvitation(k.id), 'Invitación reenviada')}>
-                              Reenviar invitación
-                            </button>{' '}
+                            {!k.portal_activated ? (
+                              <>
+                                <button type="button" className="btn sm primary" onClick={() => void inviteLink(k.id)}>
+                                  Ver enlace de invitación
+                                </button>{' '}
+                                <button type="button" className="btn sm" onClick={() => void run(() => customersApi.contacts.resendInvitation(k.id), 'Invitación reenviada por correo')}>
+                                  Reenviar por correo
+                                </button>{' '}
+                              </>
+                            ) : null}
                             <button
                               type="button"
                               className="btn sm"

@@ -37,6 +37,8 @@ final class ContactResource extends JsonResource
             $user = $c->user_id ? $c->user()->first() : null;
             $data['mfa_enabled'] = $user?->mfa_enabled_at !== null;
             $data['last_login_at'] = $user?->last_login_at?->toIso8601String();
+            // true cuando la cuenta ya creó su contraseña (invitación consumida).
+            $data['portal_activated'] = $user !== null && $user->password_hash !== null;
         }
         $data['consent'] = app(ConsentService::class)->summary($c);
 

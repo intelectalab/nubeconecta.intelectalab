@@ -145,11 +145,20 @@ export interface Contact {
   mfa_enabled?: boolean;
   /** Solo en el panel. */
   last_login_at?: string | null;
+  /** Solo en el panel: true si ya creó su contraseña (invitación consumida). */
+  portal_activated?: boolean;
   consent: ConsentSummary;
 }
 
 /** ContactResource in portal mode omits internal user/security/audit/custom data. */
-export type PortalContact = Omit<Contact, 'user_id' | 'custom' | 'created_by' | 'updated_by' | 'mfa_enabled' | 'last_login_at'>;
+export type PortalContact = Omit<Contact, 'user_id' | 'custom' | 'created_by' | 'updated_by' | 'mfa_enabled' | 'last_login_at' | 'portal_activated'>;
+
+/** Enlace de invitación al portal (de un solo uso) para entregarlo a mano. */
+export interface PortalInvitationLink {
+  link: string;
+  expires_hours: number;
+  email: string;
+}
 
 export interface ContactInput {
   name?: string;
@@ -307,6 +316,7 @@ export function createCustomersApi(http: HttpClient) {
       grantPortal: (id: string, role: PortalRole) => http.post<Envelope<Contact>>(`${base}/contacts/${enc(id)}/portal-access`, { role }).then(unwrap),
       revokePortal: (id: string) => http.delete<unknown>(`${base}/contacts/${enc(id)}/portal-access`),
       resendInvitation: (id: string) => http.post<unknown>(`${base}/contacts/${enc(id)}/portal-invitation`),
+      portalInvitationLink: (id: string) => http.post<Envelope<PortalInvitationLink>>(`${base}/contacts/${enc(id)}/portal-invitation-link`).then(unwrap),
     },
 
     /** Vista "ver como cliente": solo lectura sobre la sesión del staff, auditada. */

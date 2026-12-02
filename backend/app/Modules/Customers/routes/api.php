@@ -54,6 +54,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
         Route::post('portal-access', [ContactController::class, 'grantPortal'])->middleware('permission:customers.contact.update')->name('portal-access.grant');
         Route::delete('portal-access', [ContactController::class, 'revokePortal'])->middleware('permission:customers.contact.update')->name('portal-access.revoke');
         Route::post('portal-invitation', [ContactController::class, 'resendInvitation'])->middleware('permission:customers.contact.update')->name('portal-invitation');
+        Route::post('portal-invitation-link', [ContactController::class, 'portalInvitationLink'])->middleware('permission:customers.contact.update')->name('portal-invitation-link');
         Route::get('communication-consents', [ContactController::class, 'consents'])->middleware('permission:customers.communication_consent.view')->name('consents.index');
         Route::post('communication-consents', [ContactController::class, 'recordConsent'])->middleware('permission:customers.communication_consent.update')->name('consents.store');
     });

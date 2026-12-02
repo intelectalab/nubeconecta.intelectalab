@@ -9,6 +9,7 @@ use App\Modules\Customers\Events\ContactPortalAccessGranted;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Services\AuthSessionManager;
+use App\Modules\Identity\Services\PortalCredentialService;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,11 @@ final class PortalAccessService
 {
     public const ROLES = ['customer_admin', 'customer_user'];
 
-    public function __construct(private readonly AuditLogger $audit, private readonly AuthSessionManager $sessions) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly AuthSessionManager $sessions,
+        private readonly PortalCredentialService $credentials,
+    ) {}
 
     public function grant(Contact $contact, string $roleCode): Contact
     {
@@ -85,6 +90,28 @@ final class PortalAccessService
         }
         $this->audit->record('contact.portal_invitation_resent', 'contact', $contact->id, null, null, ['user_id' => $contact->user_id], $contact->customer_id);
         ContactPortalAccessGranted::dispatch($contact->organization_id, $contact->id, $contact->user_id);
+    }
+
+    /**
+     * Enlace de invitación para entregar al cliente a mano (p. ej. cuando no hay
+     * SMTP). Emite uno nuevo e invalida el anterior; la cuenta ya activada usa
+     * «Olvidé mi contraseña», no una invitación.
+     *
+     * @return array{link: string, expires_hours: int, email: string}
+     */
+    public function invitationLink(Contact $contact): array
+    {
+        if ($contact->user_id === null) {
+            throw new ProblemException(409, 'conflict', 'El contacto no tiene acceso al portal.');
+        }
+        $user = User::query()->findOrFail($contact->user_id);
+        if ($user->password_hash !== null) {
+            throw new ProblemException(409, 'already_activated', 'La cuenta ya está activada: el cliente debe usar «Olvidé mi contraseña».');
+        }
+        $invite = $this->credentials->issueInvitation($user);
+        $this->audit->record('contact.portal_invitation_link_viewed', 'contact', $contact->id, null, null, ['user_id' => $user->id], $contact->customer_id);
+
+        return $invite + ['email' => $user->email];
     }
 
     public function portalRole(Contact $contact): ?string

@@ -130,6 +130,12 @@ final class ContactController
         return response()->noContent();
     }
 
+    /** POST …/contacts/{id}/portal-invitation-link: enlace de invitación para entregarlo a mano (sin depender del correo). */
+    public function portalInvitationLink(string $id): JsonResponse
+    {
+        return response()->json(['data' => $this->portal->invitationLink(Contact::query()->findOrFail($id))]);
+    }
+
     public function consents(Request $request, string $id): JsonResponse
     {
         $contact = Contact::query()->findOrFail($id);

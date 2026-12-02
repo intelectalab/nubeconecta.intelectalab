@@ -26,12 +26,24 @@ final class PortalCredentialService
     /** Envía (en cola) el correo de invitación con enlace nuevo; invalida el anterior. */
     public function sendInvitation(User $user): void
     {
+        $this->issueInvitation($user);
+    }
+
+    /**
+     * Emite un enlace de invitación nuevo (invalida el anterior), encola el correo
+     * y devuelve el enlace para poder entregarlo a mano cuando no hay SMTP.
+     *
+     * @return array{link: string, expires_hours: int}
+     */
+    public function issueInvitation(User $user): array
+    {
+        $hours = max(1, (int) config('hub.auth.invitation_hours'));
         $token = $this->tokens->issue($user, UserTokenService::INVITATION);
-        Mail::to($user->email)->queue(new PortalLinkMail(
-            'invitation', $user->name, PortalLinkMail::link('invitation', $token),
-            self::duration((int) config('hub.auth.invitation_hours') * 60),
-        ));
+        $link = PortalLinkMail::link('invitation', $token);
+        Mail::to($user->email)->queue(new PortalLinkMail('invitation', $user->name, $link, self::duration($hours * 60)));
         $this->audit->record('user.invitation_sent', 'user', $user->id, null, null, [], actor: ['type' => 'system', 'id' => null], organizationId: $user->organization_id);
+
+        return ['link' => $link, 'expires_hours' => $hours];
     }
 
     /** La respuesta HTTP es genérica: nada de aquí revela si el correo existe. */
