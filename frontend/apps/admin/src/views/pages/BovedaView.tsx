@@ -92,6 +92,17 @@ function SecretForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
   const [name, setName] = useState('');
   const [ownerType, setOwnerType] = useState<SecretOwnerType>('service');
   const [ownerId, setOwnerId] = useState('');
+  // Selector del propietario para los tipos con lista; el resto queda como texto.
+  const svcList = useLoad(() => hub.services.list({ size: 200 }), []);
+  const resList = useLoad(() => hub.inventory.resources.list({ size: 200 }), []);
+  const domList = useLoad(() => hub.domains.list({ size: 200 }), []);
+  const cliList = useLoad(() => hub.customers.list({ size: 200 }), []);
+  const ownerOptions: [string, string][] | null =
+    ownerType === 'service' ? (svcList.data?.data ?? []).map((s) => [s.id, `${s.label} (${s.code})`])
+      : ownerType === 'resource' ? (resList.data?.data ?? []).map((r) => [r.id, r.name])
+        : ownerType === 'domain' ? (domList.data?.data ?? []).map((d) => [d.id, d.name])
+          : ownerType === 'customer' ? (cliList.data?.data ?? []).map((c) => [c.id, c.trade_name ?? c.legal_name])
+            : null;
   const [username, setUsername] = useState('');
   const [host, setHost] = useState('');
   const [port, setPort] = useState('');
@@ -121,8 +132,12 @@ function SecretForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
         <label className="field">Tipo*<select className="input" value={kind} onChange={(e) => setKind(e.target.value as SecretKind)}>{KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
         <label className="field">Nombre*<input required className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="cPanel de cliente X" /></label>
-        <label className="field">Pertenece a*<select className="input" value={ownerType} onChange={(e) => setOwnerType(e.target.value as SecretOwnerType)}>{OWNER_TYPES.map((o) => <option key={o} value={o}>{OWNER_LABEL[o]}</option>)}</select></label>
-        <label className="field">Identificador del propietario*<input required className="input mono" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="identificador del servicio, servidor, etc." /></label>
+        <label className="field">Pertenece a*<select className="input" value={ownerType} onChange={(e) => { setOwnerType(e.target.value as SecretOwnerType); setOwnerId(''); }}>{OWNER_TYPES.map((o) => <option key={o} value={o}>{OWNER_LABEL[o]}</option>)}</select></label>
+        {ownerOptions ? (
+          <label className="field">{OWNER_LABEL[ownerType]}*<select required className="input" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}><option value="">— Elegir —</option>{ownerOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        ) : (
+          <label className="field">Identificador del propietario*<input required className="input mono" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="identificador del servidor, cuenta, etc." /></label>
+        )}
         <label className="field">Usuario<input className="input" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
         <label className="field">Host<input className="input" value={host} onChange={(e) => setHost(e.target.value)} /></label>
         <label className="field">Puerto<input className="input" type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} /></label>

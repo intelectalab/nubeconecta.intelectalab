@@ -7,6 +7,7 @@ import { Icon } from '../../../components/Icon';
 import { Chip, EmptyState, Note, Select, Skeleton, Spinner, Switch, Tabs, Toolbar } from '../../../components/ui';
 import { errorText, useCan, useLoad } from '../clientes/shared';
 import { catalogApi } from './shared';
+import { hub } from '../../../auth/client';
 
 type ExtensionDraft = {
   tld: string; default_registrar_id: string; min_margin_percent: string;
@@ -97,6 +98,7 @@ function ExtensionEditor({ item, onClose, onSaved }: { item?: DomainExtension; o
   const can = useCan();
   const [draft, setDraft] = useState<ExtensionDraft>(initialExtension);
   const [busy, setBusy] = useState(false);
+  const providers = useLoad(() => hub.providers.list({ size: 200 }), []);
   const allowed = item ? can('catalog.domain_extension.update') : can('catalog.domain_extension.create');
   useEffect(() => { if (item) setDraft({ tld: item.tld, default_registrar_id: item.default_registrar_id, min_margin_percent: item.min_margin_percent == null ? '' : String(item.min_margin_percent), sellable_online: item.sellable_online, allows_transfer_in: item.allows_transfer_in, is_featured: item.is_featured, sort_order: String(item.sort_order), is_active: item.is_active }); }, [item]);
   const save = async () => {
@@ -116,7 +118,7 @@ function ExtensionEditor({ item, onClose, onSaved }: { item?: DomainExtension; o
   return <Sheet open onClose={onClose} title={item ? `Editar ${item.tld}` : 'Nueva extensión'} sub="Catálogo de dominios">
     <div style={{ display: 'grid', gap: 12 }}>
       <DomainField label="TLD" value={draft.tld} disabled={!allowed} hint="Por ejemplo .com" onChange={(v) => set('tld', v)} />
-      <DomainField label="Registrador predeterminado" value={draft.default_registrar_id} disabled={!allowed} hint="Identificador del proveedor/registrador" onChange={(v) => set('default_registrar_id', v)} />
+      <label className="field">Registrador predeterminado<Select value={draft.default_registrar_id} disabled={!allowed} options={[['', 'Elegir proveedor…'], ...(providers.data?.data ?? []).map((p) => [p.id, `${p.name} (${p.code})`] as [string, string])]} onChange={(v) => set('default_registrar_id', v)} /></label>
       <div className="grid g-2"><DomainField label="Margen mínimo (%)" type="number" value={draft.min_margin_percent} disabled={!allowed} hint="Opcional" onChange={(v) => set('min_margin_percent', v)} /><DomainField label="Orden" type="number" value={draft.sort_order} disabled={!allowed} onChange={(v) => set('sort_order', v)} /></div>
       <SwitchRow label="Venta online" checked={draft.sellable_online} disabled={!allowed} onChange={(v) => set('sellable_online', v)} />
       <SwitchRow label="Permite transferencias entrantes" checked={draft.allows_transfer_in} disabled={!allowed} onChange={(v) => set('allows_transfer_in', v)} />
@@ -132,6 +134,8 @@ function PriceEditor({ item, onClose, onSaved }: { item?: DomainTldPrice; onClos
   const can = useCan();
   const [draft, setDraft] = useState<PriceDraft>(initialPrice);
   const [busy, setBusy] = useState(false);
+  const priceProviders = useLoad(() => hub.providers.list({ size: 200 }), []);
+  const exts = useLoad(() => catalogApi.domainExtensions.list({ size: 200 }), []);
   const allowed = item ? can('catalog.domain_tld_price.update') : can('catalog.domain_tld_price.create');
   useEffect(() => { if (item) setDraft({ tld: item.tld, provider_id: item.provider_id, operation: item.operation, years: String(item.years), cost_minor: String(item.cost_minor), cost_currency: item.cost_currency, price_minor: String(item.price_minor), currency: item.currency, effective_from: item.effective_from, effective_to: item.effective_to ?? '', domain_extension_id: item.domain_extension_id ?? '' }); }, [item]);
   const save = async () => {
@@ -158,13 +162,13 @@ function PriceEditor({ item, onClose, onSaved }: { item?: DomainTldPrice; onClos
   return <Sheet open onClose={onClose} title={item ? `Editar precio ${item.tld}` : 'Nuevo precio TLD'} sub={item ? `${operationLabel(item.operation)} · ${item.currency} · ${item.effective_from}` : 'Alta de vigencia y costos'}>
     <div style={{ display: 'grid', gap: 12 }}>
       {!item ? <>
-        <div className="grid g-2"><DomainField label="TLD" value={draft.tld} disabled={!allowed} hint="Por ejemplo .com" onChange={(v) => set('tld', v)} /><DomainField label="Proveedor" value={draft.provider_id} disabled={!allowed} hint="Identificador del proveedor" onChange={(v) => set('provider_id', v)} /></div>
+        <div className="grid g-2"><DomainField label="TLD" value={draft.tld} disabled={!allowed} hint="Por ejemplo .com" onChange={(v) => set('tld', v)} /><label className="field">Proveedor<Select value={draft.provider_id} disabled={!allowed} options={[['', 'Elegir proveedor…'], ...(priceProviders.data?.data ?? []).map((p) => [p.id, `${p.name} (${p.code})`] as [string, string])]} onChange={(v) => set('provider_id', v)} /></label></div>
         <div className="grid g-2"><label className="field">Operación<Select value={draft.operation} disabled={!allowed} options={operations} onChange={(v) => set('operation', v as DomainTldOperation)} /></label><DomainField label="Años" type="number" value={draft.years} disabled={!allowed} hint="De 1 a 10" onChange={(v) => set('years', v)} /></div>
       </> : <p className="sub">{item.tld} · {operationLabel(item.operation)} · {item.years} año(s) · {item.currency}</p>}
       <div className="grid g-2"><DomainField label="Costo (minor units)" type="number" value={draft.cost_minor} disabled={!allowed} hint="Ingresar centavos; 1234 = 12.34" onChange={(v) => set('cost_minor', v)} /><DomainField label="Moneda del costo" value={draft.cost_currency} disabled={!allowed} hint="Código de moneda, por ejemplo USD" onChange={(v) => set('cost_currency', v)} /></div>
       <div className="grid g-2"><DomainField label="Precio (minor units)" type="number" value={draft.price_minor} disabled={!allowed} hint="Ingresar centavos; 1234 = 12.34" onChange={(v) => set('price_minor', v)} />{!item ? <label className="field">Moneda del precio<Select value={draft.currency} disabled={!allowed} options={[["PEN", 'PEN · Soles'], ['USD', 'USD · Dólares']]} onChange={(v) => set('currency', v as 'PEN' | 'USD')} /></label> : null}</div>
       {!item ? <div className="grid g-2"><DomainField label="Vigencia desde" type="date" value={draft.effective_from} disabled={!allowed} onChange={(v) => set('effective_from', v)} /><DomainField label="Vigencia hasta" type="date" value={draft.effective_to} disabled={!allowed} hint="Opcional" onChange={(v) => set('effective_to', v)} /></div> : <DomainField label="Vigencia hasta" type="date" value={draft.effective_to} disabled={!allowed} hint="Opcional; vacío para dejar sin fecha final" onChange={(v) => set('effective_to', v)} />}
-      {!item ? <DomainField label="Extensión asociada" value={draft.domain_extension_id} disabled={!allowed} hint="Identificador (opcional)" onChange={(v) => set('domain_extension_id', v)} /> : null}
+      {!item ? <label className="field">Extensión asociada (opcional)<Select value={draft.domain_extension_id} disabled={!allowed} options={[['', '— Ninguna —'], ...(exts.data?.data ?? []).map((x) => [x.id, x.tld] as [string, string])]} onChange={(v) => set('domain_extension_id', v)} /></label> : null}
       {allowed ? <button type="button" className="btn primary" disabled={busy || !valid} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar'}</button> : null}
     </div>
   </Sheet>;

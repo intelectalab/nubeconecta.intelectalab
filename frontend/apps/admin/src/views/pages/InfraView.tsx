@@ -16,6 +16,7 @@ import { Modal } from '../../components/Modal';
 import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Tabs, Toolbar, type TabDef } from '../../components/ui';
 import { CustomerSearch } from './clientes/CustomerSearch';
 import { errorText, fDate, useCan, useLoad, type Loadable } from './clientes/shared';
+import { hub } from '../../auth/client';
 import {
   ACCOUNT_STATUS_CHIP, ACCOUNT_STATUS_EDIT, ACCOUNT_STATUS_LABEL, inventoryApi, NODE_STATUS_CHIP, NODE_STATUS_LABEL,
   RESOURCE_STATUS_CHIP, RESOURCE_STATUS_EDIT, RESOURCE_STATUS_LABEL, RESOURCE_TYPE_LABEL,
@@ -336,6 +337,7 @@ function Accounts() {
 function AccountForm({ account, onClose, onSaved }: { account?: HostingAccount; onClose: () => void; onSaved: () => void }) {
   const { toast } = useApp();
   const nodes = useLoad(() => inventoryApi.hostingNodes.list({ size: 100, sort: 'hostname' }), []);
+  const services = useLoad(() => hub.services.list({ size: 200 }), []);
   const [nodeId, setNodeId] = useState(account?.hosting_node_id ?? '');
   const [username, setUsername] = useState(account?.username ?? '');
   const [domain, setDomain] = useState(account?.primary_domain ?? '');
@@ -359,7 +361,7 @@ function AccountForm({ account, onClose, onSaved }: { account?: HostingAccount; 
           <label className="field">Usuario*<input required className="input" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
           <label className="field">Dominio principal*<input required className="input" value={domain} onChange={(e) => setDomain(e.target.value)} /></label>
           <label className="field">Estado<select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>{ACCOUNT_STATUS_EDIT.map((s) => <option key={s} value={s}>{ACCOUNT_STATUS_LABEL[s]}</option>)}</select></label>
-          <label className="field">Servicio (identificador)<input className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
+          <label className="field">Servicio<select className="select" value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">— Sin servicio —</option>{(services.data?.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.label} ({s.code})</option>)}</select></label>
           <CustomerSearch value={customerId} onChange={(v) => setCustomerId(v ?? '')} />
         </div>
         <div className="err" role="alert">{msg}</div>

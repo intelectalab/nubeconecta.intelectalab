@@ -14,6 +14,7 @@ import { Modal } from '../../../components/Modal';
 import { EmptyState, Note, SearchBox, Spinner, Switch } from '../../../components/ui';
 import { errorText, fieldErrors, useCan, useLoad, useLookups } from '../clientes/shared';
 import { catalogApi } from './shared';
+import { hub } from '../../../auth/client';
 
 type Vals = Record<string, string>;
 const nul = (s: string) => (s.trim() === '' ? null : s.trim());
@@ -427,6 +428,7 @@ function HostingSpecSection({ product }: { product: Product }) {
   const can = useCan();
   const editable = can('catalog.product.update');
   const spec = useLoad(() => catalogApi.products.hostingSpec.get(product.id), [product.id]);
+  const nodes = useLoad(() => hub.inventory.hostingNodes.list({ size: 200 }), []);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -508,7 +510,7 @@ function HostingSpecSection({ product }: { product: Product }) {
             {field('email_accounts', 'Cuentas de correo', 'number')}
             {field('databases', 'Bases de datos', 'number')}
             {field('websites', 'Sitios web', 'number')}
-            {field('preferred_node_id', 'Nodo preferido', 'text', 'Identificador del nodo (opcional)')}
+            <label className="field" key="preferred_node_id">Nodo preferido (opcional)<select className="input" value={String(vals.preferred_node_id ?? '')} disabled={!editable || busy} onChange={(e) => set('preferred_node_id')(e.target.value)}><option value="">— Sin nodo —</option>{(nodes.data?.data ?? []).map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}</select></label>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>Guardar ficha</button>
@@ -526,6 +528,7 @@ function VpsSpecSection({ product }: { product: Product }) {
   const can = useCan();
   const editable = can('catalog.product.update');
   const spec = useLoad(() => catalogApi.products.vpsSpec.get(product.id), [product.id]);
+  const vpsProviders = useLoad(() => hub.providers.list({ size: 200 }), []);
   const [vals, setVals] = useState<Record<string, string | boolean>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -614,7 +617,7 @@ function VpsSpecSection({ product }: { product: Product }) {
                 <option value="">Sin especificar</option><option value="ssd">SSD</option><option value="nvme">NVMe</option><option value="hdd">HDD</option>
               </select>
             </label>
-            {field('provider_id', 'Proveedor', 'text', 'Identificador del proveedor', true)}
+            <label className="field" key="provider_id">Proveedor *<select className="input" value={String(vals.provider_id ?? '')} disabled={!editable || busy} onChange={(e) => set('provider_id')(e.target.value)}><option value="">— Elegir proveedor —</option>{(vpsProviders.data?.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></label>
             {field('provider_plan_ref', 'Referencia del plan', 'text', undefined, true)}
             {field('os_options', 'Sistemas operativos', 'text', 'Separados por comas')}
             <label className="field">Administrado
