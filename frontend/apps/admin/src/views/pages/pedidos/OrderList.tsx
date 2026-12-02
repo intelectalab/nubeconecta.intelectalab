@@ -13,7 +13,7 @@ import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Modal';
-import { Chip, EmptyState, Kv, Note, PageHead, Select, StatLine, Toolbar } from '../../../components/ui';
+import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, StatLine, Toolbar } from '../../../components/ui';
 import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { displayName, errorText, fDateTime, isUuid, moneyMinor, useCan, useLoad } from '../clientes/shared';
 import { SERVICE_CHIP, servicesApi } from '../servicios/shared';
@@ -26,6 +26,7 @@ const PER = 25;
 export default function OrderList({ param }: { param?: string | null }) {
   const { toast } = useApp();
   const can = useCan();
+  const [q, setQ] = useViewState('ped.api.q', '');
   const [st, setSt] = useViewState('ped.api.st', '');
   const [cur, setCur] = useViewState('ped.api.cur', '');
   const [from, setFrom] = useViewState('ped.api.from', '');
@@ -48,12 +49,12 @@ export default function OrderList({ param }: { param?: string | null }) {
   }, [param]);
 
   const filter = useMemo<OrderFilters>(() => ({ status: st as OrderFilters['status'], currency: cur as OrderFilters['currency'], created_from: from || undefined, created_to: to || undefined }), [st, cur, from, to]);
-  const res = useLoad(() => ordersApi.list({ filter, sort, cursor, size: PER }), [filter, sort, cursor]);
+  const res = useLoad(() => ordersApi.list({ q: q || undefined, filter, sort, cursor, size: PER }), [q, filter, sort, cursor]);
   const summary = useLoad(() => ordersApi.summary(), []);
   const s = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
-  const filtered = !!(st || cur || from || to);
+  const filtered = !!(q || st || cur || from || to);
 
   const upd = (f: (v: string) => void) => (v: string) => {
     f(v);
@@ -121,6 +122,7 @@ export default function OrderList({ param }: { param?: string | null }) {
       ) : null}
       <section className="card">
         <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
+          <SearchBox value={q} onChange={upd(setQ)} label="Buscar pedidos" placeholder="N.º de pedido o cliente…" />
           <Select value={st} onChange={upd(setSt)} label="Estado" options={[['', 'Todos los estados'], ...(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((s): [string, string] => [s, ORDER_STATUS_LABELS[s]])]} />
           <Select value={cur} onChange={upd(setCur)} label="Moneda" options={[['', 'Todas las monedas'], ['PEN', 'Soles'], ['USD', 'Dólares']]} />
           <label className="sub" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
@@ -152,6 +154,7 @@ export default function OrderList({ param }: { param?: string | null }) {
                   type="button"
                   className="btn sm"
                   onClick={() => {
+                    setQ('');
                     setSt('');
                     setCur('');
                     setFrom('');
