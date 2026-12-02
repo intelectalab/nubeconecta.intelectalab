@@ -508,7 +508,7 @@ function HostingSpecSection({ product }: { product: Product }) {
             {field('email_accounts', 'Cuentas de correo', 'number')}
             {field('databases', 'Bases de datos', 'number')}
             {field('websites', 'Sitios web', 'number')}
-            {field('preferred_node_id', 'Nodo preferido', 'text', 'UUID del nodo (opcional)')}
+            {field('preferred_node_id', 'Nodo preferido', 'text', 'Identificador del nodo (opcional)')}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>Guardar ficha</button>
@@ -545,7 +545,7 @@ function VpsSpecSection({ product }: { product: Product }) {
     const providerId = String(vals.provider_id ?? '').trim();
     const providerPlanRef = String(vals.provider_plan_ref ?? '').trim();
     if (!Number.isInteger(vcpu) || vcpu < 1 || !Number.isInteger(ramMb) || ramMb <= 0 || !Number.isInteger(diskGb) || diskGb <= 0 || !providerId || !providerPlanRef) {
-      toast('Ficha de VPS incompleta', 'Indique vCPU, RAM, disco, UUID del proveedor y referencia del plan válidos.', 'err');
+      toast('Ficha de VPS incompleta', 'Indique vCPU, RAM, disco, Identificador del proveedor y referencia del plan válidos.', 'err');
       return;
     }
     setBusy(true);
@@ -614,7 +614,7 @@ function VpsSpecSection({ product }: { product: Product }) {
                 <option value="">Sin especificar</option><option value="ssd">SSD</option><option value="nvme">NVMe</option><option value="hdd">HDD</option>
               </select>
             </label>
-            {field('provider_id', 'Proveedor', 'text', 'UUID del proveedor', true)}
+            {field('provider_id', 'Proveedor', 'text', 'Identificador del proveedor', true)}
             {field('provider_plan_ref', 'Referencia del plan', 'text', undefined, true)}
             {field('os_options', 'Sistemas operativos', 'text', 'Separados por comas')}
             <label className="field">Administrado

@@ -122,7 +122,7 @@ function SecretForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
         <label className="field">Tipo*<select className="input" value={kind} onChange={(e) => setKind(e.target.value as SecretKind)}>{KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
         <label className="field">Nombre*<input required className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="cPanel de cliente X" /></label>
         <label className="field">Pertenece a*<select className="input" value={ownerType} onChange={(e) => setOwnerType(e.target.value as SecretOwnerType)}>{OWNER_TYPES.map((o) => <option key={o} value={o}>{OWNER_LABEL[o]}</option>)}</select></label>
-        <label className="field">ID del propietario (UUID)*<input required className="input mono" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="uuid del servicio/servidor/…" /></label>
+        <label className="field">Identificador del propietario*<input required className="input mono" value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="identificador del servicio, servidor, etc." /></label>
         <label className="field">Usuario<input className="input" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
         <label className="field">Host<input className="input" value={host} onChange={(e) => setHost(e.target.value)} /></label>
         <label className="field">Puerto<input className="input" type="number" min={1} max={65535} value={port} onChange={(e) => setPort(e.target.value)} /></label>

@@ -111,7 +111,7 @@ function CostForm({ cost, onClose, onSaved }: { cost?: Cost; onClose: () => void
           <label className="field">Monto (céntimos)*<input required className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <label className="field">Moneda*<input required className="input" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} /></label>
           <label className="field full">Descripción<input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-          <label className="field full">Recurso (UUID, opcional)<input className="input" value={resourceId} onChange={(e) => setResourceId(e.target.value)} /></label>
+          <label className="field full">Recurso (identificador, opcional)<input className="input" value={resourceId} onChange={(e) => setResourceId(e.target.value)} /></label>
         </div>
         <div className="err" role="alert">{msg}</div>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Guardar</button></div>
@@ -166,7 +166,7 @@ function AllocationForm({ cost, remaining, onClose, onSaved }: { cost: Cost; rem
   };
   return (
     <form className="form-grid" onSubmit={(e) => void submit(e)} style={{ marginTop: 12, borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-      <label className="field full">Servicio (UUID)*<input required className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
+      <label className="field full">Servicio (identificador)*<input required className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
       <label className="field">Monto (céntimos)*<input required className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       <div className="err" role="alert" style={{ gridColumn: '1 / -1' }}>{msg}</div>
       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Agregar</button></div>

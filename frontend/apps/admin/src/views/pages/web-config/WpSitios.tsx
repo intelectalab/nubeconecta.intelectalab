@@ -56,7 +56,7 @@ export default function WpSitios({ onCount }: { onCount?: (n: number | null) => 
 
   async function test(s: WpSite) {
     setBusyId(s.id);
-    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de aviso automático', result ? `${result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible en backend real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
+    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de aviso automático', result ? `${result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible con la conexión real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
     catch (e) { toast('No se pudo probar el aviso automático', errorText(e), 'err'); if (isProblem(e) && e.code === 'version_conflict') res.reload(); }
     finally { setBusyId(null); }
   }
@@ -99,7 +99,7 @@ export default function WpSitios({ onCount }: { onCount?: (n: number | null) => 
     <CacheInvalidations result={inv} can={can} onChanged={changed} />
     <section>
       <h3 className="fs">Bloques usados por sitio <span className="sub" style={{ fontWeight: 500 }}>detectados por el plugin</span></h3>
-      <SoonNote label="Datos de ejemplo">El uso de bloques por sitio se mostrará cuando el plugin lo reporte al backend.</SoonNote>
+      <SoonNote label="Datos de ejemplo">El uso de bloques por sitio se mostrará cuando el plugin lo reporte al sistema.</SoonNote>
       <div className="tw" style={{ border: '1px solid var(--border)', borderRadius: 8 }}><table className="t"><thead><tr><th>Sitio</th><th>Bloque</th><th>Página</th><th>Última vista</th></tr></thead><tbody>{SCUSE.filter((r) => brand === 'all' || WPS.find((w) => w.id === r[0])?.brand === brand).map((r, i) => <tr key={i}><td className="nw">{WPS.find((w) => w.id === r[0])?.host ?? r[0]}</td><td className="mono" style={{ minWidth: 220 }}>[{r[1]}]</td><td className="mono">{r[2]}</td><td className="num">{r[3]}</td></tr>)}</tbody></table></div>
     </section>
     {editing ? <SiteForm site={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} onSaved={changed} /> : null}

@@ -124,7 +124,7 @@ function TemplateForm({ template, onClose, onSaved }: { template?: NotificationT
       <label className="field">Idioma<input className="input" maxLength={12} value={locale} onChange={(e) => setLocale(e.target.value)} /></label>
       <label className="field" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Activa</label>
     </div>
-    {format === 'html' ? <div style={{ marginTop: 12 }}><Note kind="warn">Para plantillas HTML, el backend rechaza contenido con &lt;script&gt;, &lt;iframe&gt;, &lt;object&gt;, &lt;embed&gt;, &lt;style&gt;, javascript: o atributos de evento como onload=.</Note></div> : null}
+    {format === 'html' ? <div style={{ marginTop: 12 }}><Note kind="warn">Para plantillas HTML, el sistema rechaza contenido con &lt;script&gt;, &lt;iframe&gt;, &lt;object&gt;, &lt;embed&gt;, &lt;style&gt;, javascript: o atributos de evento como onload=.</Note></div> : null}
     {message ? <p className="err" role="alert">{message}</p> : null}
     <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || !maySave}>{busy ? 'Guardando…' : 'Guardar plantilla'}</button></div></form>
   </Modal>;

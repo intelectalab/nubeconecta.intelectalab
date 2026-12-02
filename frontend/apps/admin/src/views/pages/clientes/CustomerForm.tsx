@@ -189,7 +189,7 @@ export function CustomerForm({ open, onClose, customer, onSaved, onReload }: Cus
             {field('email', 'Correo', input('email', 'email', 'contacto@empresa.pe'))}
             {field('phone', 'Teléfono', input('phone', 'tel'))}
             {field('address', 'Dirección fiscal', input('address'), { full: true })}
-            {field('origin_brand_id', 'Marca de origen', brands.length ? select('origin_brand_id', brands.map((b) => [b.id, b.name]), brandId) : input('origin_brand_id', 'text', 'UUID de la marca'), { req: true })}
+            {field('origin_brand_id', 'Marca de origen', brands.length ? select('origin_brand_id', brands.map((b) => [b.id, b.name]), brandId) : input('origin_brand_id', 'text', 'Identificador de la marca'), { req: true })}
             {field('account_manager_id', 'Responsable', select('account_manager_id', [['', 'Sin asignar'], ...staff.map((u): [string, string] => [u.id, u.name])]))}
             {field('currency', 'Moneda', select('currency', [['PEN', 'Soles (S/)'], ['USD', 'Dólares (US$)']]), { req: true })}
             {field('locale', 'Idioma', select('locale', [['es', 'Español'], ['en', 'Inglés']]))}

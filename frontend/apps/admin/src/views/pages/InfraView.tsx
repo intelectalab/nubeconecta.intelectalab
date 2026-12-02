@@ -131,7 +131,7 @@ function ResourceForm({ resource, onClose, onSaved }: { resource?: Resource; onC
           <label className="field">Moneda<input className="input" placeholder="USD" maxLength={3} value={costCur} onChange={(e) => setCostCur(e.target.value)} /></label>
           <label className="field">Renovación<input className="input" type="date" value={renewal} onChange={(e) => setRenewal(e.target.value)} /></label>
           <label className="field">ID externo<input className="input" value={externalId} onChange={(e) => setExternalId(e.target.value)} /></label>
-          <label className="field full">Cuenta de proveedor (UUID)<input className="input" value={providerAccount} onChange={(e) => setProviderAccount(e.target.value)} /></label>
+          <label className="field full">Cuenta de proveedor (identificador)<input className="input" value={providerAccount} onChange={(e) => setProviderAccount(e.target.value)} /></label>
         </div>
         <div className="err" role="alert">{msg}</div>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Guardar</button></div>
@@ -359,7 +359,7 @@ function AccountForm({ account, onClose, onSaved }: { account?: HostingAccount; 
           <label className="field">Usuario*<input required className="input" value={username} onChange={(e) => setUsername(e.target.value)} /></label>
           <label className="field">Dominio principal*<input required className="input" value={domain} onChange={(e) => setDomain(e.target.value)} /></label>
           <label className="field">Estado<select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>{ACCOUNT_STATUS_EDIT.map((s) => <option key={s} value={s}>{ACCOUNT_STATUS_LABEL[s]}</option>)}</select></label>
-          <label className="field">Servicio (UUID)<input className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
+          <label className="field">Servicio (identificador)<input className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
           <CustomerSearch value={customerId} onChange={(v) => setCustomerId(v ?? '')} />
         </div>
         <div className="err" role="alert">{msg}</div>

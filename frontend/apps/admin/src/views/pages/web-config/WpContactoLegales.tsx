@@ -286,7 +286,7 @@ function NewDocModal({ brandId, onClose, onSaved }: { brandId: string; onClose: 
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
         <label className="field">Tipo*<select className="input" value={kind} onChange={(e) => setKind(e.target.value as LegalKind)}>{LEGAL_KINDS.map((k) => <option key={k} value={k}>{LEGAL_KIND_LABEL[k]}</option>)}</select></label>
         <label className="field">Título*<input required className="input" value={title} onChange={(e) => { setTitle(e.target.value); if (!slugTouched) setSlug(slugify(e.target.value)); }} placeholder="Términos y condiciones" /></label>
-        <label className="field">Identificador (shortcode)*<input required className="input mono" value={slugTouched ? slug : slugify(title)} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} placeholder="terminos-y-condiciones" /></label>
+        <label className="field">Identificador para el sitio web*<input required className="input mono" value={slugTouched ? slug : slugify(title)} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} placeholder="terminos-y-condiciones" /></label>
         <label className="field">Etiqueta de la primera versión*<input required className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="2026-01" /></label>
         <label className="field full">Contenido (borrador)<textarea className="input" rows={8} value={body} onChange={(e) => setBody(e.target.value)} placeholder="HTML sencillo: <p>…</p>, <ul>, <strong>…" /></label>
         <Note icon="info">Se guarda como borrador. Publícalo desde «Gestionar» para que entre en vigencia; publicar exige la revisión legal y la fecha de vigencia.</Note>
