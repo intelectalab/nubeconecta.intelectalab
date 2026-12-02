@@ -214,7 +214,7 @@ export function WpLegales() {
         <div className="tw">
           <table className="t">
             <thead>
-              <tr><th>Documento</th><th>Tipo</th><th>Versión vigente</th><th>Vigente desde</th><th>Shortcode</th><th className="r">Acciones</th></tr>
+              <tr><th>Documento</th><th>Tipo</th><th>Versión vigente</th><th>Vigente desde</th><th>Código para la web</th><th className="r">Acciones</th></tr>
             </thead>
             <tbody>
               {docs.map((d) => {
@@ -230,7 +230,7 @@ export function WpLegales() {
                     <td>{d.published_label ? <span className="mono">{d.published_label}</span> : <span className="sub">Sin versión vigente</span>}</td>
                     <td className="num">{fDate(d.effective_at)}</td>
                     <td>
-                      <button type="button" className="btn sm ghost mono" title="Copiar shortcode" onClick={() => copyText(code, toast)}>
+                      <button type="button" className="btn sm ghost mono" title="Copiar código" onClick={() => copyText(code, toast)}>
                         [hub_documento_legal doc="{d.slug}"]
                       </button>
                     </td>

@@ -151,7 +151,8 @@ function ServiceTypeEditor({ id, categories, onClose, onChanged, onCreated }: { 
   };
   const setTask = (i: number, value: Partial<DeliveryTask>) => set('delivery_tasks', (input.delivery_tasks ?? []).map((t, n) => n === i ? { ...t, ...value } : t));
   const tabs = [{ id: 'identity', label: 'Identidad' }, ...(entity ? [{ id: 'status', label: 'Estado' }, { id: 'fields', label: 'Campos' }, { id: 'tasks', label: 'Tareas de entrega' }, { id: 'portal', label: 'Campos del portal' }] : [])];
-  return <Sheet open onClose={onClose} title={entity?.name.es ?? (id ? 'Tipo de servicio' : 'Nuevo tipo de servicio')} sub={entity ? `${entity.code} · ${entity.status}` : 'Borrador'}>
+  const stLabel: Record<string, string> = { draft: 'Borrador', active: 'Activo', archived: 'Archivado' };
+  return <Sheet open onClose={onClose} title={entity?.name.es ?? (id ? 'Tipo de servicio' : 'Nuevo tipo de servicio')} sub={entity ? `${entity.code} · ${stLabel[entity.status] ?? entity.status}` : 'Borrador'}>
     {id && detail.loading && !detail.data ? <Spinner centered label="Cargando tipo de servicio" /> : detail.error ? <Note kind="warn" role="alert">{errorText(detail.error)} <button type="button" className="btn sm" onClick={detail.reload}>Reintentar</button></Note> : <>
       {entity ? <Tabs tabs={tabs} value={tab} onChange={setTab} label="Secciones del tipo de servicio" style={{ marginBottom: 16 }} /> : null}
       {tab === 'identity' ? <div style={{ display: 'grid', gap: 12 }}>

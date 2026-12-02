@@ -56,7 +56,7 @@ export default function WpSitios({ onCount }: { onCount?: (n: number | null) => 
 
   async function test(s: WpSite) {
     setBusyId(s.id);
-    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de aviso automático', result ? `${result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible con la conexión real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
+    try { const result = LIVE ? await api.sites.testWebhook(s.id) : null; toast('Prueba de aviso automático', result ? `${result.status === 'delivered' ? 'Entregado' : result.status === 'failed' ? 'Falló' : result.status} · HTTP ${result.response_status ?? '—'}${result.last_error ? ` · ${result.last_error}` : ''}` : 'Disponible con la conexión real', result?.status === 'failed' ? 'warn' : 'ok'); changed(); }
     catch (e) { toast('No se pudo probar el aviso automático', errorText(e), 'err'); if (isProblem(e) && e.code === 'version_conflict') res.reload(); }
     finally { setBusyId(null); }
   }
