@@ -5,8 +5,9 @@
 import { useState, type FormEvent } from 'react';
 import { DOMAIN_CONTACT_ROLES, isProblem, type Domain, type DomainContact, type DomainContactInput, type DomainContactRole, type DomainHolder, type DomainStatus, type DomainUpdateInput } from '@hub/api';
 import { useApp } from '../../../app/context';
+import { hub } from '../../../auth/client';
 import { Modal, Sheet } from '../../../components/Modal';
-import { Chip, Kv, Note } from '../../../components/ui';
+import { Chip, DayChip, Kv, Note } from '../../../components/ui';
 import { COUNTRY_OPTIONS, errorText, fDateTime, fieldErrors, useCan, useLoad } from '../clientes/shared';
 import { CustomerField, RegistrarField } from './DomainFields';
 import { CONTACT_ROLE_LABEL, DOMAIN_STATUS_LABEL, domainsApi, fDay, HOLDER_LABEL, useRegistrarAccounts } from './shared';
@@ -108,9 +109,86 @@ export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: 
               }}
             />
           )}
+          <DomainMailSsl domainId={d.id} />
         </>
       )}
     </Sheet>
+  );
+}
+
+const MAIL_PROVIDER_LABEL: Record<string, string> = { cpanel: 'cPanel', google_workspace: 'Google Workspace', microsoft_365: 'Microsoft 365', other: 'Otro' };
+const MAIL_STATUS_LABEL: Record<string, string> = { active: 'Activo', suspended: 'Suspendido', pending: 'Pendiente', cancelled: 'Cancelado', canceled: 'Cancelado' };
+const SSL_STATUS_CHIP: Record<string, 'ok' | 'warn' | 'danger' | 'outline'> = { valid: 'ok', expiring: 'warn', expired: 'danger', revoked: 'danger', unknown: 'outline' };
+const SSL_STATUS_LABEL: Record<string, string> = { valid: 'Válido', expiring: 'Por vencer', expired: 'Vencido', revoked: 'Revocado', unknown: 'Desconocido' };
+
+/** Correos y certificados SSL asociados al dominio (solo lectura; cada bloque según permiso). */
+function DomainMailSsl({ domainId }: { domainId: string }) {
+  const can = useCan();
+  const canMail = can('mail.mail_service.view');
+  const canSsl = can('mail.ssl_certificate.view');
+  const mail = useLoad(() => (canMail ? hub.mail.services.list({ filter: { domain_id: domainId }, size: 50 }) : Promise.resolve(null)), [domainId]);
+  const ssl = useLoad(() => (canSsl ? hub.mail.ssl.list({ filter: { domain_id: domainId }, size: 50, sort: 'expires_at' }) : Promise.resolve(null)), [domainId]);
+  if (!canMail && !canSsl) return null;
+  const mailRows = mail.data?.data ?? [];
+  const sslRows = ssl.data?.data ?? [];
+
+  return (
+    <>
+      {canMail ? (
+        <section style={{ marginTop: 20 }}>
+          <h3 className="sec" style={{ margin: '0 0 8px' }}>Correos</h3>
+          {mail.loading && !mail.data ? (
+            <p className="sub">Cargando…</p>
+          ) : !mailRows.length ? (
+            <p className="sub">Sin servicios de correo para este dominio.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {mailRows.map((m) => (
+                <div key={m.id} className="card">
+                  <div className="card-b" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <div>
+                      <b>{MAIL_PROVIDER_LABEL[m.provider_kind] ?? m.provider_kind}</b>{m.plan ? <span className="sub"> · {m.plan}</span> : null}
+                      <div className="sub">{m.mailboxes_count != null ? `${m.mailboxes_count} buzones` : 'Buzones: —'}{m.seats_used != null ? ` · ${m.seats_used} en uso` : ''}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <Chip kind={m.status === 'active' ? 'ok' : 'warn'}>{MAIL_STATUS_LABEL[m.status] ?? m.status}</Chip>
+                      {m.renewal_date ? <div className="sub">Renueva {fDay(m.renewal_date)} {m.days_to_renewal != null ? <DayChip n={m.days_to_renewal} /> : null}</div> : null}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+      {canSsl ? (
+        <section style={{ marginTop: 20 }}>
+          <h3 className="sec" style={{ margin: '0 0 8px' }}>Certificados SSL</h3>
+          {ssl.loading && !ssl.data ? (
+            <p className="sub">Cargando…</p>
+          ) : !sslRows.length ? (
+            <p className="sub">Sin certificados SSL para este dominio.</p>
+          ) : (
+            <div style={{ display: 'grid', gap: 8 }}>
+              {sslRows.map((c) => (
+                <div key={c.id} className="card">
+                  <div className="card-b" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <div>
+                      <b className="mono">{c.common_name}</b> {c.is_wildcard ? <Chip kind="outline">comodín</Chip> : null}
+                      <div className="sub">{c.issuer ?? 'Emisor —'}{c.covered_names.length > 1 ? ` · ${c.covered_names.length} nombres` : ''}</div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <Chip kind={SSL_STATUS_CHIP[c.status] ?? 'outline'}>{SSL_STATUS_LABEL[c.status] ?? c.status}</Chip>
+                      {c.expires_at ? <div className="sub">Vence {fDay(c.expires_at)} {c.days_remaining != null ? <DayChip n={c.days_remaining} /> : null}</div> : null}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+    </>
   );
 }
 
