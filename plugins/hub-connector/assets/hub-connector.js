@@ -150,7 +150,7 @@
                 : action === 'consultar' ? 'Quiero consultar la disponibilidad del dominio ' + name + '.'
                 : 'Quiero registrar el dominio ' + name + '.';
         } else {
-            text = 'Quiero cotizar el plan ' + (name ? name + ' (código ' + plan + ')' : plan) + '.';
+            text = 'Quiero cotizar el plan ' + (name || plan) + '.';
         }
         document.querySelectorAll('form[data-hub-form] textarea[name="message"]').forEach(function (box) {
             if (box.value.trim() === '') { box.value = text; }
