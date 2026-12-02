@@ -116,7 +116,7 @@ export function ProductForm({ product, categories, defaultCategoryId, onClose, o
         <div className="modal-b">
           <div className="form-grid">
             {f.field('name', 'Nombre', f.input('name', 'text', 'Ej. Hosting Pyme'), { full: true, req: true })}
-            {f.field('code', 'Código', f.input('code', 'text', 'Ej. hosting-pyme'), { req: true, hint: 'Letras, números, punto, guion o guion bajo.' })}
+            {f.field('code', 'Código', f.input('code', 'text', 'Se genera solo (ej. PRD-000001)'), { hint: 'Déjalo vacío y se genera un código corto automáticamente.' })}
             {f.field('category_id', 'Categoría', f.select('category_id', categories.map((c) => [c.id, c.name])), { req: true })}
             {f.field('brand_id', 'Marca', f.select('brand_id', [['', 'Todas las marcas'], ...brands.map((b): [string, string] => [b.id, b.name])]))}
             {f.field('billing_type', 'Tipo de cobro', f.select('billing_type', [['recurring', 'Recurrente'], ['one_time', 'Pago único']]), { req: true })}
@@ -251,7 +251,7 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
         <div className="modal-b">
           <div className="form-grid">
             {f.field('name', 'Nombre del plan', f.input('name', 'text', 'Ej. Anual'), { req: true })}
-            {f.field('code', 'Código', f.input('code', 'text', 'Ej. hosting-pyme-anual'), { req: true })}
+            {f.field('code', 'Código', f.input('code', 'text', 'Se genera solo (ej. PLN-000001)'), { hint: 'Déjalo vacío y se genera automáticamente.' })}
             {f.field('cycle', 'Ciclo de cobro', f.select('cycle', CYCLE_OPTS), { req: true, hint: vals.cycle === HOUR ? 'En el pedido, la cantidad son las horas.' : undefined })}
             {f.toggle('is_active', 'Activo')}
             {f.field('price_PEN', `Precio S/${unit}`, f.input('price_PEN', 'text', '0.00'))}

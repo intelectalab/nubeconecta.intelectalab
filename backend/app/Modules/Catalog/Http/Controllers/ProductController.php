@@ -44,7 +44,7 @@ final class ProductController extends ResourceController
         $req = $model === null ? 'required' : 'sometimes';
 
         return [
-            'code' => [$req, 'string', 'max:80', 'regex:/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/'],
+            'code' => [$model === null ? 'nullable' : 'sometimes', 'string', 'max:80', 'regex:/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/'],
             'category_id' => [$req, 'uuid', Rule::exists('product_categories', 'id')->where('organization_id', $org)],
             'brand_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
             'name' => [$req, 'string', 'max:200'],
@@ -120,6 +120,16 @@ final class ProductController extends ResourceController
             'inactive' => (int) $row->inactive,
             'sellable' => (int) $row->sellable,
         ]]);
+    }
+
+    /** Si el operador no escribe código, se genera uno corto y secuencial (PRD-000001). */
+    protected function beforeSave(Model $model, array $data, bool $creating): void
+    {
+        if ($creating && (string) ($model->code ?? '') === '') {
+            $org = app(CurrentOrganization::class)->id();
+            DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'product', 'prefix' => 'PRD', 'padding' => 6, 'next_value' => 1]);
+            $model->code = DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'product'])->code;
+        }
     }
 
     protected function beforeDelete(Model $model): void

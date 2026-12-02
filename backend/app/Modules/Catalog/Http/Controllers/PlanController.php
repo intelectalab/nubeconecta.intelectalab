@@ -39,7 +39,7 @@ final class PlanController extends ResourceController
 
         return [
             'product_id' => [$model === null ? 'required' : 'prohibited', 'uuid', Rule::exists('products', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
-            'code' => [$req, 'string', 'max:80', 'regex:/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/'],
+            'code' => [$model === null ? 'nullable' : 'sometimes', 'string', 'max:80', 'regex:/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/'],
             'name' => [$req, 'string', 'max:200'],
             'cycle' => [$req, Rule::in(Plan::CYCLES)],
             'cost_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'required_with:cost_currency'],
@@ -63,6 +63,16 @@ final class PlanController extends ResourceController
     protected function filters(): array
     {
         return ['product_id' => 'product_id', 'cycle' => 'cycle', 'is_active' => 'is_active'];
+    }
+
+    /** Si no se escribe código, se genera uno corto y secuencial (PLN-000001). */
+    protected function beforeSave(Model $model, array $data, bool $creating): void
+    {
+        if ($creating && (string) ($model->code ?? '') === '') {
+            $org = app(CurrentOrganization::class)->id();
+            DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'plan', 'prefix' => 'PLN', 'padding' => 6, 'next_value' => 1]);
+            $model->code = DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'plan'])->code;
+        }
     }
 
     protected function beforeDelete(Model $model): void
