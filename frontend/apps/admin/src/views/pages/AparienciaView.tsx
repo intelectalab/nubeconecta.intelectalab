@@ -195,11 +195,26 @@ export default function AparienciaView({ param }: ViewProps) {
     catch (e) { handleError(e, 'No se pudo generar el enlace'); }
     finally { setBusy(false); }
   }
-  function publish() {
+  /** Flujo amigable de un clic: guarda, verifica el contraste y publica para que se vea en el portal. */
+  async function saveAndPublish() {
     if (!version) return;
-    dialogs.confirm({ title: 'Publicar tema', body: <p>Se publicará la versión v{version.version_number} de {selectedBrand?.name}. Se requiere una verificación de contraste vigente.</p>, okLabel: 'Publicar', onOk: async () => {
-      setBusy(true); try { await hub.brands.versions.publish(version.id); toast('Tema publicado', `v${version.version_number}`); setVersionId(''); reload(); } catch (e) { handleError(e, 'No se pudo publicar'); } finally { setBusy(false); }
-    } });
+    setBusy(true);
+    try {
+      const saved = await hub.brands.versions.update(version.id, { version: version.version, tokens, surfaces, change_note: changeNote || null });
+      const checked = await hub.brands.versions.checkContrast(saved.id);
+      versionResult.setData(checked);
+      setReport(checked.contrast_report);
+      const fails = (checked.contrast_report ?? []).filter((p) => !p.passes);
+      if (fails.length) {
+        toast('Ajusta el contraste', `${fails.length} combinación(es) de color no se leen bien. Prueba otro estilo o colores más contrastados y vuelve a aplicar.`, 'warn');
+        return;
+      }
+      await hub.brands.versions.publish(checked.id);
+      toast('Apariencia aplicada', `${selectedBrand?.name}: ya se ve en el portal del cliente.`);
+      setVersionId('');
+      reload();
+    } catch (e) { handleError(e, 'No se pudo aplicar la apariencia'); }
+    finally { setBusy(false); }
   }
   function revert(v: BrandThemeVersion) {
     dialogs.confirm({ title: 'Revertir versión', body: <p>Se creará y publicará una copia de la versión v{v.version_number}.</p>, okLabel: 'Revertir', onOk: async () => {
@@ -218,11 +233,9 @@ export default function AparienciaView({ param }: ViewProps) {
   const dirty = !!version && JSON.stringify(tokens) !== JSON.stringify(version.tokens ?? {});
 
   return <>
-    <PageHead crumbs={[["Configuración", 'ajustes'], ['Apariencia', 'apariencia']]} title="Apariencia" sub="Colores y tipografía de marca (portal, panel y correos). El diseño de la pantalla de acceso de clientes se ajusta en «Acceso del portal»." actions={<>
-      {can('brands.theme.create') && theme && <button className="btn" disabled={busy} onClick={() => void newVersion()}><Icon name="plus" size="sm" /> Nueva versión</button>}
-      {can('brands.theme.update') && version?.status === 'draft' && <><button className="btn" disabled={busy} onClick={() => void save()}>Guardar borrador</button><button className="btn" disabled={busy} onClick={() => void checkContrast()}>Verificar contraste</button><button className="btn" disabled={busy} onClick={() => void makePreviewLink()}>Generar enlace de previsualización</button></>}
-      {can('brands.theme.approve') && version?.status === 'draft' && <button className="btn primary" disabled={busy} onClick={publish}><Icon name="upload" size="sm" /> Publicar</button>}
-    </>} />
+    <PageHead crumbs={[["Configuración", 'ajustes'], ['Apariencia', 'apariencia']]} title="Apariencia" sub="Colores y tipografía de marca (portal, panel y correos). El diseño de la pantalla de acceso de clientes se ajusta en «Acceso del portal»." actions={
+      can('brands.theme.create') && theme ? <button className="btn" disabled={busy} onClick={() => void newVersion()}><Icon name="plus" size="sm" /> Nueva versión</button> : undefined
+    } />
     {!canView ? <Note kind="warn">No tiene permiso para consultar temas de marca.</Note> : <>
       {brandsResult.error ? <Note kind="warn">No se pudieron cargar marcas: {errorText(brandsResult.error)} <button className="btn sm" onClick={brandsResult.reload}>Reintentar</button></Note> : null}
       <div className="card" style={{ marginBottom: 16 }}><div className="toolbar"><label className="field" style={{ minWidth: 240 }}>Marca<select className="select" value={brandId} onChange={(e) => { setBrandId(e.target.value); setVersionId(''); }}><option value="">Seleccione una marca</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.code})</option>)}</select></label>
@@ -259,9 +272,12 @@ export default function AparienciaView({ param }: ViewProps) {
               </div></div>
               {editable ? <div className="card-b" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid var(--border)' }}>
                 {dirty ? <Chip kind="warn">Cambios sin guardar</Chip> : <span className="sub"><Icon name="check" size="sm" /> Todo guardado</span>}
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-                  <button className="btn" disabled={busy} onClick={() => void checkContrast()}>Verificar contraste</button>
-                  <button className="btn primary" disabled={busy || !dirty} onClick={() => void save()}><Icon name="check" size="sm" /> Guardar cambios</button>
+                <span className="sub" style={{ marginLeft: 8 }}>«Guardar y aplicar» publica los colores para que se vean en el portal.</span>
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => void checkContrast()}>Verificar contraste</button>
+                  <button className="btn sm ghost" disabled={busy} onClick={() => void makePreviewLink()}>Vista previa</button>
+                  <button className="btn" disabled={busy} onClick={() => void save()}>Guardar borrador</button>
+                  {can('brands.theme.approve') ? <button className="btn primary" disabled={busy} onClick={() => void saveAndPublish()}><Icon name="upload" size="sm" /> Guardar y aplicar</button> : null}
                 </div>
               </div> : null}
               <div className="card-h"><h2 className="sec">Contraste WCAG</h2>{version.contrast_lowest_ratio != null ? <span className="sub">Mínimo {version.contrast_min_ratio}:1 · menor {version.contrast_lowest_ratio}:1 · {fDateTime(version.contrast_checked_at)}</span> : <span className="sub">Aún no verificado</span>}</div>
