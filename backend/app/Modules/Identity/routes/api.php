@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Http\Controllers\Admin\AuditEventController;
 use App\Modules\Identity\Http\Controllers\Admin\PermissionController;
 use App\Modules\Identity\Http\Controllers\Admin\RoleController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
@@ -66,4 +67,6 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 
     Route::get('permissions', [PermissionController::class, 'index'])->middleware('permission:identity.permission.view')->name('permissions.index');
     Route::get('permissions/matrix', [PermissionController::class, 'matrix'])->middleware('permission:identity.permission.view')->name('permissions.matrix');
+
+    Route::get('audit-events', [AuditEventController::class, 'index'])->middleware('permission:identity.audit_event.view')->name('audit-events.index');
 });

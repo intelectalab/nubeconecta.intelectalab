@@ -11,7 +11,7 @@ export type RouteId =
   | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp'
   | 'plataforma'
-  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles';
+  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -66,6 +66,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   plantillas: { t: 'Plantillas de correo', g: 'Configuración', ic: 'mail' },
   seguridad: { t: 'Seguridad', g: 'Configuración', ic: 'lock' },
   roles: { t: 'Usuarios y roles', g: 'Configuración', ic: 'users' },
+  actividad: { t: 'Actividad del sistema', g: 'Configuración', ic: 'activity' },
 };
 
 export const ROUTE_IDS = Object.keys(ROUTE_META) as RouteId[];

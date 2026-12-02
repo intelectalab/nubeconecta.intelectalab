@@ -102,12 +102,46 @@ export interface IdentityCursorPage<T> {
   links: { next: string | null; prev: string | null };
 }
 
+/** Evento de auditoría global («Actividad del sistema», superadmin). */
+export interface SystemAuditEvent {
+  id: string;
+  occurred_at: string | null;
+  action: string;
+  actor_type: 'user' | 'system' | 'connector' | 'api';
+  actor: { id: string; name: string; roles: string[] } | null;
+  entity_type: string;
+  entity_id: string | null;
+  customer_id: string | null;
+  privileged: boolean;
+}
+
+export interface AuditEventParams {
+  cursor?: string | null;
+  size?: number;
+  /** Prefijo de la acción (ej. "invoice" → invoice.*). */
+  action?: string;
+  actor_type?: '' | 'user' | 'system' | 'connector' | 'api';
+  entity_type?: string;
+  /** Busca por nombre del actor. */
+  actor_q?: string;
+  /** Código de rol del actor. */
+  role?: string;
+  /** Fechas YYYY-MM-DD (inclusivas). */
+  from?: string;
+  to?: string;
+}
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 const unwrap = <T>(r: Envelope<T>): T => r.data;
 const pageQuery = (p: IdentityListParams) => toQuery({
   sort: p.sort,
   filter: { q: p.q, type: p.type, status: p.status, audience: p.audience },
+  page: { size: p.size, cursor: p.cursor ?? undefined },
+});
+const auditQuery = (p: AuditEventParams) => toQuery({
+  sort: '-occurred_at',
+  filter: { action: p.action, actor_type: p.actor_type, entity_type: p.entity_type, actor_q: p.actor_q, role: p.role, from: p.from, to: p.to },
   page: { size: p.size, cursor: p.cursor ?? undefined },
 });
 
@@ -153,6 +187,9 @@ export function createIdentityApi(http: HttpClient) {
     permissions: {
       list: () => http.get<Envelope<Permission[]>>(`${base}/permissions`).then(unwrap),
       matrix: () => http.get<Envelope<PermissionMatrix>>(`${base}/permissions/matrix`).then(unwrap),
+    },
+    auditEvents: {
+      list: (params: AuditEventParams = {}) => http.get<IdentityCursorPage<SystemAuditEvent>>(`${base}/audit-events${auditQuery(params)}`),
     },
   };
 }
