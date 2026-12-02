@@ -259,7 +259,7 @@ export default function SeguridadView() {
           {messageFor(settings.error)} <button className="btn sm" type="button" onClick={settings.reload}>Reintentar</button>
         </Note>
       ) : (
-        <div className="grid g-2">
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' }}>
           {SECTIONS.map((section) => {
             const rows = section.keys
               .map((key) => definitions.find((definition) => definition.key === key))

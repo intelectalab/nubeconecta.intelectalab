@@ -164,7 +164,7 @@ kbd{font-family:var(--f-mono);font-size:11px;padding:1px 5px;border-radius:var(-
 h2.sec{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
 
 /* ===== Basic components ===== */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;font-size:13.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;gap:7px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;font-size:13.5px}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .btn.primary:hover{background:var(--brand-hover)}
