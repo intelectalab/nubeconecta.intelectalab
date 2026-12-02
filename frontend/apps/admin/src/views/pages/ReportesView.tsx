@@ -94,6 +94,7 @@ function CostForm({ cost, onClose, onSaved }: { cost?: Cost; onClose: () => void
   const [currency, setCurrency] = useState(cost?.cost_currency ?? 'USD');
   const [description, setDescription] = useState(cost?.description ?? '');
   const [resourceId, setResourceId] = useState(cost?.resource_id ?? '');
+  const resources = useLoad(() => hub.inventory.resources.list({ size: 200 }), []);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
@@ -111,7 +112,7 @@ function CostForm({ cost, onClose, onSaved }: { cost?: Cost; onClose: () => void
           <label className="field">Monto (céntimos)*<input required className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <label className="field">Moneda*<input required className="input" maxLength={3} value={currency} onChange={(e) => setCurrency(e.target.value)} /></label>
           <label className="field full">Descripción<input className="input" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-          <label className="field full">Recurso (identificador, opcional)<input className="input" value={resourceId} onChange={(e) => setResourceId(e.target.value)} /></label>
+          <label className="field full">Recurso (opcional)<select className="select" value={resourceId} onChange={(e) => setResourceId(e.target.value)}><option value="">— Sin recurso —</option>{(resources.data?.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
         </div>
         <div className="err" role="alert">{msg}</div>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Guardar</button></div>
@@ -155,6 +156,7 @@ function AllocationsModal({ cost, onClose }: { cost: Cost; onClose: () => void }
 
 function AllocationForm({ cost, remaining, onClose, onSaved }: { cost: Cost; remaining: number; onClose: () => void; onSaved: () => void }) {
   const [serviceId, setServiceId] = useState('');
+  const services = useLoad(() => hub.services.list({ size: 200 }), []);
   const [amount, setAmount] = useState(remaining > 0 ? String(remaining) : '');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -166,7 +168,7 @@ function AllocationForm({ cost, remaining, onClose, onSaved }: { cost: Cost; rem
   };
   return (
     <form className="form-grid" onSubmit={(e) => void submit(e)} style={{ marginTop: 12, borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-      <label className="field full">Servicio (identificador)*<input required className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} /></label>
+      <label className="field full">Servicio*<select required className="select" value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">— Elegir servicio —</option>{(services.data?.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.label} ({s.code})</option>)}</select></label>
       <label className="field">Monto (céntimos)*<input required className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
       <div className="err" role="alert" style={{ gridColumn: '1 / -1' }}>{msg}</div>
       <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Agregar</button></div>

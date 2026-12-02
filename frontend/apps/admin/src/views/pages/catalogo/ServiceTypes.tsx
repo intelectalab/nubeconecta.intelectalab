@@ -6,6 +6,7 @@ import { Sheet } from '../../../components/Modal';
 import { Chip, EmptyState, Note, SearchBox, Select, Skeleton, Spinner, Switch, Tabs, Toolbar } from '../../../components/ui';
 import { errorText, useCan, useLoad, useLookups } from '../clientes/shared';
 import { catalogApi } from './shared';
+import { hub } from '../../../auth/client';
 
 const PER = 50;
 type TypeDraft = {
@@ -90,6 +91,7 @@ function ServiceTypeEditor({ id, categories, onClose, onChanged, onCreated }: { 
   const [taskChecklist, setTaskChecklist] = useState<Record<number, string>>({});
   const allowedWrite = id ? can('catalog.service_type.update') : can('catalog.service_type.create');
   const fieldsRes = useLoad(() => id ? catalogApi.serviceTypes.fields.list(id) : Promise.resolve([] as ServiceTypeField[]), [id]);
+  const providers = useLoad(() => hub.providers.list({ size: 200 }), []);
   useEffect(() => {
     if (detail.data) {
       setEntity(detail.data);
@@ -159,7 +161,7 @@ function ServiceTypeEditor({ id, categories, onClose, onChanged, onCreated }: { 
         <div className="grid g-2"><FieldText label="Icono" value={input.icon ?? ''} disabled={!allowedWrite} hint="Nombre de icono" onChange={(v) => set('icon', v || null)} /><label className="field">Categoría<Select value={input.category_id} disabled={!allowedWrite} options={[['', 'Seleccione una categoría'], ...categories.map((c) => [c.id, c.name] as [string, string])]} onChange={(v) => set('category_id', v)} /></label></div>
         <div className="grid g-2"><label className="field">Modalidad de venta<Select value={input.sale_mode} disabled={!allowedWrite} options={[["online", 'En línea'], ['quote_only', 'Solo cotización']]} onChange={(v) => set('sale_mode', v as ServiceTypeSaleMode)} /></label><label className="field">Componente<Select value={input.component_kind ?? ''} disabled={!allowedWrite} options={[['', 'Ninguno'], ...kinds]} onChange={(v) => set('component_kind', (v || null) as ServiceComponentKind | null)} /></label></div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span>Requiere contrato</span><Switch checked={input.requires_contract} disabled={!allowedWrite} label="Requiere contrato" onChange={(v) => set('requires_contract', v)} /></div>
-        <FieldText label="Proveedor predeterminado" value={input.default_provider_id ?? ''} disabled={!allowedWrite} hint="Identificador del proveedor" onChange={(v) => set('default_provider_id', v || null)} />
+        <label className="field">Proveedor predeterminado<Select value={input.default_provider_id ?? ''} disabled={!allowedWrite} options={[['', 'Ninguno'], ...(providers.data?.data ?? []).map((p) => [p.id, `${p.name} (${p.code})`] as [string, string])]} onChange={(v) => set('default_provider_id', v || null)} /></label>
         <div><b>Marcas</b><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 6, marginTop: 6 }}>{brands.map((b) => <label key={b.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" disabled={!allowedWrite} checked={input.brand_ids.includes(b.id)} onChange={(e) => set('brand_ids', e.target.checked ? [...input.brand_ids, b.id] : input.brand_ids.filter((x) => x !== b.id))} />{b.name}</label>)}</div></div>
         {allowedWrite ? <button type="button" className="btn primary" disabled={busy || !input.code.trim() || !input.name.es?.trim() || !input.category_id} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar'}</button> : null}
       </div> : null}
