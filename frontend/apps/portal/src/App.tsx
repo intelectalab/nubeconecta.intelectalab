@@ -1152,7 +1152,7 @@ export default function App() {
                 <div className="phead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
                   <div>
                     <h1>Soporte Técnico</h1>
-                    <p className="lead">Atención de consultas e incidencias con respuesta garantizada por SLA. Urgencias NOC 24/7.</p>
+                    <p className="lead">Atención de consultas e incidencias con tiempos de respuesta garantizados. Urgencias 24/7.</p>
                   </div>
                   <button className="btn primary" onClick={() => alert('Modal para abrir ticket')}>
                     <Icon name="msg" className="sm" /> + Crear Ticket
@@ -1325,7 +1325,7 @@ export default function App() {
                         <span>Portal Web con autenticación segura</span>
                       </div>
                       <div>
-                        <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11.5 }}>SLA DE RESPUESTA</span>
+                        <span style={{ color: 'var(--muted)', display: 'block', fontSize: 11.5 }}>TIEMPO DE RESPUESTA</span>
                         <span className="chip ok" style={{ marginTop: 4 }}>En cumplimiento (&lt; 30 min)</span>
                       </div>
                     </div>
@@ -1366,7 +1366,7 @@ export default function App() {
 
                 <div className="card-b" style={{ padding: 0 }}>
                   {[
-                    { id: 'sitio', name: 'Sitio web andestravel.pe', kind: 'Archivos del sitio WordPress', icon: 'browser', last: 'Hoy 03:10 AM', freq: 'Diario a las 03:00', ret: '30 días', size: '17.9 GB', hist: 'ooooofoooooooo' },
+                    { id: 'sitio', name: 'Sitio web andestravel.pe', kind: 'Archivos de tu sitio web', icon: 'browser', last: 'Hoy 03:10 AM', freq: 'Diario a las 03:00', ret: '30 días', size: '17.9 GB', hist: 'ooooofoooooooo' },
                     { id: 'bd', name: 'Base de datos de reservas (PostgreSQL)', kind: 'Base de datos transaccional', icon: 'database', last: 'Hoy 06:00 AM', freq: 'Cada 6 horas', ret: '14 días', size: '2.1 GB', hist: 'oooooooooooooo' },
                     { id: 'wpdb', name: 'Base de datos del sitio (MySQL)', kind: 'Base de datos relacional', icon: 'database', last: 'Hoy 03:25 AM', freq: 'Diario a las 03:00', ret: '30 días', size: '640 MB', hist: 'ooooorooooooo' },
                     { id: 'mail', name: 'Correo empresarial (30 buzones IMAP)', kind: 'Buzones y adjuntos', icon: 'server', last: 'Ayer 23:40 PM', freq: 'Diario a las 23:00', ret: '14 días', size: '18.6 GB', hist: 'oooooooooooooo' },
@@ -1417,7 +1417,7 @@ export default function App() {
               <div className="phead">
                 <div>
                   <h1>Contratos y Documentos Legales</h1>
-                  <p className="lead">Acuerdos de servicio vigentes aceptados con valor legal, anexos de SLA y comprobantes tributarios.</p>
+                  <p className="lead">Acuerdos de servicio vigentes aceptados con valor legal, anexos de nivel de servicio y comprobantes tributarios.</p>
                 </div>
               </div>
 
@@ -1440,7 +1440,7 @@ export default function App() {
                   {[
                     { id: 'contrato', name: 'Contrato de prestación de servicios de hosting y nube', ver: '3.2', acc: '15/03/2024 10:12', by: 'Lucía Quispe Mamani' },
                     { id: 'tyc', name: 'Términos y condiciones del servicio', ver: '5.1', acc: '02/01/2026 09:40', by: 'Lucía Quispe Mamani' },
-                    { id: 'sla', name: 'Acuerdo de nivel de servicio (SLA 99.9%)', ver: '1.8', acc: '01/07/2025 11:05', by: 'Lucía Quispe Mamani' },
+                    { id: 'sla', name: 'Acuerdo de nivel de servicio (99.9% disponibilidad)', ver: '1.8', acc: '01/07/2025 11:05', by: 'Lucía Quispe Mamani' },
                     { id: 'priv', name: 'Política de privacidad y protección de datos (Ley N.° 29733)', ver: '2.4', acc: '20/02/2025 16:30', by: 'Jorge Huamán Ccori' },
                     { id: 'dom', name: 'Condiciones de registro de dominios (.pe y genéricos)', ver: '1.3', acc: '01/09/2026 08:50', by: 'Lucía Quispe Mamani' },
                   ].map((d) => (
@@ -1540,7 +1540,7 @@ export default function App() {
               <div className="phead">
                 <div>
                   <h1>Seguridad de la Cuenta</h1>
-                  <p className="lead">Protege el acceso a tus servicios web y base de datos con políticas de acceso y doble factor.</p>
+                  <p className="lead">Protege el acceso a tus servicios web y base de datos con políticas de acceso y verificación en dos pasos.</p>
                 </div>
               </div>
 
@@ -1572,7 +1572,7 @@ export default function App() {
                 {/* Autenticación en Dos Pasos (2FA) */}
                 <div className="card">
                   <div className="card-h">
-                    <h2 className="sec"><Icon name="shield" className="sm" /> Doble Factor (2FA / MFA)</h2>
+                    <h2 className="sec"><Icon name="shield" className="sm" /> Verificación en dos pasos</h2>
                   </div>
                   <div className="card-b" style={{ padding: '16px 20px', display: 'grid', gap: 14, fontSize: 13 }}>
                     <div className="state on">
@@ -1580,7 +1580,7 @@ export default function App() {
                         <Icon name="check" className="lg" />
                       </div>
                       <div className="tx">
-                        <b>Autenticador TOTP Activado</b>
+                        <b>Verificación en dos pasos activada</b>
                         <small>Google Authenticator / Microsoft Authenticator</small>
                       </div>
                     </div>

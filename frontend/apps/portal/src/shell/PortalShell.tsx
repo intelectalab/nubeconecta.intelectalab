@@ -361,7 +361,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
                   <Icon name="building" /> Datos de facturación
                 </button>
                 <button type="button" className="mi" onClick={() => { setPop(null); go('seguridad'); }}>
-                  <Icon name="shield" /> Seguridad y 2FA
+                  <Icon name="shield" /> Seguridad y acceso
                 </button>
                 <button type="button" className="mi" onClick={() => { setPop(null); go('soporte'); }}>
                   <Icon name="msg" /> Centro de soporte

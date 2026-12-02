@@ -447,7 +447,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
             <div className="auth-top">
               {logo}
               <span className="chip ok" style={{ gap: 4 }}>
-                <Icon name="shield" className="sm" /> 2FA activo
+                <Icon name="shield" className="sm" /> Verificación en dos pasos activa
               </span>
             </div>
 

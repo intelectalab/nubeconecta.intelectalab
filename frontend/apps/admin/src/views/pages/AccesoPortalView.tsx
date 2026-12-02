@@ -21,7 +21,7 @@ const DEFAULT: Branding = {
   hero_title: 'Tu infraestructura en la nube, dominios y finanzas bajo control',
   hero_subtitle: 'Portal seguro para clientes corporativos de NubeConecta. Supervisa tus servidores, renueva dominios, paga facturas con comprobantes SUNAT y contacta a la guardia técnica 24/7.',
   bullets: [
-    { icon: 'shield', title: 'Doble factor (TOTP)', text: 'Recomendado: compatible con Google y Microsoft Authenticator.' },
+    { icon: 'shield', title: 'Verificación en dos pasos', text: 'Recomendado: compatible con Google y Microsoft Authenticator.' },
     { icon: 'card', title: 'Pasarela de Pagos Cifrada', text: 'Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA.' },
     { icon: 'restore', title: 'Respaldos Diarios Automatizados', text: 'Historial de 14 a 30 días con restauración asistida sin recargo adicional.' },
   ],
