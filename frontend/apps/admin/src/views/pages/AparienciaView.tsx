@@ -215,9 +215,10 @@ export default function AparienciaView({ param }: ViewProps) {
   const curFont = fontFields[0]?.value ?? 'Inter';
   const editable = version?.status === 'draft' && can('brands.theme.update');
   const applySimple = (p: string, a: string, f: string) => setTokens(derive(p, a, f));
+  const dirty = !!version && JSON.stringify(tokens) !== JSON.stringify(version.tokens ?? {});
 
   return <>
-    <PageHead crumbs={[["Configuración", 'ajustes'], ['Apariencia', 'apariencia']]} title="Apariencia" sub="Temas visuales por marca, gestionados como versiones publicables." actions={<>
+    <PageHead crumbs={[["Configuración", 'ajustes'], ['Apariencia', 'apariencia']]} title="Apariencia" sub="Colores y tipografía de marca (portal, panel y correos). El diseño de la pantalla de acceso de clientes se ajusta en «Acceso del portal»." actions={<>
       {can('brands.theme.create') && theme && <button className="btn" disabled={busy} onClick={() => void newVersion()}><Icon name="plus" size="sm" /> Nueva versión</button>}
       {can('brands.theme.update') && version?.status === 'draft' && <><button className="btn" disabled={busy} onClick={() => void save()}>Guardar borrador</button><button className="btn" disabled={busy} onClick={() => void checkContrast()}>Verificar contraste</button><button className="btn" disabled={busy} onClick={() => void makePreviewLink()}>Generar enlace de previsualización</button></>}
       {can('brands.theme.approve') && version?.status === 'draft' && <button className="btn primary" disabled={busy} onClick={publish}><Icon name="upload" size="sm" /> Publicar</button>}
@@ -256,6 +257,13 @@ export default function AparienciaView({ param }: ViewProps) {
                 <label className="field full">Nota del cambio (opcional, queda en el historial)<textarea className="input" rows={2} maxLength={2000} value={changeNote} disabled={version.status !== 'draft' || !can('brands.theme.update')} onChange={(e) => setChangeNote(e.target.value)} /></label>
                 <div className="field full"><b>Logo</b><p className="sub">Mientras habilitamos la subida de imágenes, la vista previa usa el nombre de tu marca como logotipo. {version.logo_file_id ? <>Logo asociado: <code>{version.logo_file_id}</code></> : 'Aún sin imagen de logo.'}</p><div style={{ marginTop: 8 }}><b>Favicon</b> <span className="sub">{version.favicon_file_id ? <code>{version.favicon_file_id}</code> : 'sin favicon asociado'}</span></div></div>
               </div></div>
+              {editable ? <div className="card-b" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid var(--border)' }}>
+                {dirty ? <Chip kind="warn">Cambios sin guardar</Chip> : <span className="sub"><Icon name="check" size="sm" /> Todo guardado</span>}
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+                  <button className="btn" disabled={busy} onClick={() => void checkContrast()}>Verificar contraste</button>
+                  <button className="btn primary" disabled={busy || !dirty} onClick={() => void save()}><Icon name="check" size="sm" /> Guardar cambios</button>
+                </div>
+              </div> : null}
               <div className="card-h"><h2 className="sec">Contraste WCAG</h2>{version.contrast_lowest_ratio != null ? <span className="sub">Mínimo {version.contrast_min_ratio}:1 · menor {version.contrast_lowest_ratio}:1 · {fDateTime(version.contrast_checked_at)}</span> : <span className="sub">Aún no verificado</span>}</div>
               <div className="card-b">{report ? badPairs.length ? <Note kind="warn">{badPairs.length} pares no alcanzan el umbral configurado.</Note> : <Note>Todos los pares evaluados cumplen el umbral configurado.</Note> : null}<ul className="checks">{(report ?? []).map((p, i) => <li key={`${p.mode}-${p.foreground}-${i}`} className={p.passes ? 'ok' : 'no'}><Icon name={p.passes ? 'check' : 'tri'} size="sm" /><span>{p.mode}: {p.foreground} sobre {p.background}<small>{p.ratio}:1 · {p.foreground_color} / {p.background_color}</small></span></li>)}</ul>
                 {previewUrl ? <div style={{ marginTop: 12 }}><Note>Enlace temporal válido hasta {fDateTime(version.preview_expires_at)}.</Note><ScBox code={previewUrl} label="Enlace de previsualización" /></div> : null}

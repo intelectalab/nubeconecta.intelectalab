@@ -505,15 +505,17 @@ a.rowlink:hover,button.rowlink:hover,a.rowlink:focus-visible,button.rowlink:focu
 .split{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
 .split.side-wide{grid-template-columns:minmax(0,1fr) 360px}
 @media (max-width:1360px){.split,.split.side-wide{grid-template-columns:minmax(0,1fr)}}
-.statline{display:flex;gap:10px;flex-wrap:wrap;padding:12px 16px}
-.statline>div{display:grid;padding:6px 10px;margin:-6px -4px;border-radius:9px}
+.statline{display:flex;gap:12px;flex-wrap:wrap;padding:14px 16px}
+.statline>div{position:relative;display:grid;gap:3px;align-content:start;padding:11px 14px;min-width:124px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
 .statline small{font-size:11.5px;color:var(--muted);font-weight:600}
-.statline b{font-family:var(--f-head);font-size:17px;font-variant-numeric:tabular-nums}
-/* Tiles clicables: el enlace cubre todo el tile + señal visual (cursor/hover). */
-.statline>div:has(a.cover){cursor:pointer;transition:background .12s,box-shadow .12s}
-.statline>div:has(a.cover):hover{background:var(--hover);box-shadow:inset 0 0 0 1px var(--border)}
+.statline b{font-family:var(--f-head);font-size:22px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+/* Tiles clicables: el enlace cubre todo el tile + señales (cursor, elevación, chevron). */
+.statline>div:has(a.cover){cursor:pointer;transition:border-color .12s,box-shadow .12s,transform .1s}
+.statline>div:has(a.cover):hover{border-color:var(--brand);box-shadow:0 3px 12px rgba(16,24,40,.10);transform:translateY(-1px)}
 .statline>div:has(a.cover):hover b{color:var(--brand-text)}
-.statline a.cover{position:absolute;inset:0;border-radius:9px;cursor:pointer}
+.statline>div:has(a.cover)::after{content:"›";position:absolute;top:7px;right:11px;color:var(--muted);font-size:15px;line-height:1;opacity:.55;transition:opacity .12s,color .12s}
+.statline>div:has(a.cover):hover::after{opacity:1;color:var(--brand-text)}
+.statline a.cover{position:absolute;inset:0;border-radius:12px;cursor:pointer}
 .stackbar{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--surface-3);gap:2px}
 .stackbar i{display:block;height:100%}
 .hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 72px;gap:10px;align-items:center;padding:6px 0;font-size:13px}

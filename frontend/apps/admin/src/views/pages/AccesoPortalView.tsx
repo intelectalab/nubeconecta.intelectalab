@@ -111,7 +111,7 @@ export default function AccesoPortalView(_props: ViewProps) {
   const applyPreset = (p: typeof LOGIN_PRESETS[number]) => setValue((old) => ({ ...old, colors: { ...gradientFrom(p.base), accent: p.accent } }));
 
   return <>
-    <PageHead crumbs={[[ 'Configuración', 'ajustes' ], [ 'Acceso del portal', 'acceso-portal' ]]} title="Acceso del portal" sub="Branding global del login de clientes, activación y restablecimiento." actions={<button className="btn primary" type="button" onClick={() => void save()} disabled={!canEdit || busy || loading}><Icon name="check" />Guardar</button>} />
+    <PageHead crumbs={[[ 'Configuración', 'ajustes' ], [ 'Acceso del portal', 'acceso-portal' ]]} title="Acceso del portal" sub="Diseño de la pantalla de acceso (login) de clientes: marca, textos y colores. Los colores de marca del portal y el panel se ajustan en «Apariencia»." actions={<button className="btn primary" type="button" onClick={() => void save()} disabled={!canEdit || busy || loading}><Icon name="check" />Guardar</button>} />
     {!canEdit ? <Note kind="warn" icon="lock">La edición requiere el permiso settings.setting.update.</Note> : null}
     {loading ? <Skeleton rows={6} /> : error ? <Note kind="warn" role="alert">No se pudo cargar la configuración: {error} <button className="btn sm" type="button" onClick={() => void load()}>Reintentar</button></Note> : <div className="grid g-2">
       <section className="card"><div className="card-b"><div className="form-grid">
