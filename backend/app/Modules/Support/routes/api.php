@@ -8,6 +8,7 @@ use App\Modules\Support\Http\Controllers\KbCategoryController;
 use App\Modules\Support\Http\Controllers\Portal\PortalComplaintController;
 use App\Modules\Support\Http\Controllers\Portal\PortalKbController;
 use App\Modules\Support\Http\Controllers\Portal\PortalTicketController;
+use App\Modules\Support\Http\Controllers\SlaPolicyController;
 use App\Modules\Support\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +29,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     // Base de conocimientos / centro de ayuda (helpdesk.kb_*).
     $crud('kb-categories', KbCategoryController::class, 'helpdesk.kb_category');
     $crud('kb-articles', KbArticleController::class, 'helpdesk.kb_article');
+    // Políticas de SLA y sus tiempos por prioridad (helpdesk.sla_policy.* / helpdesk.sla_target.update).
+    $crud('sla-policies', SlaPolicyController::class, 'helpdesk.sla_policy');
+    Route::put('sla-policies/{id}/targets', [SlaPolicyController::class, 'targets'])->whereUuid('id')->middleware('permission:helpdesk.sla_target.update')->name('sla-policies.targets');
 });
 
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {

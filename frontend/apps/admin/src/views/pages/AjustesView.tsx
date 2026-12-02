@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { EmptyState, Note, PageHead, Select, Skeleton, Switch } from '../../components/ui';
 import { errorText, settingsApi, useCan, useLoad } from './configuracion/shared';
 import { DunningEditor } from './configuracion/DunningEditor';
+import { SlaEditor } from './configuracion/SlaEditor';
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 /** Etiquetas legibles para los ajustes de cobranza (evita mostrar la clave técnica cruda). */
@@ -151,6 +152,6 @@ export default function AjustesView() {
       })}</div>}</div>
     </section>
 
-    <section className="card"><div className="card-h"><h2 className="sec">Tiempos de respuesta por severidad</h2></div><div className="card-b"><Note>La configuración de tiempos de respuesta requiere backend (pendiente).</Note></div></section>
+    <SlaEditor />
   </>;
 }

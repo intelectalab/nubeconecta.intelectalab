@@ -164,6 +164,24 @@ export interface PortalKbArticle {
   category: { id: string; name: string; slug: string } | null; published_at: string | null; updated_at: string | null;
 }
 
+export type SlaPriority = 'critical' | 'high' | 'medium' | 'low';
+export interface SlaTarget { id: string; priority: SlaPriority; first_response_minutes: number; resolution_minutes: number; version: number; }
+export interface SlaPolicy {
+  id: string;
+  name: string;
+  scope_type: 'global' | 'product' | 'contract';
+  scope_id: string | null;
+  business_calendar: string | null;
+  holiday_country: string | null;
+  warn_at_percent: number;
+  alert_recipients: string[];
+  is_active: boolean;
+  targets: SlaTarget[];
+  version: number;
+}
+export interface SlaPolicyInput { name?: string; warn_at_percent?: number; is_active?: boolean; alert_recipients?: string[]; holiday_country?: string | null; }
+export interface SlaTargetInput { priority: SlaPriority; first_response_minutes: number; resolution_minutes: number; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -197,9 +215,16 @@ export function createSupportApi(http: HttpClient) {
     remove: (id: string, version: number) => http.delete<void>(`/api/v1/admin/complaints/${enc(id)}`, { version }),
     responses: { add: (complaintId: string, input: ComplaintResponseInput) => http.post<Envelope<ComplaintResponse>>(`/api/v1/admin/complaints/${enc(complaintId)}/responses`, input).then((r) => r.data) },
   };
+  const sla = {
+    list: () => http.get<CursorPage<SlaPolicy>>(`/api/v1/admin/sla-policies${toQuery({ page: { size: 50 } })}`),
+    create: (input: SlaPolicyInput) => http.post<Envelope<SlaPolicy>>('/api/v1/admin/sla-policies', input).then((r) => r.data),
+    update: (id: string, version: number, input: SlaPolicyInput) => http.patch<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}`, { ...input, version }).then((r) => r.data),
+    setTargets: (id: string, targets: SlaTargetInput[]) => http.put<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}/targets`, { targets }).then((r) => r.data),
+  };
   return {
     tickets,
     complaints,
+    sla,
     messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage>>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => r.data) },
     portalTickets: {
       list: (params: ListParams & { status?: PortalTicketStatus | '' } = {}) =>
