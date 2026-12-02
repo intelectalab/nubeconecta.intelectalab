@@ -37,7 +37,7 @@ if (!defined('ABSPATH')) {
                 <tr>
                     <th scope="row"><?php echo esc_html($label); ?></th>
                     <?php foreach ($data['plans'] as $plan) : ?>
-                        <td><?php echo esc_html($plan['values'][$key] ?? ''); ?></td>
+                        <td class="<?php echo $plan['featured'] ? 'hub-compare__cell hub-compare__cell--featured' : 'hub-compare__cell'; ?>"><?php echo esc_html($plan['values'][$key] ?? ''); ?></td>
                     <?php endforeach; ?>
                 </tr>
             <?php endforeach; ?>
@@ -46,9 +46,9 @@ if (!defined('ABSPATH')) {
             <tr>
                 <td></td>
                 <?php foreach ($data['plans'] as $plan) : ?>
-                    <td>
+                    <td class="<?php echo $plan['featured'] ? 'hub-compare__cell hub-compare__cell--featured' : 'hub-compare__cell'; ?>">
                         <?php if ($plan['action'] !== null) : ?>
-                            <a class="hub-button" href="<?php echo esc_url($plan['action']['url']); ?>" aria-label="<?php echo esc_attr($plan['action']['aria']); ?>"><?php echo esc_html($plan['action']['text']); ?></a>
+                            <a class="hub-button<?php echo $plan['featured'] ? '' : ' hub-button--ghost'; ?>" href="<?php echo esc_url($plan['action']['url']); ?>" aria-label="<?php echo esc_attr($plan['action']['aria']); ?>"><?php echo esc_html($plan['action']['text']); ?></a>
                         <?php endif; ?>
                     </td>
                 <?php endforeach; ?>

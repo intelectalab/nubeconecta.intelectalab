@@ -50,22 +50,32 @@
 .hub-contact--enlace .hub-contact__item, .hub-contact--texto .hub-contact__item, .hub-contact--boton .hub-contact__item { display: inline-block; margin-right: 1em; }
 .hub-notice--editor { padding: .75em 1em; color: #7a3d00; background: #fff4e5; border: 1px solid #d9700b; border-radius: 6px; }
 /* Comparador y precios de dominios: tablas desplazables en móvil. */
-.hub-compare, .hub-domains { position: relative; overflow-x: auto; margin: 1.5em 0; border: 1px solid var(--hub-border); border-radius: var(--hub-radius); background: var(--hub-surface); }
+.hub-compare, .hub-domains { position: relative; overflow-x: auto; margin: 1.5em 0; border: 1px solid var(--hub-border); border-radius: var(--hub-radius); background: var(--hub-surface); box-shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 10px 26px rgba(16, 24, 40, .05); }
 .hub-compare:focus-visible, .hub-domains:focus-visible { outline: 3px solid var(--hub-primary); outline-offset: 2px; }
-.hub-compare__table, .hub-domains__table { width: 100%; min-width: 560px; border-collapse: collapse; margin: 0; }
-.hub-compare__table th, .hub-compare__table td, .hub-domains__table th, .hub-domains__table td { padding: .75em 1em; text-align: center; border-bottom: 1px solid var(--hub-border); vertical-align: middle; }
+.hub-compare__table, .hub-domains__table { width: 100%; min-width: 620px; border-collapse: collapse; margin: 0; }
+.hub-compare__table th, .hub-compare__table td, .hub-domains__table th, .hub-domains__table td { padding: .85em 1.1em; text-align: center; border-bottom: 1px solid var(--hub-border); vertical-align: middle; }
 .hub-compare__table tbody th, .hub-domains__table tbody th { text-align: left; font-weight: 600; }
-.hub-compare__table tbody tr:nth-child(even), .hub-domains__table tbody tr:nth-child(even) { background: rgba(10, 63, 196, .04); }
-.hub-compare__plan { vertical-align: top; }
-.hub-compare__plan--featured { box-shadow: inset 0 3px 0 var(--hub-primary); }
-.hub-compare__name { display: block; font-size: 1.1em; margin: .25em 0; }
-.hub-compare .hub-price { font-size: 1.25em; display: block; }
+.hub-compare__table tbody tr:nth-child(even) td:not(.hub-compare__cell--featured), .hub-domains__table tbody tr:nth-child(even) { background: rgba(16, 24, 40, .025); }
+.hub-compare__table tbody tr:hover th, .hub-compare__table tbody tr:hover td:not(.hub-compare__cell--featured) { background: rgba(10, 63, 196, .05); }
+/* La primera columna (etiquetas) queda fija al desplazar en móvil. */
+.hub-compare__table th[scope="row"] { position: sticky; left: 0; background: var(--hub-surface); z-index: 1; }
+.hub-compare__plan { vertical-align: top; padding-top: 1.4em; }
+.hub-compare__name { display: block; font-size: 1.15em; font-weight: 700; margin: .35em 0 .15em; }
+.hub-compare .hub-price { font-size: 1.45em; display: block; line-height: 1.1; }
 .hub-compare .hub-price[hidden], .hub-domains .hub-price[hidden] { display: none; }
-.hub-compare tfoot td { border-bottom: 0; }
+/* Columna destacada: resaltada de arriba a abajo con marco en el color de marca. */
+.hub-compare__plan--featured, .hub-compare__cell--featured { background: rgba(10, 63, 196, .06); box-shadow: inset 2px 0 0 var(--hub-primary), inset -2px 0 0 var(--hub-primary); }
+.hub-compare__plan--featured { box-shadow: inset 2px 3px 0 var(--hub-primary), inset -2px 0 0 var(--hub-primary); }
+.hub-compare tfoot .hub-compare__cell--featured { box-shadow: inset 2px 0 0 var(--hub-primary), inset -2px 0 0 var(--hub-primary), inset 0 -3px 0 var(--hub-primary); }
+.hub-compare__plan .hub-plan__badge { position: static; transform: none; margin-bottom: .5em; }
+.hub-compare tfoot td { border-bottom: 0; padding-top: 1.1em; padding-bottom: 1.35em; }
 .hub-domains__table caption { caption-side: top; text-align: left; padding: .75em 1em 0; font-weight: 700; }
 .hub-domains__row--featured th::after { content: " ★"; color: var(--hub-primary); }
 .hub-price--inline { font-size: 1em; font-weight: 600; margin: 0; }
 .hub-compare .hub-price, .hub-price--inline { white-space: nowrap; }
+/* Botón secundario para los planes no destacados del comparador. */
+.hub-button--ghost { color: var(--hub-primary); background: transparent; box-shadow: inset 0 0 0 1.5px var(--hub-primary); }
+.hub-button--ghost:hover, .hub-button--ghost:focus-visible { background: rgba(10, 63, 196, .08); }
 /* Documento legal. */
 .hub-legal__meta { display: flex; flex-wrap: wrap; gap: .5em 1.5em; color: var(--hub-muted); font-size: .9em; }
 .hub-legal__body { line-height: 1.65; }
