@@ -59,7 +59,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   boveda: { t: 'Bóveda', g: 'Infraestructura', ic: 'key' },
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
-  plataforma: { t: 'Empresas', g: 'Plataforma', ic: 'building' },
+  plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },

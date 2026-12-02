@@ -74,10 +74,11 @@ function JsonSetting({ setting, value, roles, rolesMessage, disabled, onChange }
 }
 
 const SECTIONS = [
-  { title: 'Contraseñas', icon: 'lock', keys: ['security.password.min_length', 'security.password.complexity', 'security.password.expiry_days', 'security.password.history_count'] },
-  { title: 'Verificación en dos pasos', icon: 'shield', keys: ['security.mfa.required_for_admin', 'security.mfa.required_for_staff', 'security.mfa.required_for_customers', 'security.mfa.required_by_role', 'security.mfa.app_enabled', 'security.mfa.email_enabled', 'security.mfa.email_code_ttl_minutes', 'security.mfa.email_code_max_attempts', 'security.sensitive_action_mfa_max_age_minutes'] },
-  { title: 'Acceso y sesión', icon: 'clock', keys: ['security.login_max_attempts', 'security.login_lockout_minutes', 'security.session_duration_hours', 'security.trusted_device_days'] },
-  { title: 'Bóveda', icon: 'lock', keys: ['security.vault.reveal_limit_per_hour'] },
+  { title: 'Contraseñas', icon: 'lock', desc: 'Qué tan fuertes deben ser y cada cuánto caducan.', keys: ['security.password.min_length', 'security.password.complexity', 'security.password.expiry_days', 'security.password.history_count'] },
+  { title: 'Verificación en dos pasos', icon: 'shield', desc: 'A quién se le exige el segundo factor al iniciar sesión.', keys: ['security.mfa.required_for_admin', 'security.mfa.required_for_staff', 'security.mfa.required_for_customers', 'security.mfa.required_by_role'] },
+  { title: 'Métodos de verificación', icon: 'key', desc: 'Con qué se verifica la identidad y por cuánto tiempo vale.', keys: ['security.mfa.app_enabled', 'security.mfa.email_enabled', 'security.mfa.email_code_ttl_minutes', 'security.mfa.email_code_max_attempts', 'security.sensitive_action_mfa_max_age_minutes'] },
+  { title: 'Acceso y sesión', icon: 'clock', desc: 'Intentos de ingreso, bloqueo temporal y duración de la sesión.', keys: ['security.login_max_attempts', 'security.login_lockout_minutes', 'security.session_duration_hours', 'security.trusted_device_days'] },
+  { title: 'Bóveda', icon: 'lock', desc: 'Cuántas veces por hora se puede revelar un secreto.', keys: ['security.vault.reveal_limit_per_hour'] },
 ];
 
 /** Etiquetas en español por clave: nunca se muestra la clave cruda al usuario. */
@@ -267,6 +268,7 @@ export default function SeguridadView() {
               <section className="card" key={section.title} aria-label={section.title}>
                 <div className="card-h">
                   <h2 className="sec"><Icon name={section.icon} size="sm" />{section.title}</h2>
+                  {section.desc ? <p className="sub" style={{ margin: '2px 0 0' }}>{section.desc}</p> : null}
                 </div>
                 <div className="card-b">
                   {rows.length ? (

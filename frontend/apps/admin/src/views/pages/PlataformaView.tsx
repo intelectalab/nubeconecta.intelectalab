@@ -31,7 +31,7 @@ export default function PlataformaView({ param }: ViewProps) {
 
   return (
     <>
-      <PageHead title="Empresas" sub="Empresas que usan el sistema y sus planes de suscripción" />
+      <PageHead title="Cuentas de la plataforma" sub="Empresas que usan tu sistema como su propio panel (inquilinos del SaaS) y sus planes de suscripción. No confundir con «Clientes», que son a quienes tú les vendes." />
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="Secciones de la plataforma" />
       {tab === 'inquilinos' ? <TenantsTab /> : <PlansTab />}
     </>
