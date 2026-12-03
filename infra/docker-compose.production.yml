@@ -85,6 +85,15 @@ services:
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Set MAIL_FROM_ADDRESS}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-AlojamientoPlus}
       HUB_PORTAL_URL: ${HUB_PORTAL_URL:?Set HUB_PORTAL_URL}
+      # Mercado Pago (pasarela de tarjeta): las llaves solo viven en el entorno, nunca en logs ni auditoría.
+      HUB_CARD_GATEWAY_DRIVER: ${HUB_CARD_GATEWAY_DRIVER:-mercadopago}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      MP_SANDBOX: ${MP_SANDBOX:-true}
+      MP_CURRENCIES: ${MP_CURRENCIES:-PEN}
+      MP_STATEMENT_DESCRIPTOR: ${MP_STATEMENT_DESCRIPTOR:-}
+      MP_NOTIFICATION_URL: ${MP_NOTIFICATION_URL:-}
       SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:?Set SANCTUM_STATEFUL_DOMAINS}
       SESSION_SECURE_COOKIE: "true"
     secrets: &php-secrets
