@@ -87,7 +87,9 @@ final class WpPublicController
             $query->where('pl.cycle', $filters['cycle']);
         }
 
-        return $this->cached($request, $query->get()->map(fn ($row) => $this->presentPlan($row, $filters['lang'] ?? null))->all());
+        $taxFactor = $this->taxFactor($request);
+
+        return $this->cached($request, $query->get()->map(fn ($row) => $this->presentPlan($row, $filters['lang'] ?? null, $taxFactor))->all());
     }
 
     public function plan(Request $request, string $id): JsonResponse
@@ -95,7 +97,7 @@ final class WpPublicController
         $filters = $request->validate(['currency' => ['sometimes', 'in:PEN,USD'], 'lang' => ['sometimes', 'string', 'max:10']]);
         $row = $this->planQuery($request, $filters)->where('pl.id', $id)->first() ?? throw ProblemException::notFound();
 
-        return $this->cached($request, $this->presentPlan($row, $filters['lang'] ?? null));
+        return $this->cached($request, $this->presentPlan($row, $filters['lang'] ?? null, $this->taxFactor($request)));
     }
 
     /**
@@ -131,7 +133,9 @@ final class WpPublicController
             $query->where('pl.cycle', $filters['cycle']);
         }
 
-        return $this->cached($request, $query->get()->map(fn ($row) => $this->presentServer($row, $filters['lang'] ?? null))->all());
+        $taxFactor = $this->taxFactor($request);
+
+        return $this->cached($request, $query->get()->map(fn ($row) => $this->presentServer($row, $filters['lang'] ?? null, $taxFactor))->all());
     }
 
     /**
@@ -283,7 +287,8 @@ final class WpPublicController
         if (isset($filters['cycle'])) {
             $query->where('pl.cycle', $filters['cycle']);
         }
-        $plans = $query->get()->map(fn ($row) => $this->presentPlan($row, $filters['lang'] ?? null))->all();
+        $taxFactor = $this->taxFactor($request);
+        $plans = $query->get()->map(fn ($row) => $this->presentPlan($row, $filters['lang'] ?? null, $taxFactor))->all();
 
         $features = isset($filters['features']) ? explode(',', $filters['features']) : [];
         if ($features === []) {
@@ -421,10 +426,12 @@ final class WpPublicController
     }
 
     /** @return array<string, mixed> */
-    private function presentPlan(object $row, ?string $lang): array
+    private function presentPlan(object $row, ?string $lang, float $taxFactor = 1.0): array
     {
         $names = json_decode((string) $row->display_name, true) ?: [];
         $tagline = json_decode((string) $row->tagline, true) ?: [];
+        // Precio al público CON IGV incluido (los precios del catálogo son netos; el IGV se añade al facturar).
+        $gross = static fn (int $net): int => (int) round($net * $taxFactor);
 
         return [
             'id' => $row->id,
@@ -440,14 +447,31 @@ final class WpPublicController
             'limits' => json_decode((string) $row->limits, true) ?: (object) [],
             'featured' => (bool) $row->is_featured,
             'sellable_online' => (bool) $row->listing_online && (bool) $row->product_online,
-            'price' => ['currency' => trim((string) $row->currency), 'amount_minor' => (int) $row->price_minor, 'setup_fee_minor' => (int) $row->setup_fee_minor],
+            'price' => [
+                'currency' => trim((string) $row->currency),
+                'amount_minor' => $gross((int) $row->price_minor),
+                'setup_fee_minor' => $gross((int) $row->setup_fee_minor),
+                'tax_included' => $taxFactor > 1.0,
+            ],
         ];
     }
 
-    /** presentPlan + especificaciones técnicas públicas del servidor. */
-    private function presentServer(object $row, ?string $lang): array
+    /** Factor de IGV vigente de la organización (1 + tasa/100); 1.0 si no hay tasa. Para precios al público con IGV incluido. */
+    private function taxFactor(Request $request): float
     {
-        return $this->presentPlan($row, $lang) + ['specs' => [
+        $today = now()->toDateString();
+        $rate = DB::table('tax_rates')->where('organization_id', $this->org($request))->where('code', 'igv')
+            ->where('effective_from', '<=', $today)
+            ->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
+            ->orderByDesc('effective_from')->value('rate_percent');
+
+        return 1.0 + ((float) ($rate ?? 0)) / 100.0;
+    }
+
+    /** presentPlan + especificaciones técnicas públicas del servidor. */
+    private function presentServer(object $row, ?string $lang, float $taxFactor = 1.0): array
+    {
+        return $this->presentPlan($row, $lang, $taxFactor) + ['specs' => [
             'vcpu' => (int) $row->vcpu,
             'ram_mb' => (int) $row->ram_mb,
             'disk_gb' => (int) $row->disk_gb,

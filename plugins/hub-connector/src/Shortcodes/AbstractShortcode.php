@@ -203,7 +203,7 @@ abstract class AbstractShortcode
         $cycle = (string) ($plan['cycle'] ?? '');
         $formatted = [];
         foreach ($prices as $currency => $price) {
-            $formatted[$currency] = self::price($currency, (int) ($price['amount_minor'] ?? 0), (int) ($price['setup_fee_minor'] ?? 0));
+            $formatted[$currency] = self::price($currency, (int) ($price['amount_minor'] ?? 0), (int) ($price['setup_fee_minor'] ?? 0), !empty($price['tax_included']));
         }
 
         return [
@@ -290,14 +290,15 @@ abstract class AbstractShortcode
         ];
     }
 
-    /** @return array{amount:string, symbol:string, currency_text:string, setup:string} */
-    protected static function price(string $currency, int $minor, int $setupMinor): array
+    /** @return array{amount:string, symbol:string, currency_text:string, setup:string, tax_included:bool} */
+    protected static function price(string $currency, int $minor, int $setupMinor, bool $taxIncluded = false): array
     {
         return [
             'amount' => number_format_i18n($minor / 100, 2),
             'symbol' => $currency === 'USD' ? 'US$' : 'S/',
             'currency_text' => $currency === 'USD' ? __('dólares', 'hub-connector') : __('soles', 'hub-connector'),
             'setup' => $setupMinor > 0 ? number_format_i18n($setupMinor / 100, 2) : '',
+            'tax_included' => $taxIncluded,
         ];
     }
 

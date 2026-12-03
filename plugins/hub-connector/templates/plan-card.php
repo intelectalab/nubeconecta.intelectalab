@@ -12,7 +12,7 @@ $heading = in_array($data['heading_tag'] ?? 'h3', ['h2', 'h3', 'h4'], true) ? $d
 ?>
 <article class="hub-plan<?php echo $plan['featured'] ? ' hub-plan--featured' : ''; ?>" data-plan="<?php echo esc_attr($plan['code']); ?>">
     <?php if ($plan['featured']) : ?>
-        <p class="hub-plan__badge"><?php echo esc_html__('Destacado', 'hub-connector'); ?></p>
+        <p class="hub-plan__badge"><?php echo esc_html__('Recomendado', 'hub-connector'); ?></p>
     <?php endif; ?>
     <<?php echo $heading; ?> class="hub-plan__name"><?php echo esc_html($plan['name']); ?></<?php echo $heading; ?>>
     <?php $specs = $plan['specs'] ?? ($plan['tagline'] !== '' ? [$plan['tagline']] : []); ?>
@@ -30,6 +30,9 @@ $heading = in_array($data['heading_tag'] ?? 'h3', ['h2', 'h3', 'h4'], true) ? $d
                 <span class="hub-price__cycle"><?php echo esc_html($plan['cycle_label']); ?></span>
                 <?php if ($price['setup'] !== '') : ?>
                     <span class="hub-price__setup"><?php echo esc_html(sprintf(__('+ %1$s %2$s de instalación', 'hub-connector'), $price['symbol'], $price['setup'])); ?></span>
+                <?php endif; ?>
+                <?php if (!empty($price['tax_included'])) : ?>
+                    <span class="hub-price__tax"><?php echo esc_html__('IGV incluido', 'hub-connector'); ?></span>
                 <?php endif; ?>
             </p>
         <?php endforeach; ?>
