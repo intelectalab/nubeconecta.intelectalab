@@ -58,7 +58,7 @@ final class SiteInstaller
             if (!get_option(self::OPTION)) {
                 return;
             }
-            wp_enqueue_style('hub-site-fonts', 'https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap', [], null);
+            wp_enqueue_style('hub-site-fonts', 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Poppins:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap', [], null);
             wp_enqueue_style('hub-site', HUB_CONNECTOR_PLUGIN_URL . 'assets/site.css', ['hub-site-fonts'], HUB_CONNECTOR_VERSION . '.' . (int) @filemtime(HUB_CONNECTOR_PLUGIN_DIR . 'assets/site.css'));
         };
         add_action('wp_enqueue_scripts', $enqueue);

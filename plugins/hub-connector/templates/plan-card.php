@@ -31,6 +31,9 @@ $heading = in_array($data['heading_tag'] ?? 'h3', ['h2', 'h3', 'h4'], true) ? $d
                 <?php if ($price['setup'] !== '') : ?>
                     <span class="hub-price__setup"><?php echo esc_html(sprintf(__('+ %1$s %2$s de instalación', 'hub-connector'), $price['symbol'], $price['setup'])); ?></span>
                 <?php endif; ?>
+                <?php if (!empty($price['renewal'])) : ?>
+                    <span class="hub-price__renewal"><?php echo esc_html(sprintf(__('precio del primer periodo; luego renueva a %1$s %2$s', 'hub-connector'), $price['symbol'], $price['renewal'])); ?></span>
+                <?php endif; ?>
                 <?php if (!empty($price['tax_included'])) : ?>
                     <span class="hub-price__tax"><?php echo esc_html__('IGV incluido', 'hub-connector'); ?></span>
                 <?php endif; ?>

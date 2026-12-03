@@ -2,7 +2,7 @@
   "version": "1.3.2",
   "front_page": "inicio",
   "site": {
-    "blogname": "AlojamientoPlus",
+    "blogname": "NubeConecta",
     "blogdescription": "Hosting, servidores, dominios y correo corporativo en Perú"
   },
   "pages": [
@@ -17,10 +17,10 @@
     {"slug": "soporte", "title": "Soporte", "order": 80, "seo_title": "Soporte técnico y tiempos de atención %%sep%% %%sitename%%", "seo_description": "Soporte en español por ticket, correo y teléfono. Conoce nuestros tiempos de atención y planes de mantenimiento."},
     {"slug": "contacto", "title": "Contacto", "order": 90, "seo_title": "Contacto %%sep%% %%sitename%%", "seo_description": "Escríbenos o llámanos: te respondemos en un día hábil como máximo. GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117."},
     {"slug": "cotizacion", "title": "Cotización", "order": 100, "seo_title": "Solicita tu cotización %%sep%% %%sitename%%", "seo_description": "Pide una propuesta a medida de hosting, servidores, dominios, correo, web o Moodle, en soles o dólares."},
-    {"slug": "terminos-y-condiciones", "title": "Términos y condiciones", "order": 200, "seo_title": "Términos y condiciones %%sep%% %%sitename%%", "seo_description": "Términos y condiciones de los servicios de AlojamientoPlus (texto pendiente de asesoría legal)."},
-    {"slug": "politica-de-privacidad", "title": "Política de privacidad", "order": 210, "seo_title": "Política de privacidad %%sep%% %%sitename%%", "seo_description": "Cómo tratamos tus datos personales en AlojamientoPlus (texto pendiente de asesoría legal)."},
+    {"slug": "terminos-y-condiciones", "title": "Términos y condiciones", "order": 200, "seo_title": "Términos y condiciones %%sep%% %%sitename%%", "seo_description": "Términos y condiciones de los servicios de NubeConecta (texto pendiente de asesoría legal)."},
+    {"slug": "politica-de-privacidad", "title": "Política de privacidad", "order": 210, "seo_title": "Política de privacidad %%sep%% %%sitename%%", "seo_description": "Cómo tratamos tus datos personales en NubeConecta (texto pendiente de asesoría legal)."},
     {"slug": "reembolsos-y-cancelaciones", "title": "Reembolsos y cancelaciones", "order": 220, "seo_title": "Reembolsos y cancelaciones %%sep%% %%sitename%%", "seo_description": "Condiciones de reembolso y cancelación de servicios (texto pendiente de asesoría legal)."},
-    {"slug": "libro-de-reclamaciones", "title": "Libro de Reclamaciones", "order": 230, "seo_title": "Libro de Reclamaciones %%sep%% %%sitename%%", "seo_description": "Libro de Reclamaciones de GRUPO DE SOLUCIONES CREATIVAS (RUC 20607431117), marca AlojamientoPlus."},
+    {"slug": "libro-de-reclamaciones", "title": "Libro de Reclamaciones", "order": 230, "seo_title": "Libro de Reclamaciones %%sep%% %%sitename%%", "seo_description": "Libro de Reclamaciones de GRUPO DE SOLUCIONES CREATIVAS (RUC 20607431117), marca NubeConecta."},
     {"slug": "promociones", "title": "Promociones", "order": 300, "seo_title": "Promociones %%sep%% %%sitename%%", "seo_description": "Por ahora no hay promociones vigentes. Revisa nuestros planes o solicita una cotización."},
     {"slug": "promocion-borrador", "title": "Promoción en preparación", "order": 310, "status": "draft", "seo_title": "Promociones en preparación %%sep%% %%sitename%%", "seo_description": "Página reservada para futuras promociones; no se publica hasta su aprobación."}
   ],
@@ -51,11 +51,11 @@
     ]}
   },
   "template_parts": {
-    "header": {"title": "Cabecera AlojamientoPlus", "area": "header", "file": "parts/header.html"},
-    "footer": {"title": "Pie AlojamientoPlus", "area": "footer", "file": "parts/footer.html"}
+    "header": {"title": "Cabecera NubeConecta", "area": "header", "file": "parts/header.html"},
+    "footer": {"title": "Pie NubeConecta", "area": "footer", "file": "parts/footer.html"}
   },
   "templates": {
-    "page": {"title": "Página AlojamientoPlus", "description": "Página a todo el ancho con cabecera y pie de la marca.", "file": "templates/page.html"},
+    "page": {"title": "Página NubeConecta", "description": "Página a todo el ancho con cabecera y pie de la marca.", "file": "templates/page.html"},
     "404": {"title": "Página no encontrada", "description": "404 de la marca (prototipo/404-alojamientoplus.html).", "file": "templates/404.html"}
   },
   "styles": {
@@ -90,7 +90,7 @@
   },
   "seo": {
     "wpseo": {"enable_xml_sitemap": true},
-    "wpseo_titles": {"separator": "sc-pipe", "website_name": "AlojamientoPlus", "alternate_website_name": "GRUPO DE SOLUCIONES CREATIVAS", "company_or_person": "company", "company_name": "AlojamientoPlus", "title-page": "%%title%% %%sep%% %%sitename%%", "title-404-wpseo": "Página no encontrada %%sep%% %%sitename%%", "title-search-wpseo": "Resultados de %%searchphrase%% %%sep%% %%sitename%%", "metadesc-page": ""},
+    "wpseo_titles": {"separator": "sc-pipe", "website_name": "NubeConecta", "alternate_website_name": "GRUPO DE SOLUCIONES CREATIVAS", "company_or_person": "company", "company_name": "NubeConecta", "title-page": "%%title%% %%sep%% %%sitename%%", "title-404-wpseo": "Página no encontrada %%sep%% %%sitename%%", "title-search-wpseo": "Resultados de %%searchphrase%% %%sep%% %%sitename%%", "metadesc-page": ""},
     "wpseo_social": {"opengraph": true}
   }
 }

@@ -203,7 +203,7 @@ abstract class AbstractShortcode
         $cycle = (string) ($plan['cycle'] ?? '');
         $formatted = [];
         foreach ($prices as $currency => $price) {
-            $formatted[$currency] = self::price($currency, (int) ($price['amount_minor'] ?? 0), (int) ($price['setup_fee_minor'] ?? 0), !empty($price['tax_included']));
+            $formatted[$currency] = self::price($currency, (int) ($price['amount_minor'] ?? 0), (int) ($price['setup_fee_minor'] ?? 0), !empty($price['tax_included']), isset($price['renewal_minor']) ? (int) $price['renewal_minor'] : null);
         }
 
         return [
@@ -290,8 +290,8 @@ abstract class AbstractShortcode
         ];
     }
 
-    /** @return array{amount:string, symbol:string, currency_text:string, setup:string, tax_included:bool} */
-    protected static function price(string $currency, int $minor, int $setupMinor, bool $taxIncluded = false): array
+    /** @return array{amount:string, symbol:string, currency_text:string, setup:string, tax_included:bool, renewal:string} */
+    protected static function price(string $currency, int $minor, int $setupMinor, bool $taxIncluded = false, ?int $renewalMinor = null): array
     {
         return [
             'amount' => number_format_i18n($minor / 100, 2),
@@ -299,6 +299,8 @@ abstract class AbstractShortcode
             'currency_text' => $currency === 'USD' ? __('dólares', 'hub-connector') : __('soles', 'hub-connector'),
             'setup' => $setupMinor > 0 ? number_format_i18n($setupMinor / 100, 2) : '',
             'tax_included' => $taxIncluded,
+            // Precio de renovación (solo si hay promo del primer periodo): "luego renueva a S/ Y".
+            'renewal' => ($renewalMinor !== null && $renewalMinor > $minor) ? number_format_i18n($renewalMinor / 100, 2) : '',
         ];
     }
 

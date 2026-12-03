@@ -33,6 +33,7 @@
 .hub-price__cycle, .hub-price__setup { font-size: .55em; font-weight: 400; }
 .hub-price__setup { display: block; }
 .hub-price__tax { display: block; font-size: .5em; font-weight: 600; letter-spacing: .02em; color: var(--hub-primary); margin-top: .15em; }
+.hub-price__renewal { display: block; font-size: .5em; font-weight: 400; color: var(--hub-muted); margin-top: .15em; }
 .hub-plan__features { margin: 0; padding-left: 1.2em; }
 .hub-plan__features:empty { padding: 0; }
 /* Filas compartidas entre tarjetas (nombre, specs, precio, características, botón). */
