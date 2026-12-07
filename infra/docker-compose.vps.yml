@@ -1,0 +1,20 @@
+# VPS propio (nubeconecta.com): Caddy propio habilitado (TLS Let's Encrypt en 80/443).
+# No publica web/wordpress al host: Caddy los alcanza por la red interna hub_net.
+# Anula las contraseñas directas del compose de desarrollo (en producción van por
+# archivo _FILE desde secrets/; las imágenes de BD no aceptan ambas a la vez).
+services:
+  web:
+    ports: !override []
+  wordpress:
+    ports: !override []
+    environment:
+      WORDPRESS_DB_PASSWORD: null
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: null
+  wordpress_db:
+    environment:
+      MYSQL_PASSWORD: null
+      MYSQL_ROOT_PASSWORD: null
+  mailpit:
+    profiles: ["disabled"]

@@ -2,19 +2,18 @@
   email {$ACME_EMAIL}
 }
 
+# Sistema (admin / portal / API)
 {$HUB_DOMAIN} {
   encode zstd gzip
-  handle /admin/* {
-    reverse_proxy web:80
-  }
-  handle /portal/* {
-    reverse_proxy web:80
-  }
-  handle {
-    reverse_proxy web:80
-  }
+  reverse_proxy web:80
 }
 
+# Apex -> redirige a www (comercial canónica en www)
+nubeconecta.com {
+  redir https://www.nubeconecta.com{uri} permanent
+}
+
+# Web comercial (WordPress)
 {$WP_DOMAIN} {
   encode zstd gzip
   reverse_proxy wordpress:80
