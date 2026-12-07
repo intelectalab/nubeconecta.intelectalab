@@ -17,14 +17,14 @@ class PlanPrice extends Model
 
     protected $table = 'plan_prices';
 
-    protected $fillable = ['plan_id', 'currency', 'price_minor', 'setup_fee_minor', 'effective_from', 'effective_to'];
+    protected $fillable = ['plan_id', 'currency', 'price_minor', 'promo_price_minor', 'setup_fee_minor', 'effective_from', 'effective_to'];
 
     protected $attributes = ['version' => 1, 'setup_fee_minor' => 0];
 
     protected function casts(): array
     {
         return [
-            'price_minor' => 'integer', 'setup_fee_minor' => 'integer', 'version' => 'integer',
+            'price_minor' => 'integer', 'promo_price_minor' => 'integer', 'setup_fee_minor' => 'integer', 'version' => 'integer',
             'effective_from' => 'date:Y-m-d', 'effective_to' => 'date:Y-m-d',
         ];
     }

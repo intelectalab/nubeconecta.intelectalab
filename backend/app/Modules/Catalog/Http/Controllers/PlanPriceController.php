@@ -41,6 +41,7 @@ final class PlanPriceController extends ResourceController
             'plan_id' => [$creating ? 'required' : 'prohibited', 'uuid', Rule::exists('plans', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
             'currency' => [$creating ? 'required' : 'prohibited', Rule::in(['PEN', 'USD'])],
             'price_minor' => [$creating ? 'required' : 'sometimes', 'integer', 'min:0', 'max:9999999999'],
+            'promo_price_minor' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:9999999999'],
             'setup_fee_minor' => ['sometimes', 'integer', 'min:0', 'max:9999999999'],
             'effective_from' => [$creating ? 'sometimes' : 'prohibited', 'date_format:Y-m-d'],
             'effective_to' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
@@ -73,8 +74,12 @@ final class PlanPriceController extends ResourceController
         if ($to !== null && $to <= $from) {
             throw ProblemException::validation(['effective_to' => ['La fecha de fin debe ser posterior al inicio de la vigencia.']]);
         }
-        if (! $creating && $from <= $today && $model->isDirty(['price_minor', 'setup_fee_minor'])) {
+        if (! $creating && $from <= $today && $model->isDirty(['price_minor', 'promo_price_minor', 'setup_fee_minor'])) {
             throw new ProblemException(409, 'price_in_effect', 'Un precio vigente no se edita: registre una nueva vigencia.');
+        }
+        $promo = $model->getAttribute('promo_price_minor');
+        if ($promo !== null && $promo >= (int) $model->getAttribute('price_minor')) {
+            throw ProblemException::validation(['promo_price_minor' => ['El precio promocional debe ser menor que el precio ordinario (de renovación).']]);
         }
 
         $others = PlanPrice::query()->where('plan_id', $model->getAttribute('plan_id'))->where('currency', $model->getAttribute('currency'))

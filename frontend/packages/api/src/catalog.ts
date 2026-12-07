@@ -49,6 +49,7 @@ export interface PlanPrice extends Audit {
   plan_id: string;
   currency: Currency;
   price_minor: number;
+  promo_price_minor: number | null;
   setup_fee_minor: number;
   effective_from: string;
   effective_to: string | null;
@@ -151,7 +152,7 @@ export interface Product extends Audit {
 
 export type ProductInput = Partial<Pick<Product, 'code' | 'category_id' | 'brand_id' | 'name' | 'description' | 'billing_type' | 'requires_contract' | 'export_eligible' | 'is_active' | 'sellable_online' | 'custom'>>;
 export type PlanInput = Partial<Pick<Plan, 'product_id' | 'code' | 'name' | 'cycle' | 'cost_minor' | 'cost_currency' | 'limits' | 'is_active'>>;
-export type PlanPriceInput = Partial<Pick<PlanPrice, 'plan_id' | 'currency' | 'price_minor' | 'setup_fee_minor' | 'effective_from' | 'effective_to'>>;
+export type PlanPriceInput = Partial<Pick<PlanPrice, 'plan_id' | 'currency' | 'price_minor' | 'promo_price_minor' | 'setup_fee_minor' | 'effective_from' | 'effective_to'>>;
 export type ProductCategoryInput = Partial<Pick<ProductCategory, 'code' | 'name' | 'kind' | 'parent_id' | 'shortcode_type' | 'sort_order'>>;
 export type ProductListingInput = Partial<Pick<ProductListing, 'product_id' | 'brand_id' | 'display_name' | 'tagline' | 'sellable_online' | 'is_featured' | 'sort_order' | 'visible_from' | 'visible_until'>>;
 export interface ProductAddonInput {

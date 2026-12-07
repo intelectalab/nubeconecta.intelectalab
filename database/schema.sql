@@ -904,7 +904,8 @@ CREATE TABLE plan_prices (
     organization_id  uuid NOT NULL REFERENCES organizations(id),
     plan_id          uuid NOT NULL REFERENCES plans(id),
     currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
-    price_minor      bigint NOT NULL CHECK (price_minor >= 0),
+    price_minor      bigint NOT NULL CHECK (price_minor >= 0),   -- precio ordinario / de renovación
+    promo_price_minor bigint NULL CHECK (promo_price_minor IS NULL OR promo_price_minor >= 0),  -- promo del primer periodo (NULL = sin promo)
     setup_fee_minor  bigint NOT NULL DEFAULT 0 CHECK (setup_fee_minor >= 0),
     effective_from   date NOT NULL,
     effective_to     date NULL,

@@ -172,8 +172,10 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
     cycle: initialPlan ? (initialPlan.cycle === 'one_time' && initialPlan.limits?.billing_unit === HOUR ? HOUR : initialPlan.cycle) : product.billing_type === 'one_time' ? 'one_time' : 'monthly',
     is_active: initialPlan?.is_active === false ? '0' : '1',
     price_PEN: fromMinor(cur(initialPlan, 'PEN')?.price_minor),
+    promo_PEN: fromMinor(cur(initialPlan, 'PEN')?.promo_price_minor ?? undefined),
     setup_PEN: fromMinor(cur(initialPlan, 'PEN')?.setup_fee_minor),
     price_USD: fromMinor(cur(initialPlan, 'USD')?.price_minor),
+    promo_USD: fromMinor(cur(initialPlan, 'USD')?.promo_price_minor ?? undefined),
     setup_USD: fromMinor(cur(initialPlan, 'USD')?.setup_fee_minor),
     effective_from: today,
   }));
@@ -190,8 +192,11 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
     // Validación local de importes (el backend vuelve a validar).
     const local: Record<string, string> = {};
     for (const c of CURS) {
-      for (const k of [`price_${c}`, `setup_${c}`]) if (Number.isNaN(toMinor(vals[k]))) local[k] = 'Importe inválido (use 0.00).';
+      for (const k of [`price_${c}`, `promo_${c}`, `setup_${c}`]) if (Number.isNaN(toMinor(vals[k]))) local[k] = 'Importe inválido (use 0.00).';
       if (toMinor(vals[`price_${c}`]) === null && toMinor(vals[`setup_${c}`])) local[`price_${c}`] = 'Indique el precio si hay costo de instalación.';
+      const promo = toMinor(vals[`promo_${c}`]);
+      const base = toMinor(vals[`price_${c}`]);
+      if (promo !== null && base !== null && promo >= base) local[`promo_${c}`] = 'La promo debe ser menor que el precio ordinario.';
     }
     if (!plan && CURS.every((c) => toMinor(vals[`price_${c}`]) === null)) local.price_PEN = 'Indique al menos un precio.';
     if (Object.keys(local).length) {
@@ -221,9 +226,10 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
         step = c;
         const price = toMinor(vals[`price_${c}`]);
         const setup = toMinor(vals[`setup_${c}`]) ?? 0;
+        const promo = toMinor(vals[`promo_${c}`]);
         const now = cur(saved, c);
-        if (price === null || (now && now.price_minor === price && now.setup_fee_minor === setup)) continue;
-        await catalogApi.prices.create({ plan_id: saved.id, currency: c, price_minor: price, setup_fee_minor: setup, effective_from: vals.effective_from || today }, idem.current[c]);
+        if (price === null || (now && now.price_minor === price && now.setup_fee_minor === setup && (now.promo_price_minor ?? null) === promo)) continue;
+        await catalogApi.prices.create({ plan_id: saved.id, currency: c, price_minor: price, promo_price_minor: promo, setup_fee_minor: setup, effective_from: vals.effective_from || today }, idem.current[c]);
         idem.current[c] = newIdempotencyKey();
       }
       onSaved();
@@ -233,7 +239,7 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
       if (step !== 'plan') {
         // Errores de un precio: se muestran bajo el importe de esa moneda.
         const out: Record<string, string> = {};
-        for (const [k, v] of Object.entries(fe)) out[k === 'price_minor' ? `price_${step}` : k === 'setup_fee_minor' ? `setup_${step}` : k] = v;
+        for (const [k, v] of Object.entries(fe)) out[k === 'price_minor' ? `price_${step}` : k === 'promo_price_minor' ? `promo_${step}` : k === 'setup_fee_minor' ? `setup_${step}` : k] = v;
         setErrs(out);
         setMsg(`Plan guardado, pero el precio en ${step} no: ${errorText(e)}`);
       } else {
@@ -255,9 +261,11 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
             {f.field('code', 'Código', f.input('code', 'text', 'Se genera solo (ej. PLN-000001)'), { hint: 'Déjalo vacío y se genera automáticamente.' })}
             {f.field('cycle', 'Ciclo de cobro', f.select('cycle', CYCLE_OPTS), { req: true, hint: vals.cycle === HOUR ? 'En el pedido, la cantidad son las horas.' : undefined })}
             {f.toggle('is_active', 'Activo')}
-            {f.field('price_PEN', `Precio S/${unit}`, f.input('price_PEN', 'text', '0.00'))}
+            {f.field('price_PEN', `Precio S/${unit}`, f.input('price_PEN', 'text', '0.00'), { hint: 'Precio ordinario / de renovación.' })}
+            {f.field('promo_PEN', `Promo 1er periodo S/${unit}`, f.input('promo_PEN', 'text', '0.00'), { hint: 'Opcional. Precio solo del primer periodo; luego renueva al precio de arriba.' })}
             {f.field('setup_PEN', 'Instalación S/', f.input('setup_PEN', 'text', '0.00'))}
-            {f.field('price_USD', `Precio US$${unit}`, f.input('price_USD', 'text', '0.00'))}
+            {f.field('price_USD', `Precio US$${unit}`, f.input('price_USD', 'text', '0.00'), { hint: 'Precio ordinario / de renovación.' })}
+            {f.field('promo_USD', `Promo 1er periodo US$${unit}`, f.input('promo_USD', 'text', '0.00'), { hint: 'Opcional. Precio solo del primer periodo.' })}
             {f.field('setup_USD', 'Instalación US$', f.input('setup_USD', 'text', '0.00'))}
             {f.field('effective_from', 'Vigencia del nuevo precio desde', f.input('effective_from', 'date'), { hint: 'Solo aplica si cambia un importe; el precio anterior se cierra en esa fecha.' })}
           </div>

@@ -397,7 +397,7 @@ final class WpPublicController
         $site = $this->wpSite($request);
         $currency = $filters['currency'] ?? 'PEN';
         $today = now()->toDateString();
-        $price = DB::table('plan_prices')->select('price_minor', 'setup_fee_minor', 'currency')
+        $price = DB::table('plan_prices')->select('price_minor', 'promo_price_minor', 'setup_fee_minor', 'currency')
             ->whereColumn('plan_id', 'pl.id')->where('currency', $currency)
             ->where('effective_from', '<=', $today)
             ->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
@@ -447,12 +447,30 @@ final class WpPublicController
             'limits' => json_decode((string) $row->limits, true) ?: (object) [],
             'featured' => (bool) $row->is_featured,
             'sellable_online' => (bool) $row->listing_online && (bool) $row->product_online,
-            'price' => [
-                'currency' => trim((string) $row->currency),
-                'amount_minor' => $gross((int) $row->price_minor),
-                'setup_fee_minor' => $gross((int) $row->setup_fee_minor),
-                'tax_included' => $taxFactor > 1.0,
-            ],
+            'price' => $this->presentPrice($row, $gross, $taxFactor > 1.0),
+        ];
+    }
+
+    /**
+     * Bloque de precio al público. Si hay promo del primer periodo, el importe
+     * destacado es la promo y se añade `renewal_minor` (precio ordinario) para
+     * mostrar "luego renueva a S/ Y". Todo con IGV incluido.
+     *
+     * @param  callable(int):int  $gross
+     * @return array<string, mixed>
+     */
+    private function presentPrice(object $row, callable $gross, bool $taxIncluded): array
+    {
+        $net = (int) $row->price_minor;
+        $promoNet = isset($row->promo_price_minor) ? (int) $row->promo_price_minor : null;
+        $hasPromo = $promoNet !== null && $promoNet < $net;
+
+        return [
+            'currency' => trim((string) $row->currency),
+            'amount_minor' => $gross($hasPromo ? $promoNet : $net),
+            'renewal_minor' => $hasPromo ? $gross($net) : null,
+            'setup_fee_minor' => $gross((int) $row->setup_fee_minor),
+            'tax_included' => $taxIncluded,
         ];
     }
 

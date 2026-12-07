@@ -127,7 +127,9 @@ final class CatalogTest extends IdentityTestCase
         $this->assertContains('demo-hp2-a', $codes);
         $this->assertNotContains('demo-hp4-a', $codes); // reseller, otra categoría
         $hp2 = collect($plans->json('data'))->firstWhere('code', 'demo-hp2-a');
-        $this->assertSame(34900, $hp2['price']['amount_minor']);
+        $this->assertSame(41182, $hp2['price']['amount_minor']); // 34900 neto + 18% IGV (el público ve el precio con impuesto)
+        $this->assertTrue($hp2['price']['tax_included']);
+        $this->assertNull($hp2['price']['renewal_minor']); // sin promo: no hay precio de renovación distinto
         $this->assertTrue($hp2['featured']);
     }
 
