@@ -271,8 +271,10 @@ abstract class AbstractShortcode
         $site = $this->plugin->cache()->site();
         $urls = is_array($site['central_urls'] ?? null) ? $site['central_urls'] : [];
         $online = !empty($plan['sellable_online']);
-        $target = $online ? ($urls['cart'] ?? '') : ($urls['quote'] ?? '');
-        if (!is_string($target) || !preg_match('#^https://#i', $target)) {
+        // Compra directa en línea: página local de checkout (/comprar) del propio
+        // sitio. Si no se vende en línea: cotización en central_urls.quote.
+        $target = $online ? home_url('/comprar') : ($urls['quote'] ?? '');
+        if (!is_string($target) || !preg_match('#^https?://#i', $target)) {
             return null;
         }
         $label = $text !== '' ? $text : ($online ? __('Contratar', 'hub-connector') : __('Solicitar cotización', 'hub-connector'));

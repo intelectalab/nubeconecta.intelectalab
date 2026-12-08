@@ -109,6 +109,12 @@ class Plugin
                 'callback' => [new FormRelayController($this->client), 'handle'],
                 'permission_callback' => '__return_true',
             ]);
+            // Checkout de autoservicio: el navegador envía los datos con nonce; se reenvía al sistema con el token del sitio.
+            register_rest_route('hub-connector/v1', '/checkout', [
+                'methods' => 'POST',
+                'callback' => [new \HubConnector\Rest\CheckoutRelayController($this->client), 'handle'],
+                'permission_callback' => '__return_true',
+            ]);
             // Disponibilidad de dominios (D-35): la consulta la hace el navegador con nonce; no se guarda nada.
             register_rest_route('hub-connector/v1', '/domains/availability', [
                 'methods' => 'GET',
@@ -137,6 +143,7 @@ class Plugin
             new PreciosDominiosShortcode($this),
             new PreciosDominiosShortcode($this, 'hub_dominios'),
             new FormularioShortcode($this),
+            new \HubConnector\Shortcodes\CheckoutShortcode($this),
             new LegalShortcode($this),
             new LegalShortcode($this, 'hub_documento_legal'),
         ];

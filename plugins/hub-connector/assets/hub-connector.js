@@ -393,3 +393,79 @@
         init();
     }
 })();
+
+/* Hub Connector: checkout de autoservicio ([hub_checkout]). Envía los datos al
+   relay del plugin con nonce y redirige a Mercado Pago (Checkout Pro). */
+(function () {
+    'use strict';
+    function uid() { return 'co-' + Math.random().toString(36).slice(2) + Date.now().toString(36); }
+    function setStatus(form, msg, cls) {
+        var s = form.querySelector('.hub-form__status');
+        if (s) { s.textContent = msg || ''; s.className = 'hub-form__status' + (cls ? ' ' + cls : ''); }
+    }
+    function clearErrors(form) {
+        form.querySelectorAll('[data-error]').forEach(function (el) { el.textContent = ''; });
+    }
+    function showErrors(form, errors) {
+        Object.keys(errors).forEach(function (k) {
+            var el = form.querySelector('[data-error="' + k + '"]');
+            if (el) { el.textContent = Array.isArray(errors[k]) ? (errors[k][0] || '') : String(errors[k]); }
+        });
+    }
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || !form.matches || !form.matches('form[data-hub-checkout]')) { return; }
+        event.preventDefault();
+        if (form.getAttribute('aria-busy') === 'true') { return; }
+        clearErrors(form);
+
+        var body = {};
+        ['plan_id', 'currency', 'name', 'email', 'doc_type', 'doc_number', 'domain'].forEach(function (name) {
+            var input = form.querySelector('[name="' + name + '"]');
+            if (input) { body[name] = (input.value || '').trim(); }
+        });
+        var local = {};
+        if (!body.name) { local.name = 'Ingresa tu nombre o razón social.'; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email || '')) { local.email = 'Ingresa un correo válido.'; }
+        if (!body.doc_number) { local.doc_number = 'Ingresa tu número de documento.'; }
+        if (!body.plan_id) { local.plan_id = 'Falta el plan.'; }
+        if (Object.keys(local).length) { showErrors(form, local); setStatus(form, 'Revisa los campos marcados.', ''); return; }
+
+        if (!form.dataset.idempotency) { form.dataset.idempotency = uid(); }
+        var button = form.querySelector('button[type="submit"]');
+        form.setAttribute('aria-busy', 'true');
+        if (button) { button.disabled = true; }
+        setStatus(form, 'Redirigiendo a Mercado Pago…', '');
+
+        fetch(form.getAttribute('data-action'), {
+            method: 'POST', credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json', 'Accept': 'application/json',
+                'X-Hub-Checkout-Nonce': form.getAttribute('data-nonce') || '',
+                'Idempotency-Key': form.dataset.idempotency
+            },
+            body: JSON.stringify(body)
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (json) { return { status: response.status, json: json }; });
+        }).then(function (result) {
+            var json = result.json || {};
+            if (result.status === 200 && json.redirect_url && /^https:\/\//.test(json.redirect_url)) {
+                window.location.assign(json.redirect_url); return;
+            }
+            form.removeAttribute('aria-busy'); if (button) { button.disabled = false; }
+            delete form.dataset.idempotency;
+            if (result.status === 422 && json.errors) {
+                var mapped = {};
+                Object.keys(json.errors).forEach(function (k) { mapped[k] = (json.errors[k] || [])[0] || ''; });
+                showErrors(form, mapped);
+                setStatus(form, 'Revisa los datos e inténtalo de nuevo.', '');
+                return;
+            }
+            setStatus(form, json.message || 'No se pudo iniciar el pago. Inténtalo de nuevo.', '');
+        }).catch(function () {
+            form.removeAttribute('aria-busy'); if (button) { button.disabled = false; }
+            delete form.dataset.idempotency;
+            setStatus(form, 'Error de conexión. Inténtalo de nuevo.', '');
+        });
+    });
+})();

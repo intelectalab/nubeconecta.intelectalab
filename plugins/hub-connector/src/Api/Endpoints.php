@@ -14,6 +14,7 @@ final class Endpoints
     public const COMPARE = '/public/wp/catalog/compare';
     public const DOMAIN_PRICES = '/public/wp/catalog/domain-prices';
     public const CONTACT = '/public/wp/contact';
+    public const CHECKOUT = '/public/wp/checkout';
     public const DOMAIN_AVAILABILITY = '/public/wp/domains/availability';
 
     public static function plan(string $id): string

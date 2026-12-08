@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "front_page": "inicio",
   "site": {
     "blogname": "NubeConecta",
@@ -17,6 +17,8 @@
     {"slug": "soporte", "title": "Soporte", "order": 80, "seo_title": "Soporte técnico y tiempos de atención %%sep%% %%sitename%%", "seo_description": "Soporte en español por ticket, correo y teléfono. Conoce nuestros tiempos de atención y planes de mantenimiento."},
     {"slug": "contacto", "title": "Contacto", "order": 90, "seo_title": "Contacto %%sep%% %%sitename%%", "seo_description": "Escríbenos o llámanos: te respondemos en un día hábil como máximo. GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117."},
     {"slug": "cotizacion", "title": "Cotización", "order": 100, "seo_title": "Solicita tu cotización %%sep%% %%sitename%%", "seo_description": "Pide una propuesta a medida de hosting, servidores, dominios, correo, web o Moodle, en soles o dólares."},
+    {"slug": "comprar", "title": "Comprar", "order": 110, "seo_title": "Finaliza tu compra %%sep%% %%sitename%%", "seo_description": "Contrata tu plan y paga el primer periodo en línea con Mercado Pago. Recibe tus accesos por correo."},
+    {"slug": "gracias", "title": "Gracias por tu compra", "order": 120, "seo_title": "Gracias por tu compra %%sep%% %%sitename%%", "seo_description": "Estamos confirmando tu pago. Te enviaremos un correo para activar tu cuenta."},
     {"slug": "terminos-y-condiciones", "title": "Términos y condiciones", "order": 200, "seo_title": "Términos y condiciones %%sep%% %%sitename%%", "seo_description": "Términos y condiciones de los servicios de NubeConecta (texto pendiente de asesoría legal)."},
     {"slug": "politica-de-privacidad", "title": "Política de privacidad", "order": 210, "seo_title": "Política de privacidad %%sep%% %%sitename%%", "seo_description": "Cómo tratamos tus datos personales en NubeConecta (texto pendiente de asesoría legal)."},
     {"slug": "reembolsos-y-cancelaciones", "title": "Reembolsos y cancelaciones", "order": 220, "seo_title": "Reembolsos y cancelaciones %%sep%% %%sitename%%", "seo_description": "Condiciones de reembolso y cancelación de servicios (texto pendiente de asesoría legal)."},
