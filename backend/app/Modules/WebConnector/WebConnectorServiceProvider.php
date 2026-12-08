@@ -71,6 +71,7 @@ final class WebConnectorServiceProvider extends ServiceProvider
         Event::listen([BrandUpdated::class, BrandThemeVersionPublished::class, BrandThemeVersionReverted::class], InvalidateBrandSites::class);
         Event::listen([PlanChanged::class, PlanPriceChanged::class], InvalidateCatalogSites::class);
         Event::listen(ProductCatalogChanged::class, InvalidateProductSites::class);
+        Event::listen(\App\Modules\Billing\Events\InvoicePaid::class, \App\Modules\WebConnector\Listeners\FulfillSelfServiceCheckout::class);
 
         AboutCommand::add('Hub', fn () => [
             'Vault key' => (static function (): string {

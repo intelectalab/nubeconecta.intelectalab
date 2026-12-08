@@ -127,6 +127,20 @@ final class InvoiceService
     }
 
     /**
+     * Factura ad-hoc para el checkout de autoservicio de la web (sin pedido ni
+     * servicio todavía: el aprovisionamiento lo hace el admin tras el pago).
+     * Crea el borrador con IGV y lo emite de una. `custom.self_service=true`
+     * marca el comprobante para que, al pagarse, se cree el usuario del cliente.
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<string, mixed>  $custom
+     */
+    public function draftForCheckout(string $customerId, string $brandId, string $currency, array $lines, array $custom): Invoice
+    {
+        return DB::transaction(fn (): Invoice => $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], null, $custom));
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $lines
      * @param  array<string, mixed>  $custom
      */
