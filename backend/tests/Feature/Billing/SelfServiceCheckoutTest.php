@@ -204,9 +204,19 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertNotNull($task);
         $this->assertStringContainsString('Activar servicio', (string) $task->title);
 
-        // Idempotencia: el mismo webhook no duplica tareas ni usuarios.
+        // Correo de confirmación de compra (independiente de la invitación al portal):
+        // detalle y total, dirigido al correo del comprador y ligado a la factura.
+        $confirm = DB::table('notification_deliveries')
+            ->where('event', 'checkout.purchase_confirmation')
+            ->where('entity_id', $invoice->id)->first();
+        $this->assertNotNull($confirm);
+        $this->assertSame('bryan@cliente.test', $confirm->recipient_address);
+        $this->assertStringContainsString('23.48', (string) $confirm->body_snapshot);
+
+        // Idempotencia: el mismo webhook no duplica tareas, usuarios ni correos de confirmación.
         $this->webhook('5001')->assertOk();
         $this->assertSame(1, DB::table('tasks')->where('customer_id', $customer)->count());
         $this->assertSame(1, DB::table('users')->where('email', 'bryan@cliente.test')->count());
+        $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
     }
 }
