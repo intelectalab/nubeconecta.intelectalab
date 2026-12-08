@@ -12,6 +12,7 @@ use App\Modules\Services\Models\Service;
 use App\Modules\Services\Support\HostingAwareProvisioner;
 use App\Modules\Services\Support\ManualProvisioner;
 use App\Modules\Services\Support\VpsProvisioner;
+use App\Modules\Vault\Services\VaultService;
 use App\Modules\Services\Support\WhmProvisioner;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Billing\SalesFlowTestCase;
@@ -132,7 +133,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $this->node('n1', ['accounts_limit' => 5]);
         $service = $this->hostingService();
         $whm = new FakeWhmGateway;
-        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector));
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
 
         config(['hub.provisioning.hosting.driver' => 'manual']);
         $this->assertNull($router->provision($service)['connector']);

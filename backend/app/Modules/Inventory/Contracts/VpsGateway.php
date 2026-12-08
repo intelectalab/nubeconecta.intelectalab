@@ -21,4 +21,13 @@ interface VpsGateway
 
     /** @return array{ok: bool, status?: string, ipv4?: ?string, raw?: array<string, mixed>, error?: string} */
     public function getInstance(string $instanceId): array;
+
+    /**
+     * Crea un secreto en la API de Secrets de Contabo (para la clave root o la
+     * llave SSH que luego se referencia por `secret_id` al crear la instancia).
+     *
+     * @param  'password'|'ssh'  $type
+     * @return array{ok: bool, secret_id?: int, raw?: array<string, mixed>, error?: string}
+     */
+    public function createSecret(string $name, string $type, string $value): array;
 }

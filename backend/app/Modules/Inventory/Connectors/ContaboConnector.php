@@ -104,6 +104,51 @@ final class ContaboConnector implements VpsGateway
         }
     }
 
+    public function createSecret(string $name, string $type, string $value): array
+    {
+        if (! $this->isConfigured()) {
+            return $this->fail('El conector de VPS (Contabo) no está configurado.');
+        }
+        try {
+            $token = $this->token();
+            if ($token === null) {
+                return $this->fail('No se pudo autenticar con Contabo.');
+            }
+            // El `value` nunca se registra ni se devuelve en raw/error.
+            $response = $this->http($token)->asJson()->post($this->apiUrl('/v1/secrets'), [
+                'name' => $name, 'type' => $type, 'value' => $value,
+            ]);
+            $json = $response->json();
+            if (! $response->successful() || ! is_array($json)) {
+                return $this->fail($this->httpError($response->status(), $json), is_array($json) ? $this->scrub($json) : null);
+            }
+            $id = data_get($json, 'data.0.secretId');
+            if (! is_numeric($id)) {
+                return $this->fail('Contabo no devolvió el identificador del secreto.', $this->scrub($json));
+            }
+
+            return ['ok' => true, 'secret_id' => (int) $id, 'raw' => $this->scrub($json)];
+        } catch (Throwable $e) {
+            Log::warning('contabo.secret_failed', ['exception' => $e::class]);
+
+            return $this->fail('No se pudo conectar con Contabo.');
+        }
+    }
+
+    /** Quita cualquier `value` del cuerpo de la respuesta antes de guardarlo en raw (defensa en profundidad). */
+    private function scrub(array $json): array
+    {
+        if (isset($json['data']) && is_array($json['data'])) {
+            foreach ($json['data'] as $i => $row) {
+                if (is_array($row)) {
+                    unset($json['data'][$i]['value']);
+                }
+            }
+        }
+
+        return $json;
+    }
+
     private function token(): ?string
     {
         if ($this->token !== null) {

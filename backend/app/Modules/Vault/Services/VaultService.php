@@ -78,6 +78,14 @@ final class VaultService
         ]);
     }
 
+    /** Fija el host (p. ej. la IP del VPS, conocida tras el aprovisionamiento). No toca el valor cifrado. */
+    public function setHost(Secret $secret, ?string $host): void
+    {
+        DB::table('secrets')->where('id', $secret->id)->update([
+            'host' => $host, 'updated_at' => now(), 'version' => DB::raw('version + 1'),
+        ]);
+    }
+
     /** ¿El usuario tiene una concesión vigente (por usuario o por uno de sus roles) sobre el secreto? */
     public function canReveal(string $secretId, User $user): bool
     {
@@ -109,19 +117,38 @@ final class VaultService
 
         RateLimiter::hit($key, 3600);
 
+        $plain = $this->decrypt($secret);
+
+        $this->log($secret, $user, 'reveal', $reason, $request);
+
+        return $plain;
+    }
+
+    /**
+     * Revelación para el DUEÑO del secreto desde el portal del cliente (sin concesión
+     * ni MFA del flujo de staff): el llamador YA verificó que el secreto pertenece al
+     * cliente de la sesión. Deja bitácora (acción `reveal`, motivo que lo marca como del portal).
+     */
+    public function revealForOwner(Secret $secret, User $user, Request $request): string
+    {
+        $plain = $this->decrypt($secret);
+        $this->log($secret, $user, 'reveal', 'Acceso del cliente desde el portal', $request);
+
+        return $plain;
+    }
+
+    private function decrypt(Secret $secret): string
+    {
         $row = DB::table('secrets')->where('id', $secret->id)->whereNull('deleted_at')
             ->selectRaw("encode(ciphertext, 'base64') as ct, encode(nonce, 'base64') as nonce")
             ->first();
-        $plain = $this->cipher->decrypt(
+
+        return $this->cipher->decrypt(
             $secret->id,
             $secret->organization_id,
             (string) base64_decode(str_replace(["\n", "\r"], '', (string) $row->ct), true),
             (string) base64_decode(str_replace(["\n", "\r"], '', (string) $row->nonce), true),
         );
-
-        $this->log($secret, $user, 'reveal', $reason, $request);
-
-        return $plain;
     }
 
     public function log(Secret $secret, ?User $user, string $action, ?string $reason, Request $request): void

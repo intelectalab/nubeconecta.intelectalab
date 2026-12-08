@@ -71,18 +71,37 @@ final class ContaboConnectorTest extends TestCase
         $this->assertStringNotContainsString('apipass', json_encode($auth));
     }
 
+    public function test_create_secret_returns_id_and_hides_value(): void
+    {
+        Http::fake([
+            'auth.contabo.com/*' => Http::sequence()->push(['access_token' => 'TOK']),
+            'api.contabo.com/v1/secrets' => Http::response(['data' => [['secretId' => 555]]], 201),
+        ]);
+
+        $res = $this->connector()->createSecret('nc-vps-abc', 'password', 'S3cret-Pass-12345678');
+
+        $this->assertTrue($res['ok']);
+        $this->assertSame(555, $res['secret_id']);
+        // El valor crudo nunca viaja de vuelta en la respuesta.
+        $this->assertStringNotContainsString('S3cret-Pass', json_encode($res));
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/secrets')
+            && $r['type'] === 'password' && $r['name'] === 'nc-vps-abc' && $r->hasHeader('Authorization', 'Bearer TOK'));
+    }
+
     public function test_unconfigured_connectors_fail_without_network(): void
     {
         Http::fake();
         $unset = $this->connector(['api_password' => '']);
         $this->assertFalse($unset->isConfigured());
         $this->assertFalse($unset->createInstance($this->params())['ok']);
+        $this->assertFalse($unset->createSecret('n', 'password', 'v')['ok']);
         $this->assertTrue($this->connector()->isConfigured());
 
         $null = new UnconfiguredContaboConnector;
         $this->assertFalse($null->isConfigured());
         $this->assertFalse($null->createInstance($this->params())['ok']);
         $this->assertFalse($null->getInstance('1')['ok']);
+        $this->assertFalse($null->createSecret('n', 'password', 'v')['ok']);
         Http::assertNothingSent();
     }
 

@@ -7,7 +7,9 @@ namespace App\Modules\Services\Support;
 use App\Modules\Catalog\Models\VpsPlanSpec;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Services\Contracts\ServiceProvisioner;
+use App\Modules\Services\Jobs\SyncVpsInstance;
 use App\Modules\Services\Models\Service;
+use App\Modules\Vault\Services\VaultService;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -20,7 +22,7 @@ final class VpsProvisioner implements ServiceProvisioner
 {
     private const CONNECTOR = 'contabo';
 
-    public function __construct(private readonly VpsGateway $vps) {}
+    public function __construct(private readonly VpsGateway $vps, private readonly VaultService $vault) {}
 
     public function provision(Service $service): array
     {
@@ -58,27 +60,74 @@ final class VpsProvisioner implements ServiceProvisioner
             return $this->failed('No se eligió un sistema operativo (imagen) para el VPS.');
         }
 
+        $short = substr((string) $service->id, 0, 8);
+        $user = (string) config('hub.provisioning.vps.contabo.default_user', 'root');
+
+        // La clave root la generamos nosotros: va como secret en Contabo (referenciado por id)
+        // y como copia cifrada en la Bóveda para entregarla al cliente al quedar listo.
+        $rootPassword = $this->generatePassword();
+        $secret = $this->vps->createSecret('nc-vps-'.$short, 'password', $rootPassword);
+        if (! ($secret['ok'] ?? false) || ! isset($secret['secret_id'])) {
+            return $this->failed('No se pudo crear la credencial del VPS en Contabo: '.($secret['error'] ?? 'error desconocido'));
+        }
+        $contaboSecretId = (int) $secret['secret_id'];
+
         $result = $this->vps->createInstance([
             'productId' => trim((string) $spec->provider_plan_ref),
             'imageId' => $imageId,
             'region' => (string) config('hub.provisioning.vps.contabo.default_region', 'EU'),
             'period' => (int) config('hub.provisioning.vps.contabo.default_period', 1),
-            'displayName' => 'nc-'.substr((string) $service->id, 0, 8),
-            'defaultUser' => (string) config('hub.provisioning.vps.contabo.default_user', 'root'),
-            // FASE 2: rootPassword (int) y sshKeys (int[]) son secretId de la API de Secrets de Contabo:
-            // hay que crear primero el secret en Contabo y pasar su id; aquí NO se envían todavía.
+            'displayName' => 'nc-'.$short,
+            'defaultUser' => $user,
+            'rootPassword' => $contaboSecretId,
         ]);
         if (! $result['ok'] || trim((string) ($result['external_id'] ?? '')) === '') {
             return $this->failed('Contabo rechazó la creación del VPS: '.($result['error'] ?? 'error desconocido'));
         }
-
         $instanceId = (string) $result['external_id'];
-        $service->forceFill(['custom' => array_merge($custom, ['vps_instance_id' => $instanceId])])->save();
 
-        // FASE 2: consultar con getInstance hasta status='running' y ipv4 presente (nace en "provisioning") y guardar las
-        // credenciales root en la Bóveda (Vault); mostrarlas al cliente en "Acceso al servicio" del portal.
+        // Copia cifrada de la clave en la Bóveda (owner = este servicio) para entregarla al cliente.
+        $vaultSecret = $this->vault->create([
+            'kind' => 'ssh',
+            'name' => 'Acceso VPS '.(($service->code ?? '') ?: $short),
+            'owner_type' => 'service',
+            'owner_id' => $service->id,
+            'customer_id' => $service->customer_id,
+            'username' => $user,
+            'metadata' => ['provider' => 'contabo', 'instance_id' => $instanceId, 'contabo_secret_id' => $contaboSecretId],
+        ], $rootPassword);
+        unset($rootPassword);
 
-        return $this->ok($instanceId, "VPS pedido a Contabo (instancia {$instanceId}); se está aprovisionando.");
+        $service->forceFill(['custom' => array_merge($custom, [
+            'vps_instance_id' => $instanceId,
+            'vps_contabo_secret_id' => $contaboSecretId,
+            'vps_vault_secret_id' => $vaultSecret->id,
+            'vps_user' => $user,
+            'vps_status' => 'provisioning',
+        ])])->save();
+
+        // El VPS nace en "provisioning": un job sondea hasta tener IP, guarda la IP en la Bóveda,
+        // marca el servicio listo y envía al cliente el correo de bienvenida con sus accesos.
+        SyncVpsInstance::dispatch((string) $service->organization_id, (string) $service->id)->delay(now()->addSeconds(60));
+
+        return $this->ok($instanceId, "VPS pedido a Contabo (instancia {$instanceId}); se está aprovisionando y las credenciales se entregarán al quedar listo.");
+    }
+
+    /** 24 caracteres con mayúscula, minúscula, dígito y símbolo seguro (cumple el regex de complejidad de Contabo). */
+    private function generatePassword(): string
+    {
+        $sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '!#%*+-_='];
+        $all = implode('', $sets);
+        $chars = array_map(fn (string $s) => $s[random_int(0, strlen($s) - 1)], $sets);
+        while (count($chars) < 24) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     /** @return array{status: 'succeeded', connector: string, external_id: ?string, message: string} */

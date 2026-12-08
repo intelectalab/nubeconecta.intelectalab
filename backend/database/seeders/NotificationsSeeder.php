@@ -18,6 +18,7 @@ final class NotificationsSeeder extends Seeder
         $templates = [
             ['ticket.customer_reply', 'Respuesta a su ticket {{numero}}', '<p>Hola {{cliente}},</p><p>Hay una nueva respuesta en su ticket <strong>{{numero}}</strong>.</p><p>Asunto: {{asunto}}</p><p>{{mensaje}}</p>', ['numero', 'cliente', 'mensaje', 'asunto'], 'canned_reply'],
             ['complaint.received', 'Hemos recibido su reclamo {{numero}}', '<p>Hola {{nombre}},</p><p>Confirmamos la recepcion de su reclamo en el Libro de Reclamaciones.</p><p>Numero de registro: <strong>{{numero}}</strong>.</p><p>Codigo: {{codigo}}</p>', ['numero', 'codigo', 'nombre'], 'complaint_response'],
+            ['service.access_ready', 'Tu servicio {{servicio}} ya esta listo', '<p>Hola,</p><p>Tu servicio <strong>{{servicio}}</strong> ya esta activo y listo para usar.</p><p>Datos de conexion:</p><ul><li>IP: <strong>{{ip}}</strong></li><li>Usuario: <strong>{{usuario}}</strong></li></ul><p>Por seguridad, la contrasena no se envia por correo: entra a tu portal para verla y seguir la guia de conexion: {{portal_url}}</p>', ['servicio', 'ip', 'usuario', 'portal_url'], 'notice'],
         ];
 
         foreach ($templates as [$code, $subject, $body, $variables, $category]) {
