@@ -88,6 +88,9 @@ html { background: var(--hub-navy); }
 .hub-sec--dark .wp-block-button.hub-btn-primary .wp-block-button__link:hover { background: var(--hub-gold-ink); color: #fff; box-shadow: none; }
 .wp-block-button.hub-btn-light .wp-block-button__link { background: transparent; color: var(--hub-on-dark); border-color: var(--hub-on-dark-muted); }
 .wp-block-button.hub-btn-light .wp-block-button__link:hover { background: rgba(255, 255, 255, .08); }
+/* Sobre fondo claro (p. ej. sección --soft de /gracias) el botón "light" debe leerse: verde de marca, no texto claro invisible. */
+.hub-sec--soft .wp-block-button.hub-btn-light .wp-block-button__link { color: var(--hub-blue); border-color: var(--hub-blue); }
+.hub-sec--soft .wp-block-button.hub-btn-light .wp-block-button__link:hover { background: var(--hub-blue-50); border-color: var(--hub-blue); }
 .wp-block-button.is-style-outline .wp-block-button__link { background: transparent; color: var(--hub-blue); border-color: var(--hub-blue); }
 
 /* Rejillas de tarjetas */
