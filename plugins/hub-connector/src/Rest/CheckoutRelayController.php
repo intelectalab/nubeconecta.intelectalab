@@ -38,6 +38,21 @@ class CheckoutRelayController
                 $body[$field] = sanitize_text_field((string) $input[$field]);
             }
         }
+        // Complementos elegidos: lista de ids (uuid) de producto complementario.
+        if (isset($input['addons']) && is_array($input['addons'])) {
+            $addons = [];
+            foreach (array_slice($input['addons'], 0, 20) as $addon) {
+                if (is_scalar($addon)) {
+                    $value = sanitize_text_field((string) $addon);
+                    if ($value !== '' && ! in_array($value, $addons, true)) {
+                        $addons[] = $value;
+                    }
+                }
+            }
+            if ($addons !== []) {
+                $body['addons'] = $addons;
+            }
+        }
 
         $headers = ['X-Hub-Visitor-Ip' => FormRelayController::visitorIp()];
         if (empty($body['idempotency_key'])) {
@@ -56,12 +71,36 @@ class CheckoutRelayController
 
             return new \WP_REST_Response(['ok' => true, 'redirect_url' => $url, 'invoice_number' => $data['invoice_number'] ?? null], 200);
         }
-        if ($status === 422 && is_array($data['errors'] ?? null)) {
-            return new \WP_REST_Response(['code' => 'validation', 'errors' => $data['errors']], 422);
+        // Los errores del backend llegan en el nivel superior de la respuesta del HubClient
+        // (no bajo 'data'): 'errors' (validación) y 'detail' (mensaje legible del problema).
+        if ($status === 422 && is_array($response['errors'] ?? null) && $response['errors'] !== []) {
+            return new \WP_REST_Response(['code' => 'validation', 'errors' => self::mapFieldErrors($response['errors'])], 422);
         }
 
-        $message = is_string($data['detail'] ?? null) ? $data['detail'] : __('No se pudo procesar la compra. Inténtalo más tarde.', 'hub-connector');
+        $message = (is_string($response['detail'] ?? null) && $response['detail'] !== '')
+            ? (string) $response['detail']
+            : __('No se pudo procesar la compra. Inténtalo más tarde.', 'hub-connector');
 
         return new \WP_REST_Response(['code' => 'error', 'message' => $message], $status >= 400 && $status < 600 ? $status : 502);
+    }
+
+    /**
+     * Traduce las claves de campo del sistema (modelo de cliente) a los nombres de los
+     * campos del formulario de checkout, para que el error aparezca bajo el campo correcto.
+     *
+     * @param  array<string, mixed>  $errors
+     * @return array<string, array<int, string>>
+     */
+    private static function mapFieldErrors(array $errors): array
+    {
+        $map = ['tax_id' => 'doc_number', 'tax_id_type' => 'doc_type', 'legal_name' => 'name'];
+        $out = [];
+        foreach ($errors as $key => $messages) {
+            $field = $map[(string) $key] ?? (string) $key;
+            $list = is_array($messages) ? array_values($messages) : [$messages];
+            $out[$field] = array_values(array_map('strval', $list));
+        }
+
+        return $out;
     }
 }

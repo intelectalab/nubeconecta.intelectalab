@@ -424,6 +424,11 @@
             var input = form.querySelector('[name="' + name + '"]');
             if (input) { body[name] = (input.value || '').trim(); }
         });
+        var addons = [];
+        form.querySelectorAll('input[name="addons[]"]').forEach(function (el) {
+            if ((el.type === 'hidden' || el.checked) && el.value) { addons.push(el.value); }
+        });
+        if (addons.length) { body.addons = addons; }
         var local = {};
         if (!body.name) { local.name = 'Ingresa tu nombre o razón social.'; }
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email || '')) { local.email = 'Ingresa un correo válido.'; }
@@ -468,4 +473,129 @@
             setStatus(form, 'Error de conexión. Inténtalo de nuevo.', '');
         });
     });
+})();
+
+/* Disponibilidad del dominio en el checkout de autoservicio (data-hub-checkout):
+   comprueba en tiempo real, vía el relay de dominios del plugin (RDAP/WHOIS), si el
+   dominio escrito está libre. Es informativo; el campo es opcional y no bloquea el pago. */
+(function () {
+    'use strict';
+    if (!window.fetch) { return; }
+    var LABEL = {
+        checking: 'Comprobando disponibilidad…',
+        available: '✓ Disponible',
+        registered: '✕ Ya está registrado',
+        unknown: 'No pudimos comprobarlo ahora',
+        hint: 'Incluye la extensión, por ejemplo .pe o .com',
+        invalid: 'Escribe un dominio válido (letras, números y guiones)',
+        error: 'No pudimos comprobar la disponibilidad ahora'
+    };
+    function parse(value) {
+        var v = (value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (v === '') { return { empty: true }; }
+        var dot = v.indexOf('.');
+        if (dot < 1) { return { hint: true }; }
+        var name = v.slice(0, dot);
+        var tld = v.slice(dot + 1).replace(/\.$/, '');
+        if (!/^[a-z0-9-]{1,63}$/.test(name) || !/^[a-z0-9-]{1,30}(\.[a-z0-9-]{1,30}){0,2}$/.test(tld)) {
+            return { invalid: true };
+        }
+        return { name: name, tld: tld };
+    }
+    function wire(form) {
+        var input = form.querySelector('input[name="domain"]');
+        var state = form.querySelector('[data-domain-state]');
+        var endpoint = form.getAttribute('data-domain-endpoint');
+        var nonce = form.getAttribute('data-domain-nonce') || '';
+        if (!input || !state || !endpoint) { return; }
+        var timer = null, controller = null, token = 0;
+        function set(text, status) {
+            state.textContent = text || '';
+            state.setAttribute('data-status', status || '');
+        }
+        function check() {
+            var parsed = parse(input.value);
+            if (parsed.empty) { set('', ''); return; }
+            if (parsed.hint) { set(LABEL.hint, 'hint'); return; }
+            if (parsed.invalid) { set(LABEL.invalid, 'invalid'); return; }
+            var mine = ++token;
+            if (controller) { try { controller.abort(); } catch (e) {} }
+            controller = window.AbortController ? new AbortController() : null;
+            set(LABEL.checking, 'checking');
+            var url = endpoint + (endpoint.indexOf('?') < 0 ? '?' : '&')
+                + 'name=' + encodeURIComponent(parsed.name) + '&tlds=' + encodeURIComponent(parsed.tld);
+            fetch(url, {
+                credentials: 'same-origin', cache: 'no-store',
+                headers: { 'Accept': 'application/json', 'X-Hub-Domain-Nonce': nonce },
+                signal: controller ? controller.signal : undefined
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j }; });
+            }).then(function (res) {
+                if (mine !== token) { return; }
+                var results = res.json && res.json.results;
+                if (res.status === 200 && results && results.length) {
+                    var st = results[0].status;
+                    set(LABEL[st] || LABEL.unknown, st);
+                } else {
+                    set(LABEL.error, 'error');
+                }
+            }).catch(function () {
+                if (mine === token) { set(LABEL.error, 'error'); }
+            });
+        }
+        input.addEventListener('input', function () {
+            if (timer) { window.clearTimeout(timer); }
+            timer = window.setTimeout(check, 600);
+        });
+        input.addEventListener('blur', function () {
+            if (timer) { window.clearTimeout(timer); }
+            check();
+        });
+    }
+    function init() {
+        var forms = document.querySelectorAll('form[data-hub-checkout][data-domain-endpoint]');
+        for (var i = 0; i < forms.length; i++) { wire(forms[i]); }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+
+/* Total con servicios adicionales en el checkout: suma el precio del plan y de los
+   complementos obligatorios + los opcionales marcados (precios con IGV del servidor). */
+(function () {
+    'use strict';
+    function wire(form) {
+        var totalEl = form.querySelector('[data-checkout-total]');
+        if (!totalEl) { return; }
+        var planMinor = parseInt(form.getAttribute('data-plan-minor') || '0', 10) || 0;
+        var symbol = form.getAttribute('data-symbol') || 'S/';
+        var boxes = form.querySelectorAll('input[name="addons[]"]');
+        function update() {
+            var sum = planMinor;
+            for (var i = 0; i < boxes.length; i++) {
+                var el = boxes[i];
+                if (el.type === 'hidden' || el.checked) {
+                    sum += parseInt(el.getAttribute('data-addon-price') || '0', 10) || 0;
+                }
+            }
+            totalEl.textContent = 'Total: ' + symbol + ' ' + (sum / 100).toFixed(2);
+            totalEl.hidden = false;
+        }
+        for (var j = 0; j < boxes.length; j++) {
+            if (boxes[j].type === 'checkbox') { boxes[j].addEventListener('change', update); }
+        }
+        update();
+    }
+    function init() {
+        var forms = document.querySelectorAll('form[data-hub-checkout][data-plan-minor]');
+        for (var i = 0; i < forms.length; i++) { wire(forms[i]); }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 })();

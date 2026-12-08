@@ -580,6 +580,18 @@ td.hub-cmp__us, th.hub-cmp__us { background: var(--hub-blue-50); }
 .hub-form__error { color: #b42318; font-size: .85rem; min-height: 1em; }
 .hub-checkout__form .hub-form__status { margin-top: 10px; font-size: .95rem; color: var(--hub-muted-ink); }
 .hub-checkout__pay { width: 100%; justify-content: center; }
+.hub-checkout__domain-state { display: block; margin-top: 2px; font-size: .85rem; min-height: 1.1em; color: var(--hub-muted-ink); }
+.hub-checkout__domain-state[data-status="available"] { color: #15803d; font-weight: 600; }
+.hub-checkout__domain-state[data-status="registered"] { color: #b42318; font-weight: 600; }
+.hub-checkout__domain-state[data-status="error"], .hub-checkout__domain-state[data-status="unknown"] { color: #b45309; }
+.hub-checkout__addons { border: 1px solid var(--hub-line); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
+.hub-checkout__addons legend { font-weight: 600; font-size: .95rem; padding: 0 6px; color: var(--hub-ink); }
+.hub-checkout__addon { display: flex; align-items: center; gap: 10px; padding: 7px 0; cursor: pointer; }
+.hub-checkout__addon--required { cursor: default; color: var(--hub-muted-ink); }
+.hub-main .hub-checkout__form .hub-checkout__addon input { width: 18px; height: 18px; flex: 0 0 auto; padding: 0; }
+.hub-checkout__addon-name { flex: 1; }
+.hub-checkout__addon-price { color: var(--hub-muted-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-checkout__total { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--hub-line); font-weight: 700; text-align: right; }
 @media (max-width: 760px) {
     .hub-checkout__grid { grid-template-columns: 1fr; }
     .hub-checkout__summary { position: static; }

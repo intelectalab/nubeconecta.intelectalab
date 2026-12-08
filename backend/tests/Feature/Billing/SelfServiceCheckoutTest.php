@@ -124,6 +124,57 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertProblem($this->checkout($this->validBuyer()), 422, 'validation_failed');
     }
 
+    public function test_checkout_includes_selected_addon_in_invoice(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
+        $category = DB::table('products')->where('id', $this->hostingProduct)->value('category_id');
+
+        // Producto complemento ("Respaldo extra") con plan mensual y precio 1000 neto, vendible en línea.
+        $addon = $this->postJson('/api/v1/admin/products', ['code' => 'BACKUP', 'category_id' => $category, 'brand_id' => $this->brand, 'name' => 'Respaldo extra', 'billing_type' => 'recurring'])->assertCreated()->json('data.id');
+        $ver = $this->getJson("/api/v1/admin/products/{$addon}")->json('data.version');
+        $this->patchJson("/api/v1/admin/products/{$addon}", ['version' => $ver, 'sellable_online' => true])->assertOk();
+        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $addon, 'brand_id' => $this->brand, 'display_name' => ['es' => 'Respaldo extra'], 'sellable_online' => true], $this->key())->assertCreated();
+        $addonPlan = $this->postJson('/api/v1/admin/plans', ['product_id' => $addon, 'code' => 'bk-m', 'name' => 'Mensual', 'cycle' => 'monthly'])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/admin/plan-prices', ['plan_id' => $addonPlan, 'currency' => 'PEN', 'price_minor' => 1000, 'effective_from' => '2020-01-01'])->assertCreated();
+        DB::table('product_addons')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'product_id' => $this->hostingProduct, 'addon_product_id' => $addon, 'is_required' => false, 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
+
+        // El listado para el checkout muestra el complemento con precio bruto (1000 + 18% = 1180).
+        $this->flushHeaders();
+        $list = $this->getJson('/api/v1/public/wp/checkout/addons?plan_id='.$this->monthly.'&currency=PEN', ['Authorization' => "Bearer {$this->plainToken}", 'X-Hub-Plugin-Version' => '1.2.0'])->assertOk()->json('data');
+        $this->assertCount(1, $list);
+        $this->assertSame($addon, $list[0]['addon_product_id']);
+        $this->assertSame(1180, (int) $list[0]['price']['amount_minor']);
+
+        // La compra con el complemento suma su línea: plan 2348 + addon 1180 = 3528.
+        $res = $this->checkout($this->validBuyer(['addons' => [$addon]]))->assertCreated()->json('data');
+        $this->assertSame(3528, (int) $res['amount_minor']);
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        $invoice = DB::table('invoices')->where('customer_id', $customer)->first();
+        $this->assertSame(3528, (int) $invoice->total_minor);
+        $this->assertSame(2, DB::table('invoice_items')->where('invoice_id', $invoice->id)->count());
+        $this->assertContains($addon, json_decode((string) $invoice->custom, true)['addons'] ?? []);
+    }
+
+    public function test_self_service_payment_returns_to_landing_not_portal(): void
+    {
+        // El comprador de la web no tiene portal: Mercado Pago debe volver a /gracias de
+        // la web (base_url + /gracias), no al portal del cliente.
+        $this->checkout($this->validBuyer())->assertCreated();
+
+        Http::assertSent(function (HttpRequest $r): bool {
+            if (! str_ends_with($r->url(), '/checkout/preferences')) {
+                return false;
+            }
+            $back = $r->data()['back_urls'] ?? [];
+
+            return ($back['success'] ?? null) === 'https://www.marca-a.test/gracias'
+                && ($back['failure'] ?? null) === 'https://www.marca-a.test/gracias'
+                && ! str_contains((string) ($back['success'] ?? ''), 'portal.hub.test');
+        });
+    }
+
     public function test_paid_checkout_grants_portal_access_and_creates_admin_task(): void
     {
         $this->checkout($this->validBuyer())->assertCreated();

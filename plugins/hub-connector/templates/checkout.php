@@ -32,7 +32,11 @@ if (!defined('ABSPATH')) {
               data-hub-checkout
               data-action="<?php echo esc_url($data['action']); ?>"
               data-nonce="<?php echo esc_attr($data['nonce']); ?>"
-              data-thanks="<?php echo esc_url($data['thanks_url']); ?>">
+              data-thanks="<?php echo esc_url($data['thanks_url']); ?>"
+              data-domain-endpoint="<?php echo esc_url($data['domain_endpoint']); ?>"
+              data-domain-nonce="<?php echo esc_attr($data['domain_nonce']); ?>"
+              data-plan-minor="<?php echo esc_attr((string) ($s['amount_minor'] ?? 0)); ?>"
+              data-symbol="<?php echo esc_attr((string) ($s['symbol'] ?? 'S/')); ?>">
             <div class="hub-form__summary" role="alert" tabindex="-1" hidden></div>
             <input type="hidden" name="plan_id" value="<?php echo esc_attr($data['plan_id']); ?>">
             <input type="hidden" name="currency" value="<?php echo esc_attr($data['currency']); ?>">
@@ -65,9 +69,35 @@ if (!defined('ABSPATH')) {
             </div>
             <p class="hub-form__field">
                 <label for="hub-co-domain"><?php echo esc_html__('Dominio que quieres (opcional)', 'hub-connector'); ?></label>
-                <input type="text" id="hub-co-domain" name="domain" placeholder="miempresa.pe" maxlength="253">
+                <input type="text" id="hub-co-domain" name="domain" placeholder="miempresa.pe" maxlength="253"
+                       autocomplete="off" autocapitalize="off" spellcheck="false"
+                       aria-describedby="hub-co-domain-state">
+                <span class="hub-checkout__domain-state" id="hub-co-domain-state" data-domain-state role="status" aria-live="polite"></span>
                 <span class="hub-form__error" data-error="domain"></span>
             </p>
+
+            <?php if (! empty($data['addons'])) : ?>
+            <fieldset class="hub-checkout__addons">
+                <legend><?php echo esc_html__('Servicios adicionales', 'hub-connector'); ?></legend>
+                <?php foreach ($data['addons'] as $addon) : ?>
+                    <?php if (! empty($addon['required'])) : ?>
+                    <label class="hub-checkout__addon hub-checkout__addon--required">
+                        <input type="checkbox" checked disabled>
+                        <input type="hidden" name="addons[]" value="<?php echo esc_attr($addon['id']); ?>" data-addon-price="<?php echo esc_attr((string) $addon['price_minor']); ?>">
+                        <span class="hub-checkout__addon-name"><?php echo esc_html($addon['name']); ?></span>
+                        <span class="hub-checkout__addon-price"><?php echo esc_html($addon['price_label']); ?> · <?php echo esc_html__('incluido', 'hub-connector'); ?></span>
+                    </label>
+                    <?php else : ?>
+                    <label class="hub-checkout__addon">
+                        <input type="checkbox" name="addons[]" value="<?php echo esc_attr($addon['id']); ?>" data-addon-price="<?php echo esc_attr((string) $addon['price_minor']); ?>">
+                        <span class="hub-checkout__addon-name"><?php echo esc_html($addon['name']); ?></span>
+                        <span class="hub-checkout__addon-price">+ <?php echo esc_html($addon['price_label']); ?></span>
+                    </label>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+                <p class="hub-checkout__total" data-checkout-total hidden></p>
+            </fieldset>
+            <?php endif; ?>
 
             <p class="hub-form__actions">
                 <button type="submit" class="hub-button hub-checkout__pay"><?php echo esc_html__('Pagar con Mercado Pago', 'hub-connector'); ?></button>
