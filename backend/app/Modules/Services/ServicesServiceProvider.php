@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Services;
 
+use App\Modules\Inventory\Connectors\ContaboConnector;
+use App\Modules\Inventory\Connectors\UnconfiguredContaboConnector;
+use App\Modules\Inventory\Connectors\UnconfiguredWhmConnector;
+use App\Modules\Inventory\Connectors\WhmConnector;
+use App\Modules\Inventory\Contracts\VpsGateway;
+use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Billing\Events\InvoicePaid;
@@ -12,7 +18,7 @@ use App\Modules\Services\Listeners\AdvanceCommercialDueDate;
 use App\Modules\Services\Listeners\CancelPendingServicesFromOrder;
 use App\Modules\Services\Listeners\CreateServicesFromOrder;
 use App\Modules\Services\Services\ServiceLifecycle;
-use App\Modules\Services\Support\ManualProvisioner;
+use App\Modules\Services\Support\HostingAwareProvisioner;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -26,7 +32,18 @@ final class ServicesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(ServiceProvisioner::class, ManualProvisioner::class);
+        $this->app->bind(WhmGateway::class, function (): WhmGateway {
+            $connector = WhmConnector::fromConfig();
+
+            return $connector->isConfigured() ? $connector : new UnconfiguredWhmConnector;
+        });
+        $this->app->bind(VpsGateway::class, function (): VpsGateway {
+            $connector = ContaboConnector::fromConfig();
+
+            return $connector->isConfigured() ? $connector : new UnconfiguredContaboConnector;
+        });
+        // Driver 'manual' (por defecto) o servicio no-hosting: ManualProvisioner; 'whm' + hosting: WhmProvisioner.
+        $this->app->bind(ServiceProvisioner::class, HostingAwareProvisioner::class);
         $this->app->scoped(ServiceLifecycle::class);
     }
 

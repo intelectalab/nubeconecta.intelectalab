@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inventory\Contracts;
+
+/**
+ * Pasarela hacia el proveedor de VPS (Contabo). Las operaciones devuelven un
+ * arreglo con `ok` y NUNCA lanzan por fallos de red o de la API: el llamador
+ * decide qué hacer con `ok=false`. Crear una instancia es una COMPRA REAL.
+ */
+interface VpsGateway
+{
+    public function isConfigured(): bool;
+
+    /**
+     * @param  array{productId: string, imageId: string, region: string, period: int, displayName: string, defaultUser?: string, sshKeys?: list<int>, rootPassword?: int}  sshKeys/rootPassword son secretId de la API de Secrets de Contabo, no valores crudos  $params
+     * @return array{ok: bool, external_id?: string, raw?: array<string, mixed>, error?: string} external_id = instanceId
+     */
+    public function createInstance(array $params): array;
+
+    /** @return array{ok: bool, status?: string, ipv4?: ?string, raw?: array<string, mixed>, error?: string} */
+    public function getInstance(string $instanceId): array;
+}

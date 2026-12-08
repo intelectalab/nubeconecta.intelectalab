@@ -153,6 +153,40 @@ return [
         'auto_activate' => (bool) env('HUB_SERVICES_AUTO_ACTIVATE', false),
     ],
 
+    // Aprovisionamiento (Services). hosting.driver: 'manual' (el personal crea la
+    // cuenta fuera del sistema) | 'whm' (crea la cuenta en WHM/cPanel por API).
+    // El token de WHM solo vive en el entorno; nunca en logs ni auditoría.
+    'provisioning' => [
+        'hosting' => [
+            'driver' => env('HUB_HOSTING_PROVISIONER', 'manual'),
+            'whm' => [
+                'host' => env('WHM_HOST'),
+                'username' => env('WHM_USERNAME'),
+                'token' => env('WHM_API_TOKEN'),
+                'verify_tls' => env('WHM_VERIFY_TLS', true),
+                'timeout' => (int) env('WHM_TIMEOUT', 20),
+            ],
+        ],
+        // Crear una instancia en Contabo es una COMPRA REAL: por defecto 'manual' (sin llamadas a la API).
+        'vps' => [
+            'driver' => env('HUB_VPS_PROVISIONER', 'manual'), // 'manual' | 'contabo'
+            'contabo' => [
+                'client_id' => env('CONTABO_CLIENT_ID', ''),
+                'client_secret' => env('CONTABO_CLIENT_SECRET', ''),
+                'api_user' => env('CONTABO_API_USER', ''),
+                'api_password' => env('CONTABO_API_PASSWORD', ''),
+                'token_url' => env('CONTABO_TOKEN_URL', 'https://auth.contabo.com/auth/realms/contabo/protocol/openid-connect/token'),
+                'api_url' => env('CONTABO_API_URL', 'https://api.contabo.com'),
+                'default_region' => env('CONTABO_DEFAULT_REGION', 'EU'),
+                'default_period' => (int) env('CONTABO_DEFAULT_PERIOD', 1), // meses; Contabo solo admite 1, 12 o 24
+                'default_image' => env('CONTABO_DEFAULT_IMAGE', 'afecbb85-e2fc-46f0-9684-b46b1faf00bb'), // Ubuntu 22.04
+                'default_user' => env('CONTABO_DEFAULT_USER', 'root'), // root | admin | administrator
+                'verify_tls' => (bool) env('CONTABO_VERIFY_TLS', true),
+                'timeout' => (int) env('CONTABO_TIMEOUT', 20),
+            ],
+        ],
+    ],
+
     // Billing (M-BIL, franja MVP). auto_issue: emitir en el acto los borradores
     // generados (pedido aprobado y renovaciones); la doc lo deja a una "regla de
     // automatización" (D-xx pendiente). einvoice.driver: conector OSE/PSE
