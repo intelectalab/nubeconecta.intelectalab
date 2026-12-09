@@ -10,11 +10,21 @@
 
 # Apex -> redirige a www (comercial canónica en www)
 nubeconecta.com {
-  redir https://www.nubeconecta.com{uri} permanent
+  # El portal del cliente vive en el sistema; /portal aquí redirige al panel.
+  @portal path /portal /portal/*
+  route {
+    redir @portal https://{$HUB_DOMAIN}/portal/ permanent
+    redir https://www.nubeconecta.com{uri} permanent
+  }
 }
 
 # Web comercial (WordPress)
 {$WP_DOMAIN} {
   encode zstd gzip
-  reverse_proxy wordpress:80
+  # El portal del cliente no está en WordPress; redirige al panel del sistema.
+  @portal path /portal /portal/*
+  route {
+    redir @portal https://{$HUB_DOMAIN}/portal/ permanent
+    reverse_proxy wordpress:80
+  }
 }
