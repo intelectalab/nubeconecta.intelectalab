@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Services;
 
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Billing\Events\PaymentRecorded;
+use App\Modules\Billing\Events\PaymentRefunded;
 use App\Modules\Billing\Events\PaymentRejected;
 use App\Modules\Billing\Events\PaymentReported;
 use App\Modules\Billing\Events\PaymentValidated;
@@ -14,6 +15,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentAllocation;
 use App\Modules\Billing\Models\PaymentMethod;
+use App\Modules\Billing\Models\PaymentRefund;
 use App\Modules\Billing\Models\StoredFile;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Notifications\Services\UserNotifier;
@@ -204,6 +206,75 @@ final class PaymentService
             PaymentVoided::dispatch($payment->organization_id, $payment->id, $payment->customer_id, $payment->status);
 
             return $payment;
+        });
+    }
+
+    /**
+     * Franja 1 del reembolso (fase A, sin red): valida que el pago sea un cobro
+     * con tarjeta de la pasarela ya validado y crea la fila `payment_refunds`
+     * autorizada (processing) por el importe total. El permiso billing.refund.authorize
+     * y el MFA reciente los exige la ruta; aquí se registra quién autoriza.
+     */
+    public function openRefund(Payment $payment, string $reason, ?int $version): PaymentRefund
+    {
+        return DB::transaction(function () use ($payment, $reason, $version): PaymentRefund {
+            $payment = $this->lock($payment, $version, 'validated', 'reembolsar');
+            $method = PaymentMethod::query()->find($payment->payment_method_id);
+            if ($method === null || $method->kind !== 'card_gateway' || $payment->external_id === null) {
+                throw new ProblemException(409, 'refund_not_supported', 'Solo se reembolsan por la pasarela los cobros con tarjeta ya validados.');
+            }
+            // Un pago validado solo tiene un reembolso en curso o exitoso a la vez (el total lo deja `refunded`).
+            if (PaymentRefund::query()->where('payment_id', $payment->id)->whereIn('status', ['requested', 'processing', 'succeeded'])->exists()) {
+                throw new ProblemException(409, 'refund_in_progress', 'Ya hay un reembolso en curso o realizado para este pago.');
+            }
+            $refund = new PaymentRefund;
+            $refund->forceFill([
+                'payment_id' => $payment->id, 'amount_minor' => $payment->amount_minor, 'currency' => $payment->currency,
+                'status' => 'processing', 'reason' => $reason,
+                'requested_by' => Auth::id(), 'authorized_by' => Auth::id(), 'authorized_at' => now(),
+            ])->save();
+            $this->audit->record('payment.refund_requested', 'payment', $payment->id, null,
+                $refund->refresh()->attributesToArray(), ['reason' => $reason], $payment->customer_id);
+
+            return $refund;
+        });
+    }
+
+    /**
+     * Fase C del reembolso: tras llamar a la pasarela, cierra la fila. Si tuvo
+     * éxito, el pago pasa a `refunded` (conserva external_id para trazabilidad)
+     * y los comprobantes que saldaba recuperan saldo; si falló, queda el motivo.
+     *
+     * @param  array{status: 'succeeded'|'failed', external_id?: ?string, failure_reason?: ?string}  $result
+     */
+    public function settleRefund(PaymentRefund $refund, array $result): PaymentRefund
+    {
+        return DB::transaction(function () use ($refund, $result): PaymentRefund {
+            $refund = PaymentRefund::query()->lockForUpdate()->findOrFail($refund->id);
+            if ($refund->status !== 'processing') {
+                return $refund; // ya resuelto (reintento)
+            }
+            $before = $refund->attributesToArray();
+            if (($result['status'] ?? 'failed') !== 'succeeded') {
+                $refund->forceFill(['status' => 'failed', 'failure_reason' => $result['failure_reason'] ?? 'La pasarela rechazó el reembolso.'])->save();
+                $this->audit->record('payment.refund_failed', 'payment', $refund->payment_id, $before, $refund->refresh()->attributesToArray(), [], null);
+
+                return $refund;
+            }
+            $refund->forceFill(['status' => 'succeeded', 'external_id' => $result['external_id'] ?? null, 'completed_at' => now()])->save();
+            $payment = Payment::query()->lockForUpdate()->findOrFail($refund->payment_id);
+            if ($payment->status === 'validated') {
+                $pBefore = $payment->attributesToArray();
+                $payment->forceFill(['status' => 'refunded', 'refunded_at' => now(), 'refund_authorized_by' => $refund->authorized_by])->save();
+                foreach ($this->lockInvoices($payment->allocations()->pluck('invoice_id')->all()) as $invoice) {
+                    $this->recalculate($invoice);
+                }
+                $this->audit->record('payment.refunded', 'payment', $payment->id, $pBefore, $payment->refresh()->attributesToArray(),
+                    ['refund_id' => $refund->id, 'amount_minor' => $refund->amount_minor], $payment->customer_id);
+                PaymentRefunded::dispatch($payment->organization_id, $payment->id, $payment->customer_id, $refund->id, $refund->amount_minor);
+            }
+
+            return $refund;
         });
     }
 

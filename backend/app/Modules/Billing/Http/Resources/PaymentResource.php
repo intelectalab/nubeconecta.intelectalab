@@ -30,6 +30,7 @@ class PaymentResource extends JsonResource
             'amount_minor' => $p->amount_minor, 'currency' => trim((string) $p->currency), 'allocated_minor' => (int) $allocations->sum('amount_minor'),
             'external_id' => $p->external_id, 'reported_via' => $p->reported_via, 'received_at' => $p->received_at?->toIso8601String(),
             'validated_at' => $p->validated_at?->toIso8601String(), 'rejection_reason' => $p->rejection_reason,
+            'refunded_at' => $p->refunded_at?->toIso8601String(),
             'has_proof' => $p->proof_file_id !== null,
             'allocations' => $allocations->map(fn (PaymentAllocation $a) => [
                 'invoice_id' => $a->invoice_id, 'invoice_number' => $a->invoice?->fullNumber(), 'amount_minor' => $a->amount_minor,
