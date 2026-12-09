@@ -277,6 +277,44 @@ final class PaymentsTest extends SalesFlowTestCase
         $this->assertProblem($this->getJson('/api/v1/admin/collections/aging'), 403, 'forbidden');
     }
 
+    /** La etapa `suspend_service` solo corta el servicio con `auto_suspend` encendido; es idempotente y no toca dominios. */
+    public function test_dunning_suspends_overdue_services_only_when_auto_suspend_enabled(): void
+    {
+        // Pedido mensual: un servicio recurrente que, activado, queda enlazado a la factura inicial.
+        $order = $this->approvedOrder(items: [['plan_id' => $this->monthly, 'quantity' => 1]]);
+        $serviceId = DB::table('services')->where('plan_id', $this->monthly)->value('id');
+        $this->postJson("/api/v1/admin/services/{$serviceId}/activate", [], $this->key())->assertOk()->assertJsonPath('data.status', 'active');
+
+        $invoiceId = DB::table('invoices')->whereRaw("custom->>'order_id' = ?", [$order['id']])->value('id');
+        $this->postJson("/api/v1/admin/invoices/{$invoiceId}/issue", [], $this->key())->assertOk();
+        // La línea recurrente de la factura inicial apunta al servicio (el listener de Servicios corre antes que el de Billing).
+        $this->assertSame($serviceId, DB::table('invoice_items')->where('invoice_id', $invoiceId)->whereNotNull('service_id')->value('service_id'));
+        // Vencida hace 2 días: la etapa de suspensión (after_due +1) ya cumplió.
+        DB::table('invoices')->where('id', $invoiceId)->update(['due_date' => now()->subDays(2)->toDateString()]);
+
+        // Apagado (por defecto): marca vencido y avisa, pero NO suspende ni deja evento suspend_service.
+        $this->artisan('hub:billing:dunning')->assertSuccessful();
+        $this->assertSame('active', DB::table('services')->where('id', $serviceId)->value('status'));
+        $this->assertSame(0, DB::table('dunning_events')->where('action', 'suspend_service')->count());
+
+        // Encendido: suspende el servicio, pausa su suscripción y registra el evento `done`.
+        config(['hub.billing.dunning.auto_suspend' => true]);
+        $this->artisan('hub:billing:dunning')->assertSuccessful();
+        $this->assertSame('suspended', DB::table('services')->where('id', $serviceId)->value('status'));
+        $this->assertNotNull(DB::table('services')->where('id', $serviceId)->value('suspended_at'));
+        $this->assertSame('paused', DB::table('subscriptions')->where('service_id', $serviceId)->value('status'));
+        $event = DB::table('dunning_events')->where('action', 'suspend_service')->first();
+        $this->assertSame(['done', $serviceId], [$event->status, $event->service_id]);
+        $this->assertSame([$serviceId], json_decode((string) $event->detail, true)['suspended_service_ids']);
+        // Historial de servicio con el origen de la cobranza.
+        $this->assertSame('dunning', DB::table('service_status_history')->where('service_id', $serviceId)->where('to_status', 'suspended')->value('trigger_source'));
+
+        // Idempotente: una segunda corrida no crea otro evento ni vuelve a transicionar.
+        $this->artisan('hub:billing:dunning')->assertSuccessful();
+        $this->assertSame(1, DB::table('dunning_events')->where('action', 'suspend_service')->count());
+        $this->assertSame('suspended', DB::table('services')->where('id', $serviceId)->value('status'));
+    }
+
     public function test_payments_list_text_search_q(): void
     {
         $inv = $this->invoice();

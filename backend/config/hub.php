@@ -214,6 +214,14 @@ return [
     // funciona en producción.
     'billing' => [
         'auto_issue' => (bool) env('HUB_BILLING_AUTO_ISSUE', false),
+        // Cobranza: la etapa `suspend_service` de la secuencia solo suspende el
+        // servicio en vivo cuando este interruptor está activo (apagado por
+        // defecto, porque la suspensión corta el servicio del cliente; la
+        // decisión queda manual en Finanzas). Apagado, la etapa no se procesa ni
+        // deja evento, para que al encenderlo la suspensión sí se dispare.
+        'dunning' => [
+            'auto_suspend' => (bool) env('HUB_BILLING_AUTO_SUSPEND', false),
+        ],
         'einvoice' => [
             'driver' => env('HUB_EINVOICE_DRIVER', 'fake'),
         ],
