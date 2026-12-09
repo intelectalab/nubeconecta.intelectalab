@@ -96,6 +96,21 @@ services:
       MP_NOTIFICATION_URL: ${MP_NOTIFICATION_URL:-}
       SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:?Set SANCTUM_STATEFUL_DOMAINS}
       SESSION_SECURE_COOKIE: "true"
+      # Almacenamiento de archivos. Por defecto 'local' = volumen laravel_storage (un solo
+      # host, no cubierto por el respaldo). Para respaldos off-site / multi-host, poner los
+      # discos en 's3' y las credenciales AWS_* (compatible con cualquier S3: fijar AWS_ENDPOINT
+      # y AWS_USE_PATH_STYLE_ENDPOINT=true). Requiere league/flysystem-aws-s3-v3 (ya en composer).
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+      FILES_DISK: ${FILES_DISK:-local}
+      HUB_BILLING_PROOFS_DISK: ${HUB_BILLING_PROOFS_DISK:-local}
+      HUB_PRIVACY_EXPORTS_DISK: ${HUB_PRIVACY_EXPORTS_DISK:-local}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
     secrets: &php-secrets
       - laravel_app_key
       - db_owner_password

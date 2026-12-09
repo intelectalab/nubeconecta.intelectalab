@@ -55,7 +55,7 @@ final class ExportPersonalData implements ShouldQueue
             'related_records' => $this->contactId ? null : $related->counts($customer->id),
         ];
         $json = json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        Storage::disk('local')->put(self::path($customer->id, $this->requestId), Crypt::encryptString($json));
+        Storage::disk(config('hub.privacy.exports_disk', 'local'))->put(self::path($customer->id, $this->requestId), Crypt::encryptString($json));
         $audit->record('customer.personal_data_exported', 'customer', $customer->id, null, null, ['request_id' => $this->requestId, 'contact_id' => $this->contactId], $customer->id, ['type' => 'system', 'id' => null], $this->organizationId);
     }
 }

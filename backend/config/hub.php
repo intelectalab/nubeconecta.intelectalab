@@ -12,6 +12,10 @@ return [
     // Retención máxima de exportaciones de datos personales cifradas.
     'privacy' => [
         'export_ttl_days' => (int) env('HUB_PRIVACY_EXPORT_TTL_DAYS', 7),
+        // Disco de las exportaciones de datos personales (cifradas). 'local' sirve en un
+        // solo host; en multi-host o para que sobrevivan a un rebuild, usar un disco
+        // compartido (p. ej. 's3'). Lectura, escritura y purga deben usar el mismo.
+        'exports_disk' => env('HUB_PRIVACY_EXPORTS_DISK', 'local'),
     ],
 
     // Carpeta de los seeds canónicos (roles.json, permissions.json, settings.json).
