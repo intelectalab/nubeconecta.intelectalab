@@ -52,6 +52,9 @@ return [
         'mfa_max_attempts' => (int) env('HUB_MFA_MAX_ATTEMPTS', 5),
         'totp_issuer' => env('HUB_TOTP_ISSUER', env('APP_NAME', 'Hub')),
         'recovery_codes' => 10,
+        // Código de verificación enviado por correo (alternativa a la app de autenticación).
+        'mfa_email_minutes' => (int) env('HUB_MFA_EMAIL_MINUTES', 10),
+        'mfa_email_resend_seconds' => (int) env('HUB_MFA_EMAIL_RESEND_SECONDS', 45),
         // Enlaces de un solo uso del portal (invitación y olvidé mi contraseña).
         'invitation_hours' => (int) env('HUB_INVITATION_HOURS', 72),
         'password_reset_minutes' => (int) env('HUB_PASSWORD_RESET_MINUTES', 60),

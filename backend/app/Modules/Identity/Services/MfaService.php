@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Services;
 
 use App\Models\User;
+use App\Modules\Identity\Mail\MfaCodeMail;
 use App\Modules\Identity\Models\MfaRecoveryCode;
 use App\Shared\Audit\AuditLogger;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /** Segundo factor por aplicación TOTP y códigos de recuperación. */
@@ -53,6 +55,69 @@ final class MfaService
             ->where('code_hash', $hash)
             ->whereNull('used_at')
             ->update(['used_at' => now(), 'updated_at' => now()]) === 1);
+    }
+
+    /**
+     * Genera un código de un solo uso y lo envía al correo del usuario. Devuelve false si todavía
+     * rige el periodo de reenvío (para no spamear el buzón); la vigencia y el reenvío son configurables.
+     */
+    public function sendEmailCode(User $user): bool
+    {
+        if ($user->email === null || $user->email === '') {
+            return false;
+        }
+
+        $resendKey = self::emailResendKey($user);
+        // add() es atómico: si ya hay una marca de reenvío vigente, no mandamos otro código.
+        if (! Cache::add($resendKey, true, (int) config('hub.auth.mfa_email_resend_seconds', 45))) {
+            return false;
+        }
+
+        $minutes = (int) config('hub.auth.mfa_email_minutes', 10);
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        Cache::put(self::emailCodeKey($user), self::hashEmailCode($code), $minutes * 60);
+
+        Mail::to($user->email)->queue(new MfaCodeMail(
+            recipientName: $user->name ?? $user->email,
+            code: $code,
+            minutes: $minutes,
+        ));
+
+        $this->audit->record('user.mfa_email_sent', 'user', $user->id, null, ['mfa_method' => 'email']);
+
+        return true;
+    }
+
+    /** Verifica un código enviado por correo; de un solo uso (se descarta al acertar). */
+    public function verifyEmailCode(User $user, string $code): bool
+    {
+        $stored = Cache::get(self::emailCodeKey($user));
+        if (! is_string($stored)) {
+            return false;
+        }
+
+        if (! hash_equals($stored, self::hashEmailCode($code))) {
+            return false;
+        }
+
+        Cache::forget(self::emailCodeKey($user));
+
+        return true;
+    }
+
+    private static function emailCodeKey(User $user): string
+    {
+        return "identity:{$user->organization_id}:mfa-email:{$user->id}";
+    }
+
+    private static function emailResendKey(User $user): string
+    {
+        return "identity:{$user->organization_id}:mfa-email-resend:{$user->id}";
+    }
+
+    private static function hashEmailCode(string $code): string
+    {
+        return hash('sha256', trim($code));
     }
 
     /**

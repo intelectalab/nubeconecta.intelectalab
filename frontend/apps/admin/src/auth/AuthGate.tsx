@@ -253,13 +253,17 @@ function LoginStep({ notice, bootError, onDone }: { notice?: string; bootError: 
   );
 }
 
-/* Paso 2: segundo factor */
+/* Paso 2: segundo factor (app, correo o código de recuperación) */
 function MfaStep({ methods, onBack, onDone }: { methods: string[]; onBack: () => void; onDone: (u: Me) => void }) {
   const canTotp = methods.includes('totp');
-  const [method, setMethod] = useState<MfaVerifyMethod>(canTotp ? 'totp' : 'recovery');
+  const canEmail = methods.includes('email');
+  const [method, setMethod] = useState<MfaVerifyMethod>(canTotp ? 'totp' : canEmail ? 'email' : 'recovery');
   const [code, setCode] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
   const { busy, error, setError, run } = useBusy();
+  const send = useBusy();
   const input = useRef<HTMLInputElement>(null);
+  const numeric = method === 'totp' || method === 'email';
 
   const switchMethod = (m: MfaVerifyMethod) => {
     setMethod(m);
@@ -268,41 +272,83 @@ function MfaStep({ methods, onBack, onDone }: { methods: string[]; onBack: () =>
     input.current?.focus();
   };
 
+  const sendEmail = () => {
+    void send.run(async () => {
+      await hub.auth.sendMfaEmail();
+      setEmailSent(true);
+      input.current?.focus();
+    });
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => onDone(await hub.auth.verifyMfa(method, code.trim())));
   };
 
+  const label = method === 'totp' ? 'Código de verificación' : method === 'email' ? 'Código enviado al correo' : 'Código de recuperación';
+  const sub =
+    method === 'totp'
+      ? 'Escribe el código de 6 dígitos de tu aplicación de autenticación.'
+      : method === 'email'
+        ? 'Te enviaremos un código de 6 dígitos a tu correo. Vence a los pocos minutos y sirve una sola vez.'
+        : 'Escribe uno de tus códigos de recuperación. Cada código sirve una sola vez.';
+
   return (
     <form onSubmit={submit} noValidate>
       <h1 id="authTtl" className="auth-ttl">Verificación en dos pasos</h1>
-      <p className="auth-sub">
-        {method === 'totp' ? 'Escribe el código de 6 dígitos de tu aplicación de autenticación.' : 'Escribe uno de tus códigos de recuperación. Cada código sirve una sola vez.'}
-      </p>
-      <ErrorNote msg={error} />
-      <label className="field">
-        {method === 'totp' ? 'Código de verificación' : 'Código de recuperación'}
-        <span className="input-ic">
-          <Icon name={method === 'totp' ? 'shield' : 'key'} className="i" />
-          <input
-            ref={input}
-            className="input auth-code"
-            autoFocus
-            required
-            value={code}
-            onChange={(e) => setCode(method === 'totp' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)}
-            inputMode={method === 'totp' ? 'numeric' : 'text'}
-            autoComplete="one-time-code"
-            maxLength={method === 'totp' ? 6 : 64}
-            spellCheck={false}
-          />
-        </span>
-      </label>
-      <Submit busy={busy}>Verificar</Submit>
+      <p className="auth-sub">{sub}</p>
+      <ErrorNote msg={error ?? send.error} />
+      {method === 'email' && !emailSent ? (
+        <button type="button" className="btn primary auth-submit" onClick={sendEmail} disabled={send.busy} aria-busy={send.busy}>
+          {send.busy ? <span className="spin" aria-hidden="true" /> : <Icon name="mail" />}
+          Enviar código a mi correo
+        </button>
+      ) : (
+        <>
+          {method === 'email' ? (
+            <div className="note" role="status">
+              <Icon name="info" />
+              <span>Te enviamos un código. Revisa tu correo (y la carpeta de no deseados).</span>
+            </div>
+          ) : null}
+          <label className="field">
+            {label}
+            <span className="input-ic">
+              <Icon name={method === 'totp' ? 'shield' : method === 'email' ? 'mail' : 'key'} className="i" />
+              <input
+                ref={input}
+                className="input auth-code"
+                autoFocus
+                required
+                value={code}
+                onChange={(e) => setCode(numeric ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)}
+                inputMode={numeric ? 'numeric' : 'text'}
+                autoComplete="one-time-code"
+                maxLength={numeric ? 6 : 64}
+                spellCheck={false}
+              />
+            </span>
+          </label>
+          <Submit busy={busy}>Verificar</Submit>
+          {method === 'email' ? (
+            <div className="auth-links">
+              <button type="button" className="btn ghost sm" onClick={sendEmail} disabled={send.busy}>
+                <Icon name="refresh" />
+                Reenviar código
+              </button>
+            </div>
+          ) : null}
+        </>
+      )}
       <div className="auth-links">
         {canTotp ? (
           <button type="button" className="btn ghost sm" onClick={() => switchMethod(method === 'totp' ? 'recovery' : 'totp')}>
             {method === 'totp' ? 'Usar un código de recuperación' : 'Usar la aplicación de autenticación'}
+          </button>
+        ) : null}
+        {canEmail ? (
+          <button type="button" className="btn ghost sm" onClick={() => switchMethod(method === 'email' ? (canTotp ? 'totp' : 'recovery') : 'email')}>
+            {method === 'email' ? 'Usar otro método' : 'Enviar el código a mi correo'}
           </button>
         ) : null}
         <button type="button" className="btn ghost sm" onClick={onBack}>

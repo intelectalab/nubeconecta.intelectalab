@@ -55,7 +55,7 @@ export type LoginResult =
   | { mfa_required: true; methods: Array<MfaMethod | 'recovery'> }
   | { mfa_required: false; user: Me };
 
-export type MfaVerifyMethod = 'totp' | 'recovery';
+export type MfaVerifyMethod = 'totp' | 'recovery' | 'email';
 
 export interface PasswordPolicy {
   min_length: number;
@@ -86,9 +86,13 @@ export function createAuthApi(http: HttpClient) {
     login: async (email: string, password: string) =>
       (await http.post<Envelope<LoginResult>>(`${P}/login`, { email, password })).data,
 
-    /** POST /auth/mfa/verify con código TOTP o de recuperación. */
+    /** POST /auth/mfa/verify con código TOTP, de recuperación o enviado por correo. */
     verifyMfa: async (method: MfaVerifyMethod, code: string) =>
       (await http.post<Envelope<{ mfa_required: false; user: Me }>>(`${P}/mfa/verify`, { method, code })).data.user,
+
+    /** POST /auth/mfa/email: envía un código al correo del usuario pendiente de 2FA en el login. */
+    sendMfaEmail: async () =>
+      (await http.post<Envelope<{ sent: boolean }>>(`${P}/mfa/email`)).data,
 
     /** POST /auth/logout (204). */
     logout: () => http.post<void>(`${P}/logout`),
@@ -135,9 +139,13 @@ export function createAuthApi(http: HttpClient) {
     /** DELETE /auth/mfa/totp (204); el backend puede rechazarlo si la política exige MFA. */
     disableTotp: () => http.delete<void>(`${P}/mfa/totp`),
 
-    /** POST /auth/mfa/step-up → MFA reciente para acciones sensibles. */
-    stepUp: async (code: string) =>
-      (await http.post<Envelope<{ mfa_verified_at: string }>>(`${P}/mfa/step-up`, { code })).data,
+    /** POST /auth/mfa/step-up → MFA reciente para acciones sensibles (código de la app o del correo). */
+    stepUp: async (code: string, method: 'totp' | 'email' = 'totp') =>
+      (await http.post<Envelope<{ mfa_verified_at: string }>>(`${P}/mfa/step-up`, { method, code })).data,
+
+    /** POST /auth/mfa/step-up/email: envía un código al correo del usuario autenticado para el step-up. */
+    sendStepUpEmail: async () =>
+      (await http.post<Envelope<{ sent: boolean }>>(`${P}/mfa/step-up/email`)).data,
   };
 }
 
