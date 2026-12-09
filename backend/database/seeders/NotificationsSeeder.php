@@ -29,6 +29,7 @@ final class NotificationsSeeder extends Seeder
             ['service.suspended', 'Tu servicio {{servicio}} fue suspendido', '<p>Hola {{cliente}},</p><p>Tu servicio <strong>{{servicio}}</strong> fue suspendido el {{fecha}}.</p><p>Si crees que es un error o quieres regularizarlo, contacta con soporte o revisa tus comprobantes pendientes en el portal.</p>', ['cliente', 'servicio', 'fecha'], 'notice'],
             ['service.reactivated', 'Tu servicio {{servicio}} fue reactivado', '<p>Hola {{cliente}},</p><p>Buenas noticias: tu servicio <strong>{{servicio}}</strong> fue reactivado el {{fecha}} y ya esta disponible otra vez.</p>', ['cliente', 'servicio', 'fecha'], 'notice'],
             ['service.cancelled', 'Tu servicio {{servicio}} fue dado de baja', '<p>Hola {{cliente}},</p><p>Tu servicio <strong>{{servicio}}</strong> fue dado de baja el {{fecha}}.</p><p>Si necesitas reactivarlo o tienes dudas, contacta con soporte.</p>', ['cliente', 'servicio', 'fecha'], 'notice'],
+            ['domain.expiry_notice', 'Tu dominio {{dominio}} vence {{cuando}}', '<p>Hola {{cliente}},</p><p>Tu dominio <strong>{{dominio}}</strong> vence <strong>{{cuando}}</strong> ({{vence}}).</p><p>Para no perderlo, renuevalo a tiempo desde tu portal de cliente o contacta con soporte.</p>', ['cliente', 'dominio', 'cuando', 'vence'], 'notice'],
         ];
 
         foreach ($templates as [$code, $subject, $body, $variables, $category]) {

@@ -22,3 +22,6 @@ Schedule::job(new App\Modules\Billing\Jobs\RunDunningSequence, 'billing')->daily
 
 // Multitenancy Fase 3: suspende inquilinos con la suscripción SaaS vencida.
 Schedule::command('tenancy:expire-subscriptions')->dailyAt('02:00')->onOneServer()->withoutOverlapping();
+
+// Dominios: avisa al cliente de dominios próximos a vencer (30/15/7/0 días).
+Schedule::job(new App\Modules\Domains\Jobs\SendDomainExpiryNotices, 'default')->dailyAt('08:00')->onOneServer()->withoutOverlapping();
