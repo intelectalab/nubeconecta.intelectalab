@@ -25,3 +25,6 @@ Schedule::command('tenancy:expire-subscriptions')->dailyAt('02:00')->onOneServer
 
 // Dominios: avisa al cliente de dominios próximos a vencer (30/15/7/0 días).
 Schedule::job(new App\Modules\Domains\Jobs\SendDomainExpiryNotices, 'default')->dailyAt('08:00')->onOneServer()->withoutOverlapping();
+
+// Soporte (M-HLP §9): evalúa el SLA de los tickets abiertos y alerta al warn % y al incumplir.
+Schedule::job(new App\Modules\Support\Jobs\CheckSlaBreaches, 'default')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();

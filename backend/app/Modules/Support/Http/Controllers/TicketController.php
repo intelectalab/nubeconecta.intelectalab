@@ -8,6 +8,7 @@ use App\Modules\Support\Http\Resources\TicketMessageResource;
 use App\Modules\Support\Http\Resources\TicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
+use App\Modules\Support\Services\SlaService;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Notifications\Services\UserNotifier;
@@ -89,6 +90,7 @@ final class TicketController
             $ticket = DB::transaction(function () use ($data, $org): Ticket {
                 DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'ticket', 'prefix' => 'TIC', 'padding' => 6, 'next_value' => 1]);
                 $ticket = Ticket::query()->create($data + ['number' => DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code]);
+                app(SlaService::class)->applyOnCreate($ticket);
                 $this->audit->record('ticket.created', 'ticket', $ticket->id, null, $ticket->refresh()->attributesToArray());
                 return $ticket;
             });
@@ -113,6 +115,7 @@ final class TicketController
                     if ($data['status'] === 'resolved' || $data['status'] === 'closed') $ticket->resolved_at ??= now();
                     if ($data['status'] === 'closed') $ticket->closed_at = now();
                     if ($data['status'] === 'reopened') { $ticket->reopened_count++; $ticket->closed_at = null; }
+                    app(SlaService::class)->onStatusChange($ticket, $ticket->status, $data['status']);
                 }
                 $ticket->fill(array_diff_key($data, ['version' => true]));
                 $ticket->save();

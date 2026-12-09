@@ -69,6 +69,44 @@ final class BusinessCalendar
         return $day;
     }
 
+    /**
+     * Suma $minutes de TIEMPO HÁBIL a $from (saltando tramos cerrados, noches,
+     * fines de semana y feriados). Lo usa el SLA (M-HLP): los objetivos están en
+     * minutos hábiles. Devuelve el instante en UTC. Lanza si no hay horario.
+     */
+    public function addBusinessMinutes(CarbonInterface $from, int $minutes, string $country = 'PE', string $calendar = 'default'): CarbonImmutable
+    {
+        $week = $this->weekHours($calendar);
+        $cursor = CarbonImmutable::instance($from)->setTimezone($this->timezones[$calendar]);
+        $remaining = max(0, $minutes);
+        if ($remaining === 0) {
+            return $cursor->setTimezone('UTC');
+        }
+        for ($i = 0; $i <= self::MAX_SCAN_DAYS; $i++) {
+            if ($this->isBusinessDay($cursor, $country, $calendar)) {
+                foreach ($week[$cursor->isoWeekday()] ?? [] as [$opens, $closes]) {
+                    $open = $cursor->setTimeFromTimeString($opens);
+                    $close = $cursor->setTimeFromTimeString($closes);
+                    if ($cursor->lt($open)) {
+                        $cursor = $open;
+                    }
+                    if ($cursor->greaterThanOrEqualTo($close)) {
+                        continue;
+                    }
+                    $available = (int) $cursor->diffInMinutes($close);
+                    if ($remaining <= $available) {
+                        return $cursor->addMinutes($remaining)->setTimezone('UTC');
+                    }
+                    $remaining -= $available;
+                    $cursor = $close;
+                }
+            }
+            $cursor = $cursor->addDay()->startOfDay();
+        }
+
+        throw new RuntimeException('No se pudo calcular el vencimiento en tiempo hábil en el próximo año: revise el horario y los feriados.');
+    }
+
     /** ¿El instante cae dentro del horario de atención (en la zona horaria del calendario)? */
     public function isOpenAt(CarbonInterface $instant, string $country = 'PE', string $calendar = 'default'): bool
     {
