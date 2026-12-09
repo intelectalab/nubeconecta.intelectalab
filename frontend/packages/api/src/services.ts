@@ -43,6 +43,8 @@ export interface Service {
   auto_renew: boolean;
   /** Acceso del cliente al servicio (URL del panel + guía). Null si no se configuró. */
   access: { url?: string; label?: string; notes?: string } | null;
+  /** VPS: datos de conexión no sensibles. La contraseña se revela aparte (portalRevealAccess). Null si no es un VPS. */
+  vps: { status: string | null; ip: string | null; username: string; has_credential: boolean } | null;
   activated_at: string | null;
   suspended_at: string | null;
   cancelled_at: string | null;
@@ -104,5 +106,8 @@ export function createServicesApi(http: HttpClient) {
       http.patch<Envelope<Service>>(`${admin}/${enc(id)}/access`, { ...input, version }).then(unwrap),
     portalList: list(portal),
     portalGet: (id: string) => http.get<Envelope<Service>>(`${portal}/${enc(id)}`).then(unwrap),
+    /** Revela la contraseña de acceso al VPS (una vez, sin caché; deja bitácora). Solo el dueño. */
+    portalRevealAccess: (id: string) =>
+      http.post<Envelope<{ username: string; ip: string | null; password: string }>>(`${portal}/${enc(id)}/access/reveal`, {}).then(unwrap),
   };
 }
