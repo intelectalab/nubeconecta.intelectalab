@@ -124,6 +124,9 @@ class HubClient
         if (is_array($json) && is_array($json['errors'] ?? null)) {
             $result['errors'] = $json['errors'];
         }
+        if (is_array($json) && is_string($json['detail'] ?? null) && $json['detail'] !== '') {
+            $result['detail'] = $json['detail'];
+        }
         $retry = wp_remote_retrieve_header($response, 'retry-after');
         if (is_numeric($retry)) {
             $result['retry_after'] = max(1, (int) $retry);

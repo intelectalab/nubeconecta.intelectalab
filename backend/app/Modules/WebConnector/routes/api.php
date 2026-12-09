@@ -94,6 +94,7 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
     Route::get('complaints/{code}', [WpComplaintController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('complaints.status');
     // Checkout de autoservicio: crea cliente + factura y arranca el pago con Mercado Pago (relay server-side del plugin).
     Route::post('checkout', [PublicCheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('checkout/addons', [PublicCheckoutController::class, 'addons'])->name('checkout.addons');
     // Preflight CORS del widget embebible (docs/15 §4): refleja el origen solicitado.
     // La pertenencia a allowed_origins se exige en la petición real (403 origin_not_allowed).
     Route::options('{any}', function (\Illuminate\Http\Request $request) {

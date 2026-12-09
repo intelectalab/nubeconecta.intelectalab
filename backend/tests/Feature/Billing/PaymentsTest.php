@@ -268,7 +268,9 @@ final class PaymentsTest extends SalesFlowTestCase
         $this->artisan('hub:billing:dunning')->assertSuccessful();
         $this->assertSame(4, DB::table('dunning_events')->count());
         $notice = $this->getJson('/api/v1/admin/collections/dunning-events')->assertOk()->json('data.0');
-        $this->assertSame(['send_notice', 'scheduled', 'pending_channel'], [$notice['action'], $notice['status'], $notice['detail']['delivery']]);
+        // El canal de correo de cobranza ya corre (SendDunningNotice): este cliente no tiene
+        // correo ni contacto de facturación, así que el aviso queda como 'no_recipient'.
+        $this->assertSame(['send_notice', 'scheduled', 'no_recipient'], [$notice['action'], $notice['status'], $notice['detail']['delivery']]);
         $this->assertSame(0, DB::table('dunning_events')->where('action', 'suspend_service')->count());
 
         $this->actAs($this->makeUser(['support'], mfa: true));

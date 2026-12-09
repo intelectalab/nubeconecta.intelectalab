@@ -2,6 +2,8 @@
 
 namespace HubConnector\Shortcodes;
 
+use HubConnector\Api\Endpoints;
+
 /**
  * [hub_checkout]: página de compra directa (autoservicio). Lee ?plan=<uuid> de la
  * URL, muestra un resumen del plan y un formulario mínimo (nombre, correo, documento,
@@ -30,6 +32,7 @@ class CheckoutShortcode extends PlanShortcode
 
         $plan = null;
         $summary = null;
+        $addons = [];
         if (self::isUuid($id)) {
             $prices = null;
             $result = null;
@@ -44,9 +47,12 @@ class CheckoutShortcode extends PlanShortcode
                     'tagline' => (string) ($plan['tagline'] ?? ''),
                     'currency' => $currency,
                     'price' => $symbol . ' ' . number_format($amount / 100, 2),
+                    'amount_minor' => $amount,
+                    'symbol' => $symbol,
                     'cycle_label' => (string) ($plan['cycle_label'] ?? ''),
                     'tax_included' => ! empty($price['tax_included']),
                 ];
+                $addons = $this->loadAddons($id, $currency, $symbol);
             }
         }
 
@@ -57,8 +63,11 @@ class CheckoutShortcode extends PlanShortcode
             'found' => is_array($plan) && $summary !== null,
             'action' => rest_url('hub-connector/v1/checkout'),
             'nonce' => wp_create_nonce('hub_connector_checkout'),
+            'domain_endpoint' => rest_url('hub-connector/v1/domains/availability'),
+            'domain_nonce' => wp_create_nonce('hub_connector_domains'),
             'plans_url' => home_url('/hosting'),
             'thanks_url' => home_url('/gracias'),
+            'addons' => $addons,
             'doc_types' => [
                 'dni' => __('DNI', 'hub-connector'),
                 'ruc' => __('RUC', 'hub-connector'),
@@ -66,5 +75,40 @@ class CheckoutShortcode extends PlanShortcode
                 'passport' => __('Pasaporte', 'hub-connector'),
             ],
         ]);
+    }
+
+    /**
+     * Complementos vendibles en línea del plan, para ofrecerlos como extras. Precio del
+     * servidor (con IGV incluido). Si no hay o falla la consulta, devuelve [] (sin extras).
+     *
+     * @return list<array{id: string, name: string, required: bool, price_minor: int, price_label: string}>
+     */
+    private function loadAddons(string $planId, string $currency, string $symbol): array
+    {
+        $result = $this->plugin->cache()->fetch(
+            Endpoints::CHECKOUT_ADDONS,
+            ['plan_id' => $planId, 'currency' => $currency],
+            'checkout-addons',
+            static fn ($data): array => [$planId, $currency]
+        );
+        if (! is_array($result['data'] ?? null)) {
+            return [];
+        }
+        $out = [];
+        foreach ($result['data'] as $a) {
+            if (! is_array($a) || empty($a['addon_product_id']) || empty($a['name'])) {
+                continue;
+            }
+            $amount = isset($a['price']['amount_minor']) ? (int) $a['price']['amount_minor'] : 0;
+            $out[] = [
+                'id' => (string) $a['addon_product_id'],
+                'name' => (string) $a['name'],
+                'required' => ! empty($a['is_required']),
+                'price_minor' => $amount,
+                'price_label' => $symbol . ' ' . number_format($amount / 100, 2),
+            ];
+        }
+
+        return $out;
     }
 }

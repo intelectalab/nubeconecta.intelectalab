@@ -84,16 +84,16 @@ final class CardPaymentService
      * enlace (dos pestañas o un reintento no cobran dos veces); si cambió el
      * importe, el anterior se cancela antes de crear otro.
      */
-    public function start(Invoice $invoice, string $customerId, string $idempotencyKey, ?string $payerEmail = null): array
+    public function start(Invoice $invoice, string $customerId, string $idempotencyKey, ?string $payerEmail = null, ?string $returnUrl = null): array
     {
         if (! $this->enabled()) {
             throw new ProblemException(409, 'card_payment_unavailable', 'El pago con tarjeta no está disponible en este momento.');
         }
 
-        return DB::transaction(fn (): array => $this->startLocked(Invoice::query()->lockForUpdate()->findOrFail($invoice->id), $customerId, $idempotencyKey, $payerEmail));
+        return DB::transaction(fn (): array => $this->startLocked(Invoice::query()->lockForUpdate()->findOrFail($invoice->id), $customerId, $idempotencyKey, $payerEmail, $returnUrl));
     }
 
-    private function startLocked(Invoice $invoice, string $customerId, string $idempotencyKey, ?string $payerEmail): array
+    private function startLocked(Invoice $invoice, string $customerId, string $idempotencyKey, ?string $payerEmail, ?string $returnOverride = null): array
     {
         if (! in_array($invoice->status, PaymentService::OPEN_STATUSES, true) || $invoice->balance_minor < 1) {
             throw new ProblemException(409, 'invoice_not_payable', 'El comprobante no tiene saldo pendiente.');
@@ -126,7 +126,12 @@ final class CardPaymentService
             'amount_minor' => $amount, 'surcharge_minor' => $surcharge, 'currency' => $currency,
             'status' => 'created', 'expires_at' => now()->addMinutes(max(5, (int) $minutes)),
         ])->save();
-        $returnUrl = rtrim((string) config('hub.billing.card_gateway.portal_url'), '/').'/?card_return='.$checkout->id;
+        // Por defecto se vuelve al PORTAL del cliente (pago de facturas desde el portal).
+        // El checkout de autoservicio pasa su propia URL (p. ej. /gracias de la web) porque
+        // el comprador aún no tiene portal; la confirmación del pago la hace el webhook.
+        $returnUrl = ($returnOverride !== null && $returnOverride !== '')
+            ? $returnOverride
+            : rtrim((string) config('hub.billing.card_gateway.portal_url'), '/').'/?card_return='.$checkout->id;
         try {
             $session = $this->gateway->createCheckout($checkout->id, [$invoice->id], $checkout->amount_minor, $currency, $idempotencyKey, [
                 'title' => 'Comprobante '.($invoice->fullNumber() ?? $invoice->id), 'external_reference' => $checkout->externalReference(),

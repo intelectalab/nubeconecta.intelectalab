@@ -67,6 +67,8 @@ final class VaultTest extends IdentityTestCase
         $admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
         $this->loginWithMfa($admin); // mfa.recent requerido para crear el enlace
         $id = $this->createSecret();
+        // Un enlace entrega el valor en claro: exige concesión igual que `reveal`.
+        $this->postJson("/api/v1/admin/vault/secrets/{$id}/grants", ['user_id' => $admin->id, 'reason' => 'entrega'])->assertCreated();
 
         $token = $this->postJson('/api/v1/admin/vault/one-time-links', ['purpose' => 'credential_delivery', 'secret_id' => $id])
             ->assertCreated()->json('meta.token');
@@ -80,6 +82,21 @@ final class VaultTest extends IdentityTestCase
         // La apertura quedó en la bitácora del secreto.
         $actions = array_column($this->getJson("/api/v1/admin/vault/secrets/{$id}/access-logs")->json('data'), 'action');
         $this->assertContains('one_time_link', $actions);
+    }
+
+    public function test_one_time_link_for_secret_requires_grant(): void
+    {
+        // Sin concesión, crear un enlace a un secreto no debe permitir esquivar el control
+        // por-secreto de `reveal` (el rol Soporte tiene one_time_link.create pero no grant).
+        $admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+        $this->loginWithMfa($admin);
+        $id = $this->createSecret();
+
+        $this->assertProblem(
+            $this->postJson('/api/v1/admin/vault/one-time-links', ['purpose' => 'credential_delivery', 'secret_id' => $id]),
+            403,
+            'forbidden'
+        );
     }
 
     public function test_free_text_link_delivers_payload_and_revoke_disables_it(): void

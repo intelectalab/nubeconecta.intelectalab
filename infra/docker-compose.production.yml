@@ -96,6 +96,38 @@ services:
       MP_NOTIFICATION_URL: ${MP_NOTIFICATION_URL:-}
       SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:?Set SANCTUM_STATEFUL_DOMAINS}
       SESSION_SECURE_COOKIE: "true"
+      # Almacenamiento de archivos. Por defecto 'local' = volumen laravel_storage (un solo
+      # host, no cubierto por el respaldo). Para respaldos off-site / multi-host, poner los
+      # discos en 's3' y las credenciales AWS_* (compatible con cualquier S3: fijar AWS_ENDPOINT
+      # y AWS_USE_PATH_STYLE_ENDPOINT=true). Requiere league/flysystem-aws-s3-v3 (ya en composer).
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+      FILES_DISK: ${FILES_DISK:-local}
+      HUB_BILLING_PROOFS_DISK: ${HUB_BILLING_PROOFS_DISK:-local}
+      HUB_PRIVACY_EXPORTS_DISK: ${HUB_PRIVACY_EXPORTS_DISK:-local}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
+      # Aprovisionamiento en vivo. Por defecto 'manual' (sin tocar proveedores externos).
+      # VPS Contabo: poner HUB_VPS_PROVISIONER=contabo + las 4 credenciales + el plan
+      # (VpsPlanSpec.provider_plan_ref) en el catálogo. OJO: cada activación es compra real.
+      HUB_VPS_PROVISIONER: ${HUB_VPS_PROVISIONER:-manual}
+      CONTABO_CLIENT_ID: ${CONTABO_CLIENT_ID:-}
+      CONTABO_CLIENT_SECRET: ${CONTABO_CLIENT_SECRET:-}
+      CONTABO_API_USER: ${CONTABO_API_USER:-}
+      CONTABO_API_PASSWORD: ${CONTABO_API_PASSWORD:-}
+      CONTABO_DEFAULT_REGION: ${CONTABO_DEFAULT_REGION:-EU}
+      CONTABO_DEFAULT_IMAGE: ${CONTABO_DEFAULT_IMAGE:-}
+      CONTABO_DEFAULT_USER: ${CONTABO_DEFAULT_USER:-root}
+      # Hosting WHM/cPanel: poner HUB_HOSTING_PROVISIONER=whm + host/usuario/token +
+      # el paquete (HostingPackageSpec.whm_package) en el catálogo. Cuentas en tus servidores.
+      HUB_HOSTING_PROVISIONER: ${HUB_HOSTING_PROVISIONER:-manual}
+      WHM_HOST: ${WHM_HOST:-}
+      WHM_USERNAME: ${WHM_USERNAME:-}
+      WHM_API_TOKEN: ${WHM_API_TOKEN:-}
     secrets: &php-secrets
       - laravel_app_key
       - db_owner_password

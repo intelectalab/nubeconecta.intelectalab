@@ -38,7 +38,7 @@ final class PrivacyController
     public function download(string $id, string $request, AuditLogger $audit): StreamedResponse
     {
         $customer = Customer::query()->findOrFail($id);
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('hub.privacy.exports_disk', 'local'));
         $path = ExportPersonalData::path($customer->id, $request);
         $ttlDays = max(0, (int) config('hub.privacy.export_ttl_days', 7));
 

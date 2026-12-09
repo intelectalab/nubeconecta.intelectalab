@@ -11,9 +11,15 @@ use App\Modules\Billing\Console\GenerateRenewalsCommand;
 use App\Modules\Billing\Console\RunDunningCommand;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Billing\Contracts\EInvoiceConnector;
+use App\Modules\Billing\Events\DunningNoticeDue;
+use App\Modules\Billing\Events\InvoiceIssued;
+use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Billing\Listeners\CancelInvoicesFromOrder;
 use App\Modules\Billing\Listeners\CancelRenewalsFromService;
 use App\Modules\Billing\Listeners\DraftInvoiceFromOrder;
+use App\Modules\Billing\Listeners\SendDunningNotice;
+use App\Modules\Billing\Listeners\SendInvoiceIssuedNotice;
+use App\Modules\Billing\Listeners\SendPaymentReceipt;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\CollectionsService;
 use App\Modules\Billing\Services\InvoiceService;
@@ -60,6 +66,10 @@ final class BillingServiceProvider extends ServiceProvider
         Event::listen(OrderApproved::class, DraftInvoiceFromOrder::class);
         Event::listen(OrderCancelled::class, CancelInvoicesFromOrder::class);
         Event::listen(ServiceCancelled::class, CancelRenewalsFromService::class);
+        // Avisos por correo al cliente (M-BIL): factura emitida, pago recibido y cobranza.
+        Event::listen(InvoiceIssued::class, SendInvoiceIssuedNotice::class);
+        Event::listen(InvoicePaid::class, SendPaymentReceipt::class);
+        Event::listen(DunningNoticeDue::class, SendDunningNotice::class);
         RateLimiter::for('card-webhooks', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
         RateLimiter::for('card-confirm', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         // Cada intento crea una preferencia en Mercado Pago con el token del comercio: se limita por usuario.

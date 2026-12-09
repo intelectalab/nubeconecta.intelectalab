@@ -12,7 +12,7 @@
  * La presentación usa las piezas compartidas de components/ui (mismo diseño que
  * el portal de muestra y el admin); el armazón lo pone App via shell/PortalShell.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '@hub/ui';
 import {
   CYCLE_LABELS,
@@ -433,6 +433,88 @@ function ServicesPage({ openService }: { openService: (id: string) => void }) {
   );
 }
 
+const VPS_STATUS: Record<string, { label: string; tone: Tone }> = {
+  provisioning: { label: 'Aprovisionando', tone: 'warn' },
+  ready: { label: 'Listo', tone: 'ok' },
+  provision_timeout: { label: 'Está tardando más de lo normal', tone: 'danger' },
+};
+
+/** Tarjeta de acceso al VPS: muestra IP/usuario/estado y revela la contraseña (una vez, con bitácora). */
+function VpsAccessCard({ service }: { service: Service }) {
+  const vps = service.vps;
+  const [cred, setCred] = useState<{ username: string; ip: string | null; password: string } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [copied, setCopied] = useState(false);
+  if (!vps) return null;
+  const st = VPS_STATUS[vps.status ?? ''] ?? { label: vps.status ?? '—', tone: '' as Tone };
+  const ip = cred?.ip ?? vps.ip;
+  const user = cred?.username ?? vps.username;
+
+  const reveal = async () => {
+    setLoading(true);
+    setError(false);
+    try {
+      setCred(await hub.services.portalRevealAccess(service.id));
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* el navegador puede bloquear el portapapeles; el valor es seleccionable igual */
+    }
+  };
+  const boxStyle: CSSProperties = { padding: '6px 10px', background: 'var(--surface-2, #f1f5ef)', borderRadius: 8, userSelect: 'all' };
+
+  return (
+    <Card title="Acceso a tu servidor (VPS)" icon="server">
+      <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
+        <Kv
+          cols="150px 1fr"
+          rows={[
+            ['Estado', <Chip tone={st.tone}>{st.label}</Chip>],
+            ['Dirección IP', ip ? <span className="mono">{ip}</span> : <span style={{ color: 'var(--muted)' }}>Asignándose…</span>],
+            ['Usuario', <span className="mono">{user}</span>],
+          ]}
+        />
+        {cred ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'grid', gap: 6 }}>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Contraseña</span>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <code className="mono" style={boxStyle}>{cred.password}</code>
+                <button type="button" className="btn ghost" onClick={() => copy(cred.password)}>{copied ? 'Copiado ✓' : 'Copiar'}</button>
+              </div>
+            </div>
+            {ip ? (
+              <div style={{ display: 'grid', gap: 6 }}>
+                <span style={{ fontSize: 13, color: 'var(--muted)' }}>Conéctate por SSH</span>
+                <code className="mono" style={boxStyle}>ssh {user}@{ip}</code>
+              </div>
+            ) : null}
+            <Note>Guarda la contraseña en un lugar seguro. Por seguridad no se vuelve a mostrar aquí; si la pierdes, puedes volver a revelarla.</Note>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {error ? <Alert tone="danger" text="No se pudo revelar la contraseña. Vuelve a intentarlo." /> : null}
+            <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={reveal}>
+              {loading ? 'Revelando…' : 'Revelar contraseña'}
+            </button>
+            {!vps.has_credential ? <span style={{ fontSize: 13, color: 'var(--muted)' }}>Estará disponible cuando tu VPS termine de aprovisionarse.</span> : null}
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
 function ServicePage({ id, back }: { id: string; back: () => void }) {
   const res = useLoad(() => hub.services.portalGet(id), [id]);
   const s = res.data;
@@ -463,6 +545,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
                 </CardBody>
               </Card>
             ) : null}
+            <VpsAccessCard service={s} />
             <Card title="Datos del servicio" icon="sliders">
               <CardBody style={{ padding: '14px 18px' }}>
                 <Kv

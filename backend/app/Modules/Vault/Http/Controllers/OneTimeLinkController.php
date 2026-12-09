@@ -8,6 +8,7 @@ use App\Modules\Vault\Http\Resources\OneTimeLinkResource;
 use App\Modules\Vault\Models\OneTimeLink;
 use App\Modules\Vault\Models\Secret;
 use App\Modules\Vault\Services\VaultService;
+use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -48,6 +49,11 @@ final class OneTimeLinkController
         }
         if (! empty($data['secret_id'])) {
             Secret::query()->findOrFail($data['secret_id']); // 404 si no es de la organización
+            // Mismo control por-secreto que `reveal`: un enlace entrega el valor en claro,
+            // así que exige concesión vigente (no basta el permiso one_time_link.create).
+            if (! $this->vault->canReveal((string) $data['secret_id'], $request->user())) {
+                throw ProblemException::forbidden('No tiene una concesión vigente sobre este secreto.');
+            }
         }
 
         $result = $this->vault->createOneTimeLink([

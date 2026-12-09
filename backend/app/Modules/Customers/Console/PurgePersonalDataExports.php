@@ -16,7 +16,7 @@ final class PurgePersonalDataExports extends Command
 
     public function handle(): int
     {
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('hub.privacy.exports_disk', 'local'));
         $directory = 'privacy-exports';
         $ttlDays = max(0, (int) config('hub.privacy.export_ttl_days', 7));
         $expiresAt = now()->subDays($ttlDays)->getTimestamp();

@@ -10,11 +10,13 @@ use App\Modules\Customers\Models\Contact;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Services\PortalAccessService;
 use App\Models\User;
+use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Work\Services\TaskService;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Al pagarse una factura del checkout de autoservicio de la web (custom.self_service):
@@ -31,6 +33,7 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
         private readonly PortalAccessService $portal,
         private readonly TaskService $tasks,
         private readonly CurrentOrganization $organization,
+        private readonly NotificationService $notifications,
     ) {}
 
     public function handle(InvoicePaid $event): void
@@ -79,5 +82,52 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
             // 4) Marca la factura como cumplida (idempotencia).
             $invoice->forceFill(['custom' => $custom + ['self_service_fulfilled' => true]])->save();
         });
+
+        // 5) Correo de confirmación de compra (independiente de la invitación al portal).
+        //    Best-effort: un fallo de notificación no debe deshacer el cumplimiento ya confirmado.
+        $this->sendPurchaseConfirmation($invoice, $customer);
+    }
+
+    /** Envía al comprador el detalle de lo que compró y el total. Idempotente (dedupe por factura). */
+    private function sendPurchaseConfirmation(Invoice $invoice, Customer $customer): void
+    {
+        $currency = (string) ($invoice->currency ?? 'PEN');
+        $money = static function (int $minor) use ($currency): string {
+            return ($currency === 'PEN' ? 'S/ ' : trim($currency).' ').number_format($minor / 100, 2);
+        };
+        $detalle = $invoice->items()->get()
+            ->map(static function ($item) use ($money): string {
+                $description = trim((string) $item->description);
+                return ($description === '' ? 'Servicio' : $description).' — '.$money((int) $item->total_minor);
+            })
+            ->implode(' · ');
+        if ($detalle === '') {
+            $detalle = 'Compra en línea';
+        }
+
+        try {
+            $this->notifications->send([
+                'template_code' => 'checkout.purchase_confirmation',
+                'event' => 'checkout.purchase_confirmation',
+                'recipient_address' => (string) $customer->email,
+                'customer_id' => $customer->id,
+                'brand_id' => $invoice->brand_id,
+                'locale' => $customer->locale ?? 'es',
+                'entity_type' => 'invoice',
+                'entity_id' => $invoice->id,
+                'variables' => [
+                    'cliente' => (string) $customer->legal_name,
+                    'numero' => $invoice->fullNumber() ?? '',
+                    'fecha' => optional($invoice->issue_date)->format('d/m/Y') ?? now()->format('d/m/Y'),
+                    'detalle' => $detalle,
+                    'total' => $money((int) $invoice->total_minor),
+                ],
+            ]);
+        } catch (\Throwable $exception) {
+            Log::warning('No se pudo enviar la confirmación de compra', [
+                'invoice_id' => $invoice->id,
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 }

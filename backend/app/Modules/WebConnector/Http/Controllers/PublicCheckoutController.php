@@ -33,9 +33,25 @@ final class PublicCheckoutController
             'doc_number' => ['required', 'string', 'max:30'],
             'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
             'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+            'addons' => ['sometimes', 'array', 'max:20'],
+            'addons.*' => ['uuid'],
             'idempotency_key' => ['sometimes', 'string', 'max:64'],
         ]);
 
         return response()->json(['data' => $this->checkout->purchase($site, $data)], 201);
+    }
+
+    /** Complementos vendibles en línea del plan (para mostrarlos en el checkout). */
+    public function addons(Request $request): JsonResponse
+    {
+        $site = $request->attributes->get('wp_site');
+        \assert($site instanceof WpSite);
+
+        $data = $request->validate([
+            'plan_id' => ['required', 'uuid'],
+            'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+        ]);
+
+        return response()->json(['data' => $this->checkout->addonsFor($site, (string) $data['plan_id'], (string) ($data['currency'] ?? 'PEN'))]);
     }
 }

@@ -70,7 +70,7 @@ final class PrivacyService
             }
             PersonalDataErased::dispatch($customer->organization_id, $contact?->id ?? $customer->id);
             // El paquete cifrado sigue conteniendo datos personales: bórralo tras validar y aplicar la supresión.
-            Storage::disk('local')->deleteDirectory("privacy-exports/{$customer->id}");
+            Storage::disk(config('hub.privacy.exports_disk', 'local'))->deleteDirectory("privacy-exports/{$customer->id}");
 
             return ['anonymized_contacts' => $contacts->count(), 'retained' => $retained];
         });

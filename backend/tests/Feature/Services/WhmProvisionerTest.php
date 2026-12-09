@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Services;
+
+use App\Modules\Inventory\Connectors\UnconfiguredContaboConnector;
+use App\Modules\Inventory\Contracts\WhmGateway;
+use App\Modules\Inventory\Models\HostingAccount;
+use App\Modules\Inventory\Models\HostingNode;
+use App\Modules\Services\Models\Service;
+use App\Modules\Services\Support\HostingAwareProvisioner;
+use App\Modules\Services\Support\ManualProvisioner;
+use App\Modules\Services\Support\VpsProvisioner;
+use App\Modules\Vault\Services\VaultService;
+use App\Modules\Services\Support\WhmProvisioner;
+use Illuminate\Support\Facades\DB;
+use Tests\Feature\Billing\SalesFlowTestCase;
+
+/** Gateway en memoria: registra las llamadas y devuelve el resultado configurado. */
+final class FakeWhmGateway implements WhmGateway
+{
+    /** @var list<array<string, mixed>> */
+    public array $created = [];
+
+    public bool $ok = true;
+
+    public function createAccount(array $params): array
+    {
+        $this->created[] = $params;
+
+        return $this->ok ? ['ok' => true, 'external_id' => $params['username']] : ['ok' => false, 'error' => 'boom'];
+    }
+
+    public function suspendAccount(string $username): array { return ['ok' => true]; }
+
+    public function unsuspendAccount(string $username): array { return ['ok' => true]; }
+
+    public function changePackage(string $username, string $package): array { return ['ok' => true]; }
+
+    public function terminateAccount(string $username): array { return ['ok' => true]; }
+
+    public function accountSummary(string $username): ?array { return null; }
+}
+
+final class WhmProvisionerTest extends SalesFlowTestCase
+{
+    private function node(string $name, array $over = []): string
+    {
+        $resource = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => $name])->assertCreated()->json('data.id');
+
+        return $this->postJson('/api/v1/admin/hosting-nodes', $over + ['resource_id' => $resource, 'kind' => 'reseller', 'hostname' => "{$name}.example.test"])->assertCreated()->json('data.id');
+    }
+
+    private function hostingService(?string $preferredNode = null, string $domain = 'Mi-Tienda.example.test'): Service
+    {
+        $spec = ['whm_package' => 'plan-basico'] + ($preferredNode ? ['preferred_node_id' => $preferredNode] : []);
+        $this->putJson("/api/v1/admin/products/{$this->hostingProduct}/hosting-spec", $spec)->assertSuccessful();
+        $this->approvedOrder(null, [['plan_id' => $this->monthly, 'quantity' => 1]]);
+        $service = Service::query()->where('product_id', $this->hostingProduct)->firstOrFail();
+        $service->forceFill(['custom' => array_merge((array) $service->custom, ['domain' => $domain])])->save();
+
+        return $service->refresh();
+    }
+
+    public function test_creates_account_on_least_loaded_node_and_links_service(): void
+    {
+        $busy = $this->node('busy', ['accounts_limit' => 10, 'accounts_used' => 8]);
+        $free = $this->node('free', ['accounts_limit' => 10, 'accounts_used' => 1]);
+        $service = $this->hostingService();
+        $whm = new FakeWhmGateway;
+
+        $result = (new WhmProvisioner($whm))->provision($service);
+
+        $this->assertSame('succeeded', $result['status']);
+        $this->assertSame('whm', $result['connector']);
+        $this->assertCount(1, $whm->created);
+        $this->assertSame('plan-basico', $whm->created[0]['plan']);
+        $this->assertSame('mi-tienda.example.test', $whm->created[0]['domain']);
+        $this->assertSame('mitienda', $whm->created[0]['username']);
+        $this->assertGreaterThanOrEqual(20, strlen($whm->created[0]['password']));
+        $account = HostingAccount::query()->where('service_id', $service->id)->firstOrFail();
+        $this->assertSame($free, $account->hosting_node_id);
+        $this->assertNotSame($busy, $account->hosting_node_id);
+        $this->assertSame(2, HostingNode::query()->findOrFail($free)->accounts_used);
+
+        // Idempotente: reintentar no crea otra cuenta.
+        (new WhmProvisioner($whm))->provision($service);
+        $this->assertCount(1, $whm->created);
+    }
+
+    public function test_preferred_node_wins_and_username_collision_gets_suffix(): void
+    {
+        $this->node('other', ['accounts_limit' => 10, 'accounts_used' => 0]);
+        $preferred = $this->node('pref', ['accounts_limit' => 10, 'accounts_used' => 5]);
+        $service = $this->hostingService($preferred);
+        $user = Service::query()->first()->customer_id;
+        $node = HostingNode::query()->findOrFail($preferred);
+        $taken = new HostingAccount;
+        $taken->forceFill(['hosting_node_id' => $node->id, 'username' => 'mitienda', 'primary_domain' => 'otro.example.test', 'customer_id' => $user, 'status' => 'active'])->save();
+
+        $whm = new FakeWhmGateway;
+        $this->assertSame('succeeded', (new WhmProvisioner($whm))->provision($service)['status']);
+
+        $this->assertSame('mitienda2', $whm->created[0]['username']);
+        $this->assertSame($preferred, HostingAccount::query()->where('service_id', $service->id)->value('hosting_node_id'));
+    }
+
+    public function test_failures_return_failed_without_exceptions_or_rows(): void
+    {
+        $service = $this->hostingService();
+        $whm = new FakeWhmGateway;
+
+        // Sin nodo con cupo.
+        $this->assertSame('failed', (new WhmProvisioner($whm))->provision($service)['status']);
+        $this->assertCount(0, $whm->created);
+
+        // WHM rechaza.
+        $this->node('n1', ['accounts_limit' => 5]);
+        $whm->ok = false;
+        $result = (new WhmProvisioner($whm))->provision($service);
+        $this->assertSame('failed', $result['status']);
+        $this->assertStringContainsString('boom', $result['message']);
+        $this->assertSame(0, HostingAccount::query()->count());
+
+        // Sin dominio.
+        $service->forceFill(['custom' => []])->save();
+        $this->assertSame('failed', (new WhmProvisioner($whm))->provision($service->refresh())['status']);
+    }
+
+    public function test_router_uses_manual_unless_driver_is_whm_and_product_has_package(): void
+    {
+        $this->node('n1', ['accounts_limit' => 5]);
+        $service = $this->hostingService();
+        $whm = new FakeWhmGateway;
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
+
+        config(['hub.provisioning.hosting.driver' => 'manual']);
+        $this->assertNull($router->provision($service)['connector']);
+        $this->assertCount(0, $whm->created);
+
+        config(['hub.provisioning.hosting.driver' => 'whm']);
+        $this->assertSame('whm', $router->provision($service)['connector']);
+        $this->assertCount(1, $whm->created);
+
+        // Producto sin paquete WHM (horas de desarrollo): sigue manual aunque el driver sea whm.
+        $other = Service::query()->where('product_id', '!=', $this->hostingProduct)->first();
+        if ($other !== null) {
+            $this->assertNull($router->provision($other)['connector']);
+        }
+        $this->assertGreaterThan(0, DB::table('hosting_accounts')->count());
+    }
+}

@@ -52,6 +52,8 @@ class ServiceResource extends JsonResource
             'auto_renew' => $s->auto_renew,
             // Acceso del cliente al servicio (URL del panel + guía); visible también en el portal.
             'access' => $s->custom['access'] ?? null,
+            // VPS aprovisionado (Contabo): estado, IP y usuario; la contraseña nunca va aquí (se revela aparte).
+            'vps' => $this->vps($s),
             'activated_at' => $s->activated_at?->toIso8601String(), 'suspended_at' => $s->suspended_at?->toIso8601String(),
             'cancelled_at' => $s->cancelled_at?->toIso8601String(),
             'subscription' => $sub === null ? null : $this->subscription($sub),
@@ -70,6 +72,22 @@ class ServiceResource extends JsonResource
         }
 
         return $data;
+    }
+
+    /** Datos del VPS aprovisionado (si los hay); nunca incluye la contraseña. @return array<string, mixed>|null */
+    private function vps(Service $s): ?array
+    {
+        $c = (array) $s->custom;
+        if (empty($c['vps_instance_id'])) {
+            return null;
+        }
+
+        return [
+            'status' => $c['vps_status'] ?? null,
+            'ip' => $c['vps_ip'] ?? null,
+            'username' => $c['vps_user'] ?? 'root',
+            'has_credential' => ! empty($c['vps_vault_secret_id']),
+        ];
     }
 
     /** @return array<string, mixed> */
