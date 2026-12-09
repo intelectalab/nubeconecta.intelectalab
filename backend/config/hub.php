@@ -191,6 +191,22 @@ return [
         ],
     ],
 
+    // Registradores de dominio (M-DOM / docs/08 fichas 11-13). Aquí solo van
+    // AJUSTES NO SECRETOS (sandbox, timeout): las credenciales (ApiKey de
+    // Namecheap, key de NameSilo, …) salen de la Bóveda por `provider_account` en
+    // el momento de la llamada y NUNCA de .env/config (docs/08 "Reglas comunes").
+    // PoloDomains no tiene API pública confirmada: queda en modo manual.
+    'registrars' => [
+        'namecheap' => [
+            'sandbox' => (bool) env('NAMECHEAP_SANDBOX', true),
+            'timeout' => (int) env('NAMECHEAP_TIMEOUT', 20),
+        ],
+        'namesilo' => [
+            'sandbox' => (bool) env('NAMESILO_SANDBOX', true),
+            'timeout' => (int) env('NAMESILO_TIMEOUT', 20),
+        ],
+    ],
+
     // Billing (M-BIL, franja MVP). auto_issue: emitir en el acto los borradores
     // generados (pedido aprobado y renovaciones); la doc lo deja a una "regla de
     // automatización" (D-xx pendiente). einvoice.driver: conector OSE/PSE
