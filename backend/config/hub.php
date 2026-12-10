@@ -16,6 +16,11 @@ return [
         // solo host; en multi-host o para que sobrevivan a un rebuild, usar un disco
         // compartido (p. ej. 's3'). Lectura, escritura y purga deben usar el mismo.
         'exports_disk' => env('HUB_PRIVACY_EXPORTS_DISK', 'local'),
+        // Solicitudes ARCO del titular (Ley 29733). Plazo de respuesta por defecto en
+        // DÍAS HÁBILES y antelación de la alerta interna. CONFIRMAR con asesoría legal
+        // el plazo exacto por tipo (acceso vs. rectificación/cancelación/oposición).
+        'arco_response_days' => (int) env('HUB_PRIVACY_ARCO_RESPONSE_DAYS', 15),
+        'arco_warn_days' => (int) env('HUB_PRIVACY_ARCO_WARN_DAYS', 3),
     ],
 
     // Carpeta de los seeds canónicos (roles.json, permissions.json, settings.json).
