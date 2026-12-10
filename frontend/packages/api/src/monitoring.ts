@@ -153,6 +153,29 @@ export interface BackupRunInput {
   error?: string | null;
 }
 
+/** Política de respaldo vista por el cliente en el portal (sin datos internos de infraestructura). */
+export interface PortalBackupPolicy {
+  id: string;
+  name: string;
+  service: { id: string; label: string | null; code: string } | null;
+  responsibility: BackupResponsibility;
+  frequency: BackupFrequency;
+  retention_days: number;
+  encrypted: boolean;
+  is_active: boolean;
+  last_run: { status: BackupRunStatus; started_at: string | null; size_bytes: number | null } | null;
+}
+/** Corrida de respaldo (punto de restauración) vista por el cliente en el portal. */
+export interface PortalBackupRun {
+  id: string;
+  policy: { id: string; name: string } | null;
+  service: { id: string; label: string | null; code: string } | null;
+  status: BackupRunStatus;
+  started_at: string | null;
+  finished_at: string | null;
+  size_bytes: number | null;
+}
+
 export type RestoreTargetKind = 'website' | 'database' | 'mailbox' | 'full_account';
 export type RestoreRequestStatus = 'requested' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
 export interface RestoreRequest {
@@ -239,6 +262,10 @@ export function createMonitoringApi(http: HttpClient) {
     failRestoreRequest: (id: string, version: number, resultNotes: string) => http.post<Envelope<RestoreRequest>>(`/api/v1/admin/restore-requests/${enc(id)}/fail`, { version, result_notes: resultNotes }).then(unwrap),
 
     // Portal del cliente.
+    portalListBackupPolicies: (params: ListParams = {}) =>
+      http.get<CursorPage<PortalBackupPolicy>>(`/api/v1/portal/backup-policies${toQuery({ page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
+    portalListBackupRuns: (params: ListParams & { serviceId?: string } = {}) =>
+      http.get<CursorPage<PortalBackupRun>>(`/api/v1/portal/backup-runs${toQuery({ service_id: params.serviceId || undefined, page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
     portalListRestoreRequests: (params: ListParams = {}) =>
       http.get<CursorPage<RestoreRequest>>(`/api/v1/portal/restore-requests${toQuery({ page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
     portalCreateRestoreRequest: (input: RestoreRequestInput) => http.post<Envelope<RestoreRequest>>('/api/v1/portal/restore-requests', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),

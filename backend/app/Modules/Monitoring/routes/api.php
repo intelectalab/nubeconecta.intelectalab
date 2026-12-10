@@ -6,6 +6,7 @@ use App\Modules\Monitoring\Http\Controllers\BackupPolicyController;
 use App\Modules\Monitoring\Http\Controllers\BackupRunController;
 use App\Modules\Monitoring\Http\Controllers\IncidentController;
 use App\Modules\Monitoring\Http\Controllers\MonitorController;
+use App\Modules\Monitoring\Http\Controllers\Portal\PortalBackupController;
 use App\Modules\Monitoring\Http\Controllers\Portal\PortalRestoreRequestController;
 use App\Modules\Monitoring\Http\Controllers\RestoreRequestController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 
 // Portal del cliente: pide restaurar uno de sus servicios y sigue el estado.
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
+    // Respaldos del cliente: qué se respalda (políticas) y sus puntos de restauración (corridas).
+    Route::get('backup-policies', [PortalBackupController::class, 'policies'])->middleware('permission:portal.restore_request.view')->name('backup-policies.index');
+    Route::get('backup-runs', [PortalBackupController::class, 'runs'])->middleware('permission:portal.restore_request.view')->name('backup-runs.index');
+
     Route::get('restore-requests', [PortalRestoreRequestController::class, 'index'])->middleware('permission:portal.restore_request.view')->name('restore-requests.index');
     Route::post('restore-requests', [PortalRestoreRequestController::class, 'store'])->middleware(['permission:portal.restore_request.create', 'idempotency:optional'])->name('restore-requests.store');
     Route::get('restore-requests/{id}', [PortalRestoreRequestController::class, 'show'])->whereUuid('id')->middleware('permission:portal.restore_request.view')->name('restore-requests.show');

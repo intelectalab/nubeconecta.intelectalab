@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Política de respaldo (tabla `backup_policies`): qué se respalda, con qué
@@ -62,5 +63,15 @@ class BackupPolicy extends Model
     public function runs(): HasMany
     {
         return $this->hasMany(BackupRun::class)->orderByDesc('started_at');
+    }
+
+    /**
+     * @return HasOne<BackupRun> La corrida más reciente (último respaldo).
+     * Se usa hasOne ordenado (no latestOfMany) porque la clave es uuid y el
+     * desempate por MAX(id) de latestOfMany no existe en PostgreSQL.
+     */
+    public function latestRun(): HasOne
+    {
+        return $this->hasOne(BackupRun::class)->orderByDesc('started_at');
     }
 }
