@@ -444,20 +444,55 @@ function VpsAccessCard({ service }: { service: Service }) {
   const vps = service.vps;
   const [cred, setCred] = useState<{ username: string; ip: string | null; password: string } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
   if (!vps) return null;
   const st = VPS_STATUS[vps.status ?? ''] ?? { label: vps.status ?? '—', tone: '' as Tone };
   const ip = cred?.ip ?? vps.ip;
   const user = cred?.username ?? vps.username;
 
-  const reveal = async () => {
+  /** Paso 1: pide al backend que envíe un código de verificación al correo del cliente. */
+  const requestCode = async () => {
     setLoading(true);
-    setError(false);
+    setError(null);
     try {
-      setCred(await hub.services.portalRevealAccess(service.id));
+      const res = await hub.services.portalRevealAccess(service.id);
+      if ('password' in res) {
+        setCred(res);
+        setCodeStep(false);
+      } else {
+        setCodeStep(true);
+        setCode('');
+        if (!res.sent) setError('No pudimos enviar el código a tu correo ahora mismo. Espera un momento y reenvíalo.');
+      }
     } catch {
-      setError(true);
+      setError('No se pudo iniciar la verificación. Vuelve a intentarlo.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Paso 2: verifica el código del correo y, si es válido, revela la contraseña. */
+  const verify = async () => {
+    if (code.trim().length < 6) {
+      setError('Ingresa el código de 6 dígitos que te enviamos por correo.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await hub.services.portalRevealAccess(service.id, code.trim());
+      if ('password' in res) {
+        setCred(res);
+        setCodeStep(false);
+        setCode('');
+      } else {
+        setError('No pudimos revelar la contraseña. Vuelve a intentarlo.');
+      }
+    } catch {
+      setError('El código no es válido o ya venció. Pide uno nuevo.');
     } finally {
       setLoading(false);
     }
@@ -501,11 +536,35 @@ function VpsAccessCard({ service }: { service: Service }) {
             ) : null}
             <Note>Guarda la contraseña en un lugar seguro. Por seguridad no se vuelve a mostrar aquí; si la pierdes, puedes volver a revelarla.</Note>
           </div>
+        ) : codeStep ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <Note>Por tu seguridad, enviamos un código de verificación a tu correo. Ingrésalo para ver la contraseña.</Note>
+            {error ? <Alert tone="danger" text={error} /> : null}
+            <label className="field" style={{ maxWidth: 220 }}>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Código del correo</span>
+              <input
+                className="input mono"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                autoFocus
+              />
+            </label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="btn primary" disabled={loading} onClick={verify}>
+                {loading ? 'Verificando…' : 'Verificar y revelar'}
+              </button>
+              <button type="button" className="btn ghost" disabled={loading} onClick={requestCode}>Reenviar código</button>
+            </div>
+          </div>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
-            {error ? <Alert tone="danger" text="No se pudo revelar la contraseña. Vuelve a intentarlo." /> : null}
-            <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={reveal}>
-              {loading ? 'Revelando…' : 'Revelar contraseña'}
+            {error ? <Alert tone="danger" text={error} /> : null}
+            <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={requestCode}>
+              {loading ? 'Enviando código…' : 'Revelar contraseña'}
             </button>
             {!vps.has_credential ? <span style={{ fontSize: 13, color: 'var(--muted)' }}>Estará disponible cuando tu VPS termine de aprovisionarse.</span> : null}
           </div>

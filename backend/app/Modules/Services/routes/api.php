@@ -26,5 +26,5 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
     Route::get('services', [PortalServiceController::class, 'index'])->middleware('permission:portal.service.view')->name('services.index');
     Route::get('services/{id}', [PortalServiceController::class, 'show'])->whereUuid('id')->middleware('permission:portal.service.view')->name('services.show');
-    Route::post('services/{id}/access/reveal', [PortalServiceAccessController::class, 'reveal'])->whereUuid('id')->middleware('permission:portal.service.view')->name('services.access.reveal');
+    Route::post('services/{id}/access/reveal', [PortalServiceAccessController::class, 'reveal'])->whereUuid('id')->middleware(['permission:portal.service.view', 'throttle:identity-mfa'])->name('services.access.reveal');
 });
