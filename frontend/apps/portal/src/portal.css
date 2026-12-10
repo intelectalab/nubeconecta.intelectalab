@@ -1,7 +1,7 @@
 
 :root{
   --bg:#eef2f8; --surface:#ffffff; --surface-2:#f6f8fc; --surface-3:#e9eef7; --hover:#eef3fd;
-  --border:#d9e0ec; --border-strong:#b8c3d6; --text:#0f1b2e; --text-2:#33425c; --muted:#5d6b84; --faint:#8a96ab;
+  --border:#d9e0ec; --border-strong:#b8c3d6; --text:#0f1b2e; --text-2:#33425c; --muted:#5d6b84; --faint:#64718a;
   --brand:#0a3fc4; --brand-hover:#0834a3; --brand-ink:#ffffff; --brand-soft:#e3ebfd; --brand-text:#0a3fc4; --brand-line:#9db6f2;
   --topbar:#0a3fc4; --topbar-2:#0835aa; --topbar-ink:#ffffff; --topbar-muted:#c9d8ff; --topbar-field:#0632a0;
   --ok:#4c8a26; --ok-strong:#5f9a32; --ok-bg:#e8f3df; --ok-text:#3b6e1c;
@@ -187,6 +187,21 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .t a.rowlink{color:var(--text);font-weight:700;text-decoration:none}
 .t a.rowlink:hover{color:var(--brand-text);text-decoration:underline}
 .t tr.done td{opacity:.6}
+/* Móvil: cada fila se apila como tarjeta y cada celda muestra su encabezado (data-label). */
+@media (max-width:640px){
+  .tw{overflow-x:visible}
+  .t,.t tbody,.t tr,.t td{display:block;width:auto}
+  .t thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .t tbody tr{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:4px 12px;margin-bottom:10px}
+  .t tbody tr:last-child{margin-bottom:0}
+  .t tbody tr:hover td{background:transparent}
+  .t td{border-bottom:1px solid var(--border);padding:9px 0;display:flex;gap:12px;justify-content:space-between;align-items:center;text-align:right;white-space:normal}
+  .t td:last-child{border-bottom:0}
+  .t td.num,.t td.r{white-space:normal}
+  .t td::before{content:attr(data-label);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;text-align:left;flex:none;max-width:42%}
+  .t td[data-label=""]::before,.t td:not([data-label])::before{content:none}
+  .t td:empty{display:none}
+}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .pager .btns{display:flex;gap:6px}
 
