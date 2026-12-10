@@ -8,6 +8,7 @@ use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Services\CustomerService;
+use App\Modules\Orders\Services\OrderTotals;
 use App\Modules\Services\Support\Cycle;
 use App\Modules\WebConnector\Models\WpSite;
 use App\Shared\Http\Problem\ProblemException;
@@ -40,38 +41,10 @@ final class CheckoutService
             throw new ProblemException(503, 'card_gateway_disabled', 'El pago con tarjeta no está disponible por ahora.');
         }
         $brandId = (string) $site->brand_id;
-        $currency = (string) ($in['currency'] ?? 'PEN');
-        if (! in_array($currency, ['PEN', 'USD'], true)) {
-            $currency = 'PEN';
-        }
-
-        // 1) Plan vendible en línea para la marca del sitio (precio SIEMPRE del servidor).
-        $plan = DB::table('plans as pl')
-            ->join('products as p', 'p.id', '=', 'pl.product_id')
-            ->join('product_listings as l', function ($j) use ($brandId) {
-                $j->on('l.product_id', '=', 'p.id')->where('l.brand_id', '=', $brandId);
-            })
-            ->where('pl.id', (string) ($in['plan_id'] ?? ''))->where('pl.is_active', true)
-            ->where('p.sellable_online', true)->where('l.sellable_online', true)
-            ->first(['pl.id', 'pl.product_id', 'pl.cycle', 'pl.name', 'l.display_name']);
-        if ($plan === null) {
-            throw ProblemException::validation(['plan_id' => ['Este plan no está disponible para compra en línea.']]);
-        }
-
-        // 2) Precio vigente del primer periodo (promo si corresponde).
         $today = now()->toDateString();
-        $price = DB::table('plan_prices')->where('plan_id', $plan->id)->where('currency', $currency)
-            ->where('effective_from', '<=', $today)
-            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
-            ->orderByDesc('effective_from')->first(['price_minor', 'promo_price_minor']);
-        if ($price === null) {
-            throw ProblemException::validation(['plan_id' => ["El plan no tiene precio configurado en {$currency}."]]);
-        }
-        $firstPeriod = ($price->promo_price_minor !== null && (int) $price->promo_price_minor < (int) $price->price_minor)
-            ? (int) $price->promo_price_minor : (int) $price->price_minor;
-        if ($firstPeriod < 1) {
-            throw ProblemException::validation(['plan_id' => ['El plan no tiene un precio cobrable en línea.']]);
-        }
+
+        // 1-2) Plan vendible en línea + precio NETO del primer periodo (precio SIEMPRE del servidor).
+        [$plan, $currency, $firstPeriod] = $this->planAndFirstPeriod($site, $in);
 
         // 2b) Cupón (opcional): descuenta el primer periodo del plan. Validez y descuento
         // SIEMPRE del servidor; un código enviado pero inválido/vencido es error de validación.
@@ -132,6 +105,81 @@ final class CheckoutService
             'invoice_number' => $invoice->fullNumber(),
             'amount_minor' => (int) $invoice->total_minor,
             'currency' => $currency,
+        ];
+    }
+
+    /**
+     * Plan vendible en línea para la marca del sitio + precio NETO del primer periodo
+     * (promo si corresponde) en la moneda pedida. Precio SIEMPRE del servidor; lanza
+     * validación si el plan no está disponible o no tiene un precio cobrable.
+     *
+     * @param  array<string, mixed>  $in
+     * @return array{0: object, 1: string, 2: int} [plan, currency, firstPeriodNetMinor]
+     */
+    private function planAndFirstPeriod(WpSite $site, array $in): array
+    {
+        $brandId = (string) $site->brand_id;
+        $currency = (string) ($in['currency'] ?? 'PEN');
+        if (! in_array($currency, ['PEN', 'USD'], true)) {
+            $currency = 'PEN';
+        }
+
+        $plan = DB::table('plans as pl')
+            ->join('products as p', 'p.id', '=', 'pl.product_id')
+            ->join('product_listings as l', function ($j) use ($brandId) {
+                $j->on('l.product_id', '=', 'p.id')->where('l.brand_id', '=', $brandId);
+            })
+            ->where('pl.id', (string) ($in['plan_id'] ?? ''))->where('pl.is_active', true)
+            ->where('p.sellable_online', true)->where('l.sellable_online', true)
+            ->first(['pl.id', 'pl.product_id', 'pl.cycle', 'pl.name', 'l.display_name']);
+        if ($plan === null) {
+            throw ProblemException::validation(['plan_id' => ['Este plan no está disponible para compra en línea.']]);
+        }
+
+        $today = now()->toDateString();
+        $price = DB::table('plan_prices')->where('plan_id', $plan->id)->where('currency', $currency)
+            ->where('effective_from', '<=', $today)
+            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
+            ->orderByDesc('effective_from')->first(['price_minor', 'promo_price_minor']);
+        if ($price === null) {
+            throw ProblemException::validation(['plan_id' => ["El plan no tiene precio configurado en {$currency}."]]);
+        }
+        $firstPeriod = ($price->promo_price_minor !== null && (int) $price->promo_price_minor < (int) $price->price_minor)
+            ? (int) $price->promo_price_minor : (int) $price->price_minor;
+        if ($firstPeriod < 1) {
+            throw ProblemException::validation(['plan_id' => ['El plan no tiene un precio cobrable en línea.']]);
+        }
+
+        return [$plan, $currency, $firstPeriod];
+    }
+
+    /**
+     * Previsualiza el descuento de un cupón para un plan, SIN crear ni cobrar nada: las
+     * mismas reglas y aritmética que la compra, para que la web muestre el total real
+     * antes de pagar. Un código inválido/vencido/fuera de alcance es error de validación.
+     *
+     * @param  array{plan_id?: mixed, currency?: mixed, coupon_code?: mixed}  $in
+     * @return array{currency: string, original_minor: int, discount_minor: int, amount_minor: int, code: string}
+     */
+    public function previewCoupon(WpSite $site, array $in): array
+    {
+        [$plan, $currency, $firstPeriod] = $this->planAndFirstPeriod($site, $in);
+        $code = isset($in['coupon_code']) ? trim((string) $in['coupon_code']) : '';
+        if ($code === '') {
+            throw ProblemException::validation(['coupon_code' => ['Ingresa un código de cupón.']]);
+        }
+        $coupon = $this->resolveCoupon($site, $plan, $currency, $code);
+        \assert($coupon !== null); // resolveCoupon lanza 422 si no resuelve
+        $discount = $this->couponDiscountMinor($coupon, $firstPeriod);
+        $net = $firstPeriod - $discount;
+        $rate = (string) ($this->taxRatePercent((string) $site->organization_id) ?? '0');
+
+        return [
+            'currency' => $currency,
+            'original_minor' => $firstPeriod + OrderTotals::tax($firstPeriod, $rate),
+            'discount_minor' => $discount,
+            'amount_minor' => $net + OrderTotals::tax($net, $rate),
+            'code' => (string) $coupon->code,
         ];
     }
 
@@ -310,13 +358,21 @@ final class CheckoutService
     /** Factor de IGV vigente de la organización (1 + tasa/100); 1.0 si no hay tasa. */
     private function taxFactor(string $organizationId): float
     {
+        $rate = $this->taxRatePercent($organizationId);
+
+        return $rate !== null ? 1.0 + ((float) $rate) / 100.0 : 1.0;
+    }
+
+    /** Tasa de IGV vigente de la organización (rate_percent como string), o null si no hay. */
+    private function taxRatePercent(string $organizationId): ?string
+    {
         $today = now()->toDateString();
         $rate = DB::table('tax_rates')->where('organization_id', $organizationId)->where('code', 'igv')
             ->where('effective_from', '<=', $today)
             ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
             ->orderByDesc('effective_from')->value('rate_percent');
 
-        return $rate !== null ? 1.0 + ((float) $rate) / 100.0 : 1.0;
+        return $rate !== null ? (string) $rate : null;
     }
 
     /** @param  array<string, mixed>  $in */

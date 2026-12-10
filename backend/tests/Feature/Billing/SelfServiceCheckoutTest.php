@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 /** Checkout de autoservicio de la web: compra directa → factura + pago MP → acceso al portal + tarea. */
 final class SelfServiceCheckoutTest extends SalesFlowTestCase
@@ -64,7 +65,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
     }
 
     /** @param array<string, mixed> $body */
-    private function checkout(array $body): \Illuminate\Testing\TestResponse
+    private function checkout(array $body): TestResponse
     {
         $this->flushHeaders();
 
@@ -80,7 +81,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         ], $overrides);
     }
 
-    private function webhook(string $dataId): \Illuminate\Testing\TestResponse
+    private function webhook(string $dataId): TestResponse
     {
         $ts = (int) (microtime(true) * 1000);
         $rid = 'req-'.$dataId.'-'.$ts;
@@ -227,6 +228,33 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         // 'fixed' en otra moneda que la compra (PEN).
         $this->coupon('ENDOLARES', ['discount_type' => 'fixed', 'discount_percent' => null, 'discount_minor' => 500, 'currency' => 'USD']);
         $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'ENDOLARES'])), 422, 'validation_failed');
+    }
+
+    public function test_coupon_preview_returns_discount_and_totals_without_charging(): void
+    {
+        $this->coupon('BIENVENIDA10'); // 10%: original 2348, neto gravado 2113, descuento neto 199.
+        $this->flushHeaders();
+        $res = $this->postJson('/api/v1/public/wp/checkout/coupon',
+            ['plan_id' => $this->monthly, 'currency' => 'PEN', 'coupon_code' => 'bienvenida10'],
+            ['Authorization' => "Bearer {$this->plainToken}", 'X-Hub-Plugin-Version' => '1.2.0'])
+            ->assertOk()->json('data');
+
+        $this->assertSame('BIENVENIDA10', $res['code']);
+        $this->assertSame(2348, (int) $res['original_minor']);
+        $this->assertSame(199, (int) $res['discount_minor']);
+        $this->assertSame(2113, (int) $res['amount_minor']);
+
+        // Preview no crea ni cobra: ni cliente, ni factura, ni consumo de cupón.
+        $this->assertSame(0, DB::table('invoices')->count());
+        $this->assertSame(0, (int) DB::table('coupons')->where('code', 'BIENVENIDA10')->value('uses_count'));
+    }
+
+    public function test_coupon_preview_rejects_invalid_code(): void
+    {
+        $this->flushHeaders();
+        $this->assertProblem($this->postJson('/api/v1/public/wp/checkout/coupon',
+            ['plan_id' => $this->monthly, 'currency' => 'PEN', 'coupon_code' => 'NOPE'],
+            ['Authorization' => "Bearer {$this->plainToken}", 'X-Hub-Plugin-Version' => '1.2.0']), 422, 'validation_failed');
     }
 
     public function test_checkout_without_coupon_is_unchanged(): void

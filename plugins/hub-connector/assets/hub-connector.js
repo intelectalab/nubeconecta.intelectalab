@@ -564,6 +564,90 @@
     }
 })();
 
+/* Previsualización del cupón en el checkout: al pulsar "Aplicar" se valida contra el
+   sistema (sin crear nada) y se muestra el descuento y el nuevo total del plan. El
+   descuento definitivo lo recalcula el sistema al pagar; esto es solo la vista previa. */
+(function () {
+    'use strict';
+    function fmt(symbol, minor) { return symbol + ' ' + (minor / 100).toFixed(2); }
+    function setError(form, msg) {
+        var el = form.querySelector('[data-error="coupon_code"]');
+        if (el) { el.textContent = msg || ''; }
+    }
+    function clearApplied(form) {
+        if (form.dataset.planMinorBase) {
+            form.setAttribute('data-plan-minor', form.dataset.planMinorBase);
+            delete form.dataset.planMinorBase;
+        }
+        var line = form.querySelector('[data-coupon-line]');
+        if (line) { line.hidden = true; line.textContent = ''; }
+        var ok = form.querySelector('[data-coupon-ok]');
+        if (ok) { ok.hidden = true; ok.textContent = ''; }
+        if (window.CustomEvent) { form.dispatchEvent(new CustomEvent('hub:recalc')); }
+    }
+    function apply(form, button) {
+        var input = form.querySelector('[name="coupon_code"]');
+        var code = ((input && input.value) || '').trim();
+        var endpoint = form.getAttribute('data-coupon-endpoint');
+        setError(form, '');
+        if (!code) { clearApplied(form); return; }
+        if (!endpoint) { return; }
+        var plan = (form.querySelector('[name="plan_id"]') || {}).value || '';
+        var currency = (form.querySelector('[name="currency"]') || {}).value || '';
+        button.disabled = true;
+        fetch(endpoint, {
+            method: 'POST', credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json', 'Accept': 'application/json',
+                'X-Hub-Checkout-Nonce': form.getAttribute('data-nonce') || ''
+            },
+            body: JSON.stringify({ plan_id: plan, currency: currency, coupon_code: code })
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j }; });
+        }).then(function (res) {
+            button.disabled = false;
+            var j = res.json || {};
+            if (res.status === 200 && j.ok && j.data) {
+                var d = j.data;
+                var symbol = form.getAttribute('data-symbol') || 'S/';
+                var discountGross = (d.original_minor || 0) - (d.amount_minor || 0);
+                if (!form.dataset.planMinorBase) { form.dataset.planMinorBase = form.getAttribute('data-plan-minor') || '0'; }
+                form.setAttribute('data-plan-minor', String(d.amount_minor || 0));
+                var line = form.querySelector('[data-coupon-line]');
+                if (line) { line.textContent = 'Cupón ' + (d.code || code) + ': −' + fmt(symbol, discountGross); line.hidden = false; }
+                var ok = form.querySelector('[data-coupon-ok]');
+                if (ok) { ok.textContent = 'Cupón aplicado. El plan queda en ' + fmt(symbol, d.amount_minor || 0) + '.'; ok.hidden = false; }
+                if (window.CustomEvent) { form.dispatchEvent(new CustomEvent('hub:recalc')); }
+                return;
+            }
+            clearApplied(form);
+            if (res.status === 422 && j.errors && j.errors.coupon_code) {
+                setError(form, (j.errors.coupon_code || [])[0] || 'El cupón no es válido.');
+            } else {
+                setError(form, j.message || 'No se pudo validar el cupón. Inténtalo de nuevo.');
+            }
+        }).catch(function () {
+            button.disabled = false;
+            clearApplied(form);
+            setError(form, 'Error de conexión. Inténtalo de nuevo.');
+        });
+    }
+    document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('[data-coupon-apply]') : null;
+        if (!button) { return; }
+        var form = button.closest('form[data-hub-checkout]');
+        if (form) { event.preventDefault(); apply(form, button); }
+    });
+    // Editar el código descarta el estado aplicado: nunca se muestra un descuento obsoleto.
+    document.addEventListener('input', function (event) {
+        var t = event.target;
+        if (t && t.name === 'coupon_code') {
+            var form = t.closest && t.closest('form[data-hub-checkout]');
+            if (form && form.dataset.planMinorBase) { clearApplied(form); }
+        }
+    });
+})();
+
 /* Total con servicios adicionales en el checkout: suma el precio del plan y de los
    complementos obligatorios + los opcionales marcados (precios con IGV del servidor). */
 (function () {
@@ -571,11 +655,11 @@
     function wire(form) {
         var totalEl = form.querySelector('[data-checkout-total]');
         if (!totalEl) { return; }
-        var planMinor = parseInt(form.getAttribute('data-plan-minor') || '0', 10) || 0;
         var symbol = form.getAttribute('data-symbol') || 'S/';
         var boxes = form.querySelectorAll('input[name="addons[]"]');
         function update() {
-            var sum = planMinor;
+            // Relee data-plan-minor cada vez: el cupón lo baja al neto con descuento.
+            var sum = parseInt(form.getAttribute('data-plan-minor') || '0', 10) || 0;
             for (var i = 0; i < boxes.length; i++) {
                 var el = boxes[i];
                 if (el.type === 'hidden' || el.checked) {
@@ -588,6 +672,7 @@
         for (var j = 0; j < boxes.length; j++) {
             if (boxes[j].type === 'checkbox') { boxes[j].addEventListener('change', update); }
         }
+        form.addEventListener('hub:recalc', update);
         update();
     }
     function init() {
