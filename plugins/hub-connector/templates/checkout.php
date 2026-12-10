@@ -76,6 +76,13 @@ if (!defined('ABSPATH')) {
                 <span class="hub-form__error" data-error="domain"></span>
             </p>
 
+            <p class="hub-form__field hub-checkout__coupon">
+                <label for="hub-co-coupon"><?php echo esc_html__('¿Tienes un cupón? (opcional)', 'hub-connector'); ?></label>
+                <input type="text" id="hub-co-coupon" name="coupon_code" placeholder="<?php echo esc_attr__('Código de descuento', 'hub-connector'); ?>"
+                       autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64">
+                <span class="hub-form__error" data-error="coupon_code"></span>
+            </p>
+
             <?php if (! empty($data['addons'])) : ?>
             <fieldset class="hub-checkout__addons">
                 <legend><?php echo esc_html__('Servicios adicionales', 'hub-connector'); ?></legend>

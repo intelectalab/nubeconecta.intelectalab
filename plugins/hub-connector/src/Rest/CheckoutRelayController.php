@@ -13,7 +13,7 @@ use HubConnector\Api\HubClient;
  */
 class CheckoutRelayController
 {
-    private const FIELDS = ['plan_id', 'name', 'email', 'doc_type', 'doc_number', 'domain', 'currency'];
+    private const FIELDS = ['plan_id', 'name', 'email', 'doc_type', 'doc_number', 'domain', 'currency', 'coupon_code'];
 
     public function __construct(private HubClient $client) {}
 

@@ -420,10 +420,11 @@
         clearErrors(form);
 
         var body = {};
-        ['plan_id', 'currency', 'name', 'email', 'doc_type', 'doc_number', 'domain'].forEach(function (name) {
+        ['plan_id', 'currency', 'name', 'email', 'doc_type', 'doc_number', 'domain', 'coupon_code'].forEach(function (name) {
             var input = form.querySelector('[name="' + name + '"]');
             if (input) { body[name] = (input.value || '').trim(); }
         });
+        if (!body.coupon_code) { delete body.coupon_code; }
         var addons = [];
         form.querySelectorAll('input[name="addons[]"]').forEach(function (el) {
             if ((el.type === 'hidden' || el.checked) && el.value) { addons.push(el.value); }
