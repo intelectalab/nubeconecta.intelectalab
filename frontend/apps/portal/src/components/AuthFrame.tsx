@@ -1,5 +1,6 @@
 import { useEffect, useState, type FC, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
+import { applyBrandPrimary } from '../brandTheme';
 
 type LoginBranding = {
   brand_name: string; logo_url: string | null; hero_title: string; hero_subtitle: string;
@@ -90,6 +91,13 @@ export const AuthArt: FC = () => {
   const [first, ...rest] = brand.brand_name.split(/\s+/);
   const colors = brand.colors ?? FALLBACK.colors;
   const background = `radial-gradient(ellipse at 20% 0%, ${colors.bg_from ?? '#17326b'} 0%, ${colors.bg_mid ?? '#0c1833'} 60%, ${colors.bg_to ?? '#060b18'} 100%)`;
+  // El formulario (lado derecho) toma el color de marca que se edita en el branding del
+  // acceso (el acento del panel izquierdo): botón «Ingresar», enlaces y focos coinciden.
+  // Al salir del login se restaura el tema por defecto (tras iniciar sesión manda el de la marca del cliente).
+  useEffect(() => {
+    applyBrandPrimary(colors.accent ?? null, colors.accent ?? null);
+    return () => applyBrandPrimary(null, null);
+  }, [colors.accent]);
   return (
   <>
     {/* Panel Ilustrado / Branding Oficial */}
