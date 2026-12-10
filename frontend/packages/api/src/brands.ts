@@ -41,6 +41,12 @@ export interface ContrastPair {
 export interface ContrastCheckResponse extends BrandThemeVersion { contrast_report: ContrastPair[] }
 export interface PreviewLinkResponse { token: string; expires_at: string; url: string }
 
+/** GET /api/v1/public/brand-themes/{brand}: tokens publicados por código de marca (sin sesión). */
+export interface PublicBrandTheme {
+  brand: { code: string; name: string; locale: string };
+  theme: { version_id: string; version_number: number; surfaces: BrandThemeSurface[]; tokens: Record<string, unknown> } | null;
+}
+
 export interface BrandFilters { status?: Brand['status'] | ''; }
 export interface BrandThemeFilters { brand_id?: string }
 interface Envelope<T> { data: T }
@@ -70,6 +76,20 @@ export interface BrandContactPointInput {
   position?: number;
 }
 
+const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/** Color primario publicado para un modo (light/dark), o null si no es un hex válido. */
+export function brandThemePrimary(theme: PublicBrandTheme['theme'], mode: 'light' | 'dark' = 'light'): string | null {
+  const colors = (theme?.tokens as { colors?: Record<string, Record<string, unknown>> } | undefined)?.colors?.[mode];
+  const primary = colors?.primary;
+  return typeof primary === 'string' && HEX_RE.test(primary) ? primary : null;
+}
+
+/** ¿El tema publicado aplica a esta superficie (portal/admin/email)? */
+export function brandThemeHasSurface(theme: PublicBrandTheme['theme'], surface: BrandThemeSurface): boolean {
+  return !!theme && Array.isArray(theme.surfaces) && theme.surfaces.includes(surface);
+}
+
 export function createBrandsApi(http: HttpClient) {
   const brandsBase = '/api/v1/admin/brands';
   const themesBase = '/api/v1/admin/brand-themes';
@@ -78,6 +98,8 @@ export function createBrandsApi(http: HttpClient) {
   const versionBase = (id: string) => `/api/v1/admin/brand-theme-versions/${enc(id)}`;
   const unwrap = <T>(r: Envelope<T>) => r.data;
   return {
+    /** Tema publicado de una marca por su código (endpoint público, sin sesión). */
+    publicTheme: (code: string) => http.get<Envelope<PublicBrandTheme>>(`/api/v1/public/brand-themes/${enc(code)}`).then(unwrap),
     list: (params: ListParams & { filter?: BrandFilters } = {}) => http.get<CursorPage<Brand>>(`${brandsBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
     get: (id: string) => http.get<Envelope<Brand>>(`${brandsBase}/${enc(id)}`).then(unwrap),
     update: (id: string, version: number, input: Partial<BrandInput>) => http.patch<Envelope<Brand>>(`${brandsBase}/${enc(id)}`, { ...input, version }).then(unwrap),

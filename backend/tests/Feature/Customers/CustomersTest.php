@@ -179,7 +179,7 @@ final class CustomersTest extends IdentityTestCase
         foreach (['account_manager_id', 'customer_notes', 'notes', 'profitability', 'origin_brand_id', 'Nota interna secreta'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $json);
         }
-        $this->assertSame(array_merge(\App\Modules\Customers\Http\Resources\PortalCustomerResource::FIELDS, ['custom']), array_keys($account->json('data')));
+        $this->assertSame(array_merge(\App\Modules\Customers\Http\Resources\PortalCustomerResource::FIELDS, ['custom', 'brand_code']), array_keys($account->json('data')));
 
         // Solo su propio cliente: un contacto ajeno responde 404.
         $this->assertProblem($this->patchJson("/api/v1/portal/contacts/{$otherContact}", ['version' => 1, 'name' => 'X']), 404, 'not_found');

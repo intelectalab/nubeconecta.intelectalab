@@ -10,6 +10,7 @@ import { DEMO_MODE, DEMO_USER, hub, onUnauthenticated } from './auth/client';
 import { PortalShell, type Currency, type PortalNotif, type SearchItem } from './shell/PortalShell';
 import { navGroups, useHashRoute, type Route } from './shell/routes';
 import { LIVE_ROUTES, LivePortal, type LiveRoute } from './live/LivePortal';
+import { applyPortalBrandTheme } from './brandTheme';
 import './portal.css';
 
 /** URL del panel interno: al salir de la vista "ver como cliente" se vuelve allí. */
@@ -75,8 +76,13 @@ export default function App() {
     if (DEMO_MODE || auth.k !== 'ready') return;
     let alive = true;
     hub.http
-      .get<{ data: { legal_name: string; tax_id_type: string | null; tax_id: string | null; code: string } }>('/api/v1/portal/account')
-      .then(({ data }) => alive && setAccount({ name: data.legal_name, tag: data.tax_id ? `${(data.tax_id_type ?? '').toUpperCase()} ${data.tax_id}` : data.code }))
+      .get<{ data: { legal_name: string; tax_id_type: string | null; tax_id: string | null; code: string; brand_code: string | null } }>('/api/v1/portal/account')
+      .then(({ data }) => {
+        if (!alive) return;
+        setAccount({ name: data.legal_name, tag: data.tax_id ? `${(data.tax_id_type ?? '').toUpperCase()} ${data.tax_id}` : data.code });
+        // Aplica los colores de la marca del cliente publicados desde el panel (Apariencia).
+        if (data.brand_code) hub.brands.publicTheme(data.brand_code).then((t) => alive && applyPortalBrandTheme(t)).catch(() => undefined);
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
