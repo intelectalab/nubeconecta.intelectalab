@@ -18,6 +18,7 @@ final class Endpoints
     public const CHECKOUT_ADDONS = '/public/wp/checkout/addons';
     public const CHECKOUT_COUPON = '/public/wp/checkout/coupon';
     public const DOMAIN_AVAILABILITY = '/public/wp/domains/availability';
+    public const PRIVACY_REQUEST = '/public/wp/privacy-requests';
 
     public static function plan(string $id): string
     {

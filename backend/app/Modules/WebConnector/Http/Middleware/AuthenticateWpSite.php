@@ -8,6 +8,7 @@ use App\Modules\WebConnector\Models\WpSite;
 use App\Modules\WebConnector\Models\WpSiteToken;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
+use App\Shared\Http\Problem\ProblemRenderer;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
 use Closure;
@@ -34,6 +35,7 @@ final class AuthenticateWpSite
         '#^/api/v1/public/wp/forms/[a-z0-9]+(-[a-z0-9]+)*$#',
         '#^/api/v1/public/wp/status$#',
         '#^/api/v1/public/wp/complaints/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
+        '#^/api/v1/public/wp/privacy-requests/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
     ];
 
     public function __construct(private readonly CurrentOrganization $organization) {}
@@ -45,6 +47,7 @@ final class AuthenticateWpSite
             if (! $request->headers->has('Origin') || ! $request->headers->has('Access-Control-Request-Method')) {
                 return $next($request);
             }
+
             return $this->preflight($request, $path, $next);
         }
 
@@ -110,7 +113,7 @@ final class AuthenticateWpSite
         try {
             $response = $next($request);
         } catch (\Throwable $exception) {
-            $response = app(\App\Shared\Http\Problem\ProblemRenderer::class)->render($exception, $request);
+            $response = app(ProblemRenderer::class)->render($exception, $request);
             if ($response === null) {
                 throw $exception;
             }

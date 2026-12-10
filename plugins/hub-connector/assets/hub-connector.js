@@ -685,3 +685,68 @@
         init();
     }
 })();
+
+/* Solicitud de datos personales (ARCO) de [hub_datos_personales]: envía el formulario
+   al relay del plugin con nonce y muestra la constancia (código de seguimiento). */
+(function () {
+    'use strict';
+    var FIELDS = ['request_type', 'requester_name', 'requester_email', 'requester_document_type', 'requester_document_number', 'detail', 'website'];
+    function setStatus(form, msg) { var s = form.querySelector('.hub-form__status'); if (s) { s.textContent = msg || ''; } }
+    function clearErrors(form) { form.querySelectorAll('[data-error]').forEach(function (el) { el.textContent = ''; }); }
+    function showErrors(form, errors) {
+        var first = null;
+        Object.keys(errors).forEach(function (k) {
+            var el = form.querySelector('[data-error="' + k + '"]');
+            if (el) { el.textContent = (errors[k] || [])[0] || errors[k] || ''; if (!first) { first = form.querySelector('[name="' + k + '"]'); } }
+        });
+        if (first && first.focus) { first.focus(); }
+    }
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || !form.matches || !form.matches('form[data-hub-privacy]')) { return; }
+        event.preventDefault();
+        if (form.getAttribute('aria-busy') === 'true') { return; }
+        clearErrors(form);
+
+        var body = {};
+        FIELDS.forEach(function (name) {
+            var input = form.querySelector('[name="' + name + '"]');
+            if (input) { body[name] = (input.value || '').trim(); }
+        });
+        var local = {};
+        if (!body.requester_name) { local.requester_name = 'Ingresa tu nombre completo.'; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.requester_email || '')) { local.requester_email = 'Ingresa un correo válido.'; }
+        if (!body.requester_document_number) { local.requester_document_number = 'Ingresa tu número de documento.'; }
+        if (!body.detail) { local.detail = 'Describe tu solicitud.'; }
+        if (Object.keys(local).length) { showErrors(form, local); setStatus(form, 'Revisa los campos marcados.'); return; }
+
+        var button = form.querySelector('button[type="submit"]');
+        form.setAttribute('aria-busy', 'true');
+        if (button) { button.disabled = true; }
+        setStatus(form, 'Enviando tu solicitud…');
+
+        fetch(form.getAttribute('data-action'), {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Hub-Privacy-Nonce': form.getAttribute('data-nonce') || '' },
+            body: JSON.stringify(body)
+        }).then(function (response) {
+            return response.json().catch(function () { return {}; }).then(function (json) { return { status: response.status, json: json }; });
+        }).then(function (result) {
+            form.removeAttribute('aria-busy'); if (button) { button.disabled = false; }
+            var json = result.json || {};
+            if (result.status === 200 && json.ok && json.data) {
+                var done = form.querySelector('[data-privacy-done]');
+                var fields = form.querySelector('.hub-privacy__fields');
+                if (done) { done.textContent = json.data.message || ('Recibimos tu solicitud. Código: ' + (json.data.code || '')); done.hidden = false; }
+                if (fields) { fields.hidden = true; }
+                setStatus(form, '');
+                return;
+            }
+            if (result.status === 422 && json.errors) { showErrors(form, json.errors); setStatus(form, 'Revisa los datos e inténtalo de nuevo.'); return; }
+            setStatus(form, json.message || 'No se pudo registrar la solicitud. Inténtalo de nuevo.');
+        }).catch(function () {
+            form.removeAttribute('aria-busy'); if (button) { button.disabled = false; }
+            setStatus(form, 'Error de conexión. Inténtalo de nuevo.');
+        });
+    });
+})();

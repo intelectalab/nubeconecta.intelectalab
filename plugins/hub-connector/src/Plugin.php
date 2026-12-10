@@ -128,6 +128,12 @@ class Plugin
                 'callback' => [new DomainAvailabilityController($this->client), 'handle'],
                 'permission_callback' => '__return_true',
             ]);
+            // Datos personales (ARCO, Ley 29733): el navegador envía el formulario con nonce; se reenvía al sistema.
+            register_rest_route('hub-connector/v1', '/privacy-request', [
+                'methods' => 'POST',
+                'callback' => [new \HubConnector\Rest\PrivacyRelayController($this->client), 'handle'],
+                'permission_callback' => '__return_true',
+            ]);
         });
 
         if (is_admin()) {
@@ -151,6 +157,7 @@ class Plugin
             new PreciosDominiosShortcode($this, 'hub_dominios'),
             new FormularioShortcode($this),
             new \HubConnector\Shortcodes\CheckoutShortcode($this),
+            new \HubConnector\Shortcodes\DatosPersonalesShortcode($this),
             new LegalShortcode($this),
             new LegalShortcode($this, 'hub_documento_legal'),
         ];
