@@ -157,6 +157,85 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertContains($addon, json_decode((string) $invoice->custom, true)['addons'] ?? []);
     }
 
+    /** @param array<string, mixed> $overrides */
+    private function coupon(string $code, array $overrides = []): string
+    {
+        $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
+        $id = (string) Str::uuid();
+        DB::table('coupons')->insert(array_merge([
+            'id' => $id, 'organization_id' => $org, 'code' => $code, 'discount_type' => 'percent',
+            'discount_percent' => 10, 'discount_minor' => null, 'currency' => null,
+            'brand_id' => null, 'product_id' => null, 'valid_from' => null, 'valid_until' => null,
+            'max_uses' => null, 'uses_count' => 0, 'is_active' => true, 'is_public' => false,
+            'created_at' => now(), 'updated_at' => now(),
+        ], $overrides));
+
+        return $id;
+    }
+
+    public function test_percent_coupon_discounts_first_period_and_counts_use(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $id = $this->coupon('BIENVENIDA10'); // 10% sobre 1990 = 1791 neto; +18% IGV = 2113.
+
+        $res = $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated()->json('data');
+        $this->assertSame(2113, (int) $res['amount_minor']);
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        $invoice = DB::table('invoices')->where('customer_id', $customer)->first();
+        $this->assertSame(2113, (int) $invoice->total_minor);
+        $custom = json_decode((string) $invoice->custom, true);
+        $this->assertSame('BIENVENIDA10', $custom['coupon_code'] ?? null);
+        $this->assertSame(199, $custom['coupon_discount_minor'] ?? null);
+        $item = DB::table('invoice_items')->where('invoice_id', $invoice->id)->first();
+        $this->assertStringContainsString('cupón BIENVENIDA10', (string) $item->description);
+        $this->assertSame(1, (int) DB::table('coupons')->where('id', $id)->value('uses_count'));
+    }
+
+    public function test_fixed_coupon_in_matching_currency_discounts_amount(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $this->coupon('MENOS5', ['discount_type' => 'fixed', 'discount_percent' => null, 'discount_minor' => 500, 'currency' => 'PEN']);
+
+        // 1990 - 500 = 1490 neto; +18% IGV = 1758.
+        $res = $this->checkout($this->validBuyer(['coupon_code' => 'MENOS5']))->assertCreated()->json('data');
+        $this->assertSame(1758, (int) $res['amount_minor']);
+    }
+
+    public function test_invalid_or_out_of_scope_coupon_is_rejected(): void
+    {
+        // Inexistente.
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'NOPE'])), 422, 'validation_failed');
+
+        // Inactivo.
+        $this->coupon('OFF', ['is_active' => false]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'OFF'])), 422, 'validation_failed');
+
+        // Vencido.
+        $this->coupon('VIEJO', ['valid_until' => now()->subDay()->toDateString()]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'VIEJO'])), 422, 'validation_failed');
+
+        // Agotado.
+        $this->coupon('LLENO', ['max_uses' => 3, 'uses_count' => 3]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'LLENO'])), 422, 'validation_failed');
+
+        // De otro producto (no el del plan comprado).
+        $other = DB::table('products')->where('id', '!=', $this->hostingProduct)->value('id');
+        $this->coupon('OTROPROD', ['product_id' => $other]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'OTROPROD'])), 422, 'validation_failed');
+
+        // 'fixed' en otra moneda que la compra (PEN).
+        $this->coupon('ENDOLARES', ['discount_type' => 'fixed', 'discount_percent' => null, 'discount_minor' => 500, 'currency' => 'USD']);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'ENDOLARES'])), 422, 'validation_failed');
+    }
+
+    public function test_checkout_without_coupon_is_unchanged(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $res = $this->checkout($this->validBuyer(['coupon_code' => '']))->assertCreated()->json('data');
+        $this->assertSame(2348, (int) $res['amount_minor']);
+    }
+
     public function test_self_service_payment_returns_to_landing_not_portal(): void
     {
         // El comprador de la web no tiene portal: Mercado Pago debe volver a /gracias de

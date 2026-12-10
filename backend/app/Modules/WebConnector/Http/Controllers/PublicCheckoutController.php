@@ -32,6 +32,7 @@ final class PublicCheckoutController
             'doc_type' => ['required', Rule::in(TaxIdValidator::TYPES)],
             'doc_number' => ['required', 'string', 'max:30'],
             'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
+            'coupon_code' => ['sometimes', 'nullable', 'string', 'max:64'],
             'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
             'addons' => ['sometimes', 'array', 'max:20'],
             'addons.*' => ['uuid'],

@@ -73,6 +73,12 @@ final class CheckoutService
             throw ProblemException::validation(['plan_id' => ['El plan no tiene un precio cobrable en línea.']]);
         }
 
+        // 2b) Cupón (opcional): descuenta el primer periodo del plan. Validez y descuento
+        // SIEMPRE del servidor; un código enviado pero inválido/vencido es error de validación.
+        $coupon = $this->resolveCoupon($site, $plan, $currency, isset($in['coupon_code']) ? trim((string) $in['coupon_code']) : null);
+        $firstDiscount = $coupon !== null ? $this->couponDiscountMinor($coupon, $firstPeriod) : 0;
+        $firstNet = $firstPeriod - $firstDiscount;
+
         // 3) Cliente (reusa el existente por documento/correo; si no, lo crea).
         $customer = $this->findOrCreateCustomer($in, $currency, $brandId);
 
@@ -82,10 +88,10 @@ final class CheckoutService
         $lines = [[
             'kind' => $recurring ? 'service' : 'one_time',
             'service_id' => null, 'subscription_id' => null, 'product_id' => $plan->product_id,
-            'description' => $recurring ? "{$label} · primer periodo" : $label,
+            'description' => ($recurring ? "{$label} · primer periodo" : $label).($firstDiscount > 0 ? " · cupón {$coupon->code}" : ''),
             'period_start' => $recurring ? $today : null,
             'period_end' => $recurring ? CarbonImmutable::parse(Cycle::add($today, (string) $plan->cycle))->subDay()->toDateString() : null,
-            'quantity' => '1', 'unit_price_minor' => $firstPeriod, 'amount_minor' => $firstPeriod, 'taxed' => true,
+            'quantity' => '1', 'unit_price_minor' => $firstNet, 'amount_minor' => $firstNet, 'taxed' => true,
         ]];
 
         // 4b) Servicios extra (complementos): los obligatorios siempre, los opcionales si el
@@ -100,8 +106,18 @@ final class CheckoutService
             'plan_id' => (string) $plan->id, 'domain' => isset($in['domain']) ? (string) $in['domain'] : null,
             'wp_site_id' => (string) $site->id,
             'addons' => array_values(array_map(static fn (array $a): string => $a['id'], $addonLines)),
+            'coupon_code' => $coupon?->code,
+            'coupon_discount_minor' => $firstDiscount ?: null,
         ]);
         $invoice = $this->invoices->issue($invoice, null);
+
+        // Cuenta el uso del cupón recién después de emitir, de forma atómica: el update
+        // condicional (y el CHECK uses_count <= max_uses) evita pasarse del límite en carrera.
+        if ($coupon !== null && $firstDiscount > 0) {
+            DB::table('coupons')->where('id', $coupon->id)
+                ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses'))
+                ->update(['uses_count' => DB::raw('uses_count + 1'), 'updated_at' => now()]);
+        }
 
         // 5) Arranca el pago con Mercado Pago (Checkout Pro) → URL de redirección.
         $session = $this->cards->start(
@@ -117,6 +133,49 @@ final class CheckoutService
             'amount_minor' => (int) $invoice->total_minor,
             'currency' => $currency,
         ];
+    }
+
+    /**
+     * Resuelve el cupón del código (si se envió) para este sitio/plan/moneda. Mismas
+     * reglas que el bloque 'promocion': de la org del sitio, activo, dentro de
+     * valid_from/valid_until, sin agotar max_uses, global o de la marca del sitio y
+     * —si está acotado a un producto— del producto del plan. Un cupón 'fixed' debe
+     * coincidir en moneda. Un código enviado pero inválido/vencido es error de validación.
+     *
+     * @param  object{id: string, product_id: string}  $plan
+     */
+    private function resolveCoupon(WpSite $site, object $plan, string $currency, ?string $code): ?object
+    {
+        if ($code === null || $code === '') {
+            return null;
+        }
+        $today = CarbonImmutable::now()->toDateString();
+        $coupon = DB::table('coupons')
+            ->where('organization_id', $site->organization_id)
+            ->whereRaw('lower(code) = lower(?)', [$code])
+            ->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('brand_id')->orWhere('brand_id', $site->brand_id))
+            ->where(fn ($q) => $q->whereNull('product_id')->orWhere('product_id', $plan->product_id))
+            ->where(fn ($q) => $q->whereNull('valid_from')->orWhereDate('valid_from', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('valid_until')->orWhereDate('valid_until', '>=', $today))
+            ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses'))
+            ->where(fn ($q) => $q->whereNull('currency')->orWhere('currency', $currency))
+            ->first(['id', 'code', 'discount_type', 'discount_percent', 'discount_minor', 'currency']);
+        if ($coupon === null) {
+            throw ProblemException::validation(['coupon_code' => ['El cupón no es válido o ya no está vigente.']]);
+        }
+
+        return $coupon;
+    }
+
+    /** Descuento en minor sobre el primer periodo, acotado a dejar al menos 1 cobrable. */
+    private function couponDiscountMinor(object $coupon, int $firstPeriod): int
+    {
+        $raw = $coupon->discount_type === 'percent'
+            ? (int) round($firstPeriod * (float) $coupon->discount_percent / 100)
+            : (int) $coupon->discount_minor;
+
+        return max(0, min($raw, $firstPeriod - 1));
     }
 
     /**
