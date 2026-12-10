@@ -54,7 +54,7 @@ final class AuthController
                 'expires_at' => now()->addMinutes((int) config('hub.auth.mfa_pending_minutes'))->getTimestamp(),
             ]);
 
-            return response()->json(['data' => ['mfa_required' => true, 'methods' => [$user->mfa_method, 'recovery']]]);
+            return response()->json(['data' => ['mfa_required' => true, 'methods' => $this->mfaMethodsFor($user)]]);
         }
 
         $this->sessions->start($user, $request, mfaVerified: false);
@@ -66,7 +66,7 @@ final class AuthController
     public function verifyMfa(Request $request, MfaService $mfa): JsonResponse
     {
         $data = $request->validate([
-            'method' => ['required', Rule::in(['totp', 'recovery'])],
+            'method' => ['required', Rule::in(['totp', 'recovery', 'email'])],
             'code' => ['required', 'string', 'max:64'],
         ]);
 
@@ -95,9 +95,11 @@ final class AuthController
             throw ValidationException::withMessages(['code' => [__('problems.invalid_mfa_code')]]);
         }
 
-        $ok = $data['method'] === 'recovery'
-            ? $mfa->verifyRecoveryCode($user, $data['code'])
-            : $mfa->verifyTotp($user, $data['code']);
+        $ok = match ($data['method']) {
+            'recovery' => $mfa->verifyRecoveryCode($user, $data['code']),
+            'email' => $mfa->verifyEmailCode($user, $data['code']),
+            default => $mfa->verifyTotp($user, $data['code']),
+        };
 
         if (! $ok) {
             $this->audit->record('user.mfa_failed', 'user', $user->id, null, null, ['method' => $data['method']], actor: ['type' => 'user', 'id' => $user->id]);
@@ -109,6 +111,26 @@ final class AuthController
         $this->audit->record('user.logged_in', 'user', $user->id, null, null, ['mfa' => true, 'method' => $data['method']]);
 
         return response()->json(['data' => ['mfa_required' => false, 'user' => $this->mePayload($user, $request)]]);
+    }
+
+    /** POST /auth/mfa/email: envía un código al correo del usuario que quedó pendiente de 2FA en el login. */
+    public function sendMfaEmail(Request $request, MfaService $mfa): JsonResponse
+    {
+        $pending = $request->session()->get(AuthSessionManager::MFA_PENDING_KEY);
+        $user = is_array($pending) && ($pending['expires_at'] ?? 0) > now()->getTimestamp()
+            ? User::query()->withoutGlobalScope('organization')->find($pending['user_id'])
+            : null;
+
+        if ($user === null || ! $user->isActive() || ! $user->hasMfa()) {
+            $request->session()->forget(AuthSessionManager::MFA_PENDING_KEY);
+            throw ValidationException::withMessages(['code' => [__('problems.invalid_credentials')]]);
+        }
+
+        $this->organization->set($user->organization_id);
+        $sent = $mfa->sendEmailCode($user);
+
+        // No revelamos si el correo existe ni si se reenvió; la respuesta es siempre la misma.
+        return response()->json(['data' => ['sent' => $sent]]);
     }
 
     public function logout(Request $request): Response
@@ -151,6 +173,22 @@ final class AuthController
         $passwords->change($user, $data['current_password'], $data['password'], $request);
 
         return response()->noContent();
+    }
+
+    /**
+     * Métodos de 2FA ofrecidos en el login: el propio del usuario (TOTP), recuperación y —
+     * para todos los que tengan correo— el código por correo.
+     *
+     * @return list<string>
+     */
+    private function mfaMethodsFor(User $user): array
+    {
+        $methods = [$user->mfa_method, 'recovery'];
+        if ($user->email !== null && $user->email !== '') {
+            $methods[] = 'email';
+        }
+
+        return array_values(array_filter($methods));
     }
 
     /** @return array<string, mixed> */

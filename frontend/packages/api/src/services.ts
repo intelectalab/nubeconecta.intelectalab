@@ -106,8 +106,15 @@ export function createServicesApi(http: HttpClient) {
       http.patch<Envelope<Service>>(`${admin}/${enc(id)}/access`, { ...input, version }).then(unwrap),
     portalList: list(portal),
     portalGet: (id: string) => http.get<Envelope<Service>>(`${portal}/${enc(id)}`).then(unwrap),
-    /** Revela la contraseña de acceso al VPS (una vez, sin caché; deja bitácora). Solo el dueño. */
-    portalRevealAccess: (id: string) =>
-      http.post<Envelope<{ username: string; ip: string | null; password: string }>>(`${portal}/${enc(id)}/access/reveal`, {}).then(unwrap),
+    /**
+     * Revela la contraseña de acceso al VPS. Acción sensible con 2FA por correo:
+     * sin `code` envía un código al correo del usuario (devuelve `{ code_required, sent }`);
+     * con `code` válido devuelve la contraseña una vez (sin caché; deja bitácora). Solo el dueño.
+     */
+    portalRevealAccess: (id: string, code?: string) =>
+      http.post<Envelope<{ code_required: true; sent: boolean } | { username: string; ip: string | null; password: string }>>(
+        `${portal}/${enc(id)}/access/reveal`,
+        code ? { code } : {},
+      ).then(unwrap),
   };
 }

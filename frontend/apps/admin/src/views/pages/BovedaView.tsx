@@ -154,12 +154,28 @@ function RevealModal({ secret, onClose }: { secret: Secret; onClose: () => void 
   const [reason, setReason] = useState('');
   const [value, setValue] = useState<string | null>(null);
   const [needCode, setNeedCode] = useState(false);
+  const [method, setMethod] = useState<'totp' | 'email'>('totp');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
 
   async function doReveal() {
     const v = await vault.reveal(secret.id, reason);
     setValue(v);
+  }
+
+  async function sendEmail() {
+    setSending(true);
+    try {
+      await hub.auth.sendStepUpEmail();
+      setMethod('email');
+      setCode('');
+      toast('Código enviado', 'Revisa tu correo (vence en unos minutos).', 'info');
+    } catch (err) {
+      toast('No se pudo enviar', errorText(err), 'err');
+    } finally {
+      setSending(false);
+    }
   }
 
   async function submit(e: FormEvent) {
@@ -167,7 +183,7 @@ function RevealModal({ secret, onClose }: { secret: Secret; onClose: () => void 
     setBusy(true);
     try {
       if (needCode) {
-        await hub.auth.stepUp(code);
+        await hub.auth.stepUp(code.trim(), method);
         setNeedCode(false);
       }
       await doReveal();
@@ -191,7 +207,15 @@ function RevealModal({ secret, onClose }: { secret: Secret; onClose: () => void 
         <form className="modal-b" onSubmit={(e) => void submit(e)}>
           <Note kind="warn" icon="shield">Quedará registrado quién, cuándo y por qué. Exige una concesión vigente y segundo factor reciente.</Note>
           <label className="field full" style={{ marginTop: 10 }}>Motivo*<input required className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Atención de ticket TK-…" /></label>
-          {needCode ? <label className="field full">Código 2FA*<input required className="input mono" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" /></label> : null}
+          {needCode ? (
+            <label className="field full">
+              {method === 'email' ? 'Código enviado al correo*' : 'Código 2FA*'}
+              <input required className="input mono" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" />
+              <button type="button" className="btn ghost sm" style={{ marginTop: 6, justifySelf: 'start' }} onClick={() => void sendEmail()} disabled={sending}>
+                <Icon name="mail" size="sm" /> {sending ? 'Enviando…' : method === 'email' ? 'Reenviar código al correo' : 'Enviar código a mi correo'}
+              </button>
+            </label>
+          ) : null}
           <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy || reason.trim().length < 3}>{needCode ? 'Verificar y revelar' : 'Revelar'}</button></div>
         </form>
       ) : (

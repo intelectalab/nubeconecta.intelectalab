@@ -19,9 +19,12 @@ import { errorText, moneyMinor, useCan, useLoad, useLookups } from '../clientes/
 import { PlanForm, ProductForm } from './CatalogForms';
 import { ServiceTypesPanel } from './ServiceTypes';
 import { DomainsPanel } from './Domains';
+import { CouponsPanel } from './Coupons';
 import { catalogApi } from './shared';
 
 const PER = 50;
+
+type CatMode = 'productos' | 'tipos' | 'dominios' | 'promociones';
 
 const priceText = (pl: Plan) =>
   (['PEN', 'USD'] as const)
@@ -42,7 +45,13 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const [form, setForm] = useState<{ product?: Product } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [mode, setMode] = useViewState<'productos' | 'tipos' | 'dominios'>('cat.mode', 'productos');
+  const [mode, setMode] = useViewState<CatMode>('cat.mode', 'productos');
+  const modeTabs: { id: CatMode; label: string }[] = [
+    { id: 'productos', label: 'Productos' },
+    { id: 'tipos', label: 'Tipos de servicio' },
+    { id: 'dominios', label: 'Dominios' },
+    ...(can('billing.coupon.view') ? [{ id: 'promociones' as const, label: 'Promociones' }] : []),
+  ];
 
   const cats = useLoad(() => catalogApi.categories.list({ size: 100, sort: 'sort_order' }).then((r) => r.data), []);
   const categories = cats.data ?? [];
@@ -155,7 +164,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
   if (mode === 'dominios') {
     return <>
       <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Productos, tipos de servicio y dominios" />
-      <Tabs tabs={[{ id: 'productos', label: 'Productos' }, { id: 'tipos', label: 'Tipos de servicio' }, { id: 'dominios', label: 'Dominios' }]} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
       <DomainsPanel />
     </>;
   }
@@ -163,8 +172,16 @@ export default function CatalogList({ param }: { param?: string | null }) {
   if (mode === 'tipos') {
     return <>
       <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Productos y tipos de servicio" />
-      <Tabs tabs={[{ id: 'productos', label: 'Productos' }, { id: 'tipos', label: 'Tipos de servicio' }, { id: 'dominios', label: 'Dominios' }]} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
       <ServiceTypesPanel />
+    </>;
+  }
+
+  if (mode === 'promociones') {
+    return <>
+      <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Cupones y promociones del catálogo" />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <CouponsPanel />
     </>;
   }
 
@@ -183,7 +200,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
           ) : null
         }
       />
-      <Tabs tabs={[{ id: 'productos', label: 'Productos' }, { id: 'tipos', label: 'Tipos de servicio' }, { id: 'dominios', label: 'Dominios' }]} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
       {sm ? (
         <StatLine
           items={[

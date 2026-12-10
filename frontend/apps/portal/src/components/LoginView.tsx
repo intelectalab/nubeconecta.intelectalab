@@ -71,6 +71,8 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [info, setInfo] = useState<string | null>(notice ?? null);
   const [isLoading, setIsLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
   const fail = (e: unknown, fields: string[]) => {
     const p = problemOf(e);
@@ -109,8 +111,9 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
       if (r.mfa_required) {
         const m = r.methods.length > 0 ? r.methods : ['totp'];
         setMethods(m);
-        setAuthMethod(m.includes('totp') ? 'totp' : 'recovery');
+        setAuthMethod(m.includes('totp') ? 'totp' : m.includes('email') ? 'email' : 'recovery');
         setOtpCode('');
+        setEmailSent(false);
         setAuthStep(2);
       } else {
         finish(r.user);
@@ -193,7 +196,8 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     e.preventDefault();
     reset();
     const code = otpCode.trim();
-    if (authMethod === 'totp' && code.length !== 6) {
+    const numericCode = authMethod === 'totp' || authMethod === 'email';
+    if (numericCode && code.length !== 6) {
       setFieldErrors({ code: 'Ingresa el código completo de 6 dígitos.' });
       return;
     }
@@ -223,7 +227,22 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
   const switchMethod = (m: MfaVerifyMethod) => {
     setAuthMethod(m);
     setOtpCode('');
+    setEmailSent(false);
     reset();
+  };
+
+  const sendEmailCode = async () => {
+    reset();
+    setSendingEmail(true);
+    try {
+      await hub.auth.sendMfaEmail();
+      setEmailSent(true);
+      setInfo('Te enviamos un código a tu correo. Revísalo (y la carpeta de no deseados).');
+    } catch (err) {
+      setError(generalMessage(err));
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
   const backToStep1 = () => {
@@ -456,18 +475,29 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               <p className="s">
                 {authMethod === 'totp'
                   ? 'Confirma que eres tú con el código de 6 dígitos de tu aplicación autenticadora.'
-                  : 'Escribe uno de tus códigos de recuperación. Cada código se usa una sola vez.'}
+                  : authMethod === 'email'
+                    ? 'Te enviamos un código de 6 dígitos a tu correo. Vence a los pocos minutos y sirve una sola vez.'
+                    : 'Escribe uno de tus códigos de recuperación. Cada código se usa una sola vez.'}
               </p>
             </div>
 
-            {methods.includes('totp') && methods.includes('recovery') && (
-              <div className="seg" role="group" aria-label="Método de verificación" style={{ alignSelf: 'start' }}>
-                <button type="button" aria-pressed={authMethod === 'totp'} onClick={() => switchMethod('totp')}>
-                  <Icon name="phonem" className="sm" /> App autenticadora
-                </button>
-                <button type="button" aria-pressed={authMethod === 'recovery'} onClick={() => switchMethod('recovery')}>
-                  <Icon name="shield" className="sm" /> Código de recuperación
-                </button>
+            {methods.length > 1 && (
+              <div className="seg" role="group" aria-label="Método de verificación" style={{ alignSelf: 'start', flexWrap: 'wrap' }}>
+                {methods.includes('totp') && (
+                  <button type="button" aria-pressed={authMethod === 'totp'} onClick={() => switchMethod('totp')}>
+                    <Icon name="phonem" className="sm" /> App autenticadora
+                  </button>
+                )}
+                {methods.includes('email') && (
+                  <button type="button" aria-pressed={authMethod === 'email'} onClick={() => switchMethod('email')}>
+                    <Icon name="mail" className="sm" /> Código por correo
+                  </button>
+                )}
+                {methods.includes('recovery') && (
+                  <button type="button" aria-pressed={authMethod === 'recovery'} onClick={() => switchMethod('recovery')}>
+                    <Icon name="shield" className="sm" /> Código de recuperación
+                  </button>
+                )}
               </div>
             )}
 
@@ -480,57 +510,79 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               </div>
             )}
 
-            <div className="otp-box">
-              <label className="field" htmlFor="auCode" style={{ textAlign: 'center' }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                  {authMethod === 'totp' ? 'Código de 6 dígitos' : 'Código de recuperación'}
-                </span>
-                {authMethod === 'totp' ? (
-                  <input
-                    key="totp"
-                    className="input otp-in"
-                    id="auCode"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    aria-invalid={fieldErrors.code ? true : undefined}
-                    autoFocus
-                    required
-                  />
-                ) : (
-                  <input
-                    key="recovery"
-                    className="input"
-                    id="auCode"
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={64}
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value)}
-                    placeholder="Código de recuperación"
-                    aria-invalid={fieldErrors.code ? true : undefined}
-                    style={{ textAlign: 'center', fontFamily: 'monospace' }}
-                    autoFocus
-                    required
-                  />
+            {authMethod === 'email' && !emailSent ? (
+              <>
+                {error && <div className="err" role="alert" style={{ textAlign: 'center' }}>{error}</div>}
+                <button type="button" className="btn primary lg block" onClick={() => void sendEmailCode()} disabled={sendingEmail}>
+                  {submitLabel(
+                    sendingEmail,
+                    <>
+                      <Icon name="mail" className="sm" /> Enviar código a mi correo
+                    </>,
+                  )}
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="otp-box">
+                  <label className="field" htmlFor="auCode" style={{ textAlign: 'center' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
+                      {authMethod === 'recovery' ? 'Código de recuperación' : 'Código de 6 dígitos'}
+                    </span>
+                    {authMethod === 'recovery' ? (
+                      <input
+                        key="recovery"
+                        className="input"
+                        id="auCode"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={64}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="Código de recuperación"
+                        aria-invalid={fieldErrors.code ? true : undefined}
+                        style={{ textAlign: 'center', fontFamily: 'monospace' }}
+                        autoFocus
+                        required
+                      />
+                    ) : (
+                      <input
+                        key={authMethod}
+                        className="input otp-in"
+                        id="auCode"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="000000"
+                        aria-invalid={fieldErrors.code ? true : undefined}
+                        autoFocus
+                        required
+                      />
+                    )}
+                  </label>
+                  <FieldError msg={fieldErrors.code ?? fieldErrors.method} />
+                </div>
+
+                {error && <div className="err" role="alert" style={{ textAlign: 'center' }}>{error}</div>}
+
+                <button className="btn primary lg block" type="submit" disabled={isLoading}>
+                  {submitLabel(
+                    isLoading,
+                    <>
+                      <Icon name="check" className="sm" /> Verificar e iniciar sesión
+                    </>,
+                  )}
+                </button>
+
+                {authMethod === 'email' && (
+                  <button type="button" className="linkbtn" onClick={() => void sendEmailCode()} disabled={sendingEmail} style={{ justifySelf: 'center' }}>
+                    {sendingEmail ? 'Enviando…' : 'Reenviar código'}
+                  </button>
                 )}
-              </label>
-              <FieldError msg={fieldErrors.code ?? fieldErrors.method} />
-            </div>
-
-            {error && <div className="err" role="alert" style={{ textAlign: 'center' }}>{error}</div>}
-
-            <button className="btn primary lg block" type="submit" disabled={isLoading}>
-              {submitLabel(
-                isLoading,
-                <>
-                  <Icon name="check" className="sm" /> Verificar e iniciar sesión
-                </>,
-              )}
-            </button>
+              </>
+            )}
 
             <div className="row-b" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
               <button type="button" className="linkbtn" onClick={backToStep1}>

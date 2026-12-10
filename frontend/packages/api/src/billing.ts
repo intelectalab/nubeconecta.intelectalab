@@ -329,6 +329,64 @@ export interface Cashflow {
   methods: CashflowMethod[];
 }
 
+/* ---------- Cupones / promociones (billing.coupon.*) ---------- */
+
+export type DiscountType = 'percent' | 'fixed';
+
+export const DISCOUNT_TYPE_LABELS: Record<DiscountType, string> = {
+  percent: 'Porcentaje',
+  fixed: 'Monto fijo',
+};
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description: string | null;
+  discount_type: DiscountType;
+  /** Solo para discount_type = 'percent'. */
+  discount_percent: number | null;
+  /** Solo para discount_type = 'fixed' (céntimos). */
+  discount_minor: number | null;
+  currency: Currency | null;
+  brand_id: string | null;
+  brand_name?: string | null;
+  product_id: string | null;
+  product_name?: string | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  max_uses: number | null;
+  uses_count: number;
+  is_active: boolean;
+  /** Solo los públicos se muestran en el bloque 'promoción' del widget. */
+  is_public: boolean;
+  version: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface CouponInput {
+  code: string;
+  description?: string | null;
+  discount_type: DiscountType;
+  discount_percent?: number | null;
+  discount_minor?: number | null;
+  currency?: Currency | null;
+  brand_id?: string | null;
+  product_id?: string | null;
+  valid_from?: string | null;
+  valid_until?: string | null;
+  max_uses?: number | null;
+  is_active?: boolean;
+  is_public?: boolean;
+}
+
+export interface CouponFilters {
+  brand_id?: string;
+  product_id?: string;
+  is_active?: 'true' | 'false';
+  is_public?: 'true' | 'false';
+}
+
 interface Envelope<T> {
   data: T;
 }
@@ -363,6 +421,16 @@ export function createBillingApi(http: HttpClient) {
     portalDocumentPath: (id: string, download = false) => `${portal}/${enc(id)}/document${download ? '?download=1' : ''}`,
     portalDocument: (id: string) => http.getBlob(`${portal}/${enc(id)}/document?download=1`),
     portalDocumentPdf: (id: string) => http.getBlob(`${portal}/${enc(id)}/document?format=pdf`),
+
+    // Cupones / promociones (billing.coupon.*).
+    coupons: (params: ListParams & { filter?: CouponFilters } = {}) =>
+      http.get<CursorPage<Coupon>>(`/api/v1/admin/coupons${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    coupon: (id: string) => http.get<Envelope<Coupon>>(`/api/v1/admin/coupons/${enc(id)}`).then(unwrap),
+    createCoupon: (input: CouponInput) => http.post<Envelope<Coupon>>('/api/v1/admin/coupons', input).then(unwrap),
+    updateCoupon: (id: string, input: Partial<CouponInput> & { version: number }) =>
+      http.patch<Envelope<Coupon>>(`/api/v1/admin/coupons/${enc(id)}`, input).then(unwrap),
+    deleteCoupon: (id: string) => http.delete<void>(`/api/v1/admin/coupons/${enc(id)}`),
+
     ...createPaymentsApi(http),
   };
 }

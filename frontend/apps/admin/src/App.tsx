@@ -17,6 +17,7 @@ const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
+import { brandThemeHasSurface, brandThemePrimary, type PublicBrandTheme } from '@hub/api';
 import { ChangeMfaModal } from './components/ChangeMfaModal';
 import { DialogHost } from './components/dialogs';
 import { Icon, LogoMark } from './components/Icon';
@@ -114,7 +115,7 @@ function Shell() {
   const can = useCan();
   const canBrands = can('brands.brand.view');
   const brandsLoad = useLoad(
-    () => (canBrands ? hub.brands.list({ size: 100, sort: 'code' }).then((r) => r.data.map((b) => ({ id: b.id, name: b.name }))) : Promise.resolve([])),
+    () => (canBrands ? hub.brands.list({ size: 100, sort: 'code' }).then((r) => r.data.map((b) => ({ id: b.id, name: b.name, theme: b.theme ?? null }))) : Promise.resolve([])),
     [canBrands],
   );
   const brands = brandsLoad.data ?? [];
@@ -148,6 +149,21 @@ function Shell() {
     const pc = storedPanelColor();
     if (pc) applyPanelColor(pc);
   }, []);
+
+  /* Aplica la paleta publicada desde Apariencia para la superficie «panel». Un color
+     elegido localmente (ap.panelColor) tiene prioridad: no lo pisamos. */
+  useEffect(() => {
+    if (storedPanelColor()) return;
+    for (const b of brands) {
+      const theme = (b.theme ?? null) as PublicBrandTheme['theme'];
+      if (!brandThemeHasSurface(theme, 'admin')) continue;
+      const primary = brandThemePrimary(theme, 'light');
+      if (primary) {
+        applyPanelColor(primary);
+        break;
+      }
+    }
+  }, [brands]);
 
   /* Cambio de ruta: esqueleto breve, scroll arriba, foco en h1, título */
   useEffect(() => {

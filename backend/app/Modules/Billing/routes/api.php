@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Billing\Http\Controllers\CashflowController;
 use App\Modules\Billing\Http\Controllers\CollectionsController;
+use App\Modules\Billing\Http\Controllers\CouponController;
 use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Http\Controllers\MercadoPagoWebhookController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
@@ -12,6 +13,7 @@ use App\Modules\Billing\Http\Controllers\Portal\PortalCardPaymentController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalInvoiceController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalPaymentController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalSummaryController;
+use App\Modules\Billing\Http\Controllers\RefundController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,6 +39,15 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('payments/{id}/validate', [PaymentController::class, 'validatePayment'])->whereUuid('id')->middleware(['permission:billing.payment.validate', 'idempotency'])->name('payments.validate');
     Route::post('payments/{id}/reject', [PaymentController::class, 'reject'])->whereUuid('id')->middleware(['permission:billing.payment.validate', 'idempotency'])->name('payments.reject');
     Route::post('payments/{id}/void', [PaymentController::class, 'void'])->whereUuid('id')->middleware(['permission:billing.payment.validate', 'idempotency'])->name('payments.void');
+    // Reembolso total de un cobro con tarjeta (franja 1): exige MFA reciente además del permiso.
+    Route::post('payments/{id}/refunds', [RefundController::class, 'store'])->whereUuid('id')->middleware(['permission:billing.refund.authorize', 'mfa.recent', 'idempotency'])->name('payments.refunds.store');
+
+    // Cupones / promociones (billing.coupon.*): el canje vive en el checkout, no aquí.
+    Route::get('coupons', [CouponController::class, 'index'])->middleware('permission:billing.coupon.view')->name('coupons.index');
+    Route::post('coupons', [CouponController::class, 'store'])->middleware('permission:billing.coupon.create')->name('coupons.store');
+    Route::get('coupons/{id}', [CouponController::class, 'show'])->whereUuid('id')->middleware('permission:billing.coupon.view')->name('coupons.show');
+    Route::patch('coupons/{id}', [CouponController::class, 'update'])->whereUuid('id')->middleware('permission:billing.coupon.update')->name('coupons.update');
+    Route::delete('coupons/{id}', [CouponController::class, 'destroy'])->whereUuid('id')->middleware('permission:billing.coupon.delete')->name('coupons.destroy');
 
     // Flujo facturado vs. cobrado (gráfico de Inicio); org-wide.
     Route::get('billing/cashflow', CashflowController::class)->middleware(['permission:billing.invoice.view', 'throttle:60,1'])->name('billing.cashflow');

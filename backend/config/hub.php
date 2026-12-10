@@ -52,6 +52,9 @@ return [
         'mfa_max_attempts' => (int) env('HUB_MFA_MAX_ATTEMPTS', 5),
         'totp_issuer' => env('HUB_TOTP_ISSUER', env('APP_NAME', 'Hub')),
         'recovery_codes' => 10,
+        // Código de verificación enviado por correo (alternativa a la app de autenticación).
+        'mfa_email_minutes' => (int) env('HUB_MFA_EMAIL_MINUTES', 10),
+        'mfa_email_resend_seconds' => (int) env('HUB_MFA_EMAIL_RESEND_SECONDS', 45),
         // Enlaces de un solo uso del portal (invitación y olvidé mi contraseña).
         'invitation_hours' => (int) env('HUB_INVITATION_HOURS', 72),
         'password_reset_minutes' => (int) env('HUB_PASSWORD_RESET_MINUTES', 60),
@@ -214,6 +217,14 @@ return [
     // funciona en producción.
     'billing' => [
         'auto_issue' => (bool) env('HUB_BILLING_AUTO_ISSUE', false),
+        // Cobranza: la etapa `suspend_service` de la secuencia solo suspende el
+        // servicio en vivo cuando este interruptor está activo (apagado por
+        // defecto, porque la suspensión corta el servicio del cliente; la
+        // decisión queda manual en Finanzas). Apagado, la etapa no se procesa ni
+        // deja evento, para que al encenderlo la suspensión sí se dispare.
+        'dunning' => [
+            'auto_suspend' => (bool) env('HUB_BILLING_AUTO_SUSPEND', false),
+        ],
         'einvoice' => [
             'driver' => env('HUB_EINVOICE_DRIVER', 'fake'),
         ],

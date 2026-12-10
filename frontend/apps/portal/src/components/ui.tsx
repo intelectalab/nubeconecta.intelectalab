@@ -3,7 +3,7 @@
  * página, banner de bienvenida, avisos, tarjetas de indicadores, tarjetas, tablas,
  * badges de estado, vacíos, paginación y campos de formulario. Solo presentación.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
 
 export type Tone = '' | 'ok' | 'warn' | 'danger' | 'info' | 'high';
@@ -175,6 +175,20 @@ export function CardFoot({ children, between }: { children: ReactNode; between?:
 
 /* ---------- Tablas y listas ---------- */
 export function Table({ cols, children }: { cols: Array<{ label: ReactNode; right?: boolean; style?: CSSProperties }>; children: ReactNode }) {
+  // En móvil cada fila se vuelve una tarjeta y cada celda muestra su encabezado:
+  // se inyecta data-label (= texto del encabezado) en cada <td> según su columna.
+  const labels = cols.map((c) => (typeof c.label === 'string' ? c.label : ''));
+  const rows = Children.map(children, (row) => {
+    if (!isValidElement(row)) return row;
+    const el = row as ReactElement<{ children?: ReactNode }>;
+    const cells = Children.map(el.props.children, (cell, i) => {
+      if (!isValidElement(cell)) return cell;
+      const c = cell as ReactElement<Record<string, unknown>>;
+      if ('data-label' in c.props) return c;
+      return cloneElement(c, { 'data-label': labels[i] ?? '' });
+    });
+    return cloneElement(el, undefined, cells);
+  });
   return (
     <div className="tw">
       <table className="t">
@@ -187,7 +201,7 @@ export function Table({ cols, children }: { cols: Array<{ label: ReactNode; righ
             ))}
           </tr>
         </thead>
-        <tbody>{children}</tbody>
+        <tbody>{rows}</tbody>
       </table>
     </div>
   );

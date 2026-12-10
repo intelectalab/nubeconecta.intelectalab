@@ -18,7 +18,7 @@ final class RunDunningCommand extends Command
     public function handle(CollectionsService $collections): int
     {
         $result = (new RunDunningSequence)->handle($collections);
-        $this->info("Vencidos: {$result['overdue']}; avisos registrados: {$result['notices']}");
+        $this->info("Vencidos: {$result['overdue']}; avisos registrados: {$result['notices']}; servicios suspendidos: {$result['suspensions']}");
 
         return self::SUCCESS;
     }

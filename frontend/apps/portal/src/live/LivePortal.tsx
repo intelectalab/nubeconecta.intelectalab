@@ -53,6 +53,10 @@ import {
   type RestoreRequest,
   type RestoreRequestStatus,
   type RestoreTargetKind,
+  type PortalBackupPolicy,
+  type PortalBackupRun,
+  type BackupRunStatus,
+  type BackupFrequency,
 } from '@hub/api';
 import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
@@ -444,20 +448,55 @@ function VpsAccessCard({ service }: { service: Service }) {
   const vps = service.vps;
   const [cred, setCred] = useState<{ username: string; ip: string | null; password: string } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState('');
   if (!vps) return null;
   const st = VPS_STATUS[vps.status ?? ''] ?? { label: vps.status ?? '—', tone: '' as Tone };
   const ip = cred?.ip ?? vps.ip;
   const user = cred?.username ?? vps.username;
 
-  const reveal = async () => {
+  /** Paso 1: pide al backend que envíe un código de verificación al correo del cliente. */
+  const requestCode = async () => {
     setLoading(true);
-    setError(false);
+    setError(null);
     try {
-      setCred(await hub.services.portalRevealAccess(service.id));
+      const res = await hub.services.portalRevealAccess(service.id);
+      if ('password' in res) {
+        setCred(res);
+        setCodeStep(false);
+      } else {
+        setCodeStep(true);
+        setCode('');
+        if (!res.sent) setError('No pudimos enviar el código a tu correo ahora mismo. Espera un momento y reenvíalo.');
+      }
     } catch {
-      setError(true);
+      setError('No se pudo iniciar la verificación. Vuelve a intentarlo.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** Paso 2: verifica el código del correo y, si es válido, revela la contraseña. */
+  const verify = async () => {
+    if (code.trim().length < 6) {
+      setError('Ingresa el código de 6 dígitos que te enviamos por correo.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await hub.services.portalRevealAccess(service.id, code.trim());
+      if ('password' in res) {
+        setCred(res);
+        setCodeStep(false);
+        setCode('');
+      } else {
+        setError('No pudimos revelar la contraseña. Vuelve a intentarlo.');
+      }
+    } catch {
+      setError('El código no es válido o ya venció. Pide uno nuevo.');
     } finally {
       setLoading(false);
     }
@@ -501,11 +540,35 @@ function VpsAccessCard({ service }: { service: Service }) {
             ) : null}
             <Note>Guarda la contraseña en un lugar seguro. Por seguridad no se vuelve a mostrar aquí; si la pierdes, puedes volver a revelarla.</Note>
           </div>
+        ) : codeStep ? (
+          <div style={{ display: 'grid', gap: 10 }}>
+            <Note>Por tu seguridad, enviamos un código de verificación a tu correo. Ingrésalo para ver la contraseña.</Note>
+            {error ? <Alert tone="danger" text={error} /> : null}
+            <label className="field" style={{ maxWidth: 220 }}>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Código del correo</span>
+              <input
+                className="input mono"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="000000"
+                autoFocus
+              />
+            </label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="btn primary" disabled={loading} onClick={verify}>
+                {loading ? 'Verificando…' : 'Verificar y revelar'}
+              </button>
+              <button type="button" className="btn ghost" disabled={loading} onClick={requestCode}>Reenviar código</button>
+            </div>
+          </div>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
-            {error ? <Alert tone="danger" text="No se pudo revelar la contraseña. Vuelve a intentarlo." /> : null}
-            <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={reveal}>
-              {loading ? 'Revelando…' : 'Revelar contraseña'}
+            {error ? <Alert tone="danger" text={error} /> : null}
+            <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={requestCode}>
+              {loading ? 'Enviando código…' : 'Revelar contraseña'}
             </button>
             {!vps.has_credential ? <span style={{ fontSize: 13, color: 'var(--muted)' }}>Estará disponible cuando tu VPS termine de aprovisionarse.</span> : null}
           </div>
@@ -737,11 +800,35 @@ const RESTORE_TARGET: Record<RestoreTargetKind, string> = { website: 'Sitio web'
 const RESTORE_TONE: Record<RestoreRequestStatus, Tone> = { requested: 'warn', approved: 'info', rejected: 'danger', in_progress: 'info', completed: 'ok', failed: 'danger', cancelled: '' };
 const RESTORE_LABEL: Record<RestoreRequestStatus, string> = { requested: 'Solicitada', approved: 'Aprobada', rejected: 'Rechazada', in_progress: 'En proceso', completed: 'Completada', failed: 'Fallida', cancelled: 'Cancelada' };
 
+const BACKUP_FREQ: Record<BackupFrequency, string> = { hourly: 'Cada hora', daily: 'Diario', weekly: 'Semanal', monthly: 'Mensual' };
+const BACKUP_RUN_TONE: Record<BackupRunStatus, Tone> = { running: 'info', succeeded: 'ok', failed: 'danger', partial: 'warn' };
+const BACKUP_RUN_LABEL: Record<BackupRunStatus, string> = { running: 'En curso', succeeded: 'Correcto', failed: 'Fallido', partial: 'Parcial' };
+const fDateTime = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return fDate(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()} ${p(dt.getHours())}:${p(dt.getMinutes())}`;
+};
+const fBytes = (n: number | null | undefined) => {
+  if (n === null || n === undefined) return '—';
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+  return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`;
+};
+
 function RestoresPage({ canCreate }: { canCreate: boolean }) {
   const res = useLoad(() => hub.monitoring.portalListRestoreRequests({ size: 50 }), []);
   const services = useLoad(() => (canCreate ? hub.services.portalList({ size: 100 }) : Promise.resolve(null)), [canCreate]);
+  const policiesRes = useLoad(() => hub.monitoring.portalListBackupPolicies({ size: 100 }), []);
+  const runsRes = useLoad(() => hub.monitoring.portalListBackupRuns({ size: 200 }), []);
   const rows: RestoreRequest[] = res.data?.data ?? [];
   const svcRows = services.data?.data ?? [];
+  const policies: PortalBackupPolicy[] = policiesRes.data?.data ?? [];
+  const runs: PortalBackupRun[] = runsRes.data?.data ?? [];
 
   const [open, setOpen] = useState(false);
   const [serviceId, setServiceId] = useState('');
@@ -751,6 +838,9 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
+
+  // Puntos de restauración reales del servicio elegido (respaldos correctos o parciales).
+  const pointOptions = runs.filter((r) => r.service?.id === serviceId && r.started_at && (r.status === 'succeeded' || r.status === 'partial'));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -780,13 +870,33 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
       {msg ? <Alert tone={msg.tone} text={msg.text} /> : null}
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
 
+      <Card title="Tus respaldos" icon="archive" sub={policiesRes.data ? `${policies.length} política(s)` : undefined}>
+        {policiesRes.loading && !policiesRes.data ? <Loading inCard /> : policiesRes.error ? (
+          <Failed error={policiesRes.error} onRetry={policiesRes.reload} />
+        ) : !policies.length ? (
+          <Empty icon="archive"><b>Sin respaldos configurados</b>Cuando tus servicios tengan respaldos, verás aquí qué se respalda, con qué frecuencia y la fecha del último.</Empty>
+        ) : (
+          <Table cols={[{ label: 'Servicio' }, { label: 'Qué se respalda' }, { label: 'Frecuencia' }, { label: 'Retención' }, { label: 'Último respaldo' }]}>
+            {policies.map((p) => (
+              <tr key={p.id}>
+                <td>{p.service?.label ?? p.service?.code ?? '—'}</td>
+                <td>{p.name}{p.encrypted ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>Cifrado</div> : null}</td>
+                <td>{BACKUP_FREQ[p.frequency]}{!p.is_active ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>En pausa</div> : null}</td>
+                <td className="num nw">{p.retention_days} día(s)</td>
+                <td>{p.last_run ? <><Chip tone={BACKUP_RUN_TONE[p.last_run.status]}>{BACKUP_RUN_LABEL[p.last_run.status]}</Chip><div style={{ fontSize: 12, color: 'var(--muted)' }}>{fDateTime(p.last_run.started_at)} · {fBytes(p.last_run.size_bytes)}</div></> : <span style={{ color: 'var(--muted)' }}>Aún sin respaldos</span>}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+
       {canCreate ? (
         <Card title="Solicitar una restauración" icon="restore" actions={<button type="button" className="btn sm" onClick={() => setOpen((o) => !o)}>{open ? 'Cerrar' : 'Nueva solicitud'}</button>}>
           {open ? (
             <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
               <FormGrid>
                 <Field label="Servicio *">
-                  <select className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)} required>
+                  <select className="input" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPoint(''); }} required>
                     <option value="">Elige un servicio…</option>
                     {svcRows.map((s) => <option key={s.id} value={s.id}>{s.label || s.code}</option>)}
                   </select>
@@ -800,7 +910,17 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
                   <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="public_html, mi_base, correo@dominio…" required />
                 </Field>
                 <Field label="Restaurar al punto *">
-                  <input className="input" type="datetime-local" value={point} max={new Date().toISOString().slice(0, 16)} onChange={(e) => setPoint(e.target.value)} required />
+                  {serviceId && pointOptions.length ? (
+                    <select className="input" value={point} onChange={(e) => setPoint(e.target.value)} required>
+                      <option value="">Elige un respaldo…</option>
+                      {pointOptions.map((r) => <option key={r.id} value={r.started_at ?? ''}>{fDateTime(r.started_at)} · {fBytes(r.size_bytes)} · {BACKUP_RUN_LABEL[r.status]}</option>)}
+                    </select>
+                  ) : (
+                    <>
+                      <input className="input" type="datetime-local" value={point} max={new Date().toISOString().slice(0, 16)} onChange={(e) => setPoint(e.target.value)} required />
+                      {serviceId ? <small className="sub">No hay respaldos registrados para este servicio; indica la fecha y hora aproximada y el equipo buscará el punto más cercano.</small> : null}
+                    </>
+                  )}
                 </Field>
               </FormGrid>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>

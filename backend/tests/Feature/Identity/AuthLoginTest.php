@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Identity;
 
+use App\Modules\Identity\Mail\MfaCodeMail;
 use App\Modules\Identity\Models\UserSession;
 use App\Modules\Identity\Services\Totp;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 final class AuthLoginTest extends IdentityTestCase
 {
@@ -145,6 +147,51 @@ final class AuthLoginTest extends IdentityTestCase
 
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD]);
         $this->assertProblem($this->postJson('/api/v1/auth/mfa/verify', ['method' => 'recovery', 'code' => $recovery]), 422, 'validation_failed');
+    }
+
+    public function test_login_offers_email_as_mfa_method_and_code_opens_session(): void
+    {
+        Mail::fake();
+        $user = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('data.mfa_required', true)
+            ->assertJsonPath('data.methods', ['totp', 'recovery', 'email']);
+
+        $this->postJson('/api/v1/auth/mfa/email')->assertOk()->assertJsonPath('data.sent', true);
+
+        $code = null;
+        Mail::assertQueued(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$code, $user): bool {
+            $code = $mail->code;
+
+            return $mail->hasTo($user->email);
+        });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $code);
+
+        // Un código equivocado no abre sesión.
+        $this->assertProblem($this->postJson('/api/v1/auth/mfa/verify', ['method' => 'email', 'code' => '000000']), 422, 'validation_failed');
+
+        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'email', 'code' => $code])
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $user->id);
+        $this->getJson('/api/v1/admin/users')->assertOk();
+
+        // De un solo uso: el mismo código ya no sirve para un step-up.
+        $this->assertProblem($this->postJson('/api/v1/auth/mfa/step-up', ['method' => 'email', 'code' => $code]), 422, 'validation_failed');
+    }
+
+    public function test_email_mfa_resend_is_throttled_within_the_window(): void
+    {
+        Mail::fake();
+        $user = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertOk();
+
+        $this->postJson('/api/v1/auth/mfa/email')->assertJsonPath('data.sent', true);
+        // Un segundo envío inmediato no reenvía (ventana de reenvío vigente).
+        $this->postJson('/api/v1/auth/mfa/email')->assertJsonPath('data.sent', false);
+
+        Mail::assertQueued(MfaCodeMail::class, 1);
     }
 
     public function test_logout_and_remote_revocation_end_the_session(): void

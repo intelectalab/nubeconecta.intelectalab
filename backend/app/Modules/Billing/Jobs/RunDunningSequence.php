@@ -12,8 +12,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 
 /**
  * Cobranza diaria (M-BIL §9 `RunDunningSequence` + `MarkOverdueInvoices`):
- * marca vencidos y registra los avisos de la secuencia. Sin recargo por mora
- * (D-04) ni suspensión (fuera de la franja).
+ * marca vencidos, registra los avisos de la secuencia y, si está activo
+ * `hub.billing.dunning.auto_suspend`, suspende los servicios en mora. Sin
+ * recargo por mora (D-04).
  */
 final class RunDunningSequence implements ShouldBeUnique, ShouldQueue
 {
@@ -21,9 +22,13 @@ final class RunDunningSequence implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 3600;
 
-    /** @return array{overdue: int, notices: int} */
+    /** @return array{overdue: int, notices: int, suspensions: int} */
     public function handle(CollectionsService $collections): array
     {
-        return ['overdue' => $collections->markOverdue(), 'notices' => $collections->runDunning()];
+        return [
+            'overdue' => $collections->markOverdue(),
+            'notices' => $collections->runDunning(),
+            'suspensions' => $collections->runSuspensions(),
+        ];
     }
 }

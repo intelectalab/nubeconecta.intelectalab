@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Modules\Identity\Mail\MfaCodeMail;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Services\Models\Service;
 use App\Modules\Services\Support\VpsProvisioner;
@@ -11,6 +12,7 @@ use App\Modules\Vault\Services\VaultService;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\Feature\Billing\SalesFlowTestCase;
 
@@ -58,12 +60,32 @@ final class PortalServiceAccessTest extends SalesFlowTestCase
 
     public function test_owner_reveals_vps_password_and_leaves_audit_trail(): void
     {
+        Mail::fake();
         $service = $this->provisionedVpsService($this->rucCustomer);
         $owner = $this->portalUser($this->rucCustomer, 'owner.vps@ex.test');
         $secretId = (string) $service->custom['vps_vault_secret_id'];
 
         $this->actAs($owner);
-        $res = $this->postJson("/api/v1/portal/services/{$service->id}/access/reveal")->assertOk();
+
+        // Paso 1: sin código, se envía un código de verificación al correo y aún no revela.
+        $this->postJson("/api/v1/portal/services/{$service->id}/access/reveal")
+            ->assertOk()
+            ->assertJsonPath('data.code_required', true)
+            ->assertJsonMissingPath('data.password');
+
+        $code = null;
+        Mail::assertQueued(MfaCodeMail::class, function (MfaCodeMail $mail) use (&$code, $owner): bool {
+            $code = $mail->code;
+
+            return $mail->hasTo($owner->email);
+        });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $code);
+
+        // Un código equivocado no revela.
+        $this->assertProblem($this->postJson("/api/v1/portal/services/{$service->id}/access/reveal", ['code' => '000000']), 422, 'invalid_mfa_code');
+
+        // Paso 2: con el código correcto, revela la contraseña.
+        $res = $this->postJson("/api/v1/portal/services/{$service->id}/access/reveal", ['code' => $code])->assertOk();
 
         $res->assertJsonPath('data.username', 'root');
         $res->assertJsonPath('data.ip', '9.9.9.9');

@@ -7,6 +7,7 @@ namespace App\Modules\Customers\Http\Resources;
 use App\Modules\Customers\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Cliente visto desde el portal: lista blanca de campos. Nunca incluye notas
@@ -35,6 +36,11 @@ final class PortalCustomerResource extends JsonResource
             $data[$field] = $this->resource->getAttribute($field);
         }
         $data['custom'] = (object) array_intersect_key((array) $this->resource->custom, array_flip($this->visibleCustom));
+        // Código de la marca del cliente: el portal lo usa para pedir el tema publicado
+        // (GET /public/brand-themes/{brand}) y aplicar sus colores. Solo el código, nada sensible.
+        $data['brand_code'] = $this->resource->brand_id !== null
+            ? DB::table('brands')->where('id', $this->resource->brand_id)->value('code')
+            : null;
 
         return $data;
     }

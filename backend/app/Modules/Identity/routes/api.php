@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->name('auth.')->group(function (): void {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:identity-login')->name('login');
     Route::post('mfa/verify', [AuthController::class, 'verifyMfa'])->middleware('throttle:identity-login')->name('mfa.verify');
+    Route::post('mfa/email', [AuthController::class, 'sendMfaEmail'])->middleware('throttle:identity-login')->name('mfa.email');
 
     Route::middleware('hub.auth')->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
@@ -30,6 +31,7 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
         Route::post('mfa/totp/confirm', [MfaController::class, 'confirmTotp'])->middleware('throttle:identity-mfa')->name('mfa.totp.confirm');
         Route::delete('mfa/totp', [MfaController::class, 'disableTotp'])->middleware('mfa.recent')->name('mfa.totp.disable');
         Route::post('mfa/step-up', [MfaController::class, 'stepUp'])->middleware(['throttle:identity-login', 'throttle:identity-mfa'])->name('mfa.step-up');
+        Route::post('mfa/step-up/email', [MfaController::class, 'sendStepUpEmail'])->middleware('throttle:identity-mfa')->name('mfa.step-up.email');
     });
 });
 

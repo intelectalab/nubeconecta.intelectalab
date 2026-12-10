@@ -7,6 +7,8 @@ namespace App\Modules\Billing\Services;
 use App\Modules\Billing\Events\DunningNoticeDue;
 use App\Modules\Billing\Events\InvoiceOverdue;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\Services\Models\Service;
+use App\Modules\Services\Services\ServiceLifecycle;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
@@ -18,9 +20,11 @@ use Illuminate\Support\Str;
  * Cobranza (M-BIL §4 flujos 8 y 15), franja MVP: vencimiento diario
  * (`issued`/`partially_paid` → `overdue`), antigüedad de deuda por cliente y
  * moneda, y avisos según `billing.dunning.default_sequence` materializada en
- * dunning_sequences/dunning_stages. Sin recargo por mora (D-04) ni suspensión
- * automática (etapa suspend_service se omite). No hay canal de correo todavía:
- * el aviso queda `scheduled` con `detail.delivery = pending_channel`.
+ * dunning_sequences/dunning_stages. Sin recargo por mora (D-04). La etapa
+ * `suspend_service` solo suspende el servicio cuando `hub.billing.dunning
+ * .auto_suspend` está activo (ver runSuspensions); apagada por defecto. No hay
+ * canal de correo todavía: el aviso queda `scheduled` con
+ * `detail.delivery = pending_channel`.
  */
 final class CollectionsService
 {
@@ -179,6 +183,100 @@ final class CollectionsService
         DunningNoticeDue::dispatch($invoice->organization_id, $id, $invoice->id);
 
         return true;
+    }
+
+    /**
+     * Suspensión por mora (etapa `suspend_service`): por comprobante abierto cuya
+     * etapa de suspensión (vencimiento + offset) ya llegó, suspende los servicios
+     * `active` vinculados por `invoice_items.service_id`. Los dominios no están en
+     * la tabla `services`, así que nunca se suspenden. Protegida por el interruptor
+     * `hub.billing.dunning.auto_suspend` (apagado por defecto); apagado no hace nada
+     * ni deja evento. Idempotente: un único evento por comprobante y etapa.
+     */
+    public function runSuspensions(?string $today = null): int
+    {
+        if (! (bool) config('hub.billing.dunning.auto_suspend', false)) {
+            return 0;
+        }
+        $today ??= now()->toDateString();
+        $stages = $this->stages();
+        $suspends = array_values(array_filter($stages, fn ($s) => $s->action === 'suspend_service'));
+        if ($suspends === []) {
+            return 0;
+        }
+        // Las etapas de suspensión son after_due (offset >= 0); no miran al futuro.
+        $count = 0;
+        Invoice::query()->whereIn('status', PaymentService::OPEN_STATUSES)->where('balance_minor', '>', 0)->whereNotNull('due_date')
+            ->where('due_date', '<=', $today)
+            ->orderBy('due_date')->orderBy('id')
+            ->chunkById(200, function ($invoices) use ($suspends, $today, &$count): void {
+                foreach ($invoices as $invoice) {
+                    $due = CarbonImmutable::parse($invoice->due_date->toDateString());
+                    $stage = null;
+                    foreach ($suspends as $candidate) {
+                        $date = $due->addDays((int) $candidate->offset_days)->toDateString();
+                        if ($date <= $today && ($stage === null || (int) $candidate->offset_days > (int) $stage->offset_days)) {
+                            $stage = $candidate;
+                        }
+                    }
+                    if ($stage !== null && $this->suspend($invoice, $stage, $due)) {
+                        $count++;
+                    }
+                }
+            });
+
+        return $count;
+    }
+
+    /** Suspende los servicios activos de la factura y deja un evento `suspend_service`. */
+    private function suspend(Invoice $invoice, object $stage, CarbonImmutable $due): bool
+    {
+        $serviceIds = DB::table('invoice_items')->where('invoice_id', $invoice->id)
+            ->whereNotNull('service_id')->distinct()->pluck('service_id')->all();
+        if ($serviceIds === []) {
+            // Factura sin servicios (p. ej. solo dominios o cargos sueltos): no hay nada que suspender.
+            return false;
+        }
+        // Idempotencia: reclama el evento (único por factura y etapa) ANTES de actuar.
+        $id = (string) Str::uuid();
+        $scheduledFor = $due->addDays((int) $stage->offset_days)->setTimeFromTimeString((string) $stage->send_time)->toIso8601String();
+        $inserted = DB::table('dunning_events')->insertOrIgnore([
+            'id' => $id, 'organization_id' => $invoice->organization_id, 'invoice_id' => $invoice->id, 'dunning_stage_id' => $stage->id,
+            'action' => 'suspend_service', 'status' => 'scheduled', 'scheduled_for' => $scheduledFor,
+            'detail' => json_encode(['offset_days' => (int) $stage->offset_days, 'candidate_service_ids' => array_values($serviceIds)], JSON_THROW_ON_ERROR),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        if ($inserted === 0) {
+            return false;
+        }
+        $reference = $invoice->series !== null && $invoice->number !== null ? "{$invoice->series}-{$invoice->number}" : $invoice->id;
+        $reason = "Suspensión automática por mora (comprobante {$reference}).";
+        $lifecycle = app(ServiceLifecycle::class);
+        $suspended = [];
+        $failed = [];
+        foreach (Service::query()->whereIn('id', $serviceIds)->where('status', 'active')->get() as $service) {
+            try {
+                $lifecycle->transition($service, 'suspend', $reason, null, 'dunning');
+                $suspended[] = $service->id;
+            } catch (\Throwable $e) {
+                // Carrera o estado cambiado entre la lectura y el bloqueo: se registra y se sigue.
+                $failed[] = $service->id;
+            }
+        }
+        DB::table('dunning_events')->where('id', $id)->update([
+            'status' => $suspended === [] ? 'skipped_exempt' : 'done', 'executed_at' => now(),
+            'service_id' => $suspended[0] ?? null,
+            'detail' => json_encode([
+                'offset_days' => (int) $stage->offset_days, 'candidate_service_ids' => array_values($serviceIds),
+                'suspended_service_ids' => $suspended, 'failed_service_ids' => $failed,
+            ], JSON_THROW_ON_ERROR),
+            'updated_at' => now(),
+        ]);
+        $this->audit->record('dunning.service_suspended', 'invoice', $invoice->id, null,
+            ['dunning_event_id' => $id, 'suspended_service_ids' => $suspended, 'failed_service_ids' => $failed],
+            [], $invoice->customer_id, ['type' => 'system', 'id' => null]);
+
+        return $suspended !== [];
     }
 
     /**

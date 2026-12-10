@@ -13,6 +13,7 @@ use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** Alta, confirmación y baja de TOTP, y MFA reciente (step-up). Requiere sesión. */
@@ -72,7 +73,7 @@ final class MfaController
     {
         /** @var User $user */
         $user = $request->user();
-        // M-IDN §4.2: si la política exige segundo factor, no se queda sin él (el método por correo aún no existe).
+        // M-IDN §4.2: si la política exige segundo factor, no se queda sin él (el correo es solo un canal de entrega, no un factor inscrito).
         if ($policy->mfaRequiredFor($user)) {
             throw ProblemException::forbidden('La política de seguridad exige segundo factor para su usuario.');
         }
@@ -87,16 +88,38 @@ final class MfaController
 
     public function stepUp(Request $request, AuthSessionManager $sessions): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:16']]);
+        $data = $request->validate([
+            'method' => ['sometimes', Rule::in(['totp', 'email'])],
+            'code' => ['required', 'string', 'max:16'],
+        ]);
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->hasMfa() || ! $this->mfa->verifyTotp($user, $data['code'])) {
+        $ok = ($data['method'] ?? 'totp') === 'email'
+            ? $this->mfa->verifyEmailCode($user, $data['code'])
+            : $this->mfa->verifyTotp($user, $data['code']);
+
+        if (! $user->hasMfa() || ! $ok) {
             throw ValidationException::withMessages(['code' => [__('problems.invalid_mfa_code')]]);
         }
 
         $sessions->markMfaVerified($request);
 
         return response()->json(['data' => ['mfa_verified_at' => now()->toIso8601ZuluString()]]);
+    }
+
+    /** POST /auth/mfa/step-up/email: envía un código al correo del usuario autenticado para el step-up. */
+    public function sendStepUpEmail(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->hasMfa()) {
+            throw ProblemException::forbidden('El segundo factor no está activo para su usuario.');
+        }
+
+        $sent = $this->mfa->sendEmailCode($user);
+
+        return response()->json(['data' => ['sent' => $sent]]);
     }
 }

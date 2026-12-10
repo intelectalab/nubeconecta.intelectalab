@@ -50,6 +50,14 @@ function systemDark(): boolean {
 const isMobile = () => window.matchMedia('(max-width:900px)').matches;
 const KIND_ICON: Record<SearchItem['kind'], string> = { Servicio: 'server', Dominio: 'globe', Comprobante: 'receipt' };
 
+/** Destinos de la barra inferior móvil (los demás viven en la hoja "Más"). */
+const BOTTOM_NAV: Array<{ id: Route; label: string; icon: string }> = [
+  { id: 'resumen', label: 'Inicio', icon: 'home' },
+  { id: 'servicios', label: 'Servicios', icon: 'server' },
+  { id: 'facturas', label: 'Facturas', icon: 'wallet' },
+  { id: 'soporte', label: 'Soporte', icon: 'msg' },
+];
+
 function MenuIcon() {
   return (
     <svg className="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -171,6 +179,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
   const notifRef = useRef<HTMLDivElement>(null);
   const userRef = useRef<HTMLDivElement>(null);
   const [drawer, setDrawer] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [palOpen, setPalOpen] = useState(false);
   const [explicit, setExplicit] = useState<Theme | null>(storedTheme);
   const [sysDark, setSysDark] = useState(systemDark);
@@ -235,6 +244,8 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
   const loadItems = useCallback(() => loadSearch(), [loadSearch]);
   const roleName = user.roles[0]?.name ?? '';
   const active = NAV_OF[route];
+  const facturasBadge = nav.flatMap((g) => g.items).find((i) => i.id === 'facturas')?.badge;
+  const moreActive = !BOTTOM_NAV.some((b) => b.id === active);
   const link = (r: Route) => (e: React.MouseEvent) => {
     e.preventDefault();
     go(r);
@@ -432,6 +443,48 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
           {children}
         </div>
       </main>
+
+      {/* Navegación inferior (solo móvil): destinos principales + hoja "Más" con el resto. */}
+      <nav className="bnav" aria-label="Navegación inferior">
+        {BOTTOM_NAV.map((item) => (
+          <a key={item.id} href={`#${item.id}`} onClick={link(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+            {item.id === 'facturas' && facturasBadge ? <span className="b">{facturasBadge}</span> : null}
+          </a>
+        ))}
+        <button type="button" onClick={() => setSheet(true)} aria-current={moreActive ? 'page' : undefined} aria-haspopup="dialog" aria-expanded={sheet} aria-label="Más opciones del menú">
+          <MenuIcon />
+          <span>Más</span>
+        </button>
+      </nav>
+
+      <div className={`sheet-root${sheet ? ' open' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && setSheet(false)} role="dialog" aria-modal="true" aria-label="Más opciones">
+        <div className="bsheet">
+          <button type="button" className="grip" aria-label="Cerrar" onClick={() => setSheet(false)} />
+          <h2>Menú</h2>
+          {nav.map((group) => (
+            <div key={group.title} style={{ marginBottom: 10 }}>
+              <div className="nav-title"><span>{group.title}</span></div>
+              <div style={{ display: 'grid', gap: 2 }}>
+                {group.items.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => { e.preventDefault(); setSheet(false); go(item.id); }}
+                    className={`nav-item ${active === item.id ? 'active' : ''}`}
+                    aria-current={active === item.id ? 'page' : undefined}
+                  >
+                    <Icon name={item.icon} />
+                    <span className="lbl">{item.label}</span>
+                    {item.badge ? <span className={`cnt ${item.hot ? 'hot' : ''}`}>{item.badge}</span> : null}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
