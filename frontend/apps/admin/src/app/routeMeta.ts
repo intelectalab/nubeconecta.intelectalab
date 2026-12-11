@@ -10,7 +10,7 @@ export type RouteId =
   | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda'
   | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp'
-  | 'plataforma'
+  | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -61,6 +61,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
+  'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },

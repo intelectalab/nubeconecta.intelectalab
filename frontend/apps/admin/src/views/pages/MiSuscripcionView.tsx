@@ -1,0 +1,141 @@
+/**
+ * Vista «mi-suscripcion» (#mi-suscripcion) — Multitenancy Fase 2: la suscripción
+ * del PROPIO inquilino a la plataforma (NubeConecta). La usa el staff del
+ * inquilino, no el operador. El backend resuelve la cuenta por la organización
+ * del usuario autenticado (sin fuga entre inquilinos) y expone su plan, estado y
+ * facturas, y permite pagarlas por Mercado Pago. Si la organización no es un
+ * inquilino (p. ej. la operadora), la API responde 404 y la vista lo explica.
+ */
+import { useState } from 'react';
+import { type MySubscription, type MySubscriptionInvoice, type TenantAccountStatus } from '@hub/api';
+import { useApp } from '../../app/context';
+import type { ViewProps } from '../../app/routes';
+import { DataTable, type Column } from '../../components/DataTable';
+import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui';
+import { errorText, fDate, moneyMinor, useLoad } from './clientes/shared';
+import { hub } from '../../auth/client';
+
+const tenancy = hub.tenancy;
+
+const STATUS_CHIP: Record<TenantAccountStatus, 'ok' | 'info' | 'warn' | 'danger' | ''> = {
+  trial: 'info', active: 'ok', past_due: 'warn', suspended: 'danger', cancelled: '', closed: '',
+};
+const STATUS_LABEL: Record<TenantAccountStatus, string> = {
+  trial: 'En prueba', active: 'Activa', past_due: 'Pago pendiente', suspended: 'Suspendida', cancelled: 'Cancelada', closed: 'Cerrada',
+};
+const CYCLE_LABEL: Record<string, string> = { monthly: 'mensual', annual: 'anual' };
+
+const INVOICE_CHIP: Record<string, 'ok' | 'info' | 'warn' | 'danger' | ''> = {
+  paid: 'ok', issued: 'info', partially_paid: 'warn', overdue: 'danger', draft: '', void: '',
+};
+const INVOICE_LABEL: Record<string, string> = {
+  paid: 'Pagada', issued: 'Emitida', partially_paid: 'Pago parcial', overdue: 'Vencida', draft: 'Borrador', void: 'Anulada',
+};
+
+export default function MiSuscripcionView(_props: ViewProps) {
+  const res = useLoad(() => tenancy.getMySubscription(), []);
+  const notTenant = res.error && (res.error as { status?: number }).status === 404;
+
+  return (
+    <>
+      <PageHead title="Mi suscripción" sub="Tu suscripción a la plataforma: el plan que tu empresa tiene contratado, su estado y tus comprobantes de pago." />
+      {res.error
+        ? notTenant
+          ? <div className="card"><div className="card-b"><EmptyState title="Sin suscripción de plataforma" text="Esta organización no es un inquilino de la plataforma, así que no tiene una suscripción que mostrar aquí." icon="building" /></div></div>
+          : <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></div>
+        : res.loading || !res.data
+          ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
+          : <Loaded sub={res.data} reload={res.reload} />}
+    </>
+  );
+}
+
+function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
+  const { toast, dialogs } = useApp();
+  const [busy, setBusy] = useState(false);
+
+  const payable = sub.invoices.filter((i) => i.payable);
+  const canPay = sub.card_payment_available && payable.length > 0;
+
+  const startSubscribe = () => {
+    dialogs.confirm({
+      title: 'Activar suscripción',
+      body: <p>Se creará tu suscripción al plan <strong>{sub.plan?.name ?? 'contratado'}</strong> y se emitirá la primera factura. Luego podrás pagarla con tarjeta.</p>,
+      okLabel: 'Activar',
+      onOk: async () => {
+        setBusy(true);
+        try {
+          await tenancy.subscribeMine();
+          toast('Suscripción activada', 'Ya puedes pagar tu primera factura.');
+          reload();
+        } catch (e) {
+          toast('No se pudo activar', errorText(e), 'err');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  };
+
+  const startPay = async () => {
+    setBusy(true);
+    try {
+      const { redirect_url } = await tenancy.payMine();
+      // Redirige al checkout de Mercado Pago; el pago se confirma por webhook.
+      window.location.assign(redirect_url);
+    } catch (e) {
+      toast('No se pudo iniciar el pago', errorText(e), 'err');
+      setBusy(false);
+    }
+  };
+
+  const cols: Column<MySubscriptionInvoice>[] = [
+    { key: 'number', header: 'Comprobante', render: (i) => <strong>{i.number}</strong> },
+    { key: 'issue', header: 'Fecha', render: (i) => fDate(i.issue_date), sort: (i) => i.issue_date ?? '' },
+    { key: 'total', header: 'Total', align: 'r', className: 'num', render: (i) => moneyMinor(i.total_minor, i.currency), sort: (i) => i.total_minor },
+    { key: 'balance', header: 'Saldo', align: 'r', className: 'num', render: (i) => (i.balance_minor > 0 ? moneyMinor(i.balance_minor, i.currency) : '—') },
+    { key: 'status', header: 'Estado', render: (i) => <Chip kind={INVOICE_CHIP[i.status] ?? ''}>{INVOICE_LABEL[i.status] ?? i.status}</Chip> },
+  ];
+
+  return (
+    <>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginTop: 12 }}>
+        <div className="card"><div className="card-b">
+          <div className="muted sm">Plan contratado</div>
+          <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>{sub.plan?.name ?? 'Sin plan asignado'}</div>
+          {sub.plan ? <div className="muted sm" style={{ marginTop: 2 }}>{moneyMinor(sub.plan.price_minor, sub.plan.currency)} · cobro {CYCLE_LABEL[sub.billing_cycle] ?? sub.billing_cycle}</div> : null}
+        </div></div>
+        <div className="card"><div className="card-b">
+          <div className="muted sm">Estado</div>
+          <div style={{ marginTop: 8 }}><Chip kind={STATUS_CHIP[sub.status] ?? ''}>{STATUS_LABEL[sub.status] ?? sub.status}</Chip></div>
+          {sub.status === 'trial' && sub.trial_ends_at ? <div className="muted sm" style={{ marginTop: 6 }}>Prueba hasta el {fDate(sub.trial_ends_at)}</div> : null}
+        </div></div>
+      </div>
+
+      {sub.status === 'past_due' ? <Note kind="warn" style={{ marginTop: 12 }}>Tienes un pago pendiente. Paga tu factura para evitar la suspensión del servicio.</Note> : null}
+
+      {!sub.subscribed ? (
+        <div className="card" style={{ marginTop: 12 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <strong>Activa tu suscripción</strong>
+            <div className="muted sm">{sub.status === 'trial' ? 'Estás en el periodo de prueba. Activa tu suscripción cuando quieras empezar a pagar.' : 'Aún no tienes una suscripción activa.'}</div>
+          </div>
+          <button className="btn primary" onClick={startSubscribe} disabled={busy}>Activar suscripción</button>
+        </div></div>
+      ) : null}
+
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>Mis comprobantes</span>
+          {canPay ? <button className="btn primary sm" onClick={startPay} disabled={busy}>Pagar con tarjeta</button> : null}
+        </div>
+        {sub.invoices.length === 0
+          ? <div className="card-b"><EmptyState title="Sin comprobantes" text={sub.subscribed ? 'Todavía no se ha emitido ninguna factura.' : 'Activa tu suscripción para recibir tu primera factura.'} icon="file" /></div>
+          : <DataTable columns={cols} rows={sub.invoices} rowKey={(i) => i.id} caption="Comprobantes de la suscripción" />}
+        {sub.subscribed && payable.length > 0 && !sub.card_payment_available
+          ? <div className="card-b"><Note>El pago en línea no está disponible ahora mismo. Contacta a tu proveedor para regularizar el pago.</Note></div>
+          : null}
+      </div>
+    </>
+  );
+}

@@ -120,6 +120,18 @@ final class ProvisionTenant implements ShouldBeUnique, ShouldQueue
         });
 
         TenantProvisioned::dispatch($this->operatorOrganizationId, $account->id, $tenantOrg->id, $signup->id);
+
+        // Fase 2: con cobro automático activo, se levanta la suscripción al aprovisionar;
+        // si no, la suscripción se crea al convertir la prueba (desde el panel del inquilino
+        // o el operador). No rompe el aprovisionamiento si la facturación está incompleta.
+        if ($settings->bool('tenancy.billing.auto_subscribe', false)) {
+            try {
+                app(\App\Modules\Tenancy\Services\TenantBillingService::class)->subscribe($account);
+                $current->set($this->operatorOrganizationId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
     }
 
     /** Plan público por defecto cuando el alta no eligió uno. Falla si no hay ninguno (error de configuración). */
