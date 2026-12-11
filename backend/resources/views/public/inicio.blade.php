@@ -12,7 +12,7 @@
                         <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse-dot"></span>
                         Plataforma white label para proveedores de hosting
                     </div>
-                    <h1 class="font-display text-[52px] xl:text-[64px] leading-[1.08] font-extrabold tracking-[-0.02em] text-on-secondary-fixed">
+                    <h1 class="font-display text-[clamp(32px,7vw,64px)] leading-[1.08] font-extrabold tracking-[-0.02em] text-on-secondary-fixed">
                         Vende hosting, dominios y cloud con tu propia marca.
                     </h1>
                     <p class="font-body-lg text-body-lg text-secondary leading-relaxed max-w-[540px]">
@@ -68,7 +68,5 @@
         </div>
     </section>
 
-    {{-- F1: pendientes de portar — tira de audiencia, demo, qué vender, 6 features,
-         personalización de marca, números, cumplimiento, comparación, testimonios,
-         precios (saas_plans), FAQ, blog, CTA final. --}}
+    @include('public.partials.home-sections')
 @endsection

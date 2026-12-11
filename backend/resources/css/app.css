@@ -24,20 +24,20 @@
   --font-code-md: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Escala tipográfica */
-  --text-display: 56px;
-  --text-display--line-height: 64px;
+  --text-display: clamp(32px, 8vw, 56px);
+  --text-display--line-height: 1.1;
   --text-display--letter-spacing: -0.03em;
   --text-display--font-weight: 800;
   --text-display-mobile: 38px;
   --text-display-mobile--line-height: 44px;
   --text-display-mobile--letter-spacing: -0.02em;
   --text-display-mobile--font-weight: 800;
-  --text-headline-lg: 40px;
-  --text-headline-lg--line-height: 48px;
+  --text-headline-lg: clamp(26px, 6.5vw, 40px);
+  --text-headline-lg--line-height: 1.2;
   --text-headline-lg--letter-spacing: -0.025em;
   --text-headline-lg--font-weight: 700;
-  --text-headline-md: 28px;
-  --text-headline-md--line-height: 36px;
+  --text-headline-md: clamp(22px, 5vw, 28px);
+  --text-headline-md--line-height: 1.28;
   --text-headline-md--letter-spacing: -0.02em;
   --text-headline-md--font-weight: 700;
   --text-headline-sm: 20px;

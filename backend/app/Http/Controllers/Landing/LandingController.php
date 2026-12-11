@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Landing;
 
+use App\Modules\Tenancy\Models\SaasPlan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -22,12 +24,21 @@ final class LandingController
             return redirect('/admin/');
         }
 
-        return view('public.inicio');
+        return view('public.inicio', ['plans' => $this->activePlans()]);
     }
 
     public function pricing(): View
     {
         return $this->soon('Precios');
+    }
+
+    /** Planes SaaS activos para la sección de precios; vacío → la vista usa el diseño estático. */
+    private function activePlans(): Collection
+    {
+        return SaasPlan::query()
+            ->where('status', 'active')
+            ->orderBy('price_minor')
+            ->get();
     }
 
     public function videos(): View

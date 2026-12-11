@@ -10,7 +10,7 @@
     ];
 @endphp
 <header class="fixed top-0 left-0 w-full z-50 shadow-[0_1px_8px_rgba(11,26,58,0.06)]">
-    <aside class="h-10 w-full bg-on-secondary-fixed text-on-primary flex items-center justify-center px-4 font-body-sm text-body-sm">
+    <aside class="h-10 w-full bg-on-secondary-fixed text-on-primary hidden sm:flex items-center justify-center px-4 font-body-sm text-body-sm">
         <div class="max-w-[1280px] w-full mx-auto flex items-center justify-center gap-space-sm text-center">
             <span class="opacity-90">Nuevo: plantillas de sitio listas para vender con tu marca</span>
             <a class="font-medium text-tertiary-fixed underline hover:text-on-primary transition-colors flex items-center gap-1" href="{{ route('landing.precios') }}">Ver planes <span class="text-[14px]">→</span></a>
@@ -50,13 +50,13 @@
                 </div>
             </div>
             <div class="flex items-center gap-space-md">
-                <div class="flex items-center bg-surface-container-low border border-surface-container rounded-xl p-1 font-code-sm text-code-sm" data-currency-toggle>
+                <div class="hidden sm:flex items-center bg-surface-container-low border border-surface-container rounded-xl p-1 font-code-sm text-code-sm" data-currency-toggle>
                     <button class="px-2.5 py-1 rounded bg-surface-container-lowest text-primary-container font-semibold shadow-sm" type="button" data-currency="PEN">S/</button>
                     <span class="text-outline px-1">|</span>
                     <button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors" type="button" data-currency="USD">US$</button>
                 </div>
                 <a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" href="{{ $portalUrl ?? '/portal/' }}">Iniciar sesión</a>
-                <a class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center transition-colors shadow-[0_4px_12px_rgba(36,80,240,0.2)] active:scale-[0.99]" href="{{ route('landing.registro') }}">Prueba gratis</a>
+                <a class="h-11 sm:h-12 px-4 sm:px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center whitespace-nowrap transition-colors shadow-[0_4px_12px_rgba(36,80,240,0.2)] active:scale-[0.99]" href="{{ route('landing.registro') }}">Prueba gratis</a>
             </div>
         </div>
     </nav>

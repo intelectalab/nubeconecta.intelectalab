@@ -21,10 +21,10 @@
     @vite(['resources/css/app.css'])
     @stack('head')
 </head>
-<body class="bg-surface font-body-md text-body-md text-on-surface antialiased">
+<body class="bg-surface font-body-md text-body-md text-on-surface antialiased overflow-x-hidden">
     @include('public.partials.nav')
 
-    <main class="w-full pt-[120px] bg-surface min-h-[calc(100vh-120px)]">
+    <main class="w-full pt-[80px] sm:pt-[120px] bg-surface min-h-[calc(100vh-120px)]">
         <div class="flex flex-col w-full">
             @yield('content')
         </div>
