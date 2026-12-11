@@ -6551,6 +6551,26 @@
       "description": "Ver hojas del Libro de Reclamaciones y sus respuestas.",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "blog.post.view",
+      "module_key": "blog",
+      "module": "BLG",
+      "entity": "post",
+      "action": "view",
+      "description": "Ver las entradas del blog de la web comercial",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "blog.post.manage",
+      "module_key": "blog",
+      "module": "BLG",
+      "entity": "post",
+      "action": "manage",
+      "description": "Crear, editar, publicar y eliminar entradas del blog",
+      "scope": "staff",
+      "operations": 3
     }
   ]
 }

@@ -27,6 +27,7 @@ const TicketsView = lazy(() => import('../views/pages/TicketsView'));
 const ReclamosView = lazy(() => import('../views/pages/ReclamosView'));
 const PrivacidadView = lazy(() => import('../views/pages/PrivacidadView'));
 const AyudaView = lazy(() => import('../views/pages/AyudaView'));
+const BlogView = lazy(() => import('../views/pages/BlogView'));
 const InfraView = lazy(() => import('../views/pages/InfraView'));
 const MonitoreoView = lazy(() => import('../views/pages/MonitoreoView'));
 const ProveedoresView = lazy(() => import('../views/pages/ProveedoresView'));
@@ -84,6 +85,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   reclamos: ReclamosView,
   privacidad: PrivacidadView,
   ayuda: AyudaView,
+  blog: BlogView,
   infra: InfraView,
   monitoreo: MonitoreoView,
   proveedores: ProveedoresView,

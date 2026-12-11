@@ -7,7 +7,7 @@ export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'reportes'
-  | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda'
+  | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp'
   | 'plataforma' | 'mi-suscripcion'
@@ -52,6 +52,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   reclamos: { t: 'Libro de Reclamaciones', g: 'Soporte', ic: 'book' },
   privacidad: { t: 'Datos personales (ARCO)', g: 'Soporte', ic: 'shield' },
   ayuda: { t: 'Centro de ayuda', g: 'Soporte', ic: 'info' },
+  blog: { t: 'Blog', g: 'Soporte', ic: 'edit' },
   infra: { t: 'Inventario', g: 'Infraestructura', ic: 'server' },
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },

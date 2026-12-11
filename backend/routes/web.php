@@ -13,6 +13,7 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/precios', 'pricing')->name('precios');
     Route::get('/videos', 'videos')->name('videos');
     Route::get('/blog', 'blog')->name('blog');
+    Route::get('/blog/{slug}', 'blogArticulo')->name('blog.articulo');
     Route::get('/ayuda', 'ayuda')->name('ayuda');
     Route::get('/ayuda/{slug}', 'ayudaArticulo')->name('ayuda.articulo');
     Route::get('/registro', 'registro')->name('registro');

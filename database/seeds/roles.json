@@ -219,6 +219,7 @@
         "assistant.conversation.view",
         "assistant.conversation.update",
         "helpdesk.*",
+        "blog.*",
         "work.*",
         "vault.secret.view",
         "vault.secret.reveal",

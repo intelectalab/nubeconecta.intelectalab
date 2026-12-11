@@ -3198,6 +3198,30 @@ CREATE TABLE kb_articles (
 CREATE INDEX ON kb_articles (organization_id, status, visibility);
 COMMENT ON TABLE kb_articles IS 'Artículos de la base de conocimientos del sistema, públicos (portal y asistente) o internos para soporte, por idioma y marca. El blog y la base de conocimientos de las webs viven en WordPress (docs/00 §26) y no se copian aquí.';
 
+CREATE TABLE blog_posts (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    brand_id         uuid NULL REFERENCES brands(id),
+    author_name      text NOT NULL,
+    title            text NOT NULL,
+    slug             text NOT NULL,
+    excerpt          text NULL,
+    body             text NOT NULL,
+    cover_image_url  text NULL,
+    status           text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+    published_at     timestamptz NULL,
+    meta_title       text NULL,
+    meta_description text NULL,
+    locale           text NOT NULL DEFAULT 'es',
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    deleted_at timestamptz NULL
+);
+CREATE UNIQUE INDEX blog_posts_org_locale_slug_live ON blog_posts (organization_id, locale, slug) WHERE deleted_at IS NULL;
+CREATE INDEX blog_posts_status_published_idx ON blog_posts (status, published_at DESC);
+CREATE INDEX blog_posts_slug_idx ON blog_posts (slug);
+COMMENT ON TABLE blog_posts IS 'Entradas del blog de la web comercial (Blade), redactadas desde el panel. Sin concurrencia optimista (sin columna version).';
+
 CREATE TABLE satisfaction_surveys (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id uuid NOT NULL REFERENCES organizations(id),

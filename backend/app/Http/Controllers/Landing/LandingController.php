@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Landing;
 
 use App\Modules\Identity\Models\Organization;
+use App\Modules\Blog\Models\BlogPost;
 use App\Modules\Support\Models\KbArticle;
 use App\Modules\Support\Models\KbCategory;
 use App\Modules\Support\Services\KbService;
@@ -59,9 +60,47 @@ final class LandingController
         return $this->soon('Videos');
     }
 
-    public function blog(): View
+    // --- Blog ---------------------------------------------------------------
+
+    public function blog(Request $request): View
     {
-        return $this->soon('Blog');
+        $this->useOperatorOrganization();
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 100);
+
+        $query = $this->publishedPosts();
+        if ($q !== '') {
+            $query->where(fn (Builder $w) => $w->where('title', 'ilike', "%{$q}%")->orWhere('excerpt', 'ilike', "%{$q}%")->orWhere('body', 'ilike', "%{$q}%"));
+        }
+        $posts = $query->orderByDesc('published_at')->paginate(9)->withQueryString();
+
+        return view('public.blog', ['posts' => $posts, 'q' => $q]);
+    }
+
+    public function blogArticulo(string $slug): View
+    {
+        $this->useOperatorOrganization();
+        $post = $this->publishedPosts()->where('slug', $slug)->first();
+        abort_if($post === null, 404);
+
+        $related = $this->publishedPosts()
+            ->where('id', '!=', $post->id)
+            ->orderByDesc('published_at')->limit(3)
+            ->get(['id', 'title', 'slug', 'excerpt', 'cover_image_url', 'published_at']);
+
+        return view('public.blog-articulo', [
+            'post' => $post,
+            'body' => $this->sanitizeHtml((string) $post->body),
+            'related' => $related,
+        ]);
+    }
+
+    /** Entradas publicadas (ya vencida su fecha), comunes o de la marca NubeConecta. */
+    private function publishedPosts(): Builder
+    {
+        return BlogPost::query()
+            ->where('status', 'published')
+            ->where('published_at', '<=', now())
+            ->where(fn (Builder $w) => $w->whereNull('brand_id')->orWhereIn('brand_id', \App\Modules\Brands\Models\Brand::query()->whereRaw('lower(code) = ?', ['nubeconecta'])->select('id')));
     }
 
     // --- Centro de ayuda (KB público) ---------------------------------------
