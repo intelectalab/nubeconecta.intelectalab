@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'NubeConecta — Plataforma de hosting y cloud con tu marca')</title>
+    <meta name="description" content="@yield('meta_description', 'NubeConecta: vende hosting, dominios y cloud con tu propia marca. Facturación SUNAT, cobranza automática, portal del cliente y soporte en un solo sistema.')">
+
+    {{-- Open Graph --}}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="@yield('title', 'NubeConecta')">
+    <meta property="og:description" content="@yield('meta_description', 'Vende hosting, dominios y cloud con tu propia marca.')">
+    <meta property="og:site_name" content="NubeConecta">
+
+    {{-- Fuentes (TODO F4: self-host por rendimiento/privacidad) --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css'])
+    @stack('head')
+</head>
+<body class="bg-surface font-body-md text-body-md text-on-surface antialiased">
+    @include('public.partials.nav')
+
+    <main class="w-full pt-[120px] bg-surface min-h-[calc(100vh-120px)]">
+        <div class="flex flex-col w-full">
+            @yield('content')
+        </div>
+    </main>
+
+    {{-- WhatsApp flotante (TODO: número real desde ajuste de marca) --}}
+    <a aria-label="Contactar por WhatsApp" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-on-secondary-fixed hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_20px_rgba(11,26,58,0.25)] transition-all duration-200 hover:scale-105 active:scale-95" href="{{ $whatsappUrl ?? 'https://wa.me/51999999999' }}" rel="noopener noreferrer" target="_blank">
+        <span class="material-symbols-outlined text-[28px]">chat</span>
+    </a>
+
+    @include('public.partials.footer')
+    @stack('scripts')
+</body>
+</html>
