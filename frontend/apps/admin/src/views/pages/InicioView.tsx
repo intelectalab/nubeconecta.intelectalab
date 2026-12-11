@@ -16,7 +16,7 @@ import { Icon, SevIcon } from '../../components/Icon';
 import { DualMoney } from '../../components/Money';
 import { CapBar, DayChip, EmptyState, KpiCard, Legend, Note, PageHead } from '../../components/ui';
 import {
-  BR, MES, MESL, NF0, NF2, SEV,
+  MES, MESL, NF0, NF2, SEV,
   compact, fD, fDL, moneyRaw,
 } from '../../data';
 import type { MoneyPair, Sev } from '../../data';
@@ -38,7 +38,7 @@ const COB_VENCIDAS = LIVE ? 'antiguedad' : 'vencidas';
 const COB_PRONTO = LIVE ? 'antiguedad' : 'pronto';
 
 export default function InicioView(_props: ViewProps) {
-  const { brand, navigate, dataVersion } = useApp();
+  const { brand, brandName, navigate, dataVersion } = useApp();
   const { user } = useSession();
   const m = useMoney();
   const act = useActions();
@@ -100,7 +100,7 @@ export default function InicioView(_props: ViewProps) {
       <PageHead
         crumbs={[['Operación', 'inicio'], ['Resumen del día', 'inicio']]}
         title={`${greet}, ${firstName}`}
-        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brand === 'all' ? 'Todas las marcas' : BR[brand].n} · ${attention.data ? `${pending} ${pending === 1 ? 'asunto requiere' : 'asuntos requieren'} atención` : 'Resumen operativo'}`}
+        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brandName(brand)} · ${attention.data ? `${pending} ${pending === 1 ? 'asunto requiere' : 'asuntos requieren'} atención` : 'Resumen operativo'}`}
         actions={
           <>
             <button type="button" className="btn" onClick={() => navigate('cobranza')}>
