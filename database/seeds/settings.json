@@ -3966,6 +3966,92 @@
       "edit_permission": "settings.setting.update",
       "origin": "§27",
       "notes": "Definir con la política de privacidad (Ley 29733); solo guardan el HMAC de la IP."
+    },
+    {
+      "key": "tenancy.trial_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días de prueba gratuita de una cuenta inquilina nueva antes de requerir pago.",
+      "type": "integer",
+      "default": 14,
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
+      "key": "tenancy.signup.auto_approve",
+      "group": "SaaS (plataforma)",
+      "description": "Si los registros de la web comercial se aprovisionan automáticamente al verificar el correo (true) o esperan aprobación de ventas (false).",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "tenancy.signup.email_token_hours",
+      "group": "SaaS (plataforma)",
+      "description": "Horas de validez del enlace de verificación de correo del registro de un inquilino.",
+      "type": "integer",
+      "default": 24,
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "hours"
+    },
+    {
+      "key": "tenancy.signup.verify_url",
+      "group": "SaaS (plataforma)",
+      "description": "Página de la web comercial a la que apunta el enlace de verificación de correo (se le añade ?token=...).",
+      "type": "string",
+      "default": "https://www.nubeconecta.com/verificar",
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "tenancy.signup.reserved_subdomains",
+      "group": "SaaS (plataforma)",
+      "description": "Subdominios que no puede tomar un inquilino (reservados de la plataforma).",
+      "type": "list",
+      "default": ["www", "app", "api", "admin", "portal", "panel", "mail", "static", "cdn", "status"],
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "tenancy.platform_domain",
+      "group": "SaaS (plataforma)",
+      "description": "Dominio bajo el que viven los subdominios de los inquilinos (<subdominio>.<dominio>).",
+      "type": "string",
+      "default": "nubeconecta.com",
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "tenancy.public.usd_pen_rate",
+      "group": "SaaS (plataforma)",
+      "description": "Tipo de cambio USD→PEN que la web comercial usa para mostrar en soles los planes en dólares (lo mantiene el operador; no es un feed en vivo).",
+      "type": "decimal",
+      "default": 3.75,
+      "requires_definition": false,
+      "levels": ["global"],
+      "edit_roles": ["superadmin"],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
     }
   ]
 }

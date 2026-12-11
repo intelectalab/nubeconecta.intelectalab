@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Http\Controllers\PublicExchangeRateController;
+use App\Modules\Tenancy\Http\Controllers\PublicPlatformStatusController;
+use App\Modules\Tenancy\Http\Controllers\PublicSaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
+use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,3 +31,24 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
         Route::patch('plans/{id}', [SaasPlanController::class, 'update'])->whereUuid('id')->middleware('permission:tenancy.plan.manage')->name('plans.update');
         Route::post('plans/{id}/archive', [SaasPlanController::class, 'archive'])->whereUuid('id')->middleware('permission:tenancy.plan.manage')->name('plans.archive');
     });
+
+/**
+ * API pública para la web comercial nubeconecta.com (M-TEN, F1). No usa permisos.
+ * Las rutas que escriben exigen el token de servicio (habilidad saas:signup); las
+ * abiertas se limitan por IP. El token firmado del correo es la credencial de
+ * verify-email.
+ */
+Route::prefix('public/saas')->name('public.saas.')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('plans', [PublicSaasPlanController::class, 'index'])->name('plans.index');
+    Route::post('signups/verify-email', [SaasSignupController::class, 'verifyEmail'])->middleware('throttle:tenancy-signup')->name('signups.verify-email');
+
+    Route::middleware('saas.service_token')->group(function (): void {
+        Route::get('subdomain-availability', [SaasSignupController::class, 'subdomainAvailability'])->name('subdomain-availability');
+        Route::post('signups', [SaasSignupController::class, 'store'])->middleware(['idempotency:optional', 'throttle:tenancy-signup'])->name('signups.store');
+    });
+});
+
+Route::prefix('public')->name('public.')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('platform-status', [PublicPlatformStatusController::class, 'show'])->name('platform-status');
+    Route::get('exchange-rates/latest', [PublicExchangeRateController::class, 'latest'])->name('exchange-rates.latest');
+});
