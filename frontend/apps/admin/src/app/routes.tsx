@@ -36,6 +36,7 @@ const BovedaView = lazy(() => import('../views/pages/BovedaView'));
 const RespaldosView = lazy(() => import('../views/pages/RespaldosView'));
 const WpView = lazy(() => import('../views/pages/WpView'));
 const PlataformaView = lazy(() => import('../views/pages/PlataformaView'));
+const MiSuscripcionView = lazy(() => import('../views/pages/MiSuscripcionView'));
 const AjustesView = lazy(() => import('../views/pages/AjustesView'));
 const AparienciaView = lazy(() => import('../views/pages/AparienciaView'));
 const AccesoPortalView = lazy(() => import('../views/pages/AccesoPortalView'));
@@ -92,6 +93,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   respaldos: RespaldosView,
   wp: WpView,
   plataforma: PlataformaView,
+  'mi-suscripcion': MiSuscripcionView,
   ajustes: AjustesView,
   apariencia: AparienciaView,
   'acceso-portal': AccesoPortalView,

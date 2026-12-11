@@ -266,7 +266,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
 
   const dimSpec = dc ? hbSpec(dc) : null;
   const xSpec = c2 ? hbSpec(c2) : null;
-  const brandName = F.brand === 'all' ? '' : ' · ' + BR[F.brand as BrandId].n;
+  const brandName = F.brand === 'all' ? '' : ' · ' + (BR[F.brand as BrandId]?.n ?? String(F.brand));
 
   return (
     <>

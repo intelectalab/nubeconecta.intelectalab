@@ -45,6 +45,7 @@ final class TenantProvisioner
                     'subdomain' => $data['subdomain'] ?? null,
                     'country' => $data['country'] ?? 'PE',
                     'is_operator' => false,
+                    'kind' => 'tenant',   // M-TEN: inquilino (la guarda de tenant_accounts lo exige)
                     'saas_plan_id' => $data['saas_plan_id'] ?? null,
                     'saas_status' => 'active',
                     'saas_renewal_date' => $data['saas_renewal_date'] ?? null,

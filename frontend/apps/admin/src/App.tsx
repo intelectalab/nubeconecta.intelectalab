@@ -122,7 +122,13 @@ function Shell() {
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
-  const { route, param, navSeq, brand, setBrand, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
+  const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
+
+  // Publica los nombres de marca reales al contexto para que cualquier vista
+  // resuelva el nombre por id (el filtro global usa ids reales, no claves demo).
+  useEffect(() => {
+    setBrandNames(Object.fromEntries(brands.map((b) => [b.id, b.name])));
+  }, [brands, setBrandNames]);
 
   const [collapsed, setCollapsed] = useState(() => lsGet('ap.collapsed') === '1');
   const [drawer, setDrawer] = useState(false);

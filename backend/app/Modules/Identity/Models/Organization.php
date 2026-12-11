@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Models\SaasPlan;
 use App\Shared\Database\Concerns\TracksVersionAndActor;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -21,9 +22,12 @@ class Organization extends Model
 
     public const SAAS_STATUSES = ['trial', 'active', 'suspended', 'cancelled'];
 
+    /** M-TEN: operadora (dueña de NubeConecta) vs inquilina (proveedor que lo usa). */
+    public const KINDS = ['operator', 'tenant'];
+
     protected $fillable = [
         'name', 'slug', 'country', 'default_currency', 'default_locale', 'default_timezone',
-        'is_operator', 'saas_plan_id', 'saas_status', 'saas_renewal_date', 'subdomain',
+        'is_operator', 'kind', 'saas_plan_id', 'saas_status', 'saas_renewal_date', 'subdomain',
     ];
 
     protected function casts(): array
@@ -37,6 +41,18 @@ class Organization extends Model
     public function saasPlan(): BelongsTo
     {
         return $this->belongsTo(SaasPlan::class, 'saas_plan_id');
+    }
+
+    /** M-TEN: la organización operadora (dueña de los planes y de las vistas de plataforma). */
+    public function scopeOperators(Builder $query): Builder
+    {
+        return $query->where('kind', 'operator');
+    }
+
+    /** M-TEN: las organizaciones inquilinas (proveedores que usan NubeConecta). */
+    public function scopeTenants(Builder $query): Builder
+    {
+        return $query->where('kind', 'tenant');
     }
 
     /** Devuelve la organización existente o crea la primera con config('hub.organization'). */

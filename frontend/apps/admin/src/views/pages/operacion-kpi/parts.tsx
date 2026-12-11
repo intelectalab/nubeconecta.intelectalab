@@ -251,7 +251,7 @@ export function GoalsModal({ open, group, F, onClose }: { open: boolean; group: 
   return <GoalsInner group={group} F={F} onClose={onClose} />;
 }
 function GoalsInner({ group, F, onClose }: { group: string; F: KpiFilter; onClose: () => void }) {
-  const { role, toast, refresh } = useApp();
+  const { role, toast, refresh, brandName } = useApp();
   const gs = kGroups(role);
   const [GD, setGD] = useState<GoalDraft>(() => ({ g: gs.some((x) => x[0] === group) ? group : gs[0][0], b: F.brand, p: F.kPer === 'rango' ? 'mes' : F.kPer, tmp: {} }));
   const [err, setErr] = useState('');
@@ -265,7 +265,7 @@ function GoalsInner({ group, F, onClose }: { group: string; F: KpiFilter; onClos
     }
     Object.assign(GOALS, GD.tmp);
     onClose();
-    toast('Metas guardadas', `${n} metas · ${GD.b === 'all' ? 'todas las marcas' : BR[GD.b].n} · ${GD.p}`);
+    toast('Metas guardadas', `${n} metas · ${GD.b === 'all' ? 'todas las marcas' : brandName(GD.b)} · ${GD.p}`);
     refresh();
   };
   return (
@@ -461,5 +461,5 @@ export function KpiGroupCharts({ g, F }: { g: string; F: KpiFilter }) {
 }
 
 /** Marca o «todas las marcas» para subtítulos. */
-export const brandLabel = (b: KpiFilter['brand'], lower = true): string => (b === 'all' ? (lower ? 'todas las marcas' : 'Todas las marcas') : BR[b].n);
+export const brandLabel = (b: KpiFilter['brand'], lower = true): string => (b === 'all' ? (lower ? 'todas las marcas' : 'Todas las marcas') : (BR[b]?.n ?? String(b)));
 export { cmpLabel };
