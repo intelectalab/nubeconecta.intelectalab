@@ -14,6 +14,10 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/videos', 'videos')->name('videos');
     Route::get('/blog', 'blog')->name('blog');
     Route::get('/ayuda', 'ayuda')->name('ayuda');
+    Route::get('/ayuda/{slug}', 'ayudaArticulo')->name('ayuda.articulo');
     Route::get('/registro', 'registro')->name('registro');
+    Route::post('/registro', 'registroStore')->name('registro.store')->middleware('throttle:10,1');
+    Route::get('/registro/subdominio', 'subdominioCheck')->name('registro.subdominio')->middleware('throttle:60,1');
+    Route::get('/verificar', 'verificar')->name('verificar');
     Route::get('/libro-de-reclamaciones', 'libro')->name('libro');
 });

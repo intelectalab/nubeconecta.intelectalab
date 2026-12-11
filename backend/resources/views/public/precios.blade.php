@@ -118,7 +118,7 @@
                     @if($plan->max_staff_users)<li class="flex items-start gap-2.5"><span class="material-symbols-outlined text-[18px] text-tertiary-container shrink-0 mt-0.5">check_circle</span><span>{{ $plan->max_staff_users }} usuarios de equipo</span></li>@endif
                 </ul>
             </div>
-            <a href="{{ route('landing.registro') }}" class="w-full py-3 px-4 rounded-xl {{ $featured ? 'bg-primary-container hover:bg-primary text-on-primary shadow-md' : 'bg-surface-container-high hover:bg-secondary-fixed text-on-secondary-fixed' }} font-body-md text-body-md font-semibold text-center transition-colors">Empezar prueba de 14 días</a>
+            <a href="{{ route('landing.registro', ['plan' => $plan->code]) }}" class="w-full py-3 px-4 rounded-xl {{ $featured ? 'bg-primary-container hover:bg-primary text-on-primary shadow-md' : 'bg-surface-container-high hover:bg-secondary-fixed text-on-secondary-fixed' }} font-body-md text-body-md font-semibold text-center transition-colors">Empezar prueba de 14 días</a>
         </div>
         @endforeach
     </div>
