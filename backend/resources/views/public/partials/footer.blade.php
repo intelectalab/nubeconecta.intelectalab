@@ -48,8 +48,9 @@
                 <h4 class="font-eyebrow text-eyebrow uppercase text-surface-variant font-semibold tracking-wider">Legal &amp; Empresa</h4>
                 <ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant mb-space-sm">
                     <li class="hover:text-on-primary transition-colors"><a href="#">Sobre NubeConecta</a></li>
-                    <li class="hover:text-on-primary transition-colors"><a href="#">Términos del servicio</a></li>
-                    <li class="hover:text-on-primary transition-colors"><a href="#">Privacidad de datos</a></li>
+                    <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.terminos') }}">Términos del servicio</a></li>
+                    <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.privacidad') }}">Privacidad de datos</a></li>
+                    <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.reembolsos') }}">Reembolsos y cancelaciones</a></li>
                     <li class="hover:text-on-primary transition-colors"><a href="#">Acuerdos SLA 99.9%</a></li>
                 </ul>
                 <a class="p-3 border border-surface-variant/40 rounded-xl bg-secondary/20 hover:bg-secondary/40 transition-colors flex items-center gap-space-sm" href="{{ route('landing.libro') }}">

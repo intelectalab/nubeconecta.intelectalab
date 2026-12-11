@@ -17,6 +17,7 @@ use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -254,9 +255,108 @@ final class LandingController
         }
     }
 
+    // --- Páginas legales (copia provisional hasta la revisión legal) --------
+
+    private function contactEmail(): string
+    {
+        return (string) (config('hub.commercial.contact_email') ?: 'soporte@nubeconecta.com');
+    }
+
+    /** @param list<array<string,mixed>> $blocks */
+    private function legal(string $title, string $lead, array $blocks): View
+    {
+        return view('public.legal', ['pageTitle' => $title, 'lead' => $lead, 'blocks' => $blocks]);
+    }
+
+    public function privacidad(): View
+    {
+        $mail = $this->contactEmail();
+
+        return $this->legal(
+            'Política de privacidad',
+            'Estamos finalizando la revisión legal de nuestra política de privacidad. El texto definitivo se publicará en esta página.',
+            [[
+                'heading' => 'Tus datos personales (Ley N.° 29733)',
+                'paragraphs' => ["Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición (ARCO) sobre tus datos personales escribiéndonos a {$mail} e indicando tu solicitud, nombre completo, tipo y número de documento. Verificaremos tu identidad y te responderemos dentro del plazo legal."],
+            ]],
+        );
+    }
+
+    public function terminos(): View
+    {
+        return $this->legal(
+            'Términos y condiciones',
+            'Estamos finalizando la revisión legal de nuestros términos. El texto definitivo se publicará en esta página.',
+            [['paragraphs' => ["Para consultas sobre el servicio mientras tanto, escríbenos a {$this->contactEmail()}."]]],
+        );
+    }
+
+    public function reembolsos(): View
+    {
+        return $this->legal(
+            'Reembolsos y cancelaciones',
+            'Estamos finalizando la revisión legal de nuestra política de reembolsos y cancelaciones. El texto definitivo se publicará en esta página.',
+            [['paragraphs' => ["Para solicitudes de reembolso o cancelación, escríbenos a {$this->contactEmail()} con los datos de tu suscripción."]]],
+        );
+    }
+
     public function libro(): View
     {
-        return $this->soon('Libro de Reclamaciones');
+        return $this->legal(
+            'Libro de Reclamaciones',
+            'Conforme al Código de Protección y Defensa del Consumidor (Ley N.° 29571).',
+            [
+                ['paragraphs' => [
+                    'Proveedor: GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117, marca NubeConecta.',
+                    "El formulario virtual del Libro de Reclamaciones se habilitará en esta página. Mientras tanto, puedes registrar tu reclamo o queja escribiendo a {$this->contactEmail()} con tus datos, el servicio contratado y el detalle; te enviaremos la constancia con su número de registro.",
+                ]],
+                ['definitions' => [
+                    'Reclamo' => 'disconformidad relacionada con los productos o servicios.',
+                    'Queja' => 'disconformidad no relacionada con los productos o servicios, o malestar respecto a la atención.',
+                ]],
+            ],
+        );
+    }
+
+    // --- SEO ----------------------------------------------------------------
+
+    public function sitemap(): Response
+    {
+        $this->useOperatorOrganization();
+        $urls = [];
+        $add = function (string $loc, $lastmod = null) use (&$urls): void {
+            $urls[] = ['loc' => $loc, 'lastmod' => $lastmod?->toAtomString()];
+        };
+
+        $add(url('/'));
+        $add(route('landing.precios'));
+        $add(route('landing.ayuda'));
+        foreach ($this->publicArticles()->orderBy('title')->get(['slug', 'updated_at', 'published_at']) as $a) {
+            $add(route('landing.ayuda.articulo', $a->slug), $a->updated_at ?? $a->published_at);
+        }
+        $add(route('landing.blog'));
+        foreach ($this->publishedPosts()->orderByDesc('published_at')->get(['slug', 'updated_at', 'published_at']) as $p) {
+            $add(route('landing.blog.articulo', $p->slug), $p->updated_at ?? $p->published_at);
+        }
+        $add(route('landing.videos'));
+        foreach (['privacidad', 'terminos', 'reembolsos', 'libro'] as $name) {
+            $add(route('landing.'.$name));
+        }
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        foreach ($urls as $u) {
+            $xml .= '  <url><loc>'.e($u['loc']).'</loc>'.($u['lastmod'] ? '<lastmod>'.$u['lastmod'].'</lastmod>' : '').'</url>'."\n";
+        }
+        $xml .= '</urlset>'."\n";
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    public function robots(): Response
+    {
+        $txt = "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /portal\nSitemap: ".url('/sitemap.xml')."\n";
+
+        return response($txt, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
     }
 
     private function soon(string $title): View

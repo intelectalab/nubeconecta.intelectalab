@@ -73,6 +73,18 @@ return [
         'brand' => env('HUB_PORTAL_BRAND', 'NubeConecta'),
     ],
 
+    // Web comercial (landing Blade). Ajustes no secretos usados por las vistas públicas:
+    // - alojamientoplus_url: sistema de ventas EXTERNO de infraestructura (hosting/VPS/dominios);
+    //   la landing solo enlaza allí (CTAs de infra y 301 de las URLs viejas de producto).
+    // - contact_email: correo mostrado en las páginas legales (privacidad/ARCO, términos, libro).
+    //   CONFIRMAR el buzón real monitoreado antes del corte de producción.
+    // - panel_url: destino del enlace "Entra a tu panel" tras verificar el registro.
+    'commercial' => [
+        'alojamientoplus_url' => env('COMMERCIAL_ALOJAMIENTOPLUS_URL', 'https://alojamientoplus.com'),
+        'contact_email' => env('COMMERCIAL_CONTACT_EMAIL', 'soporte@nubeconecta.com'),
+        'panel_url' => env('COMMERCIAL_PANEL_URL', 'https://panel.nubeconecta.com/admin/'),
+    ],
+
     'files' => [
         'disk' => env('FILES_DISK', 'local'),
         'max_bytes' => 10485760,
