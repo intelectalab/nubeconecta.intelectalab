@@ -171,6 +171,9 @@ final class TenantBillingTest extends SalesFlowTestCase
         $this->assertSame('basico', $data['plan']['code']);
         $this->assertCount(1, $data['invoices']);
         $this->assertSame($invA->id, $data['invoices'][0]['id']);
+        // La disponibilidad del pago se evalúa en el contexto de la operadora (donde
+        // vive el medio card_gateway), no en el del inquilino; si no, saldría false.
+        $this->assertTrue($data['card_payment_available']);
 
         // La operadora (su superadmin) no es un inquilino → 404.
         $this->actAs($this->operatorSuperadmin);

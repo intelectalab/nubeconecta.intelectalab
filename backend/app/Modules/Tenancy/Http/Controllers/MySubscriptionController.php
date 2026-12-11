@@ -34,6 +34,12 @@ final class MySubscriptionController
     public function show(): JsonResponse
     {
         $account = $this->account();
+
+        // La disponibilidad del pago en línea (medio card_gateway + pasarela) se
+        // evalúa en el contexto de la OPERADORA, donde vive ese medio; si se
+        // consultara en el contexto del inquilino saldría siempre false.
+        $this->organization->set($account->organization_id);
+
         $plan = $account->saas_plan_id === null ? null
             : \App\Modules\Tenancy\Models\SaasPlan::query()->withoutGlobalScope('organization')->find($account->saas_plan_id);
 
