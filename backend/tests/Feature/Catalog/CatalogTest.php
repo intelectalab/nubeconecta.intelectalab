@@ -76,6 +76,36 @@ final class CatalogTest extends IdentityTestCase
         }
     }
 
+    public function test_sellable_product_gets_a_brand_listing_so_it_shows_on_the_web(): void
+    {
+        // Producto marcado «venta en línea» con marca → se le crea su ficha para esa marca.
+        ['category' => $category, 'product' => $product, 'plan' => $plan] = $this->catalog();
+        $listing = DB::table('product_listings')->where('product_id', $product)->where('brand_id', $this->brand)->whereNull('deleted_at');
+        $this->assertSame(1, (clone $listing)->count());
+        $this->assertSame(['es' => 'Hosting Pyme'], json_decode((string) (clone $listing)->value('display_name'), true));
+
+        // Un producto por cotización (sellable_online=false) NO crea ficha.
+        $quote = $this->postJson('/api/v1/admin/products', ['code' => 'VPS-COTIZA', 'category_id' => $category, 'brand_id' => $this->brand, 'name' => 'VPS a medida', 'billing_type' => 'recurring', 'sellable_online' => false])->assertCreated()->json('data.id');
+        $this->assertSame(0, DB::table('product_listings')->where('product_id', $quote)->count());
+
+        // Al marcarlo luego como venta en línea aparece la ficha; re-guardar no la duplica.
+        $this->patchJson("/api/v1/admin/products/{$quote}", ['version' => 1, 'sellable_online' => true])->assertOk();
+        $this->assertSame(1, DB::table('product_listings')->where('product_id', $quote)->whereNull('deleted_at')->count());
+        $this->patchJson("/api/v1/admin/products/{$quote}", ['version' => 2, 'name' => 'VPS a medida v2'])->assertOk();
+        $this->assertSame(1, DB::table('product_listings')->where('product_id', $quote)->whereNull('deleted_at')->count());
+
+        // La ficha hace que el producto salga en el catálogo del plugin (con un precio vigente).
+        $this->postJson('/api/v1/admin/plan-prices', ['plan_id' => $plan, 'currency' => 'PEN', 'price_minor' => 3490, 'effective_from' => now()->subDay()->toDateString()])->assertCreated();
+        $org = DB::table('organizations')->value('id');
+        $site = (string) Str::uuid();
+        DB::table('wp_sites')->insert(['id' => $site, 'organization_id' => $org, 'brand_id' => $this->brand, 'name' => 'Web AP', 'base_url' => 'https://www.ap.test']);
+        $plain = 'tok-'.Str::random(20);
+        DB::table('wp_site_tokens')->insert(['id' => Str::uuid(), 'organization_id' => $org, 'wp_site_id' => $site, 'name' => 'Plugin', 'token_hash' => hash('sha256', $plain), 'token_last_four' => substr($plain, -4), 'expires_at' => now()->addDay()]);
+        $plans = $this->flushHeaders()->withHeaders(['Authorization' => "Bearer {$plain}", 'X-Hub-Plugin-Version' => '99.0.0'])
+            ->getJson('/api/v1/public/wp/catalog/plans?type=hosting&currency=PEN')->assertOk();
+        $this->assertContains('host-pyme-m', array_column($plans->json('data'), 'code'));
+    }
+
     public function test_permissions_hide_costs_and_isolate_organizations(): void
     {
         ['category' => $category, 'plan' => $plan] = $this->catalog();
