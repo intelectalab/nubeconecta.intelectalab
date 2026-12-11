@@ -29,7 +29,7 @@ final class LandingController
 
     public function pricing(): View
     {
-        return $this->soon('Precios');
+        return view('public.precios', ['plans' => $this->activePlans()]);
     }
 
     /** Planes SaaS activos para la sección de precios; vacío → la vista usa el diseño estático. */
