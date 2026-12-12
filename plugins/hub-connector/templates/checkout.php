@@ -24,6 +24,7 @@ if (!defined('ABSPATH')) {
             <h2 class="hub-checkout__plan"><?php echo esc_html($s['name']); ?></h2>
             <?php if ($s['tagline'] !== '') : ?><p class="hub-checkout__tagline"><?php echo esc_html($s['tagline']); ?></p><?php endif; ?>
             <p class="hub-checkout__price"><strong><?php echo esc_html($s['price']); ?></strong> <span><?php echo esc_html($s['cycle_label']); ?></span></p>
+            <p class="hub-checkout__discount" data-coupon-line hidden></p>
             <?php if (! empty($s['tax_included'])) : ?><p class="hub-checkout__tax"><?php echo esc_html__('Precio con IGV incluido.', 'hub-connector'); ?></p><?php endif; ?>
             <p class="hub-checkout__note"><?php echo esc_html__('Pagas el primer periodo ahora con Mercado Pago. Te enviaremos tus accesos por correo.', 'hub-connector'); ?></p>
         </aside>
@@ -33,6 +34,7 @@ if (!defined('ABSPATH')) {
               data-action="<?php echo esc_url($data['action']); ?>"
               data-nonce="<?php echo esc_attr($data['nonce']); ?>"
               data-thanks="<?php echo esc_url($data['thanks_url']); ?>"
+              data-coupon-endpoint="<?php echo esc_url($data['coupon_endpoint']); ?>"
               data-domain-endpoint="<?php echo esc_url($data['domain_endpoint']); ?>"
               data-domain-nonce="<?php echo esc_attr($data['domain_nonce']); ?>"
               data-plan-minor="<?php echo esc_attr((string) ($s['amount_minor'] ?? 0)); ?>"
@@ -75,6 +77,17 @@ if (!defined('ABSPATH')) {
                 <span class="hub-checkout__domain-state" id="hub-co-domain-state" data-domain-state role="status" aria-live="polite"></span>
                 <span class="hub-form__error" data-error="domain"></span>
             </p>
+
+            <div class="hub-form__field hub-checkout__coupon">
+                <label for="hub-co-coupon"><?php echo esc_html__('¿Tienes un cupón? (opcional)', 'hub-connector'); ?></label>
+                <span class="hub-checkout__coupon-row">
+                    <input type="text" id="hub-co-coupon" name="coupon_code" placeholder="<?php echo esc_attr__('Código de descuento', 'hub-connector'); ?>"
+                           autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="64">
+                    <button type="button" class="hub-button hub-button--ghost" data-coupon-apply><?php echo esc_html__('Aplicar', 'hub-connector'); ?></button>
+                </span>
+                <span class="hub-form__error" data-error="coupon_code"></span>
+                <span class="hub-checkout__coupon-ok" data-coupon-ok role="status" aria-live="polite" hidden></span>
+            </div>
 
             <?php if (! empty($data['addons'])) : ?>
             <fieldset class="hub-checkout__addons">

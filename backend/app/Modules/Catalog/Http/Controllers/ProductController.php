@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Http\Controllers;
 
+use App\Modules\Brands\Models\Brand;
 use App\Modules\Catalog\Events\ProductCatalogChanged;
 use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductListing;
 use App\Shared\Http\Controllers\ResourceController;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
@@ -107,7 +109,7 @@ final class ProductController extends ResourceController
     /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
     public function summary(): JsonResponse
     {
-        $row = \App\Modules\Catalog\Models\Product::query()->selectRaw(
+        $row = Product::query()->selectRaw(
             'count(*) as total,'
             .' count(*) filter (where is_active) as active,'
             .' count(*) filter (where not is_active) as inactive,'
@@ -141,7 +143,43 @@ final class ProductController extends ResourceController
 
     protected function afterSave(Model $model, bool $creating, ?array $before): void
     {
+        $this->syncOnlineListings($model);
         ProductCatalogChanged::dispatch($model->organization_id, $model->getKey(), null, $creating ? 'created' : 'updated');
+    }
+
+    /**
+     * Un producto marcado «venta en línea» obtiene su ficha por marca (product_listings)
+     * para que aparezca en la web comercial, sin crearla a mano. Idempotente: crea la que
+     * falte, restaura la que estuviera archivada y nunca borra ni pisa una ficha ya curada.
+     * Producto de una marca → esa marca; «todas las marcas» → todas las marcas.
+     */
+    private function syncOnlineListings(Model $product): void
+    {
+        if (! (bool) $product->getAttribute('sellable_online')) {
+            return;
+        }
+        $brand = $product->getAttribute('brand_id');
+        $brandIds = $brand !== null
+            ? [(string) $brand]
+            : Brand::query()->pluck('id')->map(static fn ($id) => (string) $id)->all();
+
+        foreach ($brandIds as $brandId) {
+            $listing = ProductListing::withTrashed()
+                ->where('product_id', $product->getKey())
+                ->where('brand_id', $brandId)
+                ->first();
+            if ($listing === null) {
+                ProductListing::create([
+                    'product_id' => $product->getKey(),
+                    'brand_id' => $brandId,
+                    'display_name' => ['es' => (string) $product->getAttribute('name')],
+                    'sellable_online' => true,
+                ]);
+            } elseif ($listing->trashed()) {
+                $listing->restore();
+                $listing->update(['sellable_online' => true]);
+            }
+        }
     }
 
     protected function afterDelete(Model $model): void

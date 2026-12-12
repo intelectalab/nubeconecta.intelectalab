@@ -18,13 +18,13 @@ nubeconecta.com {
   }
 }
 
-# Web comercial (WordPress)
+# Web comercial (landing Blade, servida por el sistema)
 {$WP_DOMAIN} {
   encode zstd gzip
-  # El portal del cliente no está en WordPress; redirige al panel del sistema.
+  # El portal del cliente vive en el sistema; /portal aquí redirige al panel.
   @portal path /portal /portal/*
   route {
     redir @portal https://{$HUB_DOMAIN}/portal/ permanent
-    reverse_proxy wordpress:80
+    reverse_proxy web:80
   }
 }

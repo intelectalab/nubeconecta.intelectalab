@@ -7,10 +7,10 @@ export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'reportes'
-  | 'tickets' | 'reclamos' | 'ayuda'
+  | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp'
-  | 'plataforma'
+  | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -50,7 +50,9 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   reportes: { t: 'Finanzas', g: 'Finanzas', ic: 'chart' },
   tickets: { t: 'Tickets', g: 'Soporte', ic: 'msg' },
   reclamos: { t: 'Libro de Reclamaciones', g: 'Soporte', ic: 'book' },
+  privacidad: { t: 'Datos personales (ARCO)', g: 'Soporte', ic: 'shield' },
   ayuda: { t: 'Centro de ayuda', g: 'Soporte', ic: 'info' },
+  blog: { t: 'Blog', g: 'Soporte', ic: 'edit' },
   infra: { t: 'Inventario', g: 'Infraestructura', ic: 'server' },
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },
@@ -60,6 +62,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
+  'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },

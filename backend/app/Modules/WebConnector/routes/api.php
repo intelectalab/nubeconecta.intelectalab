@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\WebConnector\Http\Controllers\LegalDocumentController;
+use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\PublicCheckoutController;
 use App\Modules\WebConnector\Http\Controllers\WebFormController;
 use App\Modules\WebConnector\Http\Controllers\WebFormSubmissionController;
@@ -10,10 +11,11 @@ use App\Modules\WebConnector\Http\Controllers\WpCacheInvalidationController;
 use App\Modules\WebConnector\Http\Controllers\WpComplaintController;
 use App\Modules\WebConnector\Http\Controllers\WpDomainAvailabilityController;
 use App\Modules\WebConnector\Http\Controllers\WpFormSubmissionController;
+use App\Modules\WebConnector\Http\Controllers\WpPrivacyRequestController;
 use App\Modules\WebConnector\Http\Controllers\WpPublicController;
-use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteTokenController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -92,12 +94,17 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
     // Libro de Reclamaciones público: registrar una hoja y consultar su estado por el código de la constancia.
     Route::post('complaints', [WpComplaintController::class, 'store'])->name('complaints.store');
     Route::get('complaints/{code}', [WpComplaintController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('complaints.status');
+    // Datos personales (ARCO, Ley 29733) públicos: presentar una solicitud y consultar su estado por el código.
+    Route::post('privacy-requests', [WpPrivacyRequestController::class, 'store'])->name('privacy-requests.store');
+    Route::get('privacy-requests/{code}', [WpPrivacyRequestController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('privacy-requests.status');
     // Checkout de autoservicio: crea cliente + factura y arranca el pago con Mercado Pago (relay server-side del plugin).
     Route::post('checkout', [PublicCheckoutController::class, 'store'])->name('checkout.store');
     Route::get('checkout/addons', [PublicCheckoutController::class, 'addons'])->name('checkout.addons');
+    // Previsualiza el descuento de un cupón para el total mostrado (sin crear ni cobrar nada).
+    Route::post('checkout/coupon', [PublicCheckoutController::class, 'coupon'])->name('checkout.coupon');
     // Preflight CORS del widget embebible (docs/15 §4): refleja el origen solicitado.
     // La pertenencia a allowed_origins se exige en la petición real (403 origin_not_allowed).
-    Route::options('{any}', function (\Illuminate\Http\Request $request) {
+    Route::options('{any}', function (Request $request) {
         $response = response()->noContent();
         $origin = trim((string) $request->header('Origin', ''));
         if ($origin !== '') {

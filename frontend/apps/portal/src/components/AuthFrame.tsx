@@ -1,6 +1,6 @@
 import { useEffect, useState, type FC, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
-import { applyBrandPrimary } from '../brandTheme';
+import { applyBrandPrimary, readableFill } from '../brandTheme';
 
 type LoginBranding = {
   brand_name: string; logo_url: string | null; hero_title: string; hero_subtitle: string;
@@ -22,6 +22,15 @@ const FALLBACK: LoginBranding = {
   colors: { bg_from: null, bg_mid: null, bg_to: null, accent: null },
 };
 const STORAGE_KEY = 'nubeconecta.login_branding';
+
+/** Divide el nombre para resaltar la 2.ª parte (por espacio o por mayúscula interna, p. ej. Nube|Conecta); si no hay corte, no se resalta. Debe coincidir con la vista previa del panel (Acceso del portal). */
+function splitBrand(name: string): [string, string] {
+  const clean = name.trim();
+  const words = clean.split(/\s+/);
+  if (words.length > 1) return [words[0], ` ${words.slice(1).join(' ')}`];
+  const camel = clean.search(/(?<=[a-záéíóúñ])[A-ZÁÉÍÓÚÑ]/);
+  return camel > 0 ? [clean.slice(0, camel), clean.slice(camel)] : ['', clean];
+}
 let brandingCache: LoginBranding | null = null;
 let brandingRequest: Promise<LoginBranding> | null = null;
 
@@ -61,7 +70,7 @@ function useLoginBranding() {
 /** Marca del portal (logo + nombre). */
 export const AuthLogo: FC = () => {
   const brand = useLoginBranding();
-  const [first, ...rest] = brand.brand_name.split(/\s+/);
+  const [first, rest] = splitBrand(brand.brand_name);
   return <span className="auth-logo">
     {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> : <svg viewBox="0 0 48 36" aria-hidden="true">
       <path
@@ -80,7 +89,7 @@ export const AuthLogo: FC = () => {
       />
     </svg>}
     <b>
-      {rest.length ? <>{first}<span style={brand.colors.accent ? { color: brand.colors.accent } : undefined}>{` ${rest.join(' ')}`}</span></> : brand.brand_name}
+      {first ? <>{first}<span style={brand.colors.accent ? { color: brand.colors.accent } : undefined}>{rest}</span></> : brand.brand_name}
     </b>
   </span>;
 };
@@ -88,14 +97,18 @@ export const AuthLogo: FC = () => {
 /** Panel de marca del acceso al portal (compartido por acceso, activación y restablecimiento). */
 export const AuthArt: FC = () => {
   const brand = useLoginBranding();
-  const [first, ...rest] = brand.brand_name.split(/\s+/);
+  const [first, rest] = splitBrand(brand.brand_name);
   const colors = brand.colors ?? FALLBACK.colors;
   const background = `radial-gradient(ellipse at 20% 0%, ${colors.bg_from ?? '#17326b'} 0%, ${colors.bg_mid ?? '#0c1833'} 60%, ${colors.bg_to ?? '#060b18'} 100%)`;
   // El formulario (lado derecho) toma el color de marca que se edita en el branding del
   // acceso (el acento del panel izquierdo): botón «Ingresar», enlaces y focos coinciden.
   // Al salir del login se restaura el tema por defecto (tras iniciar sesión manda el de la marca del cliente).
+  // En claro, el botón «Ingresar» va sobre la tarjeta blanca: un acento muy claro se
+  // oscurece para que destaque. En oscuro, va sobre tarjeta oscura: se mantiene el acento
+  // (y la tinta del texto se calcula según su luminancia en brandTheme).
   useEffect(() => {
-    applyBrandPrimary(colors.accent ?? null, colors.accent ?? null);
+    const accent = colors.accent ?? null;
+    applyBrandPrimary(accent ? readableFill(accent) : null, accent);
     return () => applyBrandPrimary(null, null);
   }, [colors.accent]);
   return (
@@ -122,7 +135,7 @@ export const AuthArt: FC = () => {
             />
           </svg>}
           <b>
-            {rest.length ? <>{first}<span style={{ color: colors.accent ?? '#c9d8ff' }}>{` ${rest.join(' ')}`}</span></> : brand.brand_name}
+            {first ? <>{first}<span style={{ color: colors.accent ?? '#c9d8ff' }}>{rest}</span></> : brand.brand_name}
           </b>
         </span>
       </div>

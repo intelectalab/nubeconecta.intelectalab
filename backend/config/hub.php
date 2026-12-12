@@ -16,6 +16,11 @@ return [
         // solo host; en multi-host o para que sobrevivan a un rebuild, usar un disco
         // compartido (p. ej. 's3'). Lectura, escritura y purga deben usar el mismo.
         'exports_disk' => env('HUB_PRIVACY_EXPORTS_DISK', 'local'),
+        // Solicitudes ARCO del titular (Ley 29733). Plazo de respuesta por defecto en
+        // DÍAS HÁBILES y antelación de la alerta interna. CONFIRMAR con asesoría legal
+        // el plazo exacto por tipo (acceso vs. rectificación/cancelación/oposición).
+        'arco_response_days' => (int) env('HUB_PRIVACY_ARCO_RESPONSE_DAYS', 15),
+        'arco_warn_days' => (int) env('HUB_PRIVACY_ARCO_WARN_DAYS', 3),
     ],
 
     // Carpeta de los seeds canónicos (roles.json, permissions.json, settings.json).
@@ -66,6 +71,18 @@ return [
     'portal' => [
         'url' => env('HUB_PORTAL_URL', 'http://localhost:3001'),
         'brand' => env('HUB_PORTAL_BRAND', 'NubeConecta'),
+    ],
+
+    // Web comercial (landing Blade). Ajustes no secretos usados por las vistas públicas:
+    // - alojamientoplus_url: sistema de ventas EXTERNO de infraestructura (hosting/VPS/dominios);
+    //   la landing solo enlaza allí (CTAs de infra y 301 de las URLs viejas de producto).
+    // - contact_email: correo mostrado en las páginas legales (privacidad/ARCO, términos, libro).
+    //   CONFIRMAR el buzón real monitoreado antes del corte de producción.
+    // - panel_url: destino del enlace "Entra a tu panel" tras verificar el registro.
+    'commercial' => [
+        'alojamientoplus_url' => env('COMMERCIAL_ALOJAMIENTOPLUS_URL', 'https://alojamientoplus.com'),
+        'contact_email' => env('COMMERCIAL_CONTACT_EMAIL', 'soporte@nubeconecta.com'),
+        'panel_url' => env('COMMERCIAL_PANEL_URL', 'https://panel.nubeconecta.com/admin/'),
     ],
 
     'files' => [

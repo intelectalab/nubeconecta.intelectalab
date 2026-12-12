@@ -62,6 +62,7 @@ class CheckoutShortcode extends PlanShortcode
             'summary' => $summary,
             'found' => is_array($plan) && $summary !== null,
             'action' => rest_url('hub-connector/v1/checkout'),
+            'coupon_endpoint' => rest_url('hub-connector/v1/checkout/coupon'),
             'nonce' => wp_create_nonce('hub_connector_checkout'),
             'domain_endpoint' => rest_url('hub-connector/v1/domains/availability'),
             'domain_nonce' => wp_create_nonce('hub_connector_domains'),

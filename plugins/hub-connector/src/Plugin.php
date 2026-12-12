@@ -110,15 +110,28 @@ class Plugin
                 'permission_callback' => '__return_true',
             ]);
             // Checkout de autoservicio: el navegador envía los datos con nonce; se reenvía al sistema con el token del sitio.
+            $checkoutRelay = new \HubConnector\Rest\CheckoutRelayController($this->client);
             register_rest_route('hub-connector/v1', '/checkout', [
                 'methods' => 'POST',
-                'callback' => [new \HubConnector\Rest\CheckoutRelayController($this->client), 'handle'],
+                'callback' => [$checkoutRelay, 'handle'],
+                'permission_callback' => '__return_true',
+            ]);
+            // Previsualización del descuento de un cupón (mismo nonce); no crea ni cobra nada.
+            register_rest_route('hub-connector/v1', '/checkout/coupon', [
+                'methods' => 'POST',
+                'callback' => [$checkoutRelay, 'coupon'],
                 'permission_callback' => '__return_true',
             ]);
             // Disponibilidad de dominios (D-35): la consulta la hace el navegador con nonce; no se guarda nada.
             register_rest_route('hub-connector/v1', '/domains/availability', [
                 'methods' => 'GET',
                 'callback' => [new DomainAvailabilityController($this->client), 'handle'],
+                'permission_callback' => '__return_true',
+            ]);
+            // Datos personales (ARCO, Ley 29733): el navegador envía el formulario con nonce; se reenvía al sistema.
+            register_rest_route('hub-connector/v1', '/privacy-request', [
+                'methods' => 'POST',
+                'callback' => [new \HubConnector\Rest\PrivacyRelayController($this->client), 'handle'],
                 'permission_callback' => '__return_true',
             ]);
         });
@@ -144,6 +157,7 @@ class Plugin
             new PreciosDominiosShortcode($this, 'hub_dominios'),
             new FormularioShortcode($this),
             new \HubConnector\Shortcodes\CheckoutShortcode($this),
+            new \HubConnector\Shortcodes\DatosPersonalesShortcode($this),
             new LegalShortcode($this),
             new LegalShortcode($this, 'hub_documento_legal'),
         ];
