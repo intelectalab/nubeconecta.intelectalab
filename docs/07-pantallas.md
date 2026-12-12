@@ -40,7 +40,7 @@ Aplican a todas las pantallas del panel y del portal. Son criterio de aceptació
 Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `support`, `documentation`, `external_accountant`, `temp_technician`, `customer_admin`, `customer_user`); "público" para páginas sin sesión y "todo el personal" para pantallas comunes del panel. El permiso de cada acción está en la especificación del módulo.
 
 
-### Panel interno (204 pantallas)
+### Panel interno (214 pantallas)
 
 | Código | Pantalla | Módulo | Rol principal | Acciones clave |
 |---|---|---|---|---|
@@ -208,6 +208,8 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-AUT-10 | Webhooks entrantes | AUT · Automation | admin | Reprocesar; Ver payload |
 | P-AUT-11 | Editor de plantillas de texto enriquecido | AUT · Automation | admin | Guardar; Vista previa; Insertar imagen; Enviar prueba a correo interno; Ver historial |
 | P-AUT-12 | Historial de versiones del texto | AUT · Automation | documentation | Ver versión; Restaurar |
+| P-AUT-13 | Migraciones desde otros sistemas | AUT · Automation | admin | Nueva migración; Abrir |
+| P-AUT-14 | Detalle de migración (mapeo, simulación y reporte) | AUT · Automation | admin | Analizar; Guardar mapeo; Simular; Ejecutar; Cancelar; Descargar reporte |
 | P-DSH-01 | Dashboard comercial | DSH · Dashboard | admin | Abrir detalle de indicador; Guardar filtros |
 | P-DSH-02 | Dashboard financiero | DSH · Dashboard | admin | Abrir antigüedad de deuda; Abrir rentabilidad; Abrir contracargos |
 | P-DSH-03 | Dashboard operativo | DSH · Dashboard | support | Abrir bandeja de tickets; Abrir alertas; Abrir nodos |
@@ -226,9 +228,9 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MON-11 | Detalle de solicitud de restauración | MON · Monitoring | support | Aprobar; Rechazar; Iniciar restauración; Cerrar con evidencia; Marcar fallida |
 | P-MON-12 | Herramientas de respaldos por nodo | MON · Monitoring | support | Registrar herramienta; Editar; Leer respaldos ahora |
 | P-MON-13 | Plan de recuperación del sistema | MON · Monitoring | admin | Registrar prueba; Abrir ajustes de objetivos |
-| P-WCN-01 | Sitios WordPress conectados | WCN · WebConnector | admin | Conectar sitio; Abrir detalle |
-| P-WCN-02 | Detalle del sitio y tokens | WCN · WebConnector | admin | Guardar; Crear token (se muestra una vez); Revocar token; Generar o rotar secreto de firma; Probar webhook |
-| P-WCN-03 | Generador de shortcodes | WCN · WebConnector | sales | Generar; Copiar shortcode; Copiar bloque |
+| P-WCN-01 | Sitios conectados (WordPress y webs a medida) | WCN · WebConnector | admin | Conectar sitio WordPress; Conectar web a medida (widget); Abrir detalle |
+| P-WCN-02 | Detalle del sitio y tokens | WCN · WebConnector | admin | Guardar; Crear token (se muestra una vez); Crear clave publicable del widget con su fragmento; Editar orígenes permitidos; Revocar token; Generar o rotar secreto de firma; Probar webhook |
+| P-WCN-03 | Generador de shortcodes | WCN · WebConnector | sales | Generar; Copiar shortcode; Copiar bloque; Copiar código para web a medida |
 | P-WCN-04 | Formularios | WCN · WebConnector | sales | Crear formulario; Editar; Activar o desactivar; Dar de baja |
 | P-WCN-05 | Editor de formulario | WCN · WebConnector | sales | Guardar; Guardar campos; Activar; Copiar shortcode |
 | P-WCN-06 | Envíos de formularios | WCN · WebConnector | sales | Ver detalle; Reintentar derivación; Marcar como spam; Abrir prospecto; Abrir ticket |
@@ -236,6 +238,9 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-WCN-08 | Documentos legales | WCN · WebConnector | sales | Crear documento; Nueva versión; Publicar; Ver aceptaciones; Copiar shortcode |
 | P-WCN-09 | Aceptaciones de documentos legales | WCN · WebConnector | admin | Exportar |
 | P-WCN-10 | Avisos de invalidación | WCN · WebConnector | admin | Renovar caché ahora; Reintentar |
+| P-WCN-14 | Plantillas de sitio | WCN · WebConnector | admin | Crear plantilla; Abrir; Retirar |
+| P-WCN-15 | Detalle de plantilla y versiones | WCN · WebConnector | admin | Subir versión; Publicar versión; Ver manifiesto |
+| P-WCN-16 | Instalar plantilla para una marca | WCN · WebConnector | sales | Instalar; Ver vista previa; Reintentar; Cancelar; Publicar (admin) |
 | P-AIA-01 | Perfiles del asistente | AIA · Assistant | admin | Crear perfil; Activar o desactivar |
 | P-AIA-02 | Editor del perfil y prueba | AIA · Assistant | admin | Guardar; Probar en seco |
 | P-AIA-03 | Conversaciones | AIA · Assistant | sales | Abrir detalle |
@@ -248,6 +253,11 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-LRC-07 | Hojas de prueba eliminadas | LRC · Complaints | documentation | Ver copia de la hoja; Exportar |
 | P-LRC-08 | Vista pública del Libro de Reclamaciones | LRC · Complaints | documentation | Cambiar de marca; Copiar shortcode |
 | P-LRC-09 | Responder hoja de reclamación | LRC · Complaints | documentation | Elegir plantilla; Vista previa de la carta; Enviar al consumidor; Subir imagen |
+| P-TEN-01 | Proveedores (inquilinos) | TEN · Tenancy | admin | Abrir; Suspender; Cancelar; Exportar |
+| P-TEN-02 | Detalle del proveedor | TEN · Tenancy | admin | Cambiar plan; Activar; Suspender; Cancelar; Cerrar; Exportar datos |
+| P-TEN-03 | Registros desde la web | TEN · Tenancy | sales | Aprobar; Rechazar |
+| P-TEN-04 | Planes y complementos de NubeConecta | TEN · Tenancy | admin | Crear plan; Editar; Destacar; Retirar; Crear complemento |
+| P-TEN-05 | Mi suscripción (panel del proveedor) | TEN · Tenancy | admin del inquilino | Cambiar plan o ciclo; Sumar bloques; Cancelar al final del periodo; Exportar mis datos; Pagar ahora |
 
 
 ### Portal del cliente y páginas públicas (37 pantallas)
@@ -293,4 +303,4 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
 
 
-**Total: 241 pantallas** (204 del panel interno y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).
+**Total: 251 pantallas** (214 del panel interno, incluida "Mi suscripción" del panel de cada proveedor de NubeConecta, y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

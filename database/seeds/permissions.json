@@ -1,57 +1,7 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 641,
+  "count": 692,
   "permissions": [
-    {
-      "code": "tenancy.tenant.view",
-      "module_key": "tenancy",
-      "module": "TEN",
-      "entity": "tenant",
-      "action": "view",
-      "description": "Ver los inquilinos (organizaciones cliente) de la plataforma SaaS, su plan, estado y uso.",
-      "scope": "staff",
-      "operations": 2
-    },
-    {
-      "code": "tenancy.tenant.create",
-      "module_key": "tenancy",
-      "module": "TEN",
-      "entity": "tenant",
-      "action": "create",
-      "description": "Dar de alta un inquilino nuevo (crea su organización, sus roles de sistema y su primer administrador).",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "tenancy.tenant.update",
-      "module_key": "tenancy",
-      "module": "TEN",
-      "entity": "tenant",
-      "action": "update",
-      "description": "Suspender, reactivar o cambiar el plan de un inquilino.",
-      "scope": "staff",
-      "operations": 3
-    },
-    {
-      "code": "tenancy.plan.view",
-      "module_key": "tenancy",
-      "module": "TEN",
-      "entity": "plan",
-      "action": "view",
-      "description": "Ver los planes de la suscripción SaaS que la operadora ofrece a los inquilinos.",
-      "scope": "staff",
-      "operations": 2
-    },
-    {
-      "code": "tenancy.plan.manage",
-      "module_key": "tenancy",
-      "module": "TEN",
-      "entity": "plan",
-      "action": "manage",
-      "description": "Crear, editar o archivar los planes de la suscripción SaaS.",
-      "scope": "staff",
-      "operations": 3
-    },
     {
       "code": "assistant.conversation.update",
       "module_key": "assistant",
@@ -191,6 +141,56 @@
       "description": "Ver exportaciones",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "automation.external_migration.create",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "create",
+      "description": "Crear una migración desde otro sistema (WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV) con su archivo o credenciales de origen.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.execute",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "execute",
+      "description": "Ejecutar la importación de una migración ya simulada sin errores bloqueantes (con Idempotency-Key).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.update",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "update",
+      "description": "Editar el mapeo de una migración, analizar el origen, simular la importación y cancelarla.",
+      "scope": "staff",
+      "operations": 4
+    },
+    {
+      "code": "automation.external_migration.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "view",
+      "description": "Ver las migraciones desde otros sistemas, sus conteos por entidad y su reporte.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "automation.external_migration_item.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration_item",
+      "action": "view",
+      "description": "Ver cada registro de origen de una migración con su destino y su error.",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "automation.import.approve",
@@ -2160,7 +2160,7 @@
       "action": "export",
       "description": "Exportar en cola los valores de los indicadores de los grupos que el usuario puede ver.",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "dashboard.kpi.update",
@@ -2180,7 +2180,7 @@
       "action": "view",
       "description": "Ver el catálogo de indicadores y el detalle (definición, fórmula, serie y meta) de los grupos que el usuario puede ver.",
       "scope": "staff",
-      "operations": 2
+      "operations": 3
     },
     {
       "code": "dashboard.kpi_collections.view",
@@ -2943,16 +2943,6 @@
       "operations": 1
     },
     {
-      "code": "identity.file.view",
-      "module_key": "identity",
-      "module": "IDN",
-      "entity": "file",
-      "action": "view",
-      "description": "Ver archivos",
-      "scope": "staff",
-      "operations": 2
-    },
-    {
       "code": "identity.file.delete",
       "module_key": "identity",
       "module": "IDN",
@@ -2961,6 +2951,16 @@
       "description": "Eliminar archivos",
       "scope": "staff",
       "operations": 1
+    },
+    {
+      "code": "identity.file.view",
+      "module_key": "identity",
+      "module": "IDN",
+      "entity": "file",
+      "action": "view",
+      "description": "Ver archivos",
+      "scope": "staff",
+      "operations": 2
     },
     {
       "code": "identity.organization.update",
@@ -4233,6 +4233,26 @@
       "operations": 1
     },
     {
+      "code": "portal.complaint.create",
+      "module_key": "portal",
+      "module": "PRT",
+      "entity": "complaint",
+      "action": "create",
+      "description": "Registrar reclamos y quejas en el Libro de Reclamaciones desde el portal",
+      "scope": "customer",
+      "operations": 6
+    },
+    {
+      "code": "portal.complaint.view",
+      "module_key": "portal",
+      "module": "PRT",
+      "entity": "complaint",
+      "action": "view",
+      "description": "Ver los reclamos y quejas del cliente en el portal",
+      "scope": "customer",
+      "operations": 3
+    },
+    {
       "code": "portal.consent.update",
       "module_key": "portal",
       "module": "PRT",
@@ -4521,26 +4541,6 @@
       "description": "Ver servicios del cliente (consulta)",
       "scope": "customer",
       "operations": 4
-    },
-    {
-      "code": "portal.complaint.create",
-      "module_key": "portal",
-      "module": "PRT",
-      "entity": "complaint",
-      "action": "create",
-      "description": "Registrar reclamos y quejas en el Libro de Reclamaciones desde el portal",
-      "scope": "customer",
-      "operations": 6
-    },
-    {
-      "code": "portal.complaint.view",
-      "module_key": "portal",
-      "module": "PRT",
-      "entity": "complaint",
-      "action": "view",
-      "description": "Ver los reclamos y quejas del cliente en el portal",
-      "scope": "customer",
-      "operations": 3
     },
     {
       "code": "portal.ticket.create",
@@ -5823,6 +5823,326 @@
       "operations": 1
     },
     {
+      "code": "tenancy.plan.manage",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "plan",
+      "action": "manage",
+      "description": "Crear, editar o archivar los planes de la suscripción SaaS.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "tenancy.plan.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "plan",
+      "action": "view",
+      "description": "Ver los planes de la suscripción SaaS que la operadora ofrece a los inquilinos.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.saas_addon.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "create",
+      "description": "Crear complementos del plan de NubeConecta (bloques de clientes, marcas, usuarios, migración asistida).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_addon.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "update",
+      "description": "Editar o retirar complementos del plan de NubeConecta.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_addon.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "view",
+      "description": "Ver los complementos del plan de NubeConecta.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.saas_plan.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "create",
+      "description": "Crear planes comerciales de NubeConecta con precio, límites y funciones.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_plan.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "update",
+      "description": "Editar, destacar, publicar o retirar planes comerciales de NubeConecta.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_plan.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "view",
+      "description": "Ver los planes comerciales de NubeConecta.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant",
+      "action": "create",
+      "description": "Dar de alta un inquilino nuevo (crea su organización, sus roles de sistema y su primer administrador).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant",
+      "action": "update",
+      "description": "Suspender, reactivar o cambiar el plan de un inquilino.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "tenancy.tenant.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant",
+      "action": "view",
+      "description": "Ver los inquilinos (organizaciones cliente) de la plataforma SaaS, su plan, estado y uso.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_account.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "create",
+      "description": "Crear a mano la cuenta de un proveedor (inquilino) sin pasar por el registro de la web.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "export",
+      "description": "Generar la exportación completa de los datos de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.suspend",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "suspend",
+      "description": "Suspender a un proveedor: su panel queda en solo lectura (MFA reciente).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.terminate",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "terminate",
+      "description": "Cerrar la cuenta de un proveedor cancelado y fijar la fecha de purga de sus datos (MFA reciente).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "update",
+      "description": "Editar la cuenta de un proveedor, cambiar su plan o ciclo, activarla y cancelarla con motivo.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "tenancy.tenant_account.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "view",
+      "description": "Ver los proveedores que usan NubeConecta, su plan, estado, consumo y facturación.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_addon.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "create",
+      "description": "Agregar un complemento contratado a un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_addon.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "update",
+      "description": "Cambiar la cantidad o terminar un complemento contratado por un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_addon.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "view",
+      "description": "Ver los complementos contratados por cada proveedor.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_domain.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "create",
+      "description": "Agregar un dominio propio para el panel o el portal de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.delete",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "delete",
+      "description": "Quitar un dominio propio de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "update",
+      "description": "Volver a verificar el DNS y el certificado de un dominio de proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "view",
+      "description": "Ver los dominios de los proveedores con su estado DNS y SSL.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_lifecycle_event.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_lifecycle_event",
+      "action": "view",
+      "description": "Ver el historial inalterable del ciclo de vida de los proveedores.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.approve",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "approve",
+      "description": "Aprobar un registro de prueba y aprovisionar al proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "update",
+      "description": "Rechazar un registro de prueba con motivo.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "view",
+      "description": "Ver los registros de prueba recibidos desde la web comercial.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "export",
+      "description": "Exportar todos los datos de la propia organización del proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_subscription.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "update",
+      "description": "Cambiar el plan, el ciclo o los complementos de la propia suscripción del proveedor y cancelarla al final del periodo.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "view",
+      "description": "Ver la propia suscripción del proveedor: plan, consumo contra límites, próxima factura y dominios.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_usage_snapshot.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_usage_snapshot",
+      "action": "view",
+      "description": "Ver el consumo diario de cada proveedor frente a los límites de su plan.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
       "code": "vault.one_time_link.create",
       "module_key": "vault",
       "module": "VLT",
@@ -6173,6 +6493,106 @@
       "operations": 2
     },
     {
+      "code": "web_connector.site_template.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "create",
+      "description": "Crear una plantilla de sitio WordPress en la biblioteca.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "update",
+      "description": "Editar o retirar una plantilla de sitio WordPress.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "view",
+      "description": "Ver la biblioteca de plantillas de sitio WordPress.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template_install.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "approve",
+      "description": "Publicar con el dominio de la marca un sitio instalado desde una plantilla.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "create",
+      "description": "Instalar una plantilla de sitio para una marca (vista previa).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "update",
+      "description": "Reintentar o cancelar la instalación de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template_install.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "view",
+      "description": "Ver las instalaciones de plantillas de sitio y sus pasos.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template_version.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "approve",
+      "description": "Publicar una versión de plantilla de sitio (reemplaza a la publicada).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_version.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "create",
+      "description": "Subir una versión nueva de una plantilla de sitio con su manifiesto y paquete.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_version.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "view",
+      "description": "Ver las versiones de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
       "code": "web_connector.site_token.create",
       "module_key": "web_connector",
       "module": "WCN",
@@ -6499,56 +6919,6 @@
       "entity": "work_project",
       "action": "view",
       "description": "Ver proyectos internos",
-      "scope": "staff",
-      "operations": 2
-    },
-    {
-      "code": "helpdesk.complaint.create",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "create",
-      "description": "Registrar hojas del Libro de Reclamaciones.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.delete",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "delete",
-      "description": "Eliminar una hoja marcada como prueba con registro de auditoría.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.respond",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "respond",
-      "description": "Registrar la respuesta oficial enviada al consumidor.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.update",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "update",
-      "description": "Actualizar el estado de una hoja del Libro de Reclamaciones.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.view",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "view",
-      "description": "Ver hojas del Libro de Reclamaciones y sus respuestas.",
       "scope": "staff",
       "operations": 2
     }

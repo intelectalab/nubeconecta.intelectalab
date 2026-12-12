@@ -417,12 +417,14 @@ erDiagram
 | `imports` | Asistente de importación CSV con vista previa y reporte de errores | `files` |
 | `exports` | Exportaciones en cola con enlace firmado | `files` |
 | `rich_text_versions` | Historial de solo inserción de los textos del editor enriquecido (plantillas, cláusulas, artículos, mensajes de formularios, descripciones): HTML saneado, hash, perfil de saneado, autor y versión restaurada | `users`; dueño polimórfico (`owner_type`, `owner_id`) |
+| `external_migrations` | Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV: análisis, mapeo, simulación, importación y reporte | `tenant_accounts`, `files`, `secrets`; 1:N `external_migration_items` |
+| `external_migration_items` | Cada registro de origen con su destino: migración reanudable e idempotente | `external_migrations` |
 
 ### WebConnector (WCN)
 
 | Tabla | Para qué sirve | Relaciones clave |
 | --- | --- | --- |
-| `wp_sites` | Sitio de WordPress Multisite conectado por marca: URL (única, solo HTTPS), ruta del plugin para el webhook, secreto de firma en la bóveda, orígenes permitidos, página de agradecimiento y última actividad | `brands`, `secrets`; 1:N `wp_site_tokens`, `wp_cache_invalidations` |
+| `wp_sites` | Sitio conectado por marca, de tipo `wordpress` (plugin Hub Connector) o `embed` (web a medida con el widget, docs/15): URL (única, solo HTTPS), ruta del plugin para el webhook, secreto de firma en la bóveda, orígenes permitidos, página de agradecimiento y última actividad | `brands`, `secrets`; 1:N `wp_site_tokens`, `wp_cache_invalidations` |
 | `wp_site_tokens` | Tokens de solo lectura del plugin (solo hash), revocables y con vencimiento | `wp_sites`, `users` |
 | `wp_cache_invalidations` | Avisos firmados al plugin cuando cambia lo que muestra, con reintentos | `wp_sites`, `users` |
 | `web_forms` | Formularios del constructor: destino prospecto, ticket o correo, responsable, consentimiento, captcha y mensaje | `brands`, `lead_channels`, `users`; 1:N `web_form_fields` |
@@ -432,6 +434,9 @@ erDiagram
 | `legal_documents` | Documentos legales por marca, tipo, idioma y (en términos) tipo de servicio | `brands`, `product_categories`; vigente → `legal_document_versions` |
 | `legal_document_versions` | Versiones con fecha, validación de la asesoría legal y una sola vigente | `legal_documents`, `users` |
 | `legal_acceptances` | Aceptación de una versión por un usuario (al comprar, al registrarse o en el portal); solo inserción | `legal_document_versions`, `customers`, `users`, `checkout_sessions` |
+| `site_templates` | Biblioteca de plantillas de sitio WordPress por segmento | 1:N `site_template_versions` |
+| `site_template_versions` | Versión con manifiesto y paquete del tema; una sola publicada | `site_templates`, `files`, `users` |
+| `site_template_installs` | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación | `brands`, `site_template_versions`, `wp_sites`, `brand_theme_versions` |
 
 ### Complaints (LRC)
 
@@ -458,6 +463,21 @@ erDiagram
 | `kpi_definitions` | Catálogo de indicadores (docs/14) sembrado desde `database/seeds/kpis.json`: código, grupo, fórmula, unidad, dirección deseada, frecuencia, dimensiones, meta por defecto y pantalla de detalle | 1:N `kpi_targets`, `kpi_snapshots` |
 | `kpi_targets` | Metas por indicador, marca (o todas) y periodo (mes, trimestre o año), en la unidad del indicador o en dinero | `kpi_definitions`, `brands` |
 | `kpi_snapshots` | Valores calculados por día o mes y por marca, moneda, categoría y responsable, con numerador y denominador de las razones | `kpi_definitions`, `brands`, `product_categories`, `users` |
+
+### Tenancy (TEN)
+
+| Tabla | Para qué sirve | Relaciones clave |
+| --- | --- | --- |
+| `saas_plans` | Planes comerciales de NubeConecta: precio, meses gratis en pago anual, límites de clientes, marcas y usuarios, funciones habilitadas; uno solo destacado | 1:N `tenant_accounts`, `tenant_signups` |
+| `saas_addons` | Complementos del plan: bloques de clientes, marcas y usuarios adicionales, migración asistida | 1:N `tenant_addons` |
+| `tenant_accounts` | Proveedor que usa NubeConecta (inquilino): organización propia, subdominio, plan, ciclo, estado del ciclo de vida, cliente y servicio del operador con que se le factura, exportación y purga | `organizations` (operador e inquilino), `saas_plans`, `customers`, `services`, `files` |
+| `tenant_addons` | Complementos contratados con cantidad y vigencia | `tenant_accounts`, `saas_addons` |
+| `tenant_signups` | Registros de prueba desde la web comercial o cargados por ventas, con verificación de correo, aceptación legal, UTM y HMAC de la IP | `saas_plans`, `tenant_accounts` |
+| `tenant_domains` | Subdominio de NubeConecta y dominios propios del inquilino verificados por DNS con certificado ACME | `tenant_accounts` |
+| `tenant_usage_snapshots` | Consumo diario frente a los límites del plan | `tenant_accounts` |
+| `tenant_lifecycle_events` | Historial de solo inserción de los cambios de estado del inquilino | `tenant_accounts` |
+
+`organizations.kind` distingue la organización operadora (una sola, índice único parcial) de las organizaciones inquilinas. Las tablas de TEN son de la organización operadora (`organization_id`) y apuntan a la organización del inquilino (`tenant_accounts.tenant_organization_id`); el trigger `tenant_accounts_guard` impide cruzarlas. Todos los datos del negocio de un inquilino (clientes, servicios, facturas) viven en su propia organización.
 
 ## Reglas que el esquema garantiza
 

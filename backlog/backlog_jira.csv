@@ -1,0 +1,2355 @@
+﻿Issue Id,Issue Type,Summary,Description,Parent,Labels,Priority
+1,Epic,Cimientos de plataforma,"Épica del módulo Shared, bloque A. Ver docs/ del kit.",,bloque-A Shared,High
+2,Story,"Repositorio, Docker y pipeline CI/CD","Como desarrollador, quiero un entorno reproducible con pipeline, para desplegar cada cambio con pruebas.
+
+Criterios de aceptación:
+- docker compose levanta app, web, worker, scheduler, PostgreSQL y Redis
+- El pipeline ejecuta análisis estático, pruebas y construcción de imágenes
+- Staging se despliega automáticamente y producción requiere aprobación",1,bloque-A Shared,Highest
+3,Story,Estructura modular y reglas de dependencia,"Como desarrollador, quiero módulos con interfaces públicas, para evitar acoplamiento entre módulos.
+
+Criterios de aceptación:
+- Existe app/Modules con la plantilla de carpetas del kit
+- Una prueba de arquitectura falla si un módulo usa modelos de otro",1,bloque-A Shared,High
+4,Story,Value object de dinero y monedas,"Como desarrollador, quiero importes en unidad menor con moneda, para evitar errores de redondeo.
+
+Criterios de aceptación:
+- Money suma, resta, prorratea y reparte sin perder céntimos
+- No se puede operar entre monedas distintas sin conversión explícita",1,bloque-A Shared,Highest
+5,Story,Auditoría de solo inserción,"Como auditor, quiero un registro inalterable de acciones, para investigar cualquier cambio.
+
+Criterios de aceptación:
+- Cada escritura registra usuario, fecha, entidad, cambios, resultado e IP
+- El usuario de BD de la aplicación no puede actualizar ni borrar audit_events
+- Los eventos se encadenan por hash y existe un comando que verifica la cadena",1,bloque-A Shared,Highest
+6,Story,Middleware de idempotencia,"Como desarrollador, quiero repetir una petición sin duplicar efectos, para soportar reintentos.
+
+Criterios de aceptación:
+- La misma Idempotency-Key devuelve la misma respuesta
+- La misma clave con otro cuerpo responde 422",1,bloque-A Shared,Highest
+7,Story,Componentes base del frontend,"Como usuario interno, quiero tablas, formularios y diálogos consistentes, para trabajar igual en todos los módulos.
+
+Criterios de aceptación:
+- DataTable filtra, ordena y pagina en servidor
+- EntityForm valida con Zod y avisa cambios sin guardar
+- Existen estados de carga, vacío y error
+- Modo claro y oscuro y tema por marca",1,bloque-A Shared,High
+8,Story,"Exportación a Excel, CSV y PDF","Como usuario interno, quiero exportar cualquier listado con sus filtros, para analizar o compartir la información.
+
+Criterios de aceptación:
+- La exportación corre en cola y entrega un enlace firmado
+- Requiere el permiso export del módulo
+- Queda registrada en auditoría",1,bloque-A Shared,Medium
+9,Story,Internacionalización español e inglés,"Como usuario, quiero ver el sistema en mi idioma, para usarlo sin barreras.
+
+Criterios de aceptación:
+- Ningún texto visible está escrito en el componente
+- La API traduce mensajes según Accept-Language",1,bloque-A Shared,Medium
+10,Epic,"Identidad, roles y permisos","Épica del módulo Identity, bloque A. Ver docs/ del kit.",,bloque-A Identity,High
+11,Story,Inicio de sesión con MFA TOTP,"Como usuario interno, quiero iniciar sesión con segundo factor, para proteger mi cuenta.
+
+Criterios de aceptación:
+- Contraseñas con hash Argon2id
+- MFA obligatorio para personal con códigos de recuperación
+- Límite de intentos por IP y por cuenta",10,bloque-A Identity,Highest
+12,Story,Gestión de sesiones y dispositivos,"Como usuario, quiero ver y cerrar mis sesiones activas, para detectar accesos indebidos.
+
+Criterios de aceptación:
+- Lista sesiones con dispositivo, IP y último uso
+- Permite cerrar una sesión remota
+- Los accesos quedan registrados",10,bloque-A Identity,Medium
+13,Story,Roles iniciales y permisos por acción,"Como superadministrador, quiero roles con permisos granulares, para aplicar mínimo privilegio.
+
+Criterios de aceptación:
+- Roles iniciales: administrador, ventas, finanzas, soporte, documentación y tramitación, contador externo, técnico temporal, cliente administrador y cliente usuario
+- Los permisos siguen modulo.entidad.accion
+- Una prueba recorre cada endpoint contra cada rol",10,bloque-A Identity,Highest
+14,Story,Roles personalizados,"Como superadministrador, quiero crear roles combinando permisos, para adaptar el acceso a mi equipo.
+
+Criterios de aceptación:
+- Se crean, editan y asignan desde el panel
+- Los roles iniciales no se pueden borrar",10,bloque-A Identity,Medium
+15,Story,Reautenticación para acciones sensibles,"Como responsable de seguridad, quiero exigir MFA reciente en acciones críticas, para reducir el riesgo de sesiones robadas.
+
+Criterios de aceptación:
+- Revelar secretos, ejecutar en servidores y autorizar reembolsos piden MFA de menos de 10 minutos",10,bloque-A Identity,High
+16,Epic,Marcas y entidades legales,"Épica del módulo Brands, bloque A. Ver docs/ del kit.",,bloque-A Brands,High
+17,Story,Gestión de marcas comerciales,"Como gerencia, quiero registrar cada marca con su identidad, para operar varias marcas centralizadas.
+
+Criterios de aceptación:
+- Cada marca tiene logo, colores, dominio y remitente de correo
+- Los clientes y servicios guardan su marca de origen",16,bloque-A Brands,High
+18,Story,Entidad emisora única y series,"Como facturación, quiero configurar el único RUC con sus series, para emitir documentos correctos para las 4 marcas.
+
+Criterios de aceptación:
+- Datos fiscales, cuentas bancarias en PEN y USD y series
+- Todas las marcas usan la misma entidad",16,bloque-A Brands,High
+19,Epic,Clientes y ficha 360,"Épica del módulo Customers, bloque B. Ver docs/ del kit.",,bloque-B Customers,High
+20,Story,Alta y edición de clientes,"Como ventas, quiero registrar personas y empresas de cualquier país, para centralizar la cartera.
+
+Criterios de aceptación:
+- Valida el documento según tipo y país (RUC, DNI, NIF, RFC, otro)
+- Guarda moneda, idioma, zona horaria, marca de origen y responsable
+- Detecta posibles duplicados antes de guardar",19,bloque-B Customers,Highest
+21,Story,Contactos y usuarios de la organización,"Como cliente administrador, quiero dar acceso a varias personas de mi empresa, para repartir responsabilidades.
+
+Criterios de aceptación:
+- Contactos técnicos, administrativos y autorizados
+- Cada contacto puede tener usuario de portal con permisos propios",19,bloque-B Customers,High
+22,Story,Ficha 360 del cliente,"Como usuario interno, quiero ver todo lo del cliente en una pantalla, para atenderlo sin buscar en varios lugares.
+
+Criterios de aceptación:
+- Pestañas de servicios, dominios, infraestructura, facturas, pagos, tickets, tareas, contratos, documentos e historial
+- Muestra rentabilidad solo a roles con permiso
+- Cada sección enlaza a su detalle",19,bloque-B Customers,High
+23,Story,Importación y deduplicación de clientes,"Como administrador, quiero importar clientes desde Excel, para migrar sin volver a digitar.
+
+Criterios de aceptación:
+- Vista previa con validación fila por fila
+- Reporte de errores descargable
+- Fusión manual de duplicados conservando historial",19,bloque-B Customers,High
+24,Story,Etiquetas y campos personalizados,"Como administrador, quiero agregar datos propios a clientes y servicios, para adaptar el sistema sin programar.
+
+Criterios de aceptación:
+- Campos de texto, número, fecha y lista
+- Se pueden usar como filtro y en exportaciones",19,bloque-B Customers,Medium
+25,Epic,Catálogo de productos y servicios,"Épica del módulo Catalog, bloque B. Ver docs/ del kit.",,bloque-B Catalog,High
+26,Story,"Productos, categorías y planes","Como administrador, quiero definir productos con precio, costo y ciclo, para vender de forma consistente.
+
+Criterios de aceptación:
+- Soporta modalidad única y recurrente con ciclos mensual, trimestral, semestral, anual y personalizado
+- Precio por moneda, impuesto, costo interno y proveedor
+- Catálogo filtrable por marca",25,bloque-B Catalog,Highest
+27,Story,Complementos y paquetes combinados,"Como ventas, quiero vender paquetes como hosting + dominio + SSL + correo, para simplificar la oferta.
+
+Criterios de aceptación:
+- Un paquete genera un servicio por componente
+- Admite precio de paquete distinto a la suma",25,bloque-B Catalog,Medium
+28,Story,Políticas por producto,"Como administrador, quiero definir suspensión, cancelación, SLA y avisos por producto, para automatizar según el tipo de servicio.
+
+Criterios de aceptación:
+- Cada producto tiene días de aviso y política de suspensión propios
+- Se puede sobrescribir por cliente o contrato",25,bloque-B Catalog,Medium
+29,Epic,Proveedores y cuentas,"Épica del módulo Providers, bloque B. Ver docs/ del kit.",,bloque-B Providers,High
+30,Story,Ficha de proveedor,"Como administrador de infraestructura, quiero registrar cada proveedor con sus datos y contratos, para saber con quién trabajo y cuánto cuesta.
+
+Criterios de aceptación:
+- Datos comerciales, portal, contactos, moneda, SLA y notas internas
+- Historial de incidencias y facturas recibidas",29,bloque-B Providers,High
+31,Story,Múltiples cuentas por proveedor,"Como administrador de infraestructura, quiero administrar cada cuenta de forma independiente, para controlar Reseller 01, 02, 03 y futuras.
+
+Criterios de aceptación:
+- Cada cuenta tiene costo, renovación, estado y credenciales en la bóveda
+- Se agregan cuentas nuevas sin cambios de código",29,bloque-B Providers,Highest
+32,Story,Alertas de renovación de proveedores,"Como finanzas, quiero saber qué costos vencen pronto, para no perder un servicio por falta de pago.
+
+Criterios de aceptación:
+- Listado de costos próximos a vencer por fecha
+- Aviso configurable antes de la renovación",29,bloque-B Providers,Medium
+33,Epic,Servicios contratados y renovaciones,"Épica del módulo Services, bloque B. Ver docs/ del kit.",,bloque-B Services,High
+34,Story,Alta de servicio contratado,"Como usuario interno, quiero asociar un producto a un cliente, para controlar lo que tiene contratado.
+
+Criterios de aceptación:
+- El servicio guarda cliente, marca, plan, estado y fecha de vencimiento comercial
+- Se enlaza a uno o varios recursos técnicos",33,bloque-B Services,Highest
+35,Story,Suscripciones y próxima facturación,"Como facturación, quiero definir el ciclo de cobro de cada servicio, para facturar sin olvidos.
+
+Criterios de aceptación:
+- Cada suscripción tiene ciclo, precio, moneda y próxima fecha
+- Cambiar de plan calcula prorrateo",33,bloque-B Services,Highest
+36,Story,Panel de renovaciones,"Como ventas, quiero ver todo lo que vence en los próximos días, para gestionar renovaciones a tiempo.
+
+Criterios de aceptación:
+- Filtros por fecha, cliente, marca, categoría y proveedor
+- Permite agrupar renovaciones de un cliente en una sola factura",33,bloque-B Services,High
+37,Story,Estados del servicio con historial,"Como usuario interno, quiero suspender, reactivar y cancelar con registro, para saber qué pasó y quién lo hizo.
+
+Criterios de aceptación:
+- Transiciones validadas por máquina de estados
+- Suspender y cancelar piden confirmación y permiso
+- Cada cambio queda en el historial",33,bloque-B Services,High
+38,Epic,Inventario de infraestructura,"Épica del módulo Inventory, bloque C. Ver docs/ del kit.",,bloque-C Inventory,High
+39,Story,Cuentas reseller con capacidad,"Como administrador de infraestructura, quiero registrar cada reseller con sus límites y uso, para saber dónde hay espacio.
+
+Criterios de aceptación:
+- Guarda espacio contratado, usado, disponible, número de cuentas y costo
+- Muestra porcentaje de uso y clientes alojados",38,bloque-C Inventory,Highest
+40,Story,Cuentas de hosting asociadas a clientes,"Como soporte, quiero saber en qué reseller está cada cliente, para atender y migrar con certeza.
+
+Criterios de aceptación:
+- Cada cuenta de hosting se enlaza a un servicio
+- Las cuentas sin servicio aparecen como no registradas",38,bloque-C Inventory,Highest
+41,Story,Alertas de saturación por umbrales,"Como administrador de infraestructura, quiero recibir avisos al 70, 85 y 95 por ciento, para actuar antes de quedarme sin espacio.
+
+Criterios de aceptación:
+- Umbrales configurables por cuenta
+- Cada alerta puede generar una tarea",38,bloque-C Inventory,High
+42,Story,Recomendación de reseller con capacidad,"Como soporte, quiero que el sistema sugiera dónde alojar un cliente nuevo, para repartir la carga.
+
+Criterios de aceptación:
+- Ordena las cuentas por capacidad disponible y cantidad de cuentas
+- Excluye cuentas sobre el umbral crítico",38,bloque-C Inventory,Medium
+43,Story,Registro de migraciones entre reseller,"Como soporte, quiero registrar cada migración, para mantener el historial de dónde estuvo cada cliente.
+
+Criterios de aceptación:
+- Guarda origen, destino, fecha, responsable y resultado",38,bloque-C Inventory,Medium
+44,Story,Ficha de servidor VPS o dedicado,"Como administrador de infraestructura, quiero registrar cada servidor con sus datos técnicos, para centralizar Contabo, DigitalOcean y otros.
+
+Criterios de aceptación:
+- Proveedor, tipo, sistema operativo, IP, CPU, RAM, disco, región, costo y renovación
+- Distingue servidor dedicado a un cliente de servidor compartido
+- Lista los servicios y clientes alojados",38,bloque-C Inventory,Highest
+45,Story,Mantenimientos e inventario de software,"Como administrador de infraestructura, quiero registrar mantenimientos y software instalado, para planificar actualizaciones.
+
+Criterios de aceptación:
+- Historial de mantenimiento por servidor
+- Inventario de aplicaciones y licencias",38,bloque-C Inventory,Medium
+46,Story,Proyectos y recursos cloud,"Como administrador de infraestructura, quiero registrar arquitecturas con sus componentes, para conocer qué compone cada proyecto.
+
+Criterios de aceptación:
+- Un proyecto agrupa recursos por ambiente y región
+- Los recursos forman un árbol (VPC, instancias, bases de datos, almacenamiento, balanceadores)
+- Cada componente guarda su costo",38,bloque-C Inventory,High
+47,Story,Diagrama de arquitectura,"Como administrador de infraestructura, quiero ver el diagrama de un proyecto cloud, para entender dependencias de un vistazo.
+
+Criterios de aceptación:
+- Se genera desde los recursos y sus dependencias
+- Marca los recursos compartidos entre clientes",38,bloque-C Inventory,Medium
+48,Epic,Dominios,"Épica del módulo Domains, bloque C. Ver docs/ del kit.",,bloque-C Domains,High
+49,Story,Registro e importación masiva de dominios,"Como administrador, quiero cargar los más de 150 dominios, para dejar el Excel.
+
+Criterios de aceptación:
+- Importa por CSV con validación
+- Guarda registrador, cuenta, cliente, fechas, renovación automática, nameservers, bloqueo, DNSSEC y privacidad",48,bloque-C Domains,Highest
+50,Story,Fecha real y fecha comercial separadas,"Como facturación, quiero distinguir la expiración en el registrador del vencimiento pactado, para cobrar a tiempo sin perder el dominio.
+
+Criterios de aceptación:
+- El dominio muestra ambas fechas
+- Los avisos al cliente usan la fecha comercial y las alertas internas la fecha real",48,bloque-C Domains,Highest
+51,Story,Alertas de vencimiento de dominios,"Como administrador, quiero avisos escalonados antes de que expire un dominio, para no perder ningún dominio.
+
+Criterios de aceptación:
+- Avisos internos por defecto a 30, 15, 7 y 3 días (domains.internal_notice_days), configurables
+- Tablero de dominios por vencer con estado de pago",48,bloque-C Domains,Highest
+52,Story,"Costo, precio y margen por dominio","Como finanzas, quiero ver el margen de cada dominio, para revisar precios.
+
+Criterios de aceptación:
+- Guarda costo de adquisición y precio de venta por moneda
+- Calcula el margen",48,bloque-C Domains,Medium
+53,Story,Dominios huérfanos,"Como administrador, quiero detectar dominios sin cliente o sin servicio, para no pagar dominios que nadie usa.
+
+Criterios de aceptación:
+- Reporte de dominios sin cliente, sin servicio o sin hosting relacionado",48,bloque-C Domains,Medium
+54,Story,Transferencias e historial de registrador,"Como administrador, quiero registrar transferencias, para saber por qué registradores pasó un dominio.
+
+Criterios de aceptación:
+- Estado de transferencia con fechas
+- Historial de registradores por dominio",48,bloque-C Domains,Low
+55,Epic,Facturación,"Épica del módulo Billing, bloque E. Ver docs/ del kit.",,bloque-E Billing,High
+56,Story,Generación de facturas recurrentes,"Como facturación, quiero que el sistema genere las facturas de renovación, para no depender de recordatorios manuales.
+
+Criterios de aceptación:
+- Un job diario genera borradores según la anticipación configurada
+- Dos ejecuciones no duplican facturas",55,bloque-E Billing,Highest
+57,Story,Factura manual y cargos únicos,"Como facturación, quiero emitir facturas por servicios puntuales o proyectos, para cobrar trabajos no recurrentes.
+
+Criterios de aceptación:
+- Líneas libres o desde el catálogo
+- Una factura combina cargos únicos y recurrentes",55,bloque-E Billing,High
+58,Story,Numeración por entidad y serie,"Como facturación, quiero numeración correlativa sin saltos ni repeticiones, para cumplir requisitos fiscales.
+
+Criterios de aceptación:
+- Unicidad por entidad, serie y número
+- Dos emisiones simultáneas no repiten número",55,bloque-E Billing,Highest
+59,Story,Impuestos por jurisdicción,"Como facturación, quiero aplicar el impuesto correcto según emisor y cliente, para facturar a varios países.
+
+Criterios de aceptación:
+- Tasas con fecha de vigencia en tax_rates
+- IGV para clientes en Perú; exportación de servicios cuando el producto y el cliente califiquen",55,bloque-E Billing,High
+60,Story,"Descuentos, cupones y saldo a favor","Como facturación, quiero aplicar descuentos y créditos, para reflejar acuerdos comerciales.
+
+Criterios de aceptación:
+- Cupones con vigencia y límite de uso
+- El saldo a favor se aplica automáticamente si el cliente lo permite",55,bloque-E Billing,Medium
+61,Story,Notas de crédito y débito,"Como facturación, quiero corregir una factura emitida, para mantener la trazabilidad.
+
+Criterios de aceptación:
+- Una factura emitida no se edita
+- La nota se enlaza a la factura y ajusta su saldo",55,bloque-E Billing,High
+62,Story,PDF por marca e idioma,"Como cliente, quiero recibir documentos con la marca que contraté, para reconocer al emisor.
+
+Criterios de aceptación:
+- Plantilla por marca, entidad e idioma
+- Los clientes del extranjero reciben comprobante electrónico del mismo RUC, como exportación cuando califique",55,bloque-E Billing,High
+63,Story,Facturación consolidada o separada,"Como facturación, quiero elegir por cliente cómo agrupar, para adaptarme a cada cliente.
+
+Criterios de aceptación:
+- Preferencia por cliente: una factura por servicio o consolidada por ventana",55,bloque-E Billing,Medium
+64,Epic,Pagos y cobranza,"Épica del módulo Billing, bloque E. Ver docs/ del kit.",,bloque-E Billing,High
+65,Story,Registro de pago por transferencia,"Como facturación, quiero registrar un depósito con su comprobante, para dejar constancia.
+
+Criterios de aceptación:
+- El pago nace en estado reportado
+- El comprobante se guarda como archivo protegido",64,bloque-E Billing,Highest
+66,Story,Validación de pagos con separación de funciones,"Como finanzas, quiero validar un pago contra el banco, para evitar pagos ficticios.
+
+Criterios de aceptación:
+- Solo finanzas (billing.payment.validate) puede validar
+- Los vouchers del cliente o de ventas los valida finanzas
+- El servicio no se reactiva hasta la validación",64,bloque-E Billing,Highest
+67,Story,Pagos parciales y anticipos,"Como facturación, quiero aplicar un pago a varias facturas, para reflejar cómo paga el cliente.
+
+Criterios de aceptación:
+- Un pago se reparte entre facturas
+- El excedente pasa a saldo a favor",64,bloque-E Billing,High
+68,Story,Conciliación bancaria,"Como finanzas, quiero cruzar el extracto con los pagos registrados, para detectar diferencias.
+
+Criterios de aceptación:
+- Importa extracto en CSV
+- Propone coincidencias por importe, fecha y referencia",64,bloque-E Billing,Medium
+69,Story,Secuencia de cobranza configurable,"Como finanzas, quiero avisos automáticos antes y después del vencimiento, para reducir la mora.
+
+Criterios de aceptación:
+- Por defecto 30, 15, 7 y 3 días antes y el día del vencimiento
+- Días configurables por producto, cliente o contrato
+- No se envía dos veces el mismo aviso",64,bloque-E Billing,High
+70,Story,Reactivación tras pago y clientes exentos,"Como finanzas, quiero que el servicio se reactive al validar el pago y poder marcar exentos, para evitar suspensiones indebidas.
+
+Criterios de aceptación:
+- El pago validado reactiva el servicio
+- El administrador marca clientes exentos de suspensión",64,bloque-E Billing,High
+71,Story,Reembolsos,"Como finanzas, quiero registrar y autorizar reembolsos, para devolver dinero con control.
+
+Criterios de aceptación:
+- Solicitar y autorizar son permisos distintos
+- Genera nota de crédito",64,bloque-E Billing,Medium
+72,Epic,Bóveda de credenciales,"Épica del módulo Vault, bloque B. Ver docs/ del kit.",,bloque-B Vault,High
+73,Story,Cifrado de accesos y llaves API,"Como responsable de seguridad, quiero accesos de clientes y llaves API cifrados, para que una fuga de la base no exponga credenciales.
+
+Criterios de aceptación:
+- AES-256-GCM antes de guardar
+- La clave vive en el gestor de secretos del servidor, fuera del repositorio y de la base
+- Clave distinta por entorno",72,bloque-B Vault,Highest
+74,Story,Registro de secretos por tipo,"Como administrador de infraestructura, quiero guardar accesos SSH, WHM, cPanel, API y otros, para dejar de usar archivos sueltos.
+
+Criterios de aceptación:
+- Tipos definidos con sus campos
+- Se asocian a proveedor, cuenta, servidor, cliente, servicio o proyecto",72,bloque-B Vault,Highest
+75,Story,Revelación con MFA y bitácora,"Como técnico, quiero revelar un secreto cuando lo necesito, para hacer mi trabajo dejando rastro.
+
+Criterios de aceptación:
+- Exige permiso, concesión vigente, MFA reciente y motivo
+- Registra usuario, secreto, IP y fecha; nunca el valor
+- El listado nunca devuelve valores",72,bloque-B Vault,Highest
+76,Story,Concesiones temporales y revocación,"Como responsable de seguridad, quiero dar acceso por tiempo limitado, para aplicar mínimo privilegio.
+
+Criterios de aceptación:
+- La concesión caduca sola
+- La revocación es inmediata",72,bloque-B Vault,High
+77,Story,Rotación y caducidad,"Como responsable de seguridad, quiero saber qué credenciales toca rotar, para reducir la exposición.
+
+Criterios de aceptación:
+- Cada secreto tiene fecha de rotación
+- Un job crea tareas de rotación",72,bloque-B Vault,Medium
+78,Story,Límite de revelaciones y sin exportación masiva,"Como responsable de seguridad, quiero bloquear extracciones anómalas, para detectar abuso.
+
+Criterios de aceptación:
+- Límite por usuario y hora con alerta
+- No existe exportación de valores",72,bloque-B Vault,High
+79,Epic,Dashboard ejecutivo,"Épica del módulo Dashboard, bloque E. Ver docs/ del kit.",,bloque-E Dashboard,High
+80,Story,Indicadores comerciales,"Como gerencia, quiero ver clientes, servicios, MRR, ARR y renovaciones, para conocer el estado del negocio.
+
+Criterios de aceptación:
+- Filtros por fecha, marca, país, proveedor, vendedor y estado
+- Cada indicador abre su detalle",79,bloque-E Dashboard,High
+81,Story,Indicadores financieros,"Como gerencia, quiero ver costos, margen y cuentas por cobrar, para decidir con datos.
+
+Criterios de aceptación:
+- Separa facturado, cobrado y reconocido
+- Consolida monedas con tipo de cambio",79,bloque-E Dashboard,Medium
+82,Story,Indicadores operativos,"Como gerencia, quiero ver tickets, tareas, alertas y uso de reseller, para anticipar problemas.
+
+Criterios de aceptación:
+- Tickets abiertos y críticos, tiempos de respuesta, backups fallidos, incidentes",79,bloque-E Dashboard,Medium
+83,Epic,Help desk y base de conocimientos,"Épica del módulo Helpdesk, bloque F. Ver docs/ del kit.",,bloque-F Helpdesk,High
+84,Story,"Tickets con tipos, estados y prioridades","Como soporte, quiero registrar y dar seguimiento a cada solicitud, para no perder ningún caso.
+
+Criterios de aceptación:
+- Tipos y estados del prompt configurables
+- Enlace a cliente, servicio, servidor, dominio o plataforma",83,bloque-F Helpdesk,Highest
+85,Story,Tickets por correo,"Como cliente, quiero abrir y responder tickets por correo, para no depender del portal.
+
+Criterios de aceptación:
+- Un correo entrante crea o actualiza el ticket
+- Los adjuntos se guardan
+- Se evita el bucle de respuestas automáticas",83,bloque-F Helpdesk,High
+86,Story,SLA con alertas,"Como jefe de soporte, quiero medir primera respuesta y resolución, para cumplir lo comprometido.
+
+Criterios de aceptación:
+- Política por prioridad, producto o contrato
+- El reloj se pausa en esperando cliente
+- Alertas antes y al incumplir",83,bloque-F Helpdesk,High
+87,Story,"Notas internas, respuestas predefinidas y adjuntos","Como soporte, quiero colaborar sin que el cliente vea lo interno, para responder más rápido.
+
+Criterios de aceptación:
+- Las notas internas nunca llegan al portal ni al correo",83,bloque-F Helpdesk,High
+88,Story,Asignación automática y escalamiento,"Como jefe de soporte, quiero repartir tickets por reglas, para equilibrar la carga.
+
+Criterios de aceptación:
+- Reglas por departamento, categoría y marca
+- Escalamiento entre niveles 1, 2 y 3",83,bloque-F Helpdesk,Medium
+89,Story,Convertir ticket en tarea,"Como soporte, quiero crear tareas desde un ticket, para coordinar el trabajo técnico.
+
+Criterios de aceptación:
+- La tarea queda enlazada al ticket
+- Cerrar las tareas permite resolver el ticket",83,bloque-F Helpdesk,High
+90,Story,Encuesta de satisfacción,"Como gerencia, quiero medir la satisfacción al cerrar, para mejorar el servicio.
+
+Criterios de aceptación:
+- Se envía al resolver
+- Resultados por técnico y por periodo",83,bloque-F Helpdesk,Low
+91,Story,Base de conocimientos,"Como soporte, quiero artículos internos y públicos, para resolver más rápido.
+
+Criterios de aceptación:
+- Categorías, versiones, permisos y búsqueda
+- Los artículos públicos se muestran en el portal",83,bloque-F Helpdesk,Medium
+92,Epic,Tareas y operaciones,"Épica del módulo Work, bloque F. Ver docs/ del kit.",,bloque-F Work,High
+93,Story,Tareas con subtareas y listas de verificación,"Como técnico, quiero organizar mi trabajo, para no olvidar pasos.
+
+Criterios de aceptación:
+- Responsable, fecha límite, prioridad, dependencias, comentarios y evidencias",92,bloque-F Work,High
+94,Story,"Vistas Kanban, tabla y calendario","Como jefe técnico, quiero ver el trabajo en distintos formatos, para planificar.
+
+Criterios de aceptación:
+- Estados configurables
+- Arrastrar cambia el estado respetando permisos",92,bloque-F Work,Medium
+95,Story,Registro de horas y bolsas de soporte,"Como técnico, quiero registrar horas por tarea, para facturar horas y controlar bolsas.
+
+Criterios de aceptación:
+- Horas facturables y no facturables
+- Descuenta de la bolsa de soporte del cliente",92,bloque-F Work,Medium
+96,Story,Tareas recurrentes y plantillas,"Como jefe técnico, quiero programar mantenimientos periódicos, para no depender de la memoria.
+
+Criterios de aceptación:
+- Plantillas para migración, actualización de Moodle, instalación de SSL y otras",92,bloque-F Work,Medium
+97,Story,Aprobaciones,"Como gerencia, quiero aprobar tareas sensibles antes de ejecutarlas, para controlar cambios de riesgo.
+
+Criterios de aceptación:
+- La tarea no avanza sin aprobación
+- Queda registrado quién aprobó",92,bloque-F Work,Medium
+98,Epic,"Ventas, cotizaciones y contratos","Épica del módulo Sales, bloque D. Ver docs/ del kit.",,bloque-D Sales,High
+99,Story,Cotizaciones con cargos únicos y recurrentes,"Como ventas, quiero cotizar implementación más servicio mensual, para presentar una propuesta completa.
+
+Criterios de aceptación:
+- Plantilla por marca e idioma
+- Vigencia y versiones
+- PDF profesional",98,bloque-D Sales,High
+100,Story,Conversión de cotización a contrato y pedido,"Como ventas, quiero convertir sin volver a digitar, para acelerar el cierre.
+
+Criterios de aceptación:
+- La conversión conserva líneas, precios y condiciones",98,bloque-D Sales,High
+101,Story,"Contratos, adendas y renovaciones","Como administrador, quiero controlar vigencias y versiones, para no operar sin contrato.
+
+Criterios de aceptación:
+- Versionado por adenda
+- Alerta de contrato por finalizar
+- Reporte de servicios activos sin contrato",98,bloque-D Sales,Medium
+102,Story,Registro de aceptación de términos,"Como administrador, quiero guardar quién aceptó y cuándo, para tener evidencia.
+
+Criterios de aceptación:
+- Guarda usuario, fecha, IP y versión del documento",98,bloque-D Sales,Low
+103,Epic,Notificaciones y automatizaciones,"Épica del módulo Automation, bloque A. Ver docs/ del kit.",,bloque-A Automation,High
+104,Story,"Plantillas por idioma, país, marca y servicio","Como administrador, quiero mensajes adaptados a cada cliente, para comunicar con la marca correcta.
+
+Criterios de aceptación:
+- Variables documentadas
+- Vista previa antes de activar",103,bloque-A Automation,High
+105,Story,Motor de reglas por evento,"Como administrador, quiero definir qué pasa ante cada evento, para automatizar sin programar.
+
+Criterios de aceptación:
+- Evento, condiciones y acciones (notificar, crear tarea, crear ticket, webhook)
+- Registro de cada ejecución",103,bloque-A Automation,High
+106,Story,Registro de entregas y prevención de duplicados,"Como administrador, quiero saber si un aviso llegó, para responder reclamos.
+
+Criterios de aceptación:
+- Estado de entrega y rebotes
+- Clave de deduplicación por evento, destinatario y periodo",103,bloque-A Automation,High
+107,Epic,Portal del cliente,"Épica del módulo Portal, bloque G. Ver docs/ del kit.",,bloque-G Portal,High
+108,Story,Acceso seguro al portal,"Como cliente, quiero entrar con MFA opcional y ver mis sesiones, para proteger mi cuenta.
+
+Criterios de aceptación:
+- Roles por organización
+- Nunca muestra datos de otra organización",107,bloque-G Portal,Highest
+109,Story,"Mis servicios, dominios y renovaciones","Como cliente, quiero ver lo que tengo contratado y cuándo vence, para planificar mis pagos.
+
+Criterios de aceptación:
+- No muestra costos, márgenes, notas internas ni credenciales",107,bloque-G Portal,Highest
+110,Story,Facturas y registro de pagos,"Como cliente, quiero descargar facturas y reportar pagos, para estar al día.
+
+Criterios de aceptación:
+- Descarga PDF
+- Adjunta comprobante de transferencia",107,bloque-G Portal,High
+111,Story,Tickets desde el portal,"Como cliente, quiero abrir y seguir tickets, para recibir soporte.
+
+Criterios de aceptación:
+- Adjuntos, respuestas y estado visibles",107,bloque-G Portal,High
+112,Story,"Solicitudes de alta, ampliación y cancelación","Como cliente, quiero pedir cambios en mis servicios, para no tener que escribir un correo.
+
+Criterios de aceptación:
+- Cada solicitud crea un ticket o una oportunidad",107,bloque-G Portal,Medium
+113,Story,Datos de facturación y contactos,"Como cliente administrador, quiero actualizar mis datos y usuarios, para mantener la información vigente.
+
+Criterios de aceptación:
+- Los cambios fiscales quedan auditados",107,bloque-G Portal,Medium
+114,Epic,Conectores de hosting y dominios,"Épica del módulo Integrations, bloque H. Ver docs/ del kit.",,bloque-H Integrations,High
+115,Story,Marco de conectores con capacidades,"Como desarrollador, quiero un contrato común por tipo de proveedor, para agregar proveedores sin tocar el núcleo.
+
+Criterios de aceptación:
+- Cada conector declara sus capacidades
+- Sin capacidad se crea una tarea manual asistida
+- Cada sincronización queda en sync_runs",114,bloque-H Integrations,Highest
+116,Story,Conector WHM/cPanel: sincronización,"Como administrador de infraestructura, quiero importar cuentas y consumo de cada reseller, para tener el inventario al día.
+
+Criterios de aceptación:
+- Importa cuentas, dominios y uso de disco
+- Detecta cuentas no registradas
+- No borra: marca lo no encontrado",114,bloque-H Integrations,Highest
+117,Story,"Conector WHM/cPanel: crear, suspender y reactivar","Como soporte, quiero ejecutar acciones desde el sistema, para no entrar a cada panel.
+
+Criterios de aceptación:
+- Solo si la cuenta lo permite
+- Suspender pide permiso y confirmación
+- Un reintento no crea dos cuentas",114,bloque-H Integrations,High
+118,Story,Conector Namecheap,"Como administrador, quiero sincronizar dominios y renovar, para automatizar renovaciones.
+
+Criterios de aceptación:
+- Lee vencimientos y estado
+- Renueva tras pago validado con idempotencia",114,bloque-H Integrations,High
+119,Story,Conector NameSilo,"Como administrador, quiero sincronizar dominios y renovar, para automatizar renovaciones.
+
+Criterios de aceptación:
+- Lee vencimientos y estado
+- Renueva tras pago validado con idempotencia",114,bloque-H Integrations,High
+120,Story,PoloDomains: verificación y procedimiento manual,"Como administrador, quiero un flujo asistido si no hay API, para no perder dominios de ese registrador.
+
+Criterios de aceptación:
+- Se documenta la disponibilidad real de API
+- Sin API, la renovación crea una tarea con lista de verificación",114,bloque-H Integrations,High
+121,Story,Conciliación de renovaciones de dominios,"Como finanzas, quiero cruzar lo cobrado con lo renovado, para detectar renovaciones sin cobrar.
+
+Criterios de aceptación:
+- Reporte de dominios renovados sin factura pagada y viceversa",114,bloque-H Integrations,Medium
+122,Epic,Conectores de servidores y cloud,"Épica del módulo Integrations, bloque H. Ver docs/ del kit.",,bloque-H Integrations,High
+123,Story,Conector Contabo,"Como administrador de infraestructura, quiero importar servidores, para evitar el registro manual.
+
+Criterios de aceptación:
+- Importa inventario y estado
+- Solo lectura por defecto",122,bloque-H Integrations,Medium
+124,Story,Conector DigitalOcean,"Como administrador de infraestructura, quiero importar droplets y costos, para evitar el registro manual.
+
+Criterios de aceptación:
+- Importa inventario, snapshots y facturación",122,bloque-H Integrations,Medium
+125,Story,Conector AWS de solo lectura,"Como administrador de infraestructura, quiero descubrir recursos y costos por cuenta, para inventariar arquitecturas.
+
+Criterios de aceptación:
+- Usa un rol de solo lectura por cuenta
+- Importa recursos por región
+- Marca recursos sin cliente asignado",122,bloque-H Integrations,High
+126,Story,Presupuestos cloud y alertas de sobrecosto,"Como finanzas, quiero definir presupuesto por proyecto, para evitar sorpresas.
+
+Criterios de aceptación:
+- Alerta al superar umbrales del presupuesto",122,bloque-H Integrations,Medium
+127,Epic,Pagos en línea y facturación electrónica,"Épica del módulo Integrations, bloque H. Ver docs/ del kit.",,bloque-H Integrations,High
+128,Story,Pago con PayPal desde el portal,"Como cliente internacional, quiero pagar mi factura con PayPal, para pagar sin transferencia.
+
+Criterios de aceptación:
+- Crea la orden por el saldo de la factura
+- El pago se valida con el webhook de captura
+- Registra la comisión",127,bloque-H Integrations,Highest
+129,Story,Webhooks de PayPal idempotentes,"Como desarrollador, quiero procesar cada evento una sola vez, para evitar pagos duplicados.
+
+Criterios de aceptación:
+- Valida la firma
+- El mismo evento recibido varias veces registra un solo pago",127,bloque-H Integrations,Highest
+130,Story,Reembolsos por PayPal,"Como finanzas, quiero reembolsar desde el sistema, para no entrar a PayPal.
+
+Criterios de aceptación:
+- Requiere autorización
+- Actualiza pago y nota de crédito",127,bloque-H Integrations,Medium
+131,Story,Emisión electrónica SUNAT,"Como facturación, quiero emitir facturas, boletas y notas electrónicas, para cumplir con SUNAT.
+
+Criterios de aceptación:
+- Envío en cola al proveedor autorizado
+- Guarda XML, CDR y estado fiscal
+- Un rechazo genera alerta y permite corregir y reenviar",127,bloque-H Integrations,Highest
+132,Story,Arquitectura de pasarelas extensible,"Como desarrollador, quiero agregar una pasarela sin tocar la facturación, para sumar métodos de pago.
+
+Criterios de aceptación:
+- PaymentConnector con crear, capturar, reembolsar y conciliar
+- La pasarela de tarjetas local y PayPal usan la misma interfaz",127,bloque-H Integrations,Medium
+133,Epic,Pedidos y aprovisionamiento,"Épica del módulo Orders, bloque D. Ver docs/ del kit.",,bloque-D Orders,High
+134,Story,Flujo de pedido completo,"Como ventas, quiero seguir un pedido desde la aprobación hasta la activación, para saber en qué estado está.
+
+Criterios de aceptación:
+- Estados: aprobado, pago validado, aprovisionando, pruebas, activo
+- Cada paso notifica a quien corresponde",133,bloque-D Orders,High
+135,Story,Aprovisionamiento manual o automático,"Como soporte, quiero elegir el modo según el proveedor, para operar aunque no haya API.
+
+Criterios de aceptación:
+- El modo manual crea tareas con lista de verificación
+- El automático registra cada intento",133,bloque-D Orders,High
+136,Story,Reintentos controlados y revisión humana,"Como soporte, quiero que un error no deje el pedido perdido, para recuperar fallos.
+
+Criterios de aceptación:
+- Tras 3 intentos pasa a revisión humana
+- Antes de reintentar verifica si el recurso ya existe",133,bloque-D Orders,High
+137,Story,Detección de inconsistencias,"Como gerencia, quiero reportes de servicios sin facturar, sin contrato y recursos sin cliente, para cerrar fugas de ingresos.
+
+Criterios de aceptación:
+- Job diario
+- Cada hallazgo puede generar una tarea",133,bloque-D Orders,High
+138,Epic,"Monitoreo, incidentes y backups","Épica del módulo Monitoring, bloque F. Ver docs/ del kit.",,bloque-F Monitoring,High
+139,Story,"Chequeos de disponibilidad, DNS y SSL","Como administrador de infraestructura, quiero monitorear sitios, DNS y certificados, para enterarme antes que el cliente.
+
+Criterios de aceptación:
+- Solo sobre objetivos autorizados y registrados
+- Historial de disponibilidad",138,bloque-F Monitoring,High
+140,Story,"Registros de correo SPF, DKIM, DMARC y MX","Como soporte, quiero verificar la configuración DNS de correo, para prevenir problemas de entrega.
+
+Criterios de aceptación:
+- Chequeo diario con resultado por registro",138,bloque-F Monitoring,Medium
+141,Story,Incidentes con clientes afectados,"Como jefe técnico, quiero registrar incidentes y saber a quién afectan, para comunicar a tiempo.
+
+Criterios de aceptación:
+- Deriva los servicios afectados desde las dependencias
+- Notifica a los clientes afectados",138,bloque-F Monitoring,High
+142,Story,Mantenimientos programados,"Como jefe técnico, quiero programar y avisar mantenimientos, para reducir reclamos.
+
+Criterios de aceptación:
+- Visible en el portal y en el panel de estado",138,bloque-F Monitoring,Medium
+143,Story,Portal de estado público,"Como cliente, quiero consultar el estado de los servicios, para saber si hay un incidente.
+
+Criterios de aceptación:
+- Por marca
+- Sin datos internos",138,bloque-F Monitoring,Low
+144,Story,Políticas y ejecuciones de backup,"Como administrador de infraestructura, quiero registrar política, última ejecución y resultado, para saber si puedo restaurar.
+
+Criterios de aceptación:
+- Frecuencia, retención, ubicación, cifrado, RPO y RTO
+- Alerta por backup fallido o atrasado",138,bloque-F Monitoring,High
+145,Story,Pruebas de restauración,"Como administrador de infraestructura, quiero registrar pruebas con evidencia, para confiar en los backups.
+
+Criterios de aceptación:
+- Fecha, resultado, responsable y evidencia",138,bloque-F Monitoring,Medium
+146,Epic,CMDB y gestión de cambios,"Épica del módulo Inventory, bloque C. Ver docs/ del kit.",,bloque-C Inventory,High
+147,Story,Grafo de dependencias,"Como administrador de infraestructura, quiero relacionar recursos entre sí, para medir el impacto de un cambio.
+
+Criterios de aceptación:
+- Dependencias entre recursos, servicios y clientes
+- Consulta de impacto aguas abajo",146,bloque-C Inventory,Medium
+148,Story,Gestión de cambios con aprobación,"Como jefe técnico, quiero solicitar, aprobar y registrar cambios, para reducir incidentes por cambios.
+
+Criterios de aceptación:
+- Riesgo, plan, reversión y ventana
+- No se ejecuta sin aprobación",146,bloque-C Inventory,Medium
+149,Story,Problemas recurrentes e incidentes de seguridad,"Como jefe técnico, quiero agrupar incidentes y registrar los de seguridad, para atacar la causa raíz.
+
+Criterios de aceptación:
+- Un problema agrupa tickets e incidentes
+- Los incidentes de seguridad tienen acceso restringido",146,bloque-C Inventory,Medium
+150,Story,Baja definitiva y eliminación segura,"Como administrador, quiero ejecutar el flujo de baja con respaldo y retención, para cumplir obligaciones y privacidad.
+
+Criterios de aceptación:
+- Valida obligaciones pendientes
+- Exige respaldo y autorización
+- Registra la eliminación en auditoría",146,bloque-C Inventory,High
+151,Epic,Finanzas y rentabilidad,"Épica del módulo Finance, bloque E. Ver docs/ del kit.",,bloque-E Finance,High
+152,Story,Registro de costos por recurso y periodo,"Como finanzas, quiero cargar el costo de cada reseller, VPS, cuenta cloud y dominio, para conocer el costo real.
+
+Criterios de aceptación:
+- Costo por periodo y moneda
+- Incluye comisiones de pasarela y horas de soporte",151,bloque-E Finance,High
+153,Story,Distribución de costos compartidos,"Como finanzas, quiero repartir el costo de un recurso entre sus clientes, para medir la rentabilidad real.
+
+Criterios de aceptación:
+- Métodos: recursos, porcentaje, consumo y manual
+- La suma repartida iguala el costo sin perder céntimos",151,bloque-E Finance,High
+154,Story,Reportes de rentabilidad,"Como gerencia, quiero margen por cliente, servicio, proveedor, país y marca, para decidir precios y prioridades.
+
+Criterios de aceptación:
+- Filtros por periodo y moneda
+- Exportable",151,bloque-E Finance,High
+155,Story,"Ingreso facturado, cobrado y reconocido","Como finanzas, quiero ver los tres importes por separado, para no confundir caja con ingreso.
+
+Criterios de aceptación:
+- El reconocido se prorratea en el periodo del servicio",151,bloque-E Finance,Medium
+156,Story,Proyección de caja y renovaciones,"Como gerencia, quiero proyectar ingresos y costos próximos, para planificar.
+
+Criterios de aceptación:
+- Basada en suscripciones activas y costos por vencer",151,bloque-E Finance,Medium
+157,Epic,Moodle y servicios SaaS,"Épica del módulo Saas, bloque C. Ver docs/ del kit.",,bloque-C Saas,High
+158,Story,Ficha de plataforma Moodle,"Como soporte, quiero registrar cada plataforma con sus datos técnicos, para atender con contexto.
+
+Criterios de aceptación:
+- Institución, URL, modalidad, versión, servidor, base de datos, usuarios, almacenamiento, complementos, tema, SSL, backup y SLA",157,bloque-C Saas,High
+159,Story,Seguimiento de versiones y actualizaciones,"Como jefe técnico, quiero saber qué plataformas están desactualizadas, para planificar actualizaciones.
+
+Criterios de aceptación:
+- Alerta de versión sin soporte
+- Calendario de actualizaciones",157,bloque-C Saas,Medium
+160,Story,Conector Moodle por servicios web,"Como soporte, quiero leer versión, usuarios activos y complementos, para mantener la ficha al día.
+
+Criterios de aceptación:
+- Token de alcance limitado guardado en la bóveda
+- Solo lectura",157,bloque-C Saas,Medium
+161,Story,Planes y límites de SaaS propios,"Como administrador, quiero controlar usuarios, almacenamiento y licencias por plan, para facturar excedentes.
+
+Criterios de aceptación:
+- Alerta al acercarse al límite contratado",157,bloque-C Saas,Medium
+162,Epic,Escalamiento y apertura,"Épica del módulo Platform, bloque A. Ver docs/ del kit.",,bloque-A Platform,High
+163,Story,Portal personalizado por marca,"Como gerencia, quiero que cada marca tenga su portal con dominio y tema, para mantener la identidad de cada marca.
+
+Criterios de aceptación:
+- Dominio, logo, colores y catálogo por marca
+- Un cliente con varias marcas ve sus servicios según reglas de acceso",162,bloque-A Platform,High
+164,Story,API pública documentada,"Como integrador, quiero una API con tokens de alcance limitado, para conectar otros sistemas.
+
+Criterios de aceptación:
+- OpenAPI publicado
+- Tokens con alcances y límite de peticiones",162,bloque-A Platform,Medium
+165,Story,Webhooks salientes,"Como integrador, quiero recibir eventos del sistema, para reaccionar en tiempo real.
+
+Criterios de aceptación:
+- Firma, reintentos y registro de entregas",162,bloque-A Platform,Medium
+166,Story,Afiliados y comisiones,"Como ventas, quiero registrar referidos y calcular comisiones, para incentivar ventas.
+
+Criterios de aceptación:
+- Reglas por producto
+- Liquidación por periodo",162,bloque-A Platform,Low
+167,Story,SSO empresarial,"Como superadministrador, quiero inicio de sesión con el proveedor de identidad, para centralizar accesos.
+
+Criterios de aceptación:
+- SAML u OIDC",162,bloque-A Platform,Low
+168,Story,Privacidad y solicitudes de datos personales,"Como responsable de privacidad, quiero atender solicitudes de acceso y eliminación, para cumplir la normativa aplicable.
+
+Criterios de aceptación:
+- Exportación de datos del titular
+- Eliminación con retención legal aplicada",162,bloque-A Platform,Medium
+169,Story,Idiomas adicionales,"Como administrador, quiero agregar un idioma sin programar, para atender nuevos mercados.
+
+Criterios de aceptación:
+- Se agrega con archivos de traducción y plantillas",162,bloque-A Platform,Low
+170,Epic,Preparación para SaaS,"Épica del módulo Shared, bloque A. Ver docs/ del kit.",,bloque-A Shared,High
+171,Story,organization_id en todas las tablas de negocio,"Como desarrollador, quiero un filtro global por organización, para poder ofrecer el sistema como SaaS sin rehacerlo.
+
+Criterios de aceptación:
+- Toda tabla de negocio tiene organization_id con índice
+- Un filtro global lo aplica en cada consulta
+- Una prueba falla si una consulta devuelve datos de otra organización",170,bloque-A Shared,Highest
+172,Story,Configuración por organización,"Como desarrollador, quiero que llaves API, marcas, series y ajustes pertenezcan a la organización, para no dejar datos de la empresa escritos en el código.
+
+Criterios de aceptación:
+- Los conectores reciben credenciales por parámetro
+- Archivos, colas y caché llevan el identificador de la organización",170,bloque-A Shared,High
+173,Epic,Mapa de servicios del cliente,"Épica del módulo ServiceMap, bloque C. Ver docs/ del kit.",,bloque-C ServiceMap,High
+174,Story,Proyectos del cliente,"Como soporte, quiero agrupar los servicios de un cliente por proyecto, para saber qué compone cada solución.
+
+Criterios de aceptación:
+- Un cliente tiene uno o varios proyectos con responsable técnico
+- Cada proyecto lista sus componentes",173,bloque-C ServiceMap,Highest
+175,Story,Componentes con proveedor y cuenta,"Como soporte, quiero registrar cada pieza con su tipo, proveedor y cuenta, para ubicarla al instante en una emergencia.
+
+Criterios de aceptación:
+- Tipos: servidor, hosting, dominio, DNS, CDN, correo, envíos masivos, SSL, base de datos, sitio, sistema a medida y otros
+- Cada componente se enlaza a su recurso, cuenta de proveedor y servicio facturado
+- Los componentes sin API se registran a mano y se marcan sin sincronización",173,bloque-C ServiceMap,Highest
+176,Story,Dependencias entre componentes,"Como soporte, quiero registrar qué depende de qué, para medir el impacto de un cambio o caída.
+
+Criterios de aceptación:
+- Se registran dependencias entre componentes
+- Un ticket o incidente muestra los componentes afectados aguas abajo",173,bloque-C ServiceMap,High
+177,Story,Vista de soporte del mapa,"Como soporte, quiero ver el mapa completo con datos técnicos, para dar mantenimiento sin buscar en varios paneles.
+
+Criterios de aceptación:
+- Muestra proveedor, cuenta, datos técnicos, accesos disponibles, costo y notas internas
+- Diagrama del proyecto generado desde las dependencias",173,bloque-C ServiceMap,Highest
+178,Story,Vista del cliente del mapa,"Como cliente, quiero ver mis servicios con nombres simples y su consumo, para entender qué tengo contratado.
+
+Criterios de aceptación:
+- Usa la etiqueta pública de cada componente
+- Muestra espacio usado, características básicas, estado y vencimiento
+- Nunca incluye costos, cuentas, accesos ni notas internas",173,bloque-C ServiceMap,Highest
+179,Story,Mostrar u ocultar el proveedor real,"Como gerencia, quiero decidir si el cliente ve el nombre del proveedor, para mantener la marca propia.
+
+Criterios de aceptación:
+- Ajuste general, por cliente y por servicio; por defecto solo la marca propia",173,bloque-C ServiceMap,High
+180,Story,Consumo por componente,"Como cliente, quiero ver el consumo actualizado de mis servicios, para anticipar ampliaciones.
+
+Criterios de aceptación:
+- Un job diario guarda las métricas leídas por API
+- El panel muestra el último valor y su fecha",173,bloque-C ServiceMap,High
+181,Story,Ficha de traspaso,"Como soporte, quiero generar un documento con todos los servicios del cliente, para entregarlos de forma ordenada si se muda.
+
+Criterios de aceptación:
+- PDF con componentes, proveedor y configuración no sensible
+- Los accesos no se incluyen; se entregan por canal seguro
+- La generación queda en auditoría",173,bloque-C ServiceMap,High
+182,Story,Reporte de mapas incompletos,"Como jefe técnico, quiero ver qué clientes no tienen su mapa registrado, para completar la documentación.
+
+Criterios de aceptación:
+- Lista clientes con servicios activos sin proyecto o sin componentes",173,bloque-C ServiceMap,Medium
+183,Epic,Operaciones de dominio del cliente,"Épica del módulo Domains, bloque C. Ver docs/ del kit.",,bloque-C Domains,High
+184,Story,Cambio de contactos del dominio,"Como cliente administrador, quiero actualizar mis datos como contacto del dominio, para figurar correctamente.
+
+Criterios de aceptación:
+- Confirmación por correo antes de aplicar
+- Se envía al registrador por API o crea una tarea si no hay API
+- Queda en auditoría",183,bloque-C Domains,High
+185,Story,Cambio de titular con validación,"Como cliente administrador, quiero solicitar que el dominio pase a mi nombre, para ser el dueño legal.
+
+Criterios de aceptación:
+- Soporte valida la solicitud
+- Se advierte el posible bloqueo de transferencia de 60 días
+- El dominio registra si el titular es la empresa o el cliente",183,bloque-C Domains,High
+186,Story,Solicitud de transferencia de salida,"Como cliente administrador, quiero pedir la transferencia de mi dominio, para moverlo a otro registrador.
+
+Criterios de aceptación:
+- Verifica identidad, deudas y antigüedad mínima
+- Soporte o la API desbloquea y entrega el código de autorización
+- Confirmación por correo al titular",183,bloque-C Domains,High
+187,Story,Cambio de servidores DNS desde el panel,"Como cliente administrador, quiero cambiar los DNS de mi dominio, para apuntarlo a otro servicio.
+
+Criterios de aceptación:
+- Confirmación por correo
+- Aviso de posible caída del sitio y del correo",183,bloque-C Domains,Medium
+188,Story,Reglas por extensión de dominio,"Como administrador, quiero documentar las reglas de .pe y otros dominios de país, para no ofrecer operaciones que la extensión no permite.
+
+Criterios de aceptación:
+- Cada extensión define qué operaciones están habilitadas",183,bloque-C Domains,Medium
+189,Epic,Nodos de hosting propios y migración,"Épica del módulo Inventory, bloque C. Ver docs/ del kit.",,bloque-C Inventory,High
+190,Story,Nodo de hosting unificado,"Como administrador de infraestructura, quiero tratar reseller y VPS propio como nodos, para administrar ambos igual.
+
+Criterios de aceptación:
+- Un nodo tiene tipo, capacidad, cuentas y clientes
+- El conector WHM usa acceso completo en los VPS propios",189,bloque-C Inventory,High
+191,Story,Migración por lotes de BanaHosting a VPS propios,"Como administrador de infraestructura, quiero migrar cuentas en lotes con estado por cuenta, para controlar el avance sin perder ninguna.
+
+Criterios de aceptación:
+- Valida la capacidad del nodo destino
+- Estados por cuenta: pendiente, copiada, en prueba, DNS cambiado, verificada, cerrada, revertida
+- Al cerrar, actualiza el mapa de servicios del cliente",189,bloque-C Inventory,High
+192,Story,Tablero de avance de migración,"Como gerencia, quiero ver cuentas migradas, pendientes y espacio liberado, para decidir cuándo dar de baja un reseller.
+
+Criterios de aceptación:
+- Avance por reseller y por nodo destino",189,bloque-C Inventory,Medium
+193,Story,Tareas operativas de nodos propios,"Como administrador de infraestructura, quiero tareas recurrentes de respaldo, actualización y licencias, para asumir lo que antes hacía el proveedor.
+
+Criterios de aceptación:
+- Plantillas de tareas por nodo
+- Control de licencias de cPanel por número de cuentas",189,bloque-C Inventory,Medium
+194,Epic,"Correo, licencias y certificados SSL","Épica del módulo Mail, bloque C. Ver docs/ del kit.",,bloque-C Mail,High
+195,Story,Conector Google Workspace,"Como soporte, quiero leer usuarios, licencias y almacenamiento, para mantener el inventario al día.
+
+Criterios de aceptación:
+- Solo lectura
+- Registra si el titular de la cuenta es la empresa o el cliente",194,bloque-C Mail,High
+196,Story,Conector Microsoft 365 (Azure),"Como soporte, quiero leer dominios, usuarios y licencias, para mantener el inventario al día.
+
+Criterios de aceptación:
+- Solo lectura por Microsoft Graph
+- Registra el titular de la cuenta",194,bloque-C Mail,High
+197,Story,Alerta de licencias no facturadas,"Como finanzas, quiero saber cuándo hay más licencias asignadas que facturadas, para no regalar licencias.
+
+Criterios de aceptación:
+- Compara licencias del proveedor con la suscripción del cliente",194,bloque-C Mail,High
+198,Story,Inventario de certificados SSL,"Como soporte, quiero registrar cada certificado con emisor, fechas y dónde está instalado, para no dejar vencer ninguno.
+
+Criterios de aceptación:
+- Un job diario lee el certificado publicado en cada dominio
+- Avisos a 30, 15 y 7 días para renovación manual
+- Alerta si un certificado gratuito no se renovó a 10 días de expirar",194,bloque-C Mail,High
+199,Story,Conectores Bunny.net y Elastic Email,"Como soporte, quiero leer tráfico del CDN y volumen de envíos, para mostrar consumo en el mapa de servicios.
+
+Criterios de aceptación:
+- Solo lectura
+- Sin API disponible, el componente se registra a mano",194,bloque-C Mail,Medium
+200,Epic,Arquitecturas multi-nube y SaaS sobre cloud,"Épica del módulo Cloud, bloque C. Ver docs/ del kit.",,bloque-C Cloud,High
+201,Story,Conector Azure de solo lectura,"Como administrador de infraestructura, quiero descubrir recursos y costos por suscripción, para inventariar arquitecturas en Azure.
+
+Criterios de aceptación:
+- Entidad de servicio con rol Lector
+- Importa recursos por grupo de recursos y costos",200,bloque-C Cloud,High
+202,Story,Conector Google Cloud de solo lectura,"Como administrador de infraestructura, quiero descubrir recursos y costos por proyecto, para inventariar arquitecturas en Google Cloud.
+
+Criterios de aceptación:
+- Cuenta de servicio con rol Visor
+- Importa recursos y facturación por proyecto",200,bloque-C Cloud,High
+203,Story,Modelo cloud unificado,"Como desarrollador, quiero un mismo modelo de proyecto, recurso y costo para las tres nubes, para mostrar cualquier arquitectura igual.
+
+Criterios de aceptación:
+- Los tipos de recurso se normalizan (servidor, base de datos, almacenamiento, DNS, red)
+- Se conserva el tipo original del proveedor",200,bloque-C Cloud,High
+204,Story,Asignación por etiquetas,"Como administrador de infraestructura, quiero asignar recursos a cliente, proyecto y ambiente por etiquetas, para no asignar a mano.
+
+Criterios de aceptación:
+- Un recurso sin etiquetas aparece como sin cliente asignado",200,bloque-C Cloud,High
+205,Story,Modalidad y titular de la cuenta cloud,"Como finanzas, quiero registrar si la cuenta es de la empresa o del cliente, para facturar correctamente.
+
+Criterios de aceptación:
+- Tres modalidades: dedicada en cuenta propia, administrada en cuenta del cliente, SaaS compartido
+- En cuenta del cliente se registra su autorización de acceso",200,bloque-C Cloud,High
+206,Story,Plataformas SaaS e instancias por cliente,"Como administrador, quiero registrar cada plataforma SaaS y la instancia de cada cliente, para controlar planes, uso y renovaciones.
+
+Criterios de aceptación:
+- La instancia tiene plan, usuarios, almacenamiento, dominio y renovación
+- Aparece como un solo componente en el mapa del cliente",200,bloque-C Cloud,High
+207,Story,Reparto del costo de arquitectura compartida,"Como finanzas, quiero repartir el costo cloud entre las instancias, para conocer la rentabilidad por cliente SaaS.
+
+Criterios de aceptación:
+- Por usuarios activos, almacenamiento o porcentaje fijo
+- La suma repartida iguala el costo",200,bloque-C Cloud,High
+208,Story,Impacto de incidentes en recursos compartidos,"Como jefe técnico, quiero ver qué instancias y clientes afecta un recurso, para avisar a tiempo.
+
+Criterios de aceptación:
+- El incidente lista las instancias y clientes afectados",200,bloque-C Cloud,Medium
+209,Story,Límites de plan y excedentes,"Como ventas, quiero saber cuándo una instancia supera su plan, para facturar el excedente o proponer ampliación.
+
+Criterios de aceptación:
+- Alerta al superar usuarios o almacenamiento contratados",200,bloque-C Cloud,Medium
+210,Epic,"Refacturación, entrega de cuentas y proveedores genéricos","Épica del módulo Billing, bloque E. Ver docs/ del kit.",,bloque-E Billing,High
+211,Story,Alta de cualquier proveedor desde el panel,"Como administrador, quiero registrar un proveedor nuevo sin programar, para atender clientes que traen su propio proveedor.
+
+Criterios de aceptación:
+- Proveedor con cuentas, contactos, moneda y costos
+- Funciona completo en modo manual sin conector
+- Registra si es propio o aportado por el cliente",210,bloque-E Billing,High
+212,Story,Modalidades de servicio configurables,"Como administrador, quiero definir modalidades con titular, forma de facturar y visibilidad, para adaptar el sistema a cada acuerdo.
+
+Criterios de aceptación:
+- Catálogo editable de modalidades
+- Cada servicio indica su modalidad",210,bloque-E Billing,High
+213,Story,Carga de la factura del proveedor,"Como facturación, quiero cargar la factura mensual del proveedor por API o archivo, para usarla como base de la refacturación.
+
+Criterios de aceptación:
+- Guarda importe, moneda, periodo y documento adjunto",210,bloque-E Billing,High
+214,Story,Refacturación con porcentaje de administración,"Como facturación, quiero generar la factura al cliente con el costo del proveedor más el porcentaje, para cobrar la administración sin cálculos manuales.
+
+Criterios de aceptación:
+- Porcentaje por contrato con mínimo mensual opcional
+- Aplica tipo de cambio de la fecha de la factura
+- Adjunta la factura del proveedor como sustento visible al cliente",210,bloque-E Billing,Highest
+215,Story,Reporte de facturas de proveedor sin refacturar,"Como finanzas, quiero comparar lo facturado por el proveedor con lo refacturado, para detectar meses sin cobrar.
+
+Criterios de aceptación:
+- Lista periodos con factura de proveedor y sin factura al cliente",210,bloque-E Billing,High
+216,Story,Entrega de cuenta al finalizar el periodo,"Como soporte, quiero un flujo de entrega con lista de verificación, para traspasar la cuenta al cliente de forma ordenada.
+
+Criterios de aceptación:
+- Aviso antes del fin del periodo
+- Pasos: cambio de titular y medio de pago, retiro de accesos, rotación de credenciales, acta firmada
+- El servicio pasa a entregado y conserva su historial",210,bloque-E Billing,High
+217,Epic,Orden operativo inicial (prioridad del negocio),"Épica del módulo Operations, bloque E. Ver docs/ del kit.",,bloque-E Operations,High
+218,Story,Pedido de cliente nuevo desde ventas,"Como ventas, quiero registrar el cliente nuevo y su pedido en el sistema, para dejar de avisar por WhatsApp.
+
+Criterios de aceptación:
+- El pedido notifica a finanzas y crea las tareas de soporte
+- Productos marcados como requiere contrato no se activan sin contrato firmado",217,bloque-E Operations,Highest
+219,Story,Bandeja diaria de cobranza para finanzas,"Como finanzas, quiero ver cada mañana qué vence, qué se avisó y quién no pagó, para no olvidar ningún cobro.
+
+Criterios de aceptación:
+- Lista vencimientos de los próximos 15 días, facturas vencidas y avisos enviados
+- Acceso directo a registrar pago o validar voucher",217,bloque-E Operations,Highest
+220,Story,Compromisos de pago,"Como finanzas, quiero registrar la fecha en que el cliente promete pagar, para dar seguimiento y suspender si incumple.
+
+Criterios de aceptación:
+- El compromiso posterga la suspensión hasta su fecha; los avisos continúan
+- Si vence sin pago, la cobranza continúa y se propone la suspensión",217,bloque-E Operations,High
+221,Story,Help desk mínimo para soporte,"Como soporte, quiero registrar como ticket todo pedido de cliente, aunque llegue por WhatsApp, para llevar orden en el trabajo.
+
+Criterios de aceptación:
+- Alta rápida de ticket con cliente, servicio, canal de origen y prioridad
+- Estados, responsable y notas internas
+- Conversión a tarea",217,bloque-E Operations,Highest
+222,Story,"Roles de documentación, contador externo y técnico temporal","Como administrador, quiero dar acceso a otras áreas con permisos acotados, para no compartir la cuenta de administrador.
+
+Criterios de aceptación:
+- Documentación y tramitación: contratos, actas y documentos
+- Contador externo: solo lectura financiera
+- Técnico temporal: acceso con fecha de vencimiento",217,bloque-E Operations,Medium
+223,Epic,Medios de pago y facturación electrónica (definiciones),"Épica del módulo Billing, bloque E. Ver docs/ del kit.",,bloque-E Billing,High
+224,Story,Medios de pago configurables con comisión,"Como finanzas, quiero configurar cada medio con su comisión y si se traslada al cliente, para agregar medios sin programar.
+
+Criterios de aceptación:
+- Porcentaje y monto fijo por medio
+- Recargo mostrado al cliente antes de pagar
+- La comisión real se registra como gasto",223,bloque-E Billing,Highest
+225,Story,Pago en línea desde el panel,"Como cliente, quiero pagar mis facturas desde el panel, para no tener que transferir.
+
+Criterios de aceptación:
+- Disponible con tarjeta de crédito o débito mediante la pasarela local y con PayPal
+- Permite pagar una o varias facturas de la misma moneda
+- Muestra el recargo antes de confirmar",223,bloque-E Billing,Highest
+226,Story,Voucher de transferencia desde el panel,"Como cliente, quiero enviar el comprobante de mi transferencia, para que registren mi pago.
+
+Criterios de aceptación:
+- El pago queda reportado hasta que finanzas lo valide",223,bloque-E Billing,Highest
+227,Story,Evaluar Global66 como medio de cobro,"Como finanzas, quiero saber si Global66 ofrece API para cobrar, para automatizar o dejarlo manual.
+
+Criterios de aceptación:
+- Se documenta si existe API, enlaces de cobro y webhooks
+- Sin API, queda como medio manual con voucher",223,bloque-E Billing,Medium
+228,Story,Elegir proveedor de facturación electrónica,"Como gerencia, quiero comparar proveedores con los requisitos del kit, para decidir antes de la integración.
+
+Criterios de aceptación:
+- Tabla comparativa con API, documentos, monedas, clientes del extranjero, XML y CDR, precio y soporte
+- Decisión registrada",223,bloque-E Billing,High
+229,Story,Producto y cliente gravado o exportación de servicios,"Como facturación, quiero marcar qué productos y clientes califican como exportación de servicios, para aplicar el IGV correcto.
+
+Criterios de aceptación:
+- Marca por producto y por cliente
+- El criterio lo valida el contador",223,bloque-E Billing,High
+230,Story,Solo PEN y USD con tipo de cambio diario,"Como finanzas, quiero facturar en soles y dólares, para reflejar las monedas reales.
+
+Criterios de aceptación:
+- Solo dos monedas activas
+- Tipo de cambio SUNAT actualizado a diario",223,bloque-E Billing,High
+301,Story,Pago con tarjeta mediante pasarela local,"Como cliente, quiero pagar una o varias facturas con tarjeta de crédito o débito desde el panel, para pagar al momento sin transferir.
+
+Criterios de aceptación:
+- Elijo una o varias facturas de la misma moneda (PEN o USD) y veo el recargo antes de confirmar
+- Escribo la tarjeta en el formulario alojado o tokenizado de la pasarela, con 3-D Secure; el sistema nunca recibe ni guarda datos de tarjeta
+- Se aceptan Visa, Mastercard, American Express y Diners, y Yape u otras billeteras si la pasarela las ofrece
+- El pago queda validado solo con la confirmación de la pasarela, sin pasar por finanzas; al volver veo el resultado
+- Si se traslada la comisión, va como línea aparte ""Comisión por medio de pago""
+- No se guardan tarjetas ni hay cobro automático recurrente",223,bloque-E Billing,Highest
+302,Story,Webhooks de la pasarela de tarjetas,"Como desarrollador, quiero procesar una sola vez los avisos firmados de la pasarela de tarjetas, para validar pagos sin duplicarlos.
+
+Criterios de aceptación:
+- Valida la firma HMAC; con firma inválida responde 401 y no procesa
+- El mismo evento recibido varias veces registra un solo pago (id externo único)
+- Pago aprobado con importe y moneda iguales al intento: pago validado y aplicado a las facturas
+- Importe distinto: pago reportado y alerta a finanzas
+- Procesa también rechazo, reembolso y contracargo",223,bloque-E Billing,Highest
+303,Story,Reembolsos y contracargos con tarjeta,"Como finanzas, quiero reembolsar pagos con tarjeta y atender contracargos desde el sistema, para mantener el control de la deuda y del dinero devuelto.
+
+Criterios de aceptación:
+- Reembolso total o parcial por API: finanzas solicita y el administrador autoriza con MFA reciente
+- Cada reembolso emite su nota de crédito y la suma no supera el pago
+- Un contracargo abre una alerta para finanzas y deja la factura con saldo pendiente
+- Se registran los descargos y el resultado; si se gana, el pago vuelve a aplicarse
+- Si la pasarela no avisa el contracargo, finanzas lo registra a mano",223,bloque-E Billing,High
+304,Story,Conciliación de liquidaciones de la pasarela,"Como finanzas, quiero cruzar el reporte de liquidación de la pasarela con los pagos y el banco, para confirmar lo abonado y la comisión real.
+
+Criterios de aceptación:
+- Lee las liquidaciones por API o importa el reporte en CSV sin duplicar líneas
+- Empareja cada transacción con su pago por id externo y marca las diferencias
+- La comisión real reemplaza a la calculada al validar y queda como gasto
+- Muestra los pagos sin liquidar después del plazo de abono",223,bloque-E Billing,High
+305,Story,Elegir pasarela de pago con tarjeta,"Como gerencia, quiero comparar pasarelas locales con los requisitos del kit, para elegir con cuál cobrar con tarjeta antes de la integración.
+
+Criterios de aceptación:
+- Tabla comparativa de Niubiz, Izipay, Culqi, Mercado Pago u otras: formulario alojado o tokenizado, PEN y USD, API con entorno de pruebas, webhooks firmados, reembolso parcial, reporte de liquidación, marcas y billeteras, 3-D Secure
+- Comisión porcentual y fija, traslado al cliente y plazo de abono cargados como ajustes
+- Decisión registrada",223,bloque-E Billing,High
+231,Epic,Panel del cliente: accesos y acciones con interruptor,"Épica del módulo Portal, bloque G. Ver docs/ del kit.",,bloque-G Portal,High
+232,Story,Acceso directo a cPanel,"Como cliente, quiero entrar a mi cPanel con un clic desde el panel, para crear buzones y gestionar mi hosting.
+
+Criterios de aceptación:
+- Sesión temporal generada por WHM
+- No se muestra la contraseña
+- El acceso queda registrado",231,bloque-G Portal,High
+233,Story,Interruptores de acciones del cliente,"Como administrador, quiero activar o desactivar acciones a nivel general y por cliente, para habilitarlas cuando lo decidamos.
+
+Criterios de aceptación:
+- Cambiar DNS y reiniciar servidor construidas y apagadas
+- Activar queda en auditoría",231,bloque-G Portal,High
+234,Story,Reinicio de servidor con aprobación,"Como cliente, quiero solicitar el reinicio de mi servidor, para resolver una caída sin esperar a soporte.
+
+Criterios de aceptación:
+- Soporte aprueba y el sistema ejecuta por API
+- Se notifica el resultado",231,bloque-G Portal,Medium
+235,Epic,Infraestructura del propio sistema,"Épica del módulo Platform, bloque A. Ver docs/ del kit.",,bloque-A Platform,High
+236,Story,Despliegue en VPS Contabo,"Como desarrollador, quiero desplegar el sistema en el VPS definido, para arrancar con la infraestructura elegida.
+
+Criterios de aceptación:
+- Contenedores de la sección 12 funcionando
+- HTTPS y endurecimiento básico del servidor",235,bloque-A Platform,Highest
+237,Story,Correo saliente por Elastic Email,"Como desarrollador, quiero enviar avisos y facturas por Elastic Email, para asegurar la entrega.
+
+Criterios de aceptación:
+- Dominio con SPF, DKIM y DMARC
+- Registro de rebotes",235,bloque-A Platform,High
+238,Story,Respaldos fuera del VPS,"Como administrador, quiero copias cifradas del sistema en otro proveedor, para recuperarlo si el VPS falla.
+
+Criterios de aceptación:
+- Respaldo diario en AWS S3 con versionado y credenciales que solo pueden escribir
+- Prueba de restauración documentada",235,bloque-A Platform,Highest
+239,Epic,"Definiciones finales de cobro, dominios y cloud","Épica del módulo Operations, bloque E. Ver docs/ del kit.",,bloque-E Operations,High
+240,Story,Cuatro marcas bajo un RUC,"Como administrador, quiero configurar las 4 marcas con la misma entidad emisora, para emitir bajo un RUC con la imagen de cada marca.
+
+Criterios de aceptación:
+- Plantillas, portal y correos por marca
+- Numeración única del RUC",239,bloque-E Operations,Highest
+241,Story,"Secuencia de avisos 30, 15, 7 y 3 días","Como finanzas, quiero avisos por defecto a 30, 15, 7 y 3 días del vencimiento, para que el cliente pague a tiempo.
+
+Criterios de aceptación:
+- Editable por producto, cliente o contrato",239,bloque-E Operations,Highest
+242,Story,Suspensión al terminar el plazo,"Como finanzas, quiero suspender el día siguiente al vencimiento, para cumplir la política de cobro.
+
+Criterios de aceptación:
+- Editable
+- No aplica a dominios
+- Respeta compromisos de pago y clientes exentos",239,bloque-E Operations,Highest
+243,Story,Línea de comisión por medio de pago,"Como facturación, quiero agregar la comisión del medio como línea aparte del comprobante, para trasladar el costo de PayPal u otros.
+
+Criterios de aceptación:
+- Se genera al pagar con un medio con recargo
+- Usa la configuración del medio",239,bloque-E Operations,High
+244,Story,Porcentaje de administración antes de impuestos,"Como facturación, quiero calcular el porcentaje sobre el monto del proveedor sin impuestos, para respetar los contratos.
+
+Criterios de aceptación:
+- Porcentaje y mínimo opcional por contrato
+- El IGV se aplica sobre el total",239,bloque-E Operations,High
+245,Story,Proveedor oculto por defecto,"Como cliente, quiero ver solo el servicio, sin el nombre del proveedor, para recibir el servicio con la marca de la empresa.
+
+Criterios de aceptación:
+- Ajuste por cliente y por servicio, apagado por defecto",239,bloque-E Operations,High
+246,Story,Regularización de titularidad de dominios,"Como administrador, quiero pasar a nombre del cliente los dominios que están a nombre de la empresa, para ordenar la propiedad.
+
+Criterios de aceptación:
+- Estado por dominio: pendiente, solicitado, confirmado
+- Respeta las reglas de cada extensión",239,bloque-E Operations,Medium
+247,Story,Documento de autorización para cuentas cloud del cliente,"Como documentación, quiero adjuntar la autorización expresa del cliente, para sustentar el acceso a su cuenta.
+
+Criterios de aceptación:
+- No se registra la cuenta sin el documento
+- El documento queda en la ficha del cliente",239,bloque-E Operations,High
+248,Story,Etiquetado previo a la sincronización cloud,"Como soporte, quiero una tarea de etiquetado por cuenta cloud, para asignar recursos a clientes sin errores.
+
+Criterios de aceptación:
+- Se crea al registrar la cuenta
+- La sincronización avisa si hay recursos sin etiquetas",239,bloque-E Operations,Medium
+249,Epic,Centro de configuración,"Épica del módulo Settings, bloque A. Ver docs/ del kit.",,bloque-A Settings,High
+250,Story,Ajustes por niveles con herencia,"Como administrador, quiero definir ajustes generales y sobrescribirlos por marca, producto, cliente o contrato, para adaptar reglas sin programar.
+
+Criterios de aceptación:
+- Gana el nivel más específico
+- La pantalla muestra de dónde viene el valor vigente
+- Ningún día, porcentaje ni texto de aviso está en el código",249,bloque-A Settings,Highest
+251,Story,Editor de la secuencia de avisos de cobranza,"Como finanzas, quiero agregar, quitar, editar y desactivar etapas de aviso, para administrar la cobranza según la necesidad.
+
+Criterios de aceptación:
+- Cada etapa: momento, acción, canales, plantilla, destinatario, copia interna, hora, días no hábiles y estado
+- Por defecto 30, 15, 7 y 3 días antes, el día y suspensión 1 día después",249,bloque-A Settings,Highest
+252,Story,Simulador de calendario de avisos,"Como finanzas, quiero ver qué avisos y acciones se ejecutarán para una factura de ejemplo, para validar los cambios antes de guardarlos.
+
+Criterios de aceptación:
+- Muestra fechas, canales y acciones resultantes",249,bloque-A Settings,High
+253,Story,Plantillas por marca e idioma con envío de prueba,"Como administrador, quiero editar plantillas con variables y probarlas, para comunicar con la marca correcta.
+
+Criterios de aceptación:
+- Variables documentadas
+- Envío de prueba a un correo interno",249,bloque-A Settings,High
+254,Story,Auditoría y reversión de ajustes,"Como administrador, quiero ver quién cambió un ajuste y revertirlo, para corregir errores de configuración.
+
+Criterios de aceptación:
+- Registra valor anterior y nuevo
+- Reversión con un clic",249,bloque-A Settings,High
+255,Story,Catálogo de ajustes administrables,"Como administrador, quiero administrar plazos de dominios, SSL, licencias, proveedores, capacidad, tickets, panel, seguridad y sistema, para no depender del área de desarrollo para cambiarlos.
+
+Criterios de aceptación:
+- Todos los ajustes de la sección 23 del kit disponibles en el panel
+- Cada ajuste con valor por defecto",249,bloque-A Settings,Highest
+256,Story,Registro de avisos enviados,"Como finanzas, quiero ver cada aviso enviado al cliente con su estado de entrega, para responder reclamos.
+
+Criterios de aceptación:
+- Fecha, canal, destinatario, plantilla y estado
+- Reenvío y aviso manual desde la factura",249,bloque-A Settings,High
+257,Epic,Funciones del mercado incorporadas,"Épica del módulo Billing, bloque E. Ver docs/ del kit.",,bloque-E Billing,High
+258,Story,Terminación tras suspensión,"Como administrador, quiero dar de baja servicios suspendidos tras N días, para liberar recursos de clientes que no pagan.
+
+Criterios de aceptación:
+- Por defecto 10 días de suspendido, administrable
+- Respaldo previo obligatorio
+- Requiere aprobación del administrador",257,bloque-E Billing,High
+259,Story,Recargo por mora administrable,"Como finanzas, quiero aplicar recargo por mora con monto administrable, para desincentivar atrasos.
+
+Criterios de aceptación:
+- Activo por defecto
+- Porcentaje o monto fijo, días de gracia y límite máximo
+- Por defecto en nota de débito; opción de agregarlo en la siguiente factura
+- Desactivable por cliente o contrato",257,bloque-E Billing,High
+260,Story,Estado de cuenta y antigüedad de deuda,"Como finanzas, quiero emitir estado de cuenta y ver deuda por tramos, para priorizar la cobranza.
+
+Criterios de aceptación:
+- Estado de cuenta en PDF por cliente
+- Tramos 0-30, 31-60, 61-90 y más de 90 días",257,bloque-E Billing,High
+261,Story,Detracciones y retenciones de IGV,"Como facturación, quiero marcar detracción en el comprobante y registrar pagos con retención, para cumplir las reglas peruanas.
+
+Criterios de aceptación:
+- Detracción solo en facturas nacionales según normativa peruana
+- Porcentaje, monto mínimo, productos y cuenta del Banco de la Nación administrables
+- Leyenda y monto en el comprobante
+- Pago parcial por retención aplicado a la factura
+- Comprobantes de exportación con nota: impuestos y comisiones del país del cliente corren por su cuenta",257,bloque-E Billing,High
+262,Story,Precios de dominios por extensión,"Como finanzas, quiero mantener costo y precio por extensión y registrador, para proteger el margen.
+
+Criterios de aceptación:
+- Alerta si el costo sube y el margen cae bajo el mínimo",257,bloque-E Billing,High
+263,Story,Ajuste masivo de precios con aviso,"Como finanzas, quiero cambiar precios de un producto y avisar a los clientes, para trasladar aumentos de proveedores.
+
+Criterios de aceptación:
+- Aviso antes de la siguiente renovación
+- Aplica en la renovación siguiente",257,bloque-E Billing,Medium
+264,Story,Correo de bienvenida al activar,"Como soporte, quiero enviar los datos del servicio al activarlo, para que el cliente empiece sin consultas.
+
+Criterios de aceptación:
+- Plantilla por producto
+- Accesos por enlace de un solo uso",257,bloque-E Billing,High
+265,Story,Destinatarios por tipo de aviso,"Como administrador, quiero enviar cada aviso al rol de contacto correcto, para que facturación y técnica reciban lo suyo.
+
+Criterios de aceptación:
+- Roles: facturación, técnico, administrativo",257,bloque-E Billing,High
+266,Story,Procedimientos por proyecto del cliente,"Como soporte, quiero documentar cómo atender cada proyecto, para resolver emergencias sin depender de una persona.
+
+Criterios de aceptación:
+- Pestaña de procedimientos en el mapa de servicios
+- Versiones e historial",257,bloque-E Billing,High
+267,Story,Entrega segura de accesos al cliente,"Como soporte, quiero compartir un acceso con un enlace de un solo uso, para no enviar contraseñas por WhatsApp.
+
+Criterios de aceptación:
+- El enlace vence y se registra su apertura",257,bloque-E Billing,Medium
+268,Story,Avisos de cobranza por WhatsApp,"Como finanzas, quiero enviar avisos por WhatsApp Business, para llegar al canal que usa el cliente.
+
+Criterios de aceptación:
+- Plantillas aprobadas por Meta
+- Canal seleccionable por etapa",257,bloque-E Billing,Medium
+269,Story,Cierre automático de tickets inactivos,"Como soporte, quiero cerrar tickets sin respuesta del cliente tras N días, para mantener la bandeja limpia.
+
+Criterios de aceptación:
+- Días configurables
+- Aviso previo al cliente",257,bloque-E Billing,Medium
+270,Epic,SLA administrable,"Épica del módulo Helpdesk, bloque F. Ver docs/ del kit.",,bloque-F Helpdesk,High
+271,Story,"SLA por prioridad, producto y contrato","Como jefe de soporte, quiero administrar tiempos de respuesta y solución, para comprometer tiempos realistas.
+
+Criterios de aceptación:
+- Valores iniciales: crítica 1h/4h, alta 4h/1 día, media 8h/3 días, baja 1 día/5 días
+- Sobrescribible por producto o contrato",270,bloque-F Helpdesk,High
+272,Story,Horario de atención y feriados,"Como jefe de soporte, quiero definir el horario y los feriados de Perú, para que el SLA cuente solo tiempo hábil.
+
+Criterios de aceptación:
+- Horario por día de la semana
+- Calendario de feriados editable
+- Pausa en esperando cliente y esperando proveedor",270,bloque-F Helpdesk,High
+273,Story,Alertas de SLA,"Como jefe de soporte, quiero recibir alertas al 75 % del tiempo y al incumplir, para actuar antes de fallar.
+
+Criterios de aceptación:
+- Destinatarios configurables",270,bloque-F Helpdesk,High
+274,Epic,CRM básico,"Épica del módulo Sales, bloque D. Ver docs/ del kit.",,bloque-D Sales,High
+275,Story,Registro de prospectos con origen,"Como ventas, quiero registrar prospectos con marca y canal de origen, para dejar de avisar por WhatsApp.
+
+Criterios de aceptación:
+- Campos: nombre, empresa, contacto, servicio de interés, marca, canal
+- Detecta duplicados contra clientes existentes",274,bloque-D Sales,Highest
+276,Story,Embudo de ventas por etapas,"Como ventas, quiero mover prospectos por etapas, para ver qué está en curso.
+
+Criterios de aceptación:
+- Etapas administrables; por defecto nuevo, contactado, propuesta, negociación, ganado o perdido
+- Motivo obligatorio al perder",274,bloque-D Sales,Highest
+277,Story,Seguimientos y recordatorios,"Como ventas, quiero programar seguimientos con recordatorio, para no dejar prospectos sin respuesta.
+
+Criterios de aceptación:
+- Actividad con fecha
+- Alerta de prospectos sin seguimiento en N días, administrable",274,bloque-D Sales,High
+278,Story,Conversión a cliente y pedido,"Como ventas, quiero convertir un prospecto ganado con un clic, para no volver a digitar.
+
+Criterios de aceptación:
+- Crea cliente y pedido
+- Avisa a finanzas, soporte y documentación si el servicio es complejo",274,bloque-D Sales,Highest
+279,Story,Oportunidades sobre clientes actuales,"Como ventas, quiero ver renovaciones y ventas adicionales sugeridas, para crecer con la cartera actual.
+
+Criterios de aceptación:
+- Sugerencias desde el mapa de servicios (por ejemplo, hosting sin SSL)",274,bloque-D Sales,Medium
+280,Story,Tablero de ventas,"Como administrador, quiero ver el embudo y los seguimientos del día, para dar seguimiento al área comercial.
+
+Criterios de aceptación:
+- Valor estimado por etapa y moneda",274,bloque-D Sales,Medium
+281,Epic,Contratos editables,"Épica del módulo Contracts, bloque D. Ver docs/ del kit.",,bloque-D Contracts,High
+282,Story,Plantillas de contrato con variables,"Como documentación, quiero redactar plantillas por tipo de servicio y marca, para generar contratos sin Word.
+
+Criterios de aceptación:
+- Editor de texto enriquecido
+- Variables de cliente, servicios, montos, porcentaje, plazos y SLA",281,bloque-D Contracts,High
+283,Story,Biblioteca de cláusulas,"Como documentación, quiero administrar cláusulas reutilizables, para armar contratos consistentes.
+
+Criterios de aceptación:
+- Confidencialidad, SLA, impuestos fuera de Perú, mora, entrega de cuenta, autorización cloud",281,bloque-D Contracts,High
+284,Story,Borrador editable con historial,"Como documentación, quiero editar el contrato en borrador con comentarios, para negociar con el cliente.
+
+Criterios de aceptación:
+- Historial de cambios y comentarios internos",281,bloque-D Contracts,High
+285,Story,Aprobación y envío,"Como administrador, quiero aprobar el contrato antes de enviarlo, para controlar lo que se firma.
+
+Criterios de aceptación:
+- Estados: borrador, en revisión, aprobado, enviado, firmado y vigente, vencido, terminado",281,bloque-D Contracts,High
+286,Story,Firma y bloqueo,"Como documentación, quiero subir el contrato firmado y bloquearlo, para proteger lo acordado.
+
+Criterios de aceptación:
+- Firmado no se edita
+- Cambios por adenda enlazada como nueva versión
+- Servicio con requiere contrato no se activa sin contrato vigente",281,bloque-D Contracts,Highest
+287,Story,Avisos de vencimiento de contratos,"Como documentación, quiero recibir avisos antes del fin del contrato, para renovar a tiempo.
+
+Criterios de aceptación:
+- Días administrables en el centro de configuración",281,bloque-D Contracts,Medium
+288,Epic,Canales de captación,"Épica del módulo Sales, bloque D. Ver docs/ del kit.",,bloque-D Sales,High
+289,Story,Formularios para landing y webs por marca,"Como ventas, quiero recibir prospectos desde los formularios de cada web, para no perder contactos que llegan por la web.
+
+Criterios de aceptación:
+- Formulario insertable y endpoint con clave por formulario
+- Protección anti-spam
+- Guarda marca, página, campaña y UTM",288,bloque-D Sales,Highest
+290,Story,Bandeja compartida de WhatsApp,"Como ventas, quiero atender WhatsApp desde el sistema, para convertir conversaciones en prospectos o tickets.
+
+Criterios de aceptación:
+- WhatsApp Business Platform
+- Desde la conversación se crea prospecto, ticket o se vincula a un cliente
+- Marca según el número",288,bloque-D Sales,High
+291,Story,Sincronización de listas con Elastic Email,"Como ventas, quiero mantener listas por marca, servicio y estado en Elastic Email, para enviar campañas sin listas desactualizadas.
+
+Criterios de aceptación:
+- Sincronización automática
+- Recibe bajas y rebotes",288,bloque-D Sales,High
+292,Story,Formularios de Facebook e Instagram,"Como ventas, quiero recibir prospectos de formularios de redes sociales, para centralizar todos los canales.
+
+Criterios de aceptación:
+- Webhook de Meta
+- Guarda página, formulario y campaña",288,bloque-D Sales,Medium
+293,Story,Referidos y registro manual por canal,"Como ventas, quiero registrar prospectos de referidos, llamadas y eventos, para medir todos los canales.
+
+Criterios de aceptación:
+- Canales administrables
+- Enlace de referido por cliente",288,bloque-D Sales,Medium
+294,Story,Consentimiento de comunicaciones,"Como administrador, quiero respetar las bajas en todos los canales, para cumplir con los contactos.
+
+Criterios de aceptación:
+- Consentimiento por contacto
+- Una baja se aplica en todos los canales",288,bloque-D Sales,High
+295,Story,Reporte por canal,"Como administrador, quiero ver prospectos, conversiones y facturación por canal, para invertir en los canales que funcionan.
+
+Criterios de aceptación:
+- Por canal, marca y periodo",288,bloque-D Sales,High
+296,Story,Asignación automática de prospectos,"Como administrador, quiero asignar prospectos por marca o canal, para responder rápido.
+
+Criterios de aceptación:
+- Reglas administrables
+- Aviso inmediato al asignado",288,bloque-D Sales,Medium
+297,Epic,Migración y puesta en marcha,"Épica del bloque I: importación, conciliación y arranque. Ver docs/00 sección 13 y PROMPTS.md bloque I.",,bloque-I Migration,High
+298,Story,Importación por lotes del resto de entidades,"Como administrador, quiero importar contactos, servicios, cuentas de hosting, servidores, cuentas cloud y costos desde CSV, para dejar el Excel sin volver a digitar.
+
+Criterios de aceptación:
+- Plantilla CSV por entidad
+- Vista previa y validación fila por fila
+- Reporte de errores descargable
+- Reutiliza el asistente de importación de clientes",297,bloque-I Migration,Highest
+299,Story,Conciliación contra proveedores,"Como soporte, quiero comparar lo importado con cada proveedor, para detectar servicios, dominios o cuentas que faltan o sobran.
+
+Criterios de aceptación:
+- Totales por proveedor: dominios, cuentas de hosting, servidores, recursos cloud
+- Lista de diferencias con acción sugerida",297,bloque-I Migration,High
+300,Story,Lista de verificación de puesta en marcha,"Como administrador, quiero ver qué falta para operar en producción, para no arrancar con ajustes vacíos.
+
+Criterios de aceptación:
+- Lista los ajustes con requires_definition sin valor
+- Marcas, series, medios de pago, plantillas y SLA cargados
+- Respaldo en AWS S3 probado con restauración",297,bloque-I Migration,High
+315,Story,Enlaces al sistema central con marca de origen,"Como visitante, quiero que ""Mi cuenta"", ""Contratar"", ""Pagar"" y ""Soporte"" de la web WordPress de la marca me lleven al sistema central, para comprar y gestionar mis servicios.
+
+Criterios de aceptación:
+- Los enlaces de los shortcodes llevan la marca de origen y el sitio
+- La marca queda en el prospecto, el cliente, el pedido y la factura
+- Los subdominios del sistema central salen de un ajuste",391,bloque-D WebConnector,Highest
+316,Story,Identidad del sistema central por marca,"Como cliente, quiero ver en el sistema central la identidad que corresponde a la marca desde la que llegué, para no confundirme al pasar de la web al portal.
+
+Criterios de aceptación:
+- La identidad sale de `portal.central_identity` de la marca
+- Por defecto, AlojamientoPlus con la marca de origen en el encabezado
+- El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`",391,bloque-D WebConnector,High
+318,Epic,"Apariencia del portal, panel y correos","Épica del módulo Brands (BRD), bloque D: temas por marca con tokens de diseño, contraste mínimo, vista previa, publicación y reversión, aplicados al portal y el carrito, al panel y a los correos (la web pública usa su tema de WordPress). Ver docs/00 §25 y §26 y docs/modulos/M-BRD.md.",,bloque-D Brands,High
+319,Story,Tokens de diseño por marca,"Como ventas, quiero definir logo, favicon, colores, tipografías, botones, bordes, encabezado y pie de cada marca para el portal, el panel y los correos, para cambiar la apariencia sin programar.
+
+Criterios de aceptación:
+- Un tema por marca con versiones
+- Solo colores hexadecimales y tipografías de la lista permitida
+- Sin CSS ni JavaScript libres en los tokens
+- Superficies solo portal, panel y correos; la web pública usa el tema de WordPress",318,bloque-D Brands,High
+320,Story,Vista previa y verificación de contraste del tema,"Como ventas, quiero ver el borrador del tema en la web, el carrito, el portal, el panel y un correo, y verificar su contraste, para publicar solo temas legibles.
+
+Criterios de aceptación:
+- Enlace de vista previa firmado y vencible, nunca indexado
+- Cada par texto/fondo se mide en modo claro y oscuro contra el mínimo administrable
+- Editar los tokens borra la verificación",318,bloque-D Brands,High
+321,Story,"Publicación, historial y reversión del tema","Como administrador, quiero publicar un tema o volver a una versión anterior, para corregir un cambio de apariencia en un clic.
+
+Criterios de aceptación:
+- Una sola versión publicada por marca
+- Revertir crea una versión nueva y la publica con el contraste vigente
+- Ventas recibe 403 al publicar o revertir",318,bloque-D Brands,High
+322,Story,"Tema aplicado al portal, carrito, panel y correos","Como cliente, quiero ver la identidad de mi marca en el portal, el carrito y los correos, para reconocer a la empresa con la que contraté.
+
+Criterios de aceptación:
+- El portal y el carrito usan el tema de la marca según la identidad del sistema central
+- El panel usa color principal, logo y modo por defecto
+- Correos y comprobantes cambian logo, colores y pie sin alterar datos fiscales",318,bloque-D Brands,Medium
+336,Epic,"Catálogo de hosting, VPS y dominios","Épica del módulo Catalog (CAT), bloque B: administración de paquetes de hosting, planes VPS, extensiones de dominio y fichas por marca. Ver docs/00 §25 y docs/modulos/M-CAT.md.",,bloque-B Catalog,High
+337,Story,Productos marcados para venta en línea,"Como ventas, quiero marcar qué productos se venden en línea, para que la web muestre Contratar o Solicitar cotización según corresponda.
+
+Criterios de aceptación:
+- Solo hosting compartido, dominios, SSL y correo se marcan por defecto
+- El catálogo público expone solo planes activos con precio vigente, sin costos ni proveedor
+- Un producto sin venta en línea no entra al carrito",336,bloque-B Catalog,Highest
+338,Story,"Paquetes de hosting con recursos, paquete WHM y nodo preferido","Como ventas, quiero definir los recursos de cada paquete, su paquete de WHM y el nodo preferido, para que la compra cree la cuenta correcta sin intervención.
+
+Criterios de aceptación:
+- Paquete de WHM obligatorio
+- Si el nodo preferido no tiene capacidad se usa otro con capacidad o pasa a revisión manual según el ajuste
+- El público nunca ve WHM ni nodo",336,bloque-B Catalog,Highest
+339,Story,Planes VPS con proveedor y plan de origen,"Como ventas, quiero definir CPU, RAM, disco, transferencia, sistemas operativos y si es administrado, con su proveedor y plan de origen, para vender VPS con el costo controlado.
+
+Criterios de aceptación:
+- Plan de origen obligatorio
+- El costo por ciclo solo lo ve finanzas
+- Complementos de respaldos, licencia cPanel e IP adicional",336,bloque-B Catalog,High
+340,Story,"Dominios por extensión con costos, precios y margen mínimo","Como finanzas, quiero mantener por extensión el registrador por defecto, los costos de registro, renovación y transferencia y el precio por moneda, para no vender dominios bajo el margen.
+
+Criterios de aceptación:
+- Una ficha por extensión
+- Alerta cuando el margen cae bajo el mínimo con el tipo de cambio del día
+- Una extensión en venta en línea exige precio de registro y renovación",336,bloque-B Catalog,High
+341,Story,"Ficha comercial por marca: nombre, orden, destacado y vigencia","Como ventas, quiero decidir cómo se vende cada producto en cada marca, para adaptar la oferta de cada web.
+
+Criterios de aceptación:
+- Una ficha por producto y marca
+- Venta en línea solo si además el producto la tiene
+- Fuera de vigencia no aparece en la web",336,bloque-B Catalog,High
+342,Story,"Paquete combinado de hosting, dominio, SSL y correo en la web","Como visitante, quiero contratar un paquete combinado con precio propio, para resolver todo en una compra.
+
+Criterios de aceptación:
+- Precio del paquete distinto a la suma
+- Se vende en línea solo si todos sus componentes lo permiten
+- Genera un servicio por componente",336,bloque-B Catalog,Medium
+343,Story,Cambios de precio con vigencia y aviso al cliente,"Como finanzas, quiero programar cambios de precio de planes y extensiones con fecha de vigencia, para avisar a los clientes antes de su renovación.
+
+Criterios de aceptación:
+- Vigencias sin superposición
+- Aviso una sola vez por servicio o dominio antes de la siguiente renovación
+- Nunca cambia facturas emitidas",336,bloque-B Catalog,High
+344,Story,Catálogo publicado al instante en la web,"Como ventas, quiero que un cambio de precio, ficha o venta en línea se vea al instante en las webs WordPress de la marca, para no mostrar precios viejos.
+
+Criterios de aceptación:
+- Guardar el cambio envía un aviso firmado de invalidación a cada sitio activo de la marca
+- El plugin renueva solo las entradas afectadas de su caché
+- Un aviso fallido se reintenta y alerta",336,bloque-B Catalog,Medium
+345,Epic,Compra en línea,"Épica del módulo Orders (ORD), bloque D: carrito público y compra con sesión de servicios simples. Ver docs/00 §25 y docs/modulos/M-ORD.md.",,bloque-D Orders,High
+346,Story,"Carrito con plan, ciclo y cupón","Como visitante, quiero elegir plan y ciclo en la web de cualquier marca, aplicar un cupón y ver el total en soles o dólares, para saber cuánto pagaré antes de registrarme.
+
+Criterios de aceptación:
+- El servidor fija el precio desde el catálogo vigente
+- La marca de origen queda en el carrito
+- Cupón vencido o de otra marca → 422",345,bloque-D Orders,Highest
+347,Story,Configuración del dominio con consulta de disponibilidad,"Como visitante, quiero registrar un dominio nuevo, transferir uno o usar uno propio, para completar mi hosting con su dominio.
+
+Criterios de aceptación:
+- Un dominio a registrar se agrega solo tras consultar al registrador
+- Si el registrador no responde no se da por disponible
+- Límite de consultas por IP",345,bloque-D Orders,Highest
+348,Story,"Cuenta, verificación de correo y aceptación de términos","Como visitante, quiero crear mi cuenta o iniciar sesión en el sistema central y aceptar los términos, para confirmar la compra.
+
+Criterios de aceptación:
+- Correo verificado antes de pagar
+- Captcha verificado en el servidor
+- La aceptación de la versión vigente queda registrada",345,bloque-D Orders,Highest
+349,Story,"Pago de la compra con tarjeta, PayPal o voucher","Como cliente, quiero pagar la compra con tarjeta, PayPal o transferencia con voucher, para activar mi servicio.
+
+Criterios de aceptación:
+- Recargo visible antes de confirmar
+- Tarjeta y PayPal se validan por webhook firmado con importe coincidente
+- Con voucher la compra queda pendiente hasta la validación de finanzas",345,bloque-D Orders,Highest
+350,Story,"Pedido, factura y aprovisionamiento tras el pago validado","Como cliente, quiero que al validarse el pago se creen el pedido, la factura, la cuenta y el dominio, para usar el servicio sin esperar a una persona.
+
+Criterios de aceptación:
+- Una compra genera un solo pedido aunque el webhook se repita
+- Pedido y factura con la marca de origen
+- Sin API, tarea asistida y pedido en revisión manual",345,bloque-D Orders,Highest
+351,Story,Controles antifraude de la compra en línea,"Como finanzas, quiero que la compra en línea tenga verificación de correo, captcha y límite para clientes nuevos, para evitar fraudes y abusos.
+
+Criterios de aceptación:
+- Límite de compras en curso de clientes nuevos
+- Precio nunca tomado del navegador
+- IP guardada solo como hash",345,bloque-D Orders,High
+352,Story,Revisión manual de compras atípicas,"Como finanzas, quiero revisar las compras que cumplen reglas de riesgo antes de cobrar, para no aprovisionar pedidos sospechosos.
+
+Criterios de aceptación:
+- Reglas administrables por monto, dominios, país e email desechable
+- Aprobar o rechazar exige motivo
+- Ventas no aprueba",345,bloque-D Orders,High
+353,Story,Aviso de carrito abandonado con consentimiento,"Como ventas, quiero avisar una vez a quien dejó un carrito y aceptó comunicaciones, para recuperar ventas sin molestar.
+
+Criterios de aceptación:
+- Solo con consentimiento comercial
+- Un solo aviso por carrito
+- El carrito puede convertirse en prospecto",345,bloque-D Orders,Medium
+354,Story,Solicitar cotización para productos sin venta en línea,"Como visitante, quiero pedir una cotización de un servicio complejo desde la web, para que ventas me contacte.
+
+Criterios de aceptación:
+- Entra al CRM con producto, página y marca de origen
+- Respeta el consentimiento del formulario
+- Asignación con las reglas de la marca",345,bloque-D Orders,Medium
+355,Epic,Asistente con IA,"Épica del módulo Assistant (AIA), bloque D: asistente basado en la API de Claude en la web y el portal de cada marca. Ver docs/00 §25 y docs/modulos/M-AIA.md.",,bloque-D Assistant,High
+356,Story,Perfil del asistente por marca,"Como administrador, quiero configurar el asistente de cada marca para la web y el portal, para controlar qué dice y qué puede hacer.
+
+Criterios de aceptación:
+- Nombre, saludo e instrucciones por idioma
+- Herramientas y fuentes habilitadas
+- No se activa sin modelo ni instrucciones definidos",355,bloque-D Assistant,High
+357,Story,Asistente en la web de la marca,"Como visitante, quiero conversar con el asistente en la web WordPress de la marca (`[hub_asistente]`), para resolver dudas y elegir un plan.
+
+Criterios de aceptación:
+- Se presenta como asistente automático y ofrece una persona
+- Usa solo fuentes públicas de la marca
+- Límite por IP y captcha
+- El widget habla directo con el sistema central y la conversación registra el sitio",355,bloque-D Assistant,High
+358,Story,Asistente en el portal con los servicios del cliente,"Como cliente, quiero preguntar al asistente por mis servicios, para obtener respuestas sin abrir un ticket.
+
+Criterios de aceptación:
+- Lee solo los servicios del cliente de la sesión
+- Nunca ve facturas, accesos ni datos de otros clientes
+- Para cualquier acción abre un ticket",355,bloque-D Assistant,High
+359,Story,"Herramientas del asistente: plan, dominio, prospecto y ticket","Como visitante, quiero que el asistente recomiende un plan, consulte un dominio, cree un prospecto o un ticket, para avanzar sin cambiar de canal.
+
+Criterios de aceptación:
+- Solo herramientas de la lista habilitada
+- Cada parámetro se valida en el servidor
+- Ninguna herramienta actúa sobre servicios",355,bloque-D Assistant,High
+360,Story,Derivación a una persona o a WhatsApp,"Como visitante, quiero pasar a una persona o a WhatsApp desde el asistente, para hablar con alguien cuando lo necesite.
+
+Criterios de aceptación:
+- Crea o actualiza el prospecto o ticket con la conversación
+- Enlace al número de WhatsApp de la marca
+- La conversación queda enlazada",355,bloque-D Assistant,High
+361,Story,Topes de uso por conversación y mensual,"Como administrador, quiero limitar mensajes por conversación y tokens por mes y marca, para controlar el costo.
+
+Criterios de aceptación:
+- Los topes se aplican antes de llamar a la API
+- Al alcanzarlos solo se ofrece contacto humano
+- Aviso al administrador al llegar al tope mensual",355,bloque-D Assistant,Medium
+362,Story,Registro y enlace de conversaciones,"Como ventas, quiero ver cada conversación enlazada al prospecto, cliente o ticket, para dar seguimiento comercial.
+
+Criterios de aceptación:
+- Cada mensaje queda registrado sin poder editarse
+- Consumo mensual por marca
+- Anonimización al vencer la retención",355,bloque-D Assistant,Medium
+363,Story,Protección del asistente contra inyección de instrucciones,"Como administrador, quiero que el asistente no obedezca instrucciones escondidas en mensajes, artículos o páginas, para proteger los datos de los clientes.
+
+Criterios de aceptación:
+- El contenido va como datos delimitados
+- Los intentos detectados se registran
+- Batería de pruebas de inyección en CI",355,bloque-D Assistant,Highest
+364,Epic,Respaldos y restauración ampliados,"Épica del módulo Monitoring (MON), bloque F: restauración desde el portal, herramienta de respaldos de cPanel, informe al cliente y plan de recuperación. Ver docs/00 §25 y docs/modulos/M-MON.md.",,bloque-F Monitoring,High
+365,Story,Solicitud de restauración desde el portal,"Como cliente, quiero pedir restaurar un sitio, una base de datos o un buzón a una fecha, para recuperar información sin llamar a soporte.
+
+Criterios de aceptación:
+- Solo servicios propios y tipos permitidos
+- Confirmación de sobrescritura obligatoria
+- Crea un ticket y no se ejecuta sin aprobación",364,bloque-F Monitoring,High
+366,Story,Aprobación y ejecución de restauraciones con evidencia,"Como soporte, quiero aprobar, ejecutar y cerrar una restauración con evidencia, para dejar constancia en el ticket del cliente.
+
+Criterios de aceptación:
+- Quien la registró por el cliente no la aprueba
+- Por API si la herramienta lo permite; si no, tarea asistida
+- Se completa solo con evidencia",364,bloque-F Monitoring,High
+367,Story,Integración con la herramienta de respaldos de cPanel,"Como soporte, quiero leer los respaldos reales de cada nodo cPanel, para saber qué puntos de restauración existen.
+
+Criterios de aceptación:
+- Un respaldo se registra una sola vez por id externo
+- Respaldo fallido o atrasado alerta
+- Solo lectura hasta habilitar la restauración por cuenta",364,bloque-F Monitoring,Medium
+368,Story,Informe de respaldos para el cliente,"Como cliente, quiero ver en mi panel el último respaldo exitoso y las restauraciones realizadas, para confiar en mis copias.
+
+Criterios de aceptación:
+- Sin nodo, herramienta, ubicación ni proveedor
+- Se oculta si el ajuste lo apaga para el cliente
+- Las restauraciones completadas aparecen el mismo día",364,bloque-F Monitoring,Medium
+369,Story,Plan de recuperación del sistema con prueba periódica,"Como administrador, quiero registrar las pruebas de recuperación del sistema desde AWS S3, para comprobar que podemos levantarlo en otro servidor.
+
+Criterios de aceptación:
+- Objetivos de pérdida de datos y tiempo de recuperación administrables
+- Una prueba aprobada exige evidencia y medidas dentro de los objetivos
+- Si vence la frecuencia sin prueba aprobada, se crea una tarea",364,bloque-F Monitoring,High
+370,Epic,Cumplimiento legal de las webs,"Épica del módulo Complaints (LRC), bloque D: Libro de Reclamaciones virtual por marca con constancia, plazo y respuesta, y solicitudes de datos personales. La web lo muestra con `[hub_libro_reclamaciones]`; los documentos legales están en la épica ""Datos de contacto y documentos legales por marca"". Ver docs/00 §25 y §26 y docs/modulos/M-LRC.md.",,bloque-D Complaints,High
+371,Story,Libro de Reclamaciones virtual por marca,"Como consumidor, quiero registrar un reclamo o una queja desde la web WordPress de la marca, para ejercer mi derecho como consumidor.
+
+Criterios de aceptación:
+- Enlace visible en todas las páginas de cada sitio (pie del tema con `[hub_libro_reclamaciones]`)
+- Formulario con datos del consumidor, servicio, monto, tipo, detalle y pedido
+- Número correlativo por marca sin huecos ni repeticiones
+- El navegador envía la hoja directo al sistema; WordPress no la guarda",370,bloque-D Complaints,Highest
+372,Story,Constancia y ticket con plazo del reclamo,"Como consumidor, quiero recibir una constancia en mi correo al registrar la hoja, para tener prueba de mi reclamo.
+
+Criterios de aceptación:
+- Constancia en PDF con razón social, RUC, número, fecha y plazo
+- Ticket interno con el plazo en días hábiles
+- Si el correo falla, la hoja queda registrada y se reintenta",370,bloque-D Complaints,Highest
+373,Story,"Respuesta, alertas de vencimiento y exportación del Libro","Como documentación, quiero responder cada hoja dentro del plazo con alertas previas y exportar el Libro, para cumplir ante una fiscalización.
+
+Criterios de aceptación:
+- Alertas antes del vencimiento y diarias si venció
+- La respuesta no se edita y las hojas no se borran
+- Exportación por marca y rango con respuestas",370,bloque-D Complaints,Highest
+374,Story,Términos y condiciones por marca y servicio con versiones,"Como ventas, quiero publicar los términos y condiciones de cada marca, generales y por tipo de servicio, con versiones, para que el cliente sepa qué acepta.
+
+Criterios de aceptación:
+- Publicar exige validación de la asesoría legal y fecha de vigencia
+- Una sola versión vigente; el historial con fechas es público
+- La web los muestra con `[hub_documento_legal]`",403,bloque-D WebConnector,Highest
+375,Story,Aceptación registrada de la versión vigente de los términos,"Como cliente, quiero aceptar la versión vigente de los términos al comprar y en el portal, para que quede claro qué acepté y cuándo.
+
+Criterios de aceptación:
+- Registro de solo inserción con versión, usuario, cliente, contexto y fecha
+- La compra exige aceptar la versión vigente
+- El portal pide aceptar términos nuevos",403,bloque-D WebConnector,Highest
+376,Story,Política de privacidad y solicitudes de datos personales,"Como titular de datos, quiero ejercer mis derechos de acceso, rectificación, cancelación u oposición, para controlar mis datos personales (Ley 29733).
+
+Criterios de aceptación:
+- Canal desde la política de privacidad con acuse y código
+- No se responde sin verificar la identidad
+- La cancelación respeta las retenciones legales",370,bloque-D Complaints,High
+378,Story,"Políticas de reembolsos, SLA, uso aceptable y aviso legal","Como ventas, quiero publicar las políticas de privacidad, reembolsos y cancelaciones, SLA, uso aceptable y el aviso legal de cada marca, para cumplir lo que exige la venta en línea.
+
+Criterios de aceptación:
+- Cada documento con versiones y una sola vigente
+- El aviso legal muestra razón social y RUC
+- La política de cookies se publica en WordPress",403,bloque-D WebConnector,High
+379,Epic,Plugin WordPress Hub Connector,"Épica del plugin propio para WordPress Multisite que muestra por shortcode y bloque lo que vive en el sistema (entregable del área de desarrollo). Ver docs/00 §26, docs/13-plugin-wordpress-hub-connector.md y docs/modulos/M-WCN.md.",,bloque-D WebConnector,Highest
+380,Story,Arquitectura del plugin para WordPress Multisite,"Como área de desarrollo, quiero un plugin PHP para WordPress Multisite con activación por red, cliente HTTP, caché, shortcodes y bloques separados en clases, para mantenerlo y probarlo sin tocar el sistema.
+
+Criterios de aceptación:
+- Se activa por red y se configura por sitio
+- Requisitos mínimos de PHP y WordPress declarados en la cabecera
+- Ninguna tabla propia: opciones y transients del sitio
+- Desinstalar borra sus opciones y transients",379,bloque-D WebConnector,Highest
+381,Story,Configuración del plugin por sitio con token de solo lectura,"Como administrador de WordPress, quiero pegar la URL del sistema, el token del sitio y el secreto de firma en la configuración del plugin y probar la conexión, para conectar la web de la marca.
+
+Criterios de aceptación:
+- El token y el secreto se guardan cifrados y nunca se muestran completos
+- La prueba muestra la marca, las monedas y la versión mínima del plugin
+- Un token revocado muestra un aviso al administrador y la web sigue con la última copia",379,bloque-D WebConnector,Highest
+382,Story,Caché del plugin con invalidación por webhook firmado,"Como visitante, quiero que la web cargue rápido y muestre siempre el precio vigente, para comparar planes sin errores.
+
+Criterios de aceptación:
+- Las respuestas se guardan en transients con la duración que entrega el sistema
+- Un aviso con firma HMAC válida borra solo las entradas afectadas y purga la caché de página compatible
+- Firma inválida, marca de tiempo vieja o evento repetido → 401 o descarte sin tocar la caché",379,bloque-D WebConnector,Highest
+383,Story,Última copia cuando el sistema no responde,"Como visitante, quiero ver los planes y datos de contacto aunque el sistema esté caído, para no encontrar una web rota.
+
+Criterios de aceptación:
+- Si el sistema no responde se muestra la última copia guardada
+- Pasado el plazo máximo se muestra un aviso con los datos de contacto
+- Nunca se muestra un error técnico al visitante",379,bloque-D WebConnector,High
+384,Story,"Shortcodes de catálogo, dominios y contratación","Como editor de WordPress, quiero insertar `[hub_planes]`, `[hub_plan]`, `[hub_comparador]`, `[hub_paquete]`, `[hub_dominios]`, `[hub_buscar_dominio]` y `[hub_boton_contratar]` con sus atributos, para mostrar el catálogo sin copiar precios.
+
+Criterios de aceptación:
+- Los atributos se validan contra listas cerradas
+- Un tipo de servicio personalizado activo funciona sin cambiar el plugin
+- Contratar lleva al carrito del sistema con la marca de origen",379,bloque-D WebConnector,Highest
+385,Story,"Shortcodes de formularios, contacto, documentos legales y Libro de Reclamaciones","Como editor de WordPress, quiero insertar `[hub_formulario]`, `[hub_contacto]`, `[hub_documento_legal]` y `[hub_libro_reclamaciones]`, para mostrar datos legales y de contacto siempre al día.
+
+Criterios de aceptación:
+- El formulario y el Libro envían los datos directo al sistema o los reenvían sin guardarlos
+- El documento legal muestra la versión vigente con fecha
+- El contacto ofrece enlaces tel, mailto y WhatsApp accesibles",379,bloque-D WebConnector,High
+386,Story,"Shortcodes de asistente, estado de servicios, promociones y moneda","Como editor de WordPress, quiero insertar `[hub_asistente]`, `[hub_estado_servicios]`, `[hub_promocion]` y `[hub_selector_moneda]`, para completar la web sin programar.
+
+Criterios de aceptación:
+- El asistente se carga solo si la marca lo tiene activo
+- Una promoción fuera de vigencia no muestra nada
+- El selector de moneda cambia todos los precios de la página y recuerda la elección sin datos personales",379,bloque-D WebConnector,High
+387,Story,Bloques de Gutenberg equivalentes a los shortcodes,"Como editor de WordPress, quiero insertar cada shortcode como bloque con sus opciones en el panel lateral y vista previa, para no escribir shortcodes a mano.
+
+Criterios de aceptación:
+- Un bloque por shortcode con los mismos atributos
+- El bloque se guarda como contenido dinámico renderizado en el servidor
+- El generador del panel entrega también el marcado del bloque",379,bloque-D WebConnector,High
+388,Story,"Seguridad, accesibilidad e idiomas del plugin","Como administrador de WordPress, quiero un plugin que escape toda salida, use nonces y capacidades, cumpla WCAG 2.1 AA y esté en español e inglés, para publicarlo sin riesgos.
+
+Criterios de aceptación:
+- Toda salida escapada y atributos validados
+- Ajustes protegidos con capacidad y nonce
+- Textos traducibles con dominio de texto propio en español e inglés
+- Ningún dato personal guardado en WordPress",379,bloque-D WebConnector,Highest
+389,Story,"Compatibilidad con Rank Math, Yoast y plugins de caché","Como administrador de WordPress, quiero que el plugin conviva con el plugin de SEO y con la caché de página, para no duplicar metaetiquetas ni servir precios viejos.
+
+Criterios de aceptación:
+- El plugin no genera metaetiquetas ni sitemaps
+- El contenido de los shortcodes se renderiza en el servidor para los buscadores
+- Un aviso de invalidación purga la caché de página de los plugins compatibles",379,bloque-D WebConnector,High
+390,Story,"Pruebas, empaquetado y actualización del plugin","Como área de desarrollo, quiero pruebas unitarias y de integración, análisis de estilo y un paquete versionado con actualización desde un repositorio privado, para entregar versiones seguras.
+
+Criterios de aceptación:
+- PHPUnit con la suite de WordPress y prueba de extremo a extremo contra un sistema simulado
+- PHPCS con las reglas de WordPress
+- Paquete zip firmado con versión semántica y aviso de actualización en el panel de WordPress",379,bloque-D WebConnector,High
+391,Epic,Conexión de sitios WordPress y shortcodes,"Épica del módulo WebConnector (WCN), bloque D: sitios WordPress conectados por marca, tokens, avisos de invalidación, API de lectura del plugin, generador de shortcodes y enlaces al sistema central. Ver docs/00 §26 y docs/modulos/M-WCN.md.",,bloque-D WebConnector,Highest
+392,Story,Sitios WordPress conectados por marca,"Como administrador, quiero registrar el sitio WordPress de cada marca con su URL, id en la red y ruta del plugin, para conectar la web de la marca al sistema.
+
+Criterios de aceptación:
+- URL HTTPS única en todo el sistema
+- Activar exige token, secreto de firma y una prueba de webhook entregada
+- Desactivar exige motivo y el plugin sigue con su última copia",391,bloque-D WebConnector,Highest
+393,Story,Tokens de solo lectura revocables por sitio,"Como administrador, quiero crear, ver y revocar el token del plugin de cada sitio, para controlar qué web lee el sistema.
+
+Criterios de aceptación:
+- El token se guarda solo como hash y se muestra una vez
+- Crear exige MFA reciente; revocar exige motivo y no se puede reactivar
+- Ventas recibe 403 en los tokens",391,bloque-D WebConnector,Highest
+394,Story,Webhooks de invalidación de caché al cambiar datos,"Como ventas, quiero que la web se actualice sola al cambiar un precio, un plan, un contacto, un documento legal o un formulario, para no mostrar datos viejos.
+
+Criterios de aceptación:
+- Cada cambio encola un aviso firmado por sitio activo de la marca
+- Reintentos con espera creciente y alerta si falla
+- Invalidación manual desde el panel",391,bloque-D WebConnector,Highest
+395,Story,API de lectura para el plugin,"Como plugin Hub Connector, quiero leer configuración, catálogo por categoría, planes, paquetes, dominios, promociones, contacto, documentos legales, formularios y estado de servicios con el token del sitio, para mostrar el contenido del sistema.
+
+Criterios de aceptación:
+- La marca y el sitio salen del token
+- Nunca devuelve costos, proveedor, notas internas ni datos personales
+- Una versión del plugin menor que la mínima recibe 426",391,bloque-D WebConnector,Highest
+396,Story,Generador de shortcodes en el panel,"Como ventas, quiero elegir un servicio, el formato y las opciones y copiar el shortcode o el bloque, para insertarlo en WordPress sin escribir código.
+
+Criterios de aceptación:
+- Lista los 15 shortcodes con sus atributos y valores permitidos
+- Valida que el plan, formulario o tipo exista y sea de la marca
+- Muestra la vista previa con datos reales",391,bloque-D WebConnector,High
+397,Story,Página de agradecimiento con conversión tras la compra,"Como marketing, quiero que al terminar una compra el cliente vuelva a una página de agradecimiento de la web WordPress con el pedido, el importe y la moneda, para que los píxeles registren la conversión.
+
+Criterios de aceptación:
+- La URL de agradecimiento se configura por sitio
+- Se envía una sola vez por compra
+- El sistema no carga píxeles en el carrito ni en el portal",391,bloque-D WebConnector,High
+398,Epic,Constructor de formularios,"Épica del módulo WebConnector (WCN), bloque D: formularios armados en el panel que las webs muestran con `[hub_formulario]` y cuyos envíos se derivan a prospecto, ticket o correo. Ver docs/00 §26 y docs/modulos/M-WCN.md.",,bloque-D WebConnector,High
+399,Story,Formularios con campos y validaciones administrables,"Como ventas, quiero armar formularios con campos de texto, correo, teléfono, lista, casillas y archivo, con obligatoriedad y validaciones, para captar lo que necesito sin programar.
+
+Criterios de aceptación:
+- Claves únicas y listas con opciones
+- Etiquetas y ayudas en español e inglés
+- Activar exige campos y mensaje de confirmación",398,bloque-D WebConnector,High
+400,Story,Consentimiento y captcha en los formularios,"Como responsable de privacidad, quiero que cada formulario pida el consentimiento con su texto y verifique el captcha, para cumplir la Ley 29733 y evitar spam.
+
+Criterios de aceptación:
+- Sin la casilla obligatoria el envío responde 422
+- Se guarda el texto aceptado con el envío
+- Captcha verificado en el servidor, origen permitido y límite por IP",398,bloque-D WebConnector,High
+401,Story,"Destino del envío: prospecto, ticket o correo","Como ventas y soporte, quiero que cada envío llegue como prospecto con su canal y responsable, como ticket con su tipo y SLA o como correo, para atenderlo sin copiar datos.
+
+Criterios de aceptación:
+- Derivación en cola sin duplicar
+- El prospecto guarda página, campaña, UTM y consentimiento
+- Un fallo queda en la bandeja con su error y se reintenta",398,bloque-D WebConnector,High
+402,Story,Bandeja de envíos de formularios,"Como ventas, quiero ver los envíos de cada formulario con su estado y a dónde se derivaron, para no perder ningún contacto.
+
+Criterios de aceptación:
+- Filtros por marca, sitio, formulario, estado y fechas
+- Reintentar y marcar como spam
+- Conservación según ajuste y sin datos en WordPress",398,bloque-D WebConnector,Medium
+403,Epic,Datos de contacto y documentos legales por marca,"Épica del módulo WebConnector (WCN), bloque D: teléfonos, correos, WhatsApp, dirección y horario por marca y documentos legales versionados con aceptación registrada, mostrados en las webs por shortcode. Ver docs/00 §25 y §26 y docs/modulos/M-WCN.md.",,bloque-D WebConnector,High
+404,Story,Datos de contacto por marca,"Como ventas, quiero editar en un solo lugar los teléfonos, correos, WhatsApp, dirección y horario de cada marca, para que todas las webs los muestren iguales.
+
+Criterios de aceptación:
+- Un dato principal por tipo y marca
+- Teléfono y WhatsApp en formato internacional
+- Un cambio actualiza al instante las webs de la marca",403,bloque-D WebConnector,High
+405,Story,Documentos legales vigentes en la web por shortcode,"Como visitante, quiero leer en la web de la marca la versión vigente de cada documento legal con su fecha, para saber qué condiciones rigen.
+
+Criterios de aceptación:
+- `[hub_documento_legal tipo=""...""]` muestra la versión vigente
+- Al publicar una versión nueva la web se actualiza al instante
+- El historial de versiones anteriores se puede consultar",403,bloque-D WebConnector,High
+406,Epic,Servicios personalizados,"Épica del módulo Catalog (CAT), bloque B: tipos de servicio que el administrador crea sin programar, con campos propios, precio, entrega, componente del mapa, datos del portal y modo de venta. Ver docs/00 §26 y docs/modulos/M-CAT.md.",,bloque-B Catalog,Highest
+407,Story,Tipos de servicio personalizados sin programar,"Como administrador, quiero crear un servicio nuevo con nombre, categoría existente o nueva, descripción, icono y marcas donde se ofrece, para vender servicios que el catálogo estándar no tiene.
+
+Criterios de aceptación:
+- Código único
+- Activar exige marcas y un producto con precio
+- Un tipo archivado deja de venderse y sus servicios se conservan",406,bloque-B Catalog,Highest
+408,Story,Campos propios del servicio con tipos validados,"Como administrador, quiero definir los datos que se piden al contratar o que completa soporte: texto, número, lista, fecha, archivo o casilla, para tener la información de cada servicio ordenada.
+
+Criterios de aceptación:
+- Una lista exige opciones
+- Cada valor se guarda en la columna de su tipo y la base rechaza un tipo distinto
+- Un campo con valores no cambia de tipo: se desactiva",406,bloque-B Catalog,Highest
+409,Story,"Precio, ciclo, costo y proveedor del servicio personalizado","Como administrador, quiero fijar precio único o recurrente, ciclos, precios en soles y dólares, y costo y proveedor opcionales, para cobrarlo y medir su rentabilidad.
+
+Criterios de aceptación:
+- Producto y planes creados desde el tipo
+- El costo solo lo ve quien tiene permiso de costos
+- Los precios siguen las vigencias y avisos del catálogo",406,bloque-B Catalog,High
+410,Story,Entrega con tareas plantilla y contrato obligatorio,"Como soporte, quiero que al activarse un servicio personalizado se creen sus tareas de entrega y se exija contrato si corresponde, para entregarlo siempre igual.
+
+Criterios de aceptación:
+- Las tareas plantilla se crean con responsable y plazo
+- Sin contrato vigente el servicio no se activa si el tipo lo exige
+- Los campos que completa soporte son obligatorios antes de activar",406,bloque-B Catalog,High
+411,Story,Componente del mapa y datos visibles en el portal,"Como soporte y cliente, quiero que el servicio cree su componente en el mapa del cliente y que el portal muestre solo los datos elegidos, para ver el servicio en contexto sin exponer datos internos.
+
+Criterios de aceptación:
+- El tipo de componente sale del tipo de servicio
+- El portal muestra solo los campos visibles
+- Nunca muestra costo ni proveedor",406,bloque-B Catalog,High
+412,Story,Venta en línea o por cotización con shortcode inmediato,"Como ventas, quiero que un tipo nuevo se venda en línea o solo por cotización y aparezca al instante en las webs, para publicarlo sin esperar desarrollo.
+
+Criterios de aceptación:
+- Aparece en el generador y en `[hub_planes tipo=""...""]` sin cambiar el plugin
+- Con venta en línea entra al carrito; si no, ""Solicitar cotización""
+- Activarlo envía el aviso de invalidación a los sitios de sus marcas",406,bloque-B Catalog,High
+413,Epic,Catálogo completo por categorías,"Épica del módulo Catalog (CAT), bloque B: categorías fijas del catálogo completo y su exposición al plugin de WordPress. Ver docs/00 §26 y docs/modulos/M-CAT.md.",,bloque-B Catalog,High
+414,Story,Categorías fijas del catálogo completo,"Como administrador, quiero tener las categorías de hosting compartido, reseller, VPS, servidores dedicados, cloud, dominios, SSL, correo, páginas web, tiendas, Moodle, licencias, soporte, desarrollo a medida y personalizados, para ordenar todo lo que vendo.
+
+Criterios de aceptación:
+- Las categorías fijas vienen del seeder y no se borran ni cambian de tipo
+- Una raíz por tipo fijo y tipo de shortcode único
+- Se pueden agregar subcategorías y categorías personalizadas",413,bloque-B Catalog,High
+415,Story,"Correo corporativo con cPanel, Google Workspace y Microsoft 365","Como ventas, quiero vender correo corporativo de cPanel, Google Workspace y Microsoft 365 desde la categoría de correo, para ofrecer las tres opciones.
+
+Criterios de aceptación:
+- Productos de correo con su proveedor y licencias por usuario
+- Se muestran con `[hub_planes tipo=""correo""]`
+- El costo y el proveedor no salen en la web",413,bloque-B Catalog,Medium
+416,Story,"Páginas web, tiendas virtuales, Moodle y licencias en el catálogo","Como ventas, quiero publicar planes de páginas web, tiendas virtuales, plataformas Moodle y licencias, para cotizarlos o venderlos desde la web.
+
+Criterios de aceptación:
+- Cada categoría con su tipo de shortcode
+- Pueden venderse por cotización
+- Se enlazan con su componente del mapa",413,bloque-B Catalog,Medium
+417,Story,"Soporte, mantenimiento y desarrollo a medida en el catálogo","Como ventas, quiero publicar planes de soporte y mantenimiento y servicios de desarrollo a medida, para venderlos con el mismo flujo.
+
+Criterios de aceptación:
+- Cobro único o recurrente
+- Solo por cotización cuando corresponde
+- Tareas de entrega desde un tipo de servicio",413,bloque-B Catalog,Medium
+418,Story,Catálogo por categoría para el plugin,"Como plugin Hub Connector, quiero leer las categorías y los planes por categoría o tipo personalizado con precio vigente, para pintar `[hub_planes]` y `[hub_comparador]`.
+
+Criterios de aceptación:
+- Filtros por tipo, ids, destacados, ciclo y moneda
+- Solo planes activos con precio vigente de la marca
+- Sin costos ni proveedor",413,bloque-B Catalog,Highest
+419,Epic,Política de seguridad administrable,"Épica del módulo Identity (IDN), bloque A: contraseñas, segundo factor por correo o aplicación, obligatoriedad por rol y tipo de usuario, bloqueo, sesión y dispositivos de confianza, todo administrable. Ver docs/00 §26 y docs/modulos/M-IDN.md.",,bloque-A Identity,Highest
+420,Story,Política de contraseñas administrable,"Como administrador, quiero fijar longitud mínima, complejidad, caducidad e historial de las contraseñas, para proteger las cuentas según la política de la empresa.
+
+Criterios de aceptación:
+- Longitud mínima por defecto 10
+- No se repiten las últimas contraseñas del historial
+- Al caducar se pide cambiarla al iniciar sesión",419,bloque-A Identity,Highest
+421,Story,Segundo factor por código al correo,"Como usuario, quiero recibir un código en mi correo como segundo factor, para entrar sin una aplicación de autenticación.
+
+Criterios de aceptación:
+- El código vence, admite pocos intentos y se usa una sola vez
+- Pedir otro invalida el anterior
+- Se puede deshabilitar en la política",419,bloque-A Identity,Highest
+422,Story,"Alta, verificación y baja del segundo factor por aplicación","Como usuario, quiero activar, verificar y desactivar el segundo factor con una aplicación TOTP, para proteger mi cuenta.
+
+Criterios de aceptación:
+- Alta con código QR y confirmación
+- Desactivar exige MFA reciente
+- Si la política me obliga, solo con otro método activo",419,bloque-A Identity,Highest
+423,Story,Obligatoriedad del segundo factor por rol y tipo de usuario,"Como administrador, quiero decidir si el segundo factor es obligatorio u opcional por rol y por tipo de usuario personal o cliente, para exigirlo donde hace falta.
+
+Criterios de aceptación:
+- La regla del rol gana a la del tipo de usuario
+- El administrador siempre lo exige
+- Un usuario obligado sin segundo factor solo puede enrolarse",419,bloque-A Identity,Highest
+424,Story,Bloqueo por intentos y duración de sesión,"Como administrador, quiero fijar los intentos antes del bloqueo, su duración y la duración de la sesión, para frenar ataques de fuerza bruta.
+
+Criterios de aceptación:
+- Bloqueo con la misma respuesta que una credencial inválida
+- El administrador desbloquea con auditoría
+- Cambiar la contraseña cierra las otras sesiones",419,bloque-A Identity,High
+425,Story,Dispositivos de confianza,"Como usuario, quiero marcar mi navegador como de confianza por un plazo, para no escribir el segundo factor cada vez.
+
+Criterios de aceptación:
+- Plazo administrable; 0 lo desactiva
+- Nunca evita el MFA reciente de acciones sensibles
+- El usuario y el administrador lo revocan",419,bloque-A Identity,High
+426,Epic,Roles y permisos personalizados,"Épica del módulo Identity (IDN), bloque A: roles creados o copiados por el administrador con la matriz de permisos por módulo y acción, y roles del sistema protegidos. Ver docs/00 §26 y docs/modulos/M-IDN.md.",,bloque-A Identity,High
+427,Story,Crear roles con matriz de permisos por módulo y acción,"Como administrador, quiero crear un rol y marcarle permisos uno por uno en una matriz por módulo y acción, para dar a cada persona solo lo que necesita.
+
+Criterios de aceptación:
+- La matriz muestra módulos, entidades y acciones con los permisos que exigen MFA reciente
+- Un rol de cliente solo admite permisos del portal
+- Cada cambio queda en auditoría con la lista anterior",426,bloque-A Identity,Highest
+428,Story,Copiar un rol existente como base,"Como administrador, quiero copiar un rol existente y ajustarlo, para no armar los permisos desde cero.
+
+Criterios de aceptación:
+- La copia tiene los mismos permisos y audiencia
+- Queda registrado de qué rol se copió
+- La copia es un rol personalizado",426,bloque-A Identity,High
+429,Story,Roles del sistema protegidos,"Como administrador, quiero que los roles iniciales no se puedan borrar ni cambiar de código, para no romper el sistema por error.
+
+Criterios de aceptación:
+- Borrar o renombrar un rol del sistema → rechazado también por la base
+- Un rol con usuarios no se borra
+- Un rol personalizado no se convierte en rol del sistema",426,bloque-A Identity,High
+430,Epic,CRM lista y Kanban,"Épica del módulo Sales (SAL), bloque D: prospectos en vista de lista y en Kanban arrastrable, con historial de cambios de etapa. Ver docs/00 §26 y docs/modulos/M-SAL.md.",,bloque-D Sales,High
+431,Story,Vista de lista de prospectos con filtros,"Como ventas, quiero ver los prospectos en una lista con filtros y cambiar su etapa, para trabajar rápido con muchos prospectos.
+
+Criterios de aceptación:
+- Mismos prospectos y filtros que el Kanban
+- Cambio de etapa desde la lista
+- Exportación según permiso",430,bloque-D Sales,High
+432,Story,Kanban de prospectos arrastrable por etapa,"Como ventas, quiero arrastrar las tarjetas de prospectos entre etapas, para mover el embudo de un vistazo.
+
+Criterios de aceptación:
+- Columnas por etapa activa con valor por moneda
+- Soltar en perdido pide motivo y en ganado abre la conversión
+- Un conflicto de versión devuelve la tarjeta a su columna",430,bloque-D Sales,Highest
+433,Story,Historial de cambios de etapa,"Como gerencia, quiero ver cada cambio de etapa de un prospecto con usuario, origen y fecha, para entender cómo avanza el embudo.
+
+Criterios de aceptación:
+- Cada arrastre o edición crea una fila
+- El historial no se edita ni se borra
+- Se ve en el detalle del prospecto",430,bloque-D Sales,High
+434,Epic,Bandeja de soporte completa,"Épica del módulo Helpdesk (HLP), bloque F: bandeja de tickets con filtros y SLA, detalle con conversación y notas internas, asignación y vinculación con servicios. Ver docs/00 §26 y docs/modulos/M-HLP.md.",,bloque-F Helpdesk,High
+435,Story,Bandeja de tickets con filtros y SLA visible,"Como soporte, quiero ver mis tickets con filtros por estado, prioridad, asignado, departamento, cliente y SLA y el tiempo restante, para atender primero lo urgente.
+
+Criterios de aceptación:
+- Tiempo restante de primera respuesta y solución
+- Filtros guardados
+- Tickets en riesgo resaltados",434,bloque-F Helpdesk,Highest
+436,Story,Detalle del ticket con conversación y notas internas,"Como soporte, quiero ver la conversación con el cliente y escribir notas internas en el mismo hilo, para coordinarme sin que el cliente lo vea.
+
+Criterios de aceptación:
+- Las notas internas se distinguen y nunca llegan al portal ni al correo
+- Solo el personal escribe notas internas
+- Una nota no cambia el SLA",434,bloque-F Helpdesk,Highest
+437,Story,Asignación y reasignación de tickets,"Como soporte, quiero asignar o reasignar un ticket con aviso al responsable, para que nadie quede sin atender.
+
+Criterios de aceptación:
+- La asignación queda en auditoría
+- El nuevo responsable recibe aviso
+- Asignación automática por reglas cuando corresponde",434,bloque-F Helpdesk,High
+438,Story,Vinculación del ticket con servicios,"Como soporte, quiero vincular el ticket con los servicios, dominios, servidores o componentes del cliente, para ver el contexto técnico.
+
+Criterios de aceptación:
+- Solo elementos del mismo cliente
+- La ficha del servicio lista sus tickets
+- Se ve el impacto aguas abajo del componente",434,bloque-F Helpdesk,High
+439,Epic,Reclamos de prueba,"Épica del módulo Complaints (LRC), bloque D: hojas del Libro de Reclamaciones marcadas como prueba y eliminables con constancia, sin tocar las reales. Ver docs/00 §26 y docs/modulos/M-LRC.md.",,bloque-D Complaints,High
+440,Story,Marcar una hoja del Libro como prueba,"Como administrador, quiero marcar como prueba una hoja creada al probar el formulario, con motivo, para separarla de los reclamos reales.
+
+Criterios de aceptación:
+- Solo una hoja sin respuesta enviada al consumidor
+- Exige MFA reciente y queda quién, cuándo y por qué
+- Una hoja de prueba no vuelve a ser real",439,bloque-D Complaints,High
+441,Story,Eliminar solo hojas de prueba con constancia,"Como administrador, quiero eliminar las hojas marcadas como prueba, para mantener limpio el Libro sin perder la trazabilidad.
+
+Criterios de aceptación:
+- Una hoja real no se elimina (la base lo rechaza)
+- Al eliminar queda la constancia con número, motivo y responsables
+- La exportación del Libro muestra el número sin hoja como prueba eliminada",439,bloque-D Complaints,High
+442,Epic,Panel de indicadores (KPI),"Épica del módulo Dashboard (DSH), bloque E: panel de indicadores comerciales, de CRM, finanzas, cobranza, operación, soporte, reclamos y web con filtros, comparación con el periodo anterior, metas administrables, definición y fórmula de cada indicador, detalle y exportación. Ver docs/00 §27, docs/14-indicadores.md y docs/modulos/M-DSH.md.",,bloque-E Dashboard,High
+443,Story,Catálogo de indicadores con definición y fórmula,"Como gerencia, quiero ver qué mide cada indicador y cómo se calcula, para confiar en los números del panel.
+
+Criterios de aceptación:
+- El seeder carga en kpi_definitions los indicadores de database/seeds/kpis.json (código, grupo, definición, fórmula, unidad, dirección deseada, frecuencia, dimensiones, meta por defecto y pantalla de detalle)
+- Cada indicador muestra su definición y su fórmula en español e inglés
+- El administrador activa, desactiva u ordena indicadores; la fórmula no se edita desde el panel
+- tools/verificar_kpis.py valida el catálogo contra el esquema, los ajustes y docs/14",442,bloque-E Dashboard,Highest
+444,Story,Cálculo programado de indicadores,"Como gerencia, quiero que los indicadores se calculen solos con la frecuencia definida, para abrir el panel sin esperas.
+
+Criterios de aceptación:
+- El job ComputeKpiSnapshots calcula cada indicador según su frecuencia (dashboard.calculation.intraday_minutes y dashboard.calculation.daily_time)
+- Recalcula cada noche los últimos dashboard.calculation.history_months meses sin duplicar valores
+- Guarda numerador y denominador de las razones y marca el periodo en curso como parcial
+- Un indicador que falla conserva su último valor, muestra la hora del cálculo y genera una alerta",442,bloque-E Dashboard,Highest
+445,Story,Panel de indicadores por grupo con filtros y comparación,"Como gerencia, quiero ver los indicadores de cada grupo filtrados por periodo, marca, moneda, categoría y responsable, para comparar con el periodo anterior.
+
+Criterios de aceptación:
+- Grupos Comercial, CRM, Finanzas, Cobranza, Operación, Soporte, Reclamos y Web
+- Comparación con el periodo anterior de igual duración con variación absoluta y porcentual
+- Montos por moneda o consolidados en dashboard.consolidation_currency con la fecha del tipo de cambio
+- Un indicador sin datos muestra ""Sin datos en el periodo"" y el error de una tarjeta no bloquea las demás",442,bloque-E Dashboard,Highest
+446,Story,Metas administrables por indicador,"Como administrador, quiero fijar metas por indicador, marca y periodo, para ver en el panel si se cumplen.
+
+Criterios de aceptación:
+- Meta por mes, trimestre o año, para una marca o para todas, en la unidad del indicador o en dinero con moneda
+- Sin meta propia se usa la key dashboard.targets.* del indicador; si también es null el indicador se muestra sin meta
+- Semáforo según la dirección deseada (sube o baja)
+- Cada cambio de meta queda en auditoría",442,bloque-E Dashboard,High
+447,Story,Detalle de indicador con enlace al módulo dueño,"Como usuario del panel, quiero abrir el detalle de un indicador, para entender su valor y llegar a los registros que lo forman.
+
+Criterios de aceptación:
+- Muestra definición, fórmula, fuente, frecuencia, meta vigente y serie por día o mes
+- Enlaza al listado del módulo dueño con los filtros equivalentes
+- El total del listado coincide con el valor del indicador con los mismos filtros",442,bloque-E Dashboard,High
+448,Story,Exportación de indicadores,"Como gerencia, quiero exportar los indicadores con los filtros aplicados, para compartirlos fuera del sistema.
+
+Criterios de aceptación:
+- Exporta en CSV, Excel o PDF en cola con enlace firmado (reporte kpi_values)
+- Incluye valor, periodo anterior, variación, meta y estado de cada indicador
+- Solo incluye los grupos que el usuario puede ver y exige dashboard.kpi.export",442,bloque-E Dashboard,Medium
+449,Story,Indicadores visibles según el grupo del rol,"Como administrador, quiero que cada rol vea solo los indicadores de su área, para proteger la información sensible.
+
+Criterios de aceptación:
+- Finanzas ve Finanzas y Cobranza; ventas ve Comercial, CRM y Web; soporte ve Soporte, Operación y Reclamos; el administrador ve todo
+- Un grupo sin permiso no aparece en el panel, el catálogo ni la exportación (no se muestra en cero)
+- Los roles personalizados reciben los permisos de grupo desde la matriz",442,bloque-E Dashboard,High
+470,Story,Tablero propio por indicador con registros y filtros,"Como usuario del panel, quiero que cada indicador abra su propio tablero con la tabla de registros que lo forman, para analizar el dato sin salir del panel.
+
+Criterios de aceptación:
+- Un clic en la tarjeta abre la página del indicador (#/kpi/{code}) con resumen, evolución, dos desgloses y la tabla de registros; por ejemplo, Clientes activos muestra la tabla de clientes activos
+- La tabla tiene búsqueda, filtro por dimensión principal, por estado o resultado y por segunda dimensión, orden por columna, paginación y fila de totales
+- Sin filtros de tabla, el total de la tabla coincide con el valor de la tarjeta y se muestra el aviso de conciliación; con filtros, el indicador se recalcula sobre las filas filtradas con su fórmula
+- Un clic en una barra del desglose filtra la tabla; la fila enlaza a la ficha del cliente o del documento
+- Exporta los registros con los filtros aplicados (reporte kpi_records) y exige el permiso del grupo y la lectura del módulo dueño",442,bloque-E Dashboard,High
+450,Epic,Editor de textos enriquecido,"Épica transversal, bloque A: editor de texto enriquecido con negrita, cursiva, listas, enlaces, tablas, imágenes, variables insertables y vista previa para documentos legales, contratos y cláusulas, correos y avisos, respuestas predefinidas y de tickets, mensajes de formularios, descripciones de productos y servicios personalizados y la respuesta del Libro de Reclamaciones; HTML saneado e historial de versiones. Ver docs/00 §27 y docs/modulos/M-AUT.md.",,bloque-A Automation,High
+451,Story,Componente de editor enriquecido con variables y vista previa,"Como redactor del equipo, quiero un editor con formato, tablas, imágenes y variables, para escribir textos claros sin saber HTML.
+
+Criterios de aceptación:
+- Negrita, cursiva, listas, enlaces, tablas e imágenes, con navegación por teclado y textos es/en
+- Inserta variables del contexto (por ejemplo complaint.code) desde una lista y avisa las desconocidas
+- Vista previa con datos de ejemplo o de un registro real que el usuario puede ver
+- Un único componente reutilizado por todas las pantallas que editan textos",450,bloque-A Automation,Highest
+452,Story,Saneado del HTML enriquecido,"Como responsable de seguridad, quiero que todo texto enriquecido se guarde limpio de código peligroso, para evitar ataques a quien lo lea.
+
+Criterios de aceptación:
+- El backend sanea al guardar con editor.html.allowed_tags, editor.html.allowed_attributes y editor.html.allowed_link_schemes
+- Se eliminan scripts, iframes, estilos en línea, atributos de evento y enlaces javascript: o data:
+- El editor avisa qué se quitó y la base rechaza lo evidente como defensa adicional
+- Pruebas con una batería de cargas XSS conocidas",450,bloque-A Automation,Highest
+453,Story,Imágenes del editor en almacenamiento propio,"Como redactor del equipo, quiero insertar imágenes subidas al sistema, para no depender de enlaces externos.
+
+Criterios de aceptación:
+- La imagen se sube a files con antivirus y tamaño máximo editor.images.max_mb
+- Exige texto alternativo
+- No se aceptan imágenes de dominios externos",450,bloque-A Automation,Medium
+454,Story,Historial de versiones de textos enriquecidos,"Como redactor del equipo, quiero ver y restaurar versiones anteriores de un texto, para recuperar cambios sin perder la trazabilidad.
+
+Criterios de aceptación:
+- Cada guardado crea una versión en rich_text_versions con autor, fecha y resumen del cambio
+- Restaurar crea una versión nueva; nunca se borra ni edita una versión
+- Aplica a plantillas de correo y avisos, cláusulas y plantillas de contrato, artículos, mensajes de formularios y descripciones; documentos legales y contratos usan sus propias versiones",450,bloque-A Automation,High
+455,Story,"Plantillas de correo, avisos y respuestas predefinidas con editor","Como administrador, quiero redactar avisos, respuestas predefinidas de tickets y cartas del Libro con el editor, para mantener un estilo uniforme por marca.
+
+Criterios de aceptación:
+- Plantillas por categoría: aviso, respuesta predefinida, carta de respuesta del Libro y confirmación de formulario
+- Las plantillas de WhatsApp siguen en texto plano
+- Vista previa y envío de prueba a un correo interno",450,bloque-A Automation,High
+456,Story,"Editor enriquecido en contratos, documentos legales y ayuda","Como documentación, quiero redactar contratos, cláusulas, documentos legales y artículos de ayuda con el editor enriquecido, para entregar textos con formato y variables.
+
+Criterios de aceptación:
+- Plantillas de contrato y cláusulas con variables del cliente, servicio y contrato
+- Documentos legales de cada marca con vista previa antes de publicar una versión
+- Artículos de la base de conocimientos y respuestas de tickets con el mismo editor",450,bloque-D Contracts,High
+457,Story,Mensajes de formularios y descripciones de servicios con editor,"Como ventas, quiero escribir los mensajes de confirmación de formularios y las descripciones de productos y servicios personalizados con el editor, para que la web los muestre con formato.
+
+Criterios de aceptación:
+- Mensaje de confirmación por idioma en el editor de formularios
+- Descripción de productos y de tipos de servicio personalizados con formato y vista previa
+- El plugin muestra el HTML saneado sin volver a interpretarlo",450,bloque-D WebConnector,Medium
+458,Epic,Libro de Reclamaciones: vista pública y respuesta,"Épica del módulo Complaints (LRC), bloque D: formulario público del Libro con los campos del reglamento, hoja de reclamación numerada enviada como constancia y respuesta escrita con el editor enriquecido a partir de plantillas, con vista previa de la carta, envío al correo del consumidor y registro de fecha y de quién respondió. Ver docs/00 §27 y docs/modulos/M-LRC.md.",,bloque-D Complaints,High
+459,Story,Vista pública del Libro de Reclamaciones,"Como documentación, quiero ver el formulario del Libro tal como lo ve el consumidor en cada web, para revisar que cumpla el reglamento sin registrar hojas.
+
+Criterios de aceptación:
+- Muestra los datos del proveedor (razón social, RUC y dirección), los campos del consumidor, del bien contratado, del detalle y del pedido, y la declaración
+- Es la misma definición que lee el plugin en GET /public/wp/complaint-form
+- Indica si el Libro está habilitado y el plazo de respuesta vigente",458,bloque-D Complaints,Highest
+460,Story,Hoja de reclamación numerada como constancia,"Como consumidor, quiero recibir la hoja de reclamación con su número, para tener constancia de lo que registré.
+
+Criterios de aceptación:
+- La hoja numerada se envía al correo con un enlace propio y en PDF
+- El enlace usa un token que solo se guarda como hash y no revela otras hojas
+- La hoja muestra los mismos campos del formulario, la fecha y el plazo de respuesta
+- Documentación ve y reenvía la misma hoja desde el panel",458,bloque-D Complaints,Highest
+461,Story,Respuesta al consumidor con editor y plantillas,"Como documentación, quiero responder una hoja partiendo de una plantilla y con el editor enriquecido, para contestar rápido y con buen formato.
+
+Criterios de aceptación:
+- Plantillas de carta por marca con variables de la hoja y del consumidor
+- El texto se sanea y queda con fecha de envío y quién respondió
+- Una respuesta enviada no se edita ni se borra",458,bloque-D Complaints,Highest
+462,Story,Vista previa de la carta y envío al correo del consumidor,"Como documentación, quiero ver la carta completa antes de enviarla, para no mandar errores al consumidor.
+
+Criterios de aceptación:
+- La vista previa muestra membrete de la marca, datos de la hoja, cuerpo y firma, y avisa si se enviaría fuera de plazo
+- El envío exige el hash de la última vista previa: se envía exactamente lo que se vio
+- La carta llega al correo del consumidor con PDF y la hoja pasa a respondida si es final",458,bloque-D Complaints,Highest
+463,Epic,Shortcodes de WHOIS y servidores,"Épica del módulo WebConnector (WCN) y del plugin Hub Connector, bloque D: shortcodes [hub_whois] (disponibilidad, precio por extensión, sugerencias, WHOIS público respetando la privacidad y botones al carrito, con límite por visitante y captcha) y [hub_servidores] (VPS y dedicados con filtros y configurador de complementos con precio en vivo), con sus bloques de Gutenberg. Ver docs/00 §27, docs/13 y docs/modulos/M-WCN.md.",,bloque-D WebConnector,High
+464,Story,Shortcode de búsqueda de dominio y WHOIS,"Como visitante de la web, quiero buscar un dominio y ver si está libre, su precio por extensión y alternativas, para registrarlo o transferirlo en el momento.
+
+Criterios de aceptación:
+- [hub_whois] con atributos extensiones, sugerencias, mostrar_whois y moneda
+- Muestra disponibilidad, precio de registro, renovación y transferencia, y sugerencias de nombres y extensiones
+- Botones Registrar y Transferir que llevan al carrito del sistema central con la marca de origen
+- Resultados anunciados con aria-live y sin caché de página",463,bloque-D WebConnector,Highest
+465,Story,Consulta WHOIS y disponibilidad contra registradores,"Como visitante de la web, quiero ver los datos públicos de un dominio ya registrado, para saber cuándo vence y dónde está registrado.
+
+Criterios de aceptación:
+- La consulta se hace en el sistema contra los registradores conectados, con caché web_connector.whois.cache_minutes
+- Solo se muestran los campos de web_connector.whois.public_fields; nunca nombre, correo, teléfono ni dirección del titular
+- Si el registrador no responde se informa que no se pudo verificar; nunca se da por disponible
+- Cada consulta queda en whois_lookups sin la IP del visitante",463,bloque-C Domains,Highest
+466,Story,Límite por visitante y captcha en consultas de dominio,"Como administrador, quiero limitar las consultas de dominio por visitante y pedir captcha ante abuso, para proteger las cuentas de los registradores.
+
+Criterios de aceptación:
+- Límite web_connector.whois.limit_per_visitor_per_hour con respuesta 429 y Retry-After
+- Captcha exigido tras web_connector.whois.captcha_after_lookups consultas en la hora
+- Las consultas frenadas no llegan al registrador y se ven en el panel de consultas WHOIS
+- Purga de consultas según web_connector.whois.retention_days",463,bloque-C Domains,Highest
+467,Story,Shortcode de servidores VPS y dedicados,"Como visitante de la web, quiero comparar planes de VPS y servidores dedicados con sus características, para elegir el que necesito.
+
+Criterios de aceptación:
+- [hub_servidores] con atributos tipo, ids, filtros, configurador, ciclo y moneda
+- Muestra CPU, RAM, disco y tipo de disco, transferencia, sistema operativo, ubicación y si es administrado
+- Filtros por ubicación, sistema operativo, RAM y administración
+- Nunca muestra proveedor, plan de origen ni costo",463,bloque-D WebConnector,High
+468,Story,Configurador de complementos con precio en vivo,"Como visitante de la web, quiero agregar respaldos, licencia cPanel o IP adicional y ver el precio total al instante, para contratar el servidor completo.
+
+Criterios de aceptación:
+- Los complementos y sus precios por ciclo y moneda vienen del sistema
+- El total en pantalla suma solo importes entregados por el sistema y coincide con el del carrito
+- Contratar lleva al carrito con el plan, el ciclo y los complementos elegidos",463,bloque-D WebConnector,High
+469,Story,Bloques de Gutenberg de WHOIS y servidores,"Como editor de la web, quiero insertar el buscador de dominios y los servidores como bloques, para armar las páginas sin escribir shortcodes.
+
+Criterios de aceptación:
+- Bloques hub-connector/whois y hub-connector/servidores con los mismos atributos que sus shortcodes
+- Vista previa en el editor y mismo HTML que el shortcode
+- El generador del panel entrega el shortcode y el bloque de ambos",463,bloque-D WebConnector,Medium
+471,Epic,SaaS: organizaciones inquilinas y aislamiento,"Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-A Tenancy,Highest
+472,Story,Organización operadora e inquilinas,"Como operador de NubeConecta, quiero distinguir mi organización de las de cada proveedor, para que ningún proveedor vea datos de otro.
+
+Criterios de aceptación:
+- organizations.kind con valores operator y tenant y una sola operadora (índice único parcial)
+- El trigger tenant_accounts_guard rechaza una cuenta en una organización tenant o apuntando a la operadora
+- Las tablas de TEN solo se consultan desde la organización operadora",471,bloque-A Tenancy,Highest
+473,Story,Política de seguridad de filas por organización,"Como operador de NubeConecta, quiero una segunda barrera de aislamiento en PostgreSQL, para que un error de filtro no exponga datos de otro proveedor.
+
+Criterios de aceptación:
+- Cada conexión fija app.organization_id al inicio de la petición o del job
+- Las tablas con organization_id tienen política RLS activa; los jobs de TEN usan un rol con BYPASSRLS
+- Prueba automática de aislamiento sobre todas las tablas con organization_id entre dos inquilinos",471,bloque-A Tenancy,Highest
+474,Story,Funciones habilitadas por plan,"Como operador de NubeConecta, quiero activar o no cada función según el plan del proveedor, para vender planes con alcances distintos.
+
+Criterios de aceptación:
+- Una función fuera de saas_plans.features responde 403 feature_not_in_plan
+- El panel oculta menús y botones de funciones no incluidas
+- La organización operadora tiene todas las funciones",471,bloque-A Tenancy,High
+475,Epic,"SaaS: planes, complementos y facturación al proveedor","Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-E Tenancy,High
+476,Story,Planes y complementos de NubeConecta,"Como administrador del operador, quiero definir planes con precio, límites y funciones y sus complementos, para publicarlos en la web sin tocar código.
+
+Criterios de aceptación:
+- CRUD de saas_plans y saas_addons con estados draft, active y retired
+- Un solo plan destacado activo; el precio anual es el mensual por 12 menos los meses gratis
+- Un plan retirado no se ofrece pero sus cuentas lo conservan",475,bloque-E Tenancy,High
+477,Story,Facturación del plan al proveedor,"Como finanzas del operador, quiero facturar el plan y los complementos con el mismo módulo de facturación, para no llevar cobros aparte.
+
+Criterios de aceptación:
+- Cada cuenta tiene cliente y servicio con suscripción en la organización operadora
+- Plan y complementos son líneas de la factura del ciclo mensual o anual
+- Cobro con tarjeta, cobranza y avisos son los de BIL",475,bloque-E Tenancy,High
+478,Story,"Cambio de plan, ciclo y complementos","Como proveedor, quiero subir o bajar de plan y sumar bloques, para pagar solo lo que uso.
+
+Criterios de aceptación:
+- Subir aplica al instante con prorrateo
+- Bajar se programa al fin del periodo y se rechaza con 422 si el consumo no cabe
+- Cada cambio deja el plan anterior en el historial",475,bloque-E Tenancy,Medium
+479,Epic,SaaS: registro desde la web y aprovisionamiento,"Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-D Tenancy,Highest
+480,Story,Verificación de subdominio para la web,"Como visitante de la web comercial, quiero saber al instante si mi subdominio está libre, para elegir uno válido antes de registrarme.
+
+Criterios de aceptación:
+- GET /public/saas/subdomain-availability con token saas:signup
+- Valida longitud, caracteres, reservados y dominios vivos
+- Nunca revela quién usa un subdominio ocupado",479,bloque-D Tenancy,High
+481,Story,Registro de prueba gratuita desde la web,"Como visitante de la web comercial, quiero registrar mi empresa con el plan elegido, para probar NubeConecta sin hablar con ventas.
+
+Criterios de aceptación:
+- POST /public/saas/signups con token saas:signup e Idempotency-Key
+- Guarda la aceptación de términos y privacidad vigentes
+- Límite por HMAC de la IP y bloqueo de correos desechables
+- La contraseña solo se guarda como hash del usuario",479,bloque-D Tenancy,Highest
+482,Story,Verificación del correo del registro,"Como visitante de la web comercial, quiero confirmar mi correo con un enlace, para que se cree mi cuenta.
+
+Criterios de aceptación:
+- Token firmado vigente tenancy.signup.email_token_hours horas; vencido responde 410
+- Sin correo verificado no se aprovisiona
+- Al verificar devuelve el estado y, si ya está listo, la URL del panel",479,bloque-D Tenancy,High
+483,Story,Aprovisionamiento automático del proveedor,"Como proveedor, quiero tener mi panel listo minutos después de registrarme, para empezar a probar de inmediato.
+
+Criterios de aceptación:
+- ProvisionTenant crea organización, marca, administrador, subdominio y cuenta en prueba
+- Crea en la operadora el cliente y el servicio del plan
+- Es idempotente: un reintento no crea otra organización",479,bloque-D Tenancy,Highest
+484,Story,Revisión de registros por ventas,"Como vendedor, quiero aprobar o rechazar registros cuando la aprobación no es automática, para filtrar registros dudosos.
+
+Criterios de aceptación:
+- P-TEN-03 lista registros con empresa, país, clientes declarados, plan y UTM
+- Aprobar aprovisiona; rechazar exige motivo
+- Correo o subdominio repetido queda como duplicado",479,bloque-D Tenancy,Medium
+485,Epic,"SaaS: ciclo de vida, consumo y salida","Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-E Tenancy,High
+486,Story,Prueba gratuita y fin de prueba,"Como operador de NubeConecta, quiero que la prueba venza sola con avisos previos, para convertir pruebas en clientes sin seguimiento manual.
+
+Criterios de aceptación:
+- Avisos a los días de tenancy.trial_reminder_days
+- Al vencer con pago pasa a active y sin pago a past_due
+- Cada cambio deja un evento en tenant_lifecycle_events",485,bloque-E Tenancy,High
+487,Story,"Morosidad, suspensión y reactivación del proveedor","Como finanzas del operador, quiero suspender a un proveedor moroso y reactivarlo al pagar, para cobrar sin perseguir.
+
+Criterios de aceptación:
+- Suspensión tras tenancy.past_due_grace_days días de mora
+- Cuenta suspendida recibe 423 en toda escritura salvo pagar, exportar y ver su suscripción
+- Un pago validado reactiva la cuenta",485,bloque-E Tenancy,High
+488,Story,Consumo diario contra límites del plan,"Como proveedor, quiero ver cuánto consumo de mi plan, para subir de plan antes de quedarme corto.
+
+Criterios de aceptación:
+- ComputeTenantUsage guarda clientes activos, marcas, usuarios y almacenamiento cada día
+- Aviso al llegar a tenancy.usage.warning_percent
+- Tras el plazo solo se impide crear por encima del límite (422 plan_limit_reached); nunca se borran ni bloquean datos",485,bloque-E Tenancy,High
+489,Story,"Cancelación, exportación y cierre del proveedor","Como proveedor, quiero cancelar y llevarme todos mis datos, para no quedar atado al sistema.
+
+Criterios de aceptación:
+- Cancelar al fin del periodo o por el operador con motivo
+- Exportación completa con enlace de un solo uso por tenancy.offboarding.export_retention_days días
+- Cierre con fecha de purga; la purga conserva comprobantes y hojas del Libro exportados",485,bloque-E Tenancy,High
+490,Story,Mi suscripción en el panel del proveedor,"Como proveedor, quiero ver y cambiar mi plan desde mi panel, para no escribir a ventas para cada cambio.
+
+Criterios de aceptación:
+- P-TEN-05 con plan, ciclo, estado, consumo, próxima factura y dominios
+- Cambiar plan o ciclo, sumar bloques y cancelar con tenancy.tenant_subscription.update
+- Aviso fijo en todo el panel en prueba, mora o suspensión con botón Pagar ahora",485,bloque-E Tenancy,High
+491,Story,Consola de proveedores del operador,"Como administrador del operador, quiero ver y operar todos los proveedores, para atender su ciclo de vida desde un solo lugar.
+
+Criterios de aceptación:
+- P-TEN-01 con filtros por estado, plan, prueba por vencer, sobre el límite y morosos
+- P-TEN-02 con datos, plan, consumo de 30 días, dominios, facturas, eventos y migraciones
+- Suspender, cerrar y exportar exigen MFA reciente",485,bloque-E Tenancy,High
+492,Epic,SaaS: dominios del proveedor,"Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-C Tenancy,Medium
+493,Story,Subdominio de NubeConecta por proveedor,"Como proveedor, quiero entrar a mi panel y portal en mi subdominio, para usar el sistema desde el primer día.
+
+Criterios de aceptación:
+- tenant_domains de tipo platform_subdomain activo al aprovisionar
+- Certificado comodín de la plataforma
+- La organización se resuelve por el host de la petición",492,bloque-C Tenancy,High
+494,Story,Dominio propio verificado por DNS,"Como proveedor, quiero usar mi propio dominio para el portal de mis clientes, para mostrar mi marca.
+
+Criterios de aceptación:
+- El sistema muestra TXT y CNAME a configurar
+- CheckTenantDomains verifica y pide el certificado ACME
+- Sin verificar en tenancy.domains.verification_max_hours horas pasa a failed con motivo; mismo dominio en otra cuenta responde 409",492,bloque-C Tenancy,Medium
+495,Epic,SaaS: API pública para la web comercial,"Épica del módulo Tenancy, docs/00 §28. Ver docs/modulos del kit.",,bloque-D Tenancy,High
+496,Story,Planes públicos para la web comercial,"Como editor de la web comercial, quiero que los precios de la web salgan del sistema, para no actualizarlos a mano.
+
+Criterios de aceptación:
+- GET /public/saas/plans con planes active y públicos, complementos y precio mensual y anual
+- Caché de tenancy.public.cache_minutes minutos
+- Nunca devuelve datos de proveedores",495,bloque-D Tenancy,High
+497,Story,Tipo de cambio público,"Como visitante de la web comercial, quiero ver precios en dólares con el tipo de cambio del día, para comparar en mi moneda.
+
+Criterios de aceptación:
+- GET /public/exchange-rates/latest con el tipo vigente de BIL, fecha y fuente
+- Sin tipo de cambio del día devuelve el último con su fecha",495,bloque-D Tenancy,Medium
+498,Story,Estado público de la plataforma,"Como visitante de la web comercial, quiero ver si la plataforma funciona, para confiar antes de contratar.
+
+Criterios de aceptación:
+- GET /public/platform-status con estado general y por componente desde MON
+- Sin nombres de servidores ni datos internos",495,bloque-D Tenancy,Medium
+499,Story,Token de servicio de la web comercial,"Como administrador del operador, quiero emitir y rotar el token con que la web registra pruebas, para que nadie más pueda registrar en nombre de la web.
+
+Criterios de aceptación:
+- Token de la operadora con la habilidad saas:signup y nada más
+- Se muestra una sola vez y se puede revocar
+- Sin token o con otra habilidad responde 401 o 403",495,bloque-D Tenancy,High
+500,Epic,Migración desde otros sistemas,"Épica del módulo Automation, docs/00 §28. Ver docs/modulos del kit.",,bloque-I Automation,High
+501,Story,Análisis y mapeo de una migración externa,"Como administrador, quiero subir el volcado o conectar la API de WHMCS, Blesta, BoxBilling, HostBill o Clientexec y ver qué hay, para preparar la migración sin sorpresas.
+
+Criterios de aceptación:
+- Crear migración con archivo hasta automation.external_migration.max_file_mb MB o credenciales en la bóveda
+- El análisis cuenta registros por entidad y propone el mapeo
+- Mapeo obligatorio de productos, estados y monedas",500,bloque-I Automation,High
+502,Story,Simulación de migración con reporte,"Como administrador, quiero simular la importación, para corregir errores antes de escribir datos.
+
+Criterios de aceptación:
+- La simulación no escribe en las tablas de destino
+- Reporte descargable con errores por registro
+- Errores bloqueantes impiden ejecutar",500,bloque-I Automation,High
+503,Story,Importación reanudable e idempotente,"Como administrador, quiero ejecutar la migración por lotes, para que un corte no duplique datos.
+
+Criterios de aceptación:
+- Lotes de automation.external_migration.batch_size registros
+- Cada registro de origen se importa una sola vez
+- No se importan contraseñas ni datos de tarjeta; los usuarios reciben invitación
+- Las facturas importadas son historial y no se reemiten",500,bloque-I Automation,Highest
+504,Story,Paquete CSV de migración,"Como proveedor, quiero migrar desde cualquier sistema con plantillas CSV, para no depender de un conector.
+
+Criterios de aceptación:
+- Plantillas descargables por entidad
+- Mismas validaciones, simulación e idempotencia que los demás orígenes",500,bloque-I Automation,Medium
+505,Epic,Plantillas de sitio WordPress,"Épica del módulo WebConnector, docs/00 §28. Ver docs/modulos del kit.",,bloque-D WebConnector,Medium
+506,Story,Biblioteca de plantillas de sitio,"Como administrador, quiero mantener plantillas de sitio por segmento, para ofrecer webs listas a cada marca.
+
+Criterios de aceptación:
+- CRUD de site_templates con segmento, descripción, vista previa y estado
+- Retirar una plantilla no afecta los sitios ya instalados",505,bloque-D WebConnector,Medium
+507,Story,Versiones de plantilla con manifiesto,"Como diseñador web, quiero subir versiones nuevas de una plantilla, para mejorarla sin romper lo publicado.
+
+Criterios de aceptación:
+- Manifiesto validado con tema, patrones, páginas y shortcodes requeridos
+- Paquete con antivirus
+- Una sola versión publicada; la anterior pasa a superseded",505,bloque-D WebConnector,Medium
+508,Story,Instalación de plantilla con vista previa,"Como vendedor, quiero instalar una plantilla para una marca y revisarla, para entregar una web en minutos.
+
+Criterios de aceptación:
+- InstallSiteTemplate crea el subsitio, instala tema, patrones y páginas y el token del Hub Connector
+- Vista previa vigente web_connector.site_templates.preview_hours horas
+- Reintento desde el paso fallido hasta web_connector.site_templates.max_attempts",505,bloque-D WebConnector,Medium
+509,Story,Publicación del sitio instalado,"Como administrador, quiero publicar el sitio con el dominio de la marca, para ponerlo en línea con SSL.
+
+Criterios de aceptación:
+- Exige que el dominio apunte a la red
+- Crea el sitio en wp_sites como active
+- La plantilla no contiene precios escritos: se muestran por shortcode",505,bloque-D WebConnector,Medium
+510,Epic,Widget embebible para webs a medida,"Épica del módulo WebConnector, docs/15. Ver docs/modulos del kit.",,bloque-D WebConnector,Medium
+511,Story,Sitio de tipo web a medida y clave publicable,"Como administrador, quiero conectar una web que no es WordPress, para que el proveedor muestre su catálogo con un script.
+
+Criterios de aceptación:
+- wp_sites.kind = embed con orígenes permitidos HTTPS, sin webhook
+- Clave publicable de alcance embed que se muestra una vez con el fragmento listo para copiar
+- Un sitio wordpress no admite claves embed y un sitio embed no admite tokens read",510,bloque-D WebConnector,Medium
+512,Story,Validación de origen y límites de la clave publicable,"Como administrador, quiero que la clave publicable solo funcione desde mis dominios, para que nadie la use en otro sitio.
+
+Criterios de aceptación:
+- Origin fuera de allowed_origins o ausente responde 403 origin_not_allowed
+- La clave solo vale en las operaciones del widget, WHOIS y formularios; en /admin y /portal responde 401
+- Límite web_connector.embed.requests_per_minute por HMAC de la IP con 429 y Retry-After
+- CORS solo al origen permitido y Cache-Control según web_connector.embed.cache_seconds",510,bloque-D WebConnector,High
+513,Story,Script hub-embed.js con Shadow DOM,"Como desarrollador del proveedor, quiero pegar un solo script en mi web, para mostrar los bloques sin que choquen con mis estilos.
+
+Criterios de aceptación:
+- Archivo único sin dependencias servido en /embed/v1/ con versión fija opcional e integridad
+- Cada bloque dentro de Shadow DOM con variables CSS documentadas del tema de la marca
+- Una sola petición por endpoint y parámetros aunque haya varios bloques iguales
+- Texto de respaldo cuando no hay JavaScript o el sistema no responde",510,bloque-D WebConnector,Medium
+514,Story,Bloques del widget equivalentes a los shortcodes,"Como visitante de la web del proveedor, quiero ver planes, dominios, servidores, contacto y legales en una web a medida, para contratar igual que en WordPress.
+
+Criterios de aceptación:
+- Cada data-hub-block acepta los atributos de su shortcode (docs/13 §8)
+- Mismos precios y textos que el shortcode para la misma marca, moneda y ciclo
+- Contratar lleva al carrito del sistema central de la marca
+- Accesibilidad WCAG 2.1 AA",510,bloque-D WebConnector,Medium
+515,Story,Código para web a medida en el generador,"Como vendedor, quiero copiar el código del widget desde el generador de shortcodes, para entregarlo al desarrollador del cliente.
+
+Criterios de aceptación:
+- Pestaña Web a medida en P-WCN-03 con el div data-hub-block de cada bloque
+- Incluye el script con la clave del sitio elegido sin mostrar claves de otros sitios",510,bloque-D WebConnector,Low
+516,Story,Página de prueba y pruebas del widget,"Como desarrollador, quiero una página de prueba del widget, para comprobar que funciona en cualquier web.
+
+Criterios de aceptación:
+- Página con estilos agresivos que no altera los bloques ni es alterada por ellos
+- Prueba desde un origen no permitido y con un token read en el navegador: ambos 403
+- Lighthouse sin bloqueo de renderizado ni errores nuevos de accesibilidad",510,bloque-D WebConnector,Medium

@@ -1454,3 +1454,67 @@ Los textos que redacta el equipo se escriben con un editor de texto enriquecido 
 | `[hub_servidores]` | Planes de VPS y servidores dedicados con CPU, RAM, disco, transferencia, sistema operativo, ubicación y administración; filtros y configurador de complementos (respaldos, licencia cPanel, IP adicional) con precio en vivo | tipo (vps, dedicado), ids, filtros, configurador, ciclo, moneda |
 
 La consulta WHOIS y de disponibilidad se hace en el sistema contra los registradores conectados, con límite de consultas por visitante y captcha ante abuso.
+
+
+## 28. NubeConecta como SaaS comercial, migración desde otros sistemas y plantillas de sitio
+
+La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, se vende como producto SaaS con el nombre **NubeConecta** a otros proveedores de hosting, dominios y cloud de Perú y Latinoamérica. La web comercial `nubeconecta.com` (Next.js + Payload CMS) es un repositorio aparte con su propio paquete de traspaso; este capítulo define lo que el sistema debe ofrecerle y lo que necesita para operar a cada proveedor como cliente.
+
+### Organización operadora e inquilinos
+
+- La organización que opera NubeConecta es la **organización operadora** (`organizations.kind = operator`, una sola). Cada proveedor que contrata NubeConecta es un **inquilino** con su propia organización (`organizations.kind = tenant`), donde viven todas sus marcas, clientes, servicios, facturas, tickets y ajustes.
+- El aislamiento es por `organization_id` en la misma base, ya previsto en §19; se agrega la política de seguridad de filas de PostgreSQL como segunda barrera (T-45).
+- Las tablas del módulo TEN (Tenancy) pertenecen a la organización operadora y apuntan a la organización del inquilino; un inquilino nunca ve datos de otro ni del operador.
+
+### Planes, complementos y cobro al proveedor
+
+- Planes (`saas_plans`) con precio mensual, meses gratis en pago anual, límites de clientes activos, marcas y usuarios del personal, y funciones habilitadas (conector WordPress, plantillas de sitio, asistente con IA, mapa de servicios, bóveda, API, webhooks salientes, panel de indicadores, soporte prioritario, dominio propio del portal). Uno solo puede estar destacado.
+- Complementos (`saas_addons`): bloques de 100 clientes, marca adicional, usuario adicional y migración asistida.
+- Al proveedor se le factura desde la organización operadora con lo que ya existe: es un cliente (CUS) con un servicio y suscripción (SRV) del producto de NubeConecta (CAT), con facturas, cobro con tarjeta y cobranza de BIL. Ciclo mensual o anual; el anual cuesta 12 meses menos los meses gratis del plan.
+
+### Registro desde la web y prueba gratuita
+
+- La web comercial verifica el subdominio y envía el registro con el plan, el ciclo, los bloques, los datos de la empresa y la contraseña del administrador; el sistema lo recibe con token de servicio e `Idempotency-Key`, verifica el correo con un enlace firmado, registra la aceptación de términos y privacidad vigentes y aprovisiona al proveedor.
+- Aprovisionar crea la organización, la primera marca, el administrador del inquilino, su subdominio `<subdominio>.nubeconecta.com` y la cuenta en prueba por `tenancy.trial_days` días; en la organización operadora crea el cliente y el servicio del plan.
+- La aprobación es automática por defecto (`tenancy.signup.auto_approve`); ventas puede revisar y aprobar o rechazar.
+
+### Ciclo de vida, consumo y salida
+
+- Estados: prueba, activo, moroso, suspendido, cancelado y cerrado, con historial inalterable.
+- Al vencer la prueba sin pago la cuenta pasa a morosa; tras `tenancy.past_due_grace_days` días se suspende (panel en solo lectura, salvo pagar, exportar y ver la suscripción); un pago validado la reactiva; tras `tenancy.suspended_to_cancel_days` días suspendida se cancela.
+- El consumo se mide cada día contra los límites del plan y complementos; se avisa al acercarse y, al superarlo, se da un plazo para subir de plan; nunca se borran ni se ocultan datos por exceso.
+- Al cancelar se genera la exportación completa de los datos; al cerrar se fija la fecha de purga, que respeta los plazos legales de conservación (D-38).
+- El proveedor ve y cambia su propia suscripción desde su panel ("Mi suscripción").
+
+### Dominios del proveedor
+
+- Panel y portal en el subdominio de NubeConecta; hasta `tenancy.domains.max_custom_domains` dominios propios para el portal o el panel, verificados por registros TXT y CNAME, con certificado ACME.
+
+### API pública para la web comercial
+
+| Endpoint | Para qué | Acceso |
+| --- | --- | --- |
+| `GET /public/saas/plans` | Planes y complementos públicos con precios por ciclo | Abierto, con caché |
+| `GET /public/saas/subdomain-availability` | Verificar si un subdominio es válido y está libre | Token de servicio `saas:signup` |
+| `POST /public/saas/signups` | Registrar una prueba gratuita | Token de servicio `saas:signup` e `Idempotency-Key` |
+| `POST /public/saas/signups/verify-email` | Confirmar el correo del registro | Abierto, con token firmado |
+| `GET /public/exchange-rates/latest` | Tipo de cambio vigente registrado en BIL | Abierto, con caché |
+| `GET /public/platform-status` | Estado público de la plataforma desde los incidentes de MON | Abierto, con caché |
+
+### Migración desde otros sistemas
+
+- AUT agrega la migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o un paquete CSV: análisis del origen, mapeo de productos, estados y monedas, simulación con reporte, importación por lotes reanudable e idempotente y reporte final.
+- Se importan clientes, contactos, productos, servicios, dominios, facturas históricas, pagos y tickets. No se importan contraseñas (los usuarios reciben invitación para crear la suya) ni datos de tarjeta; las facturas importadas son historial y no se reemiten a SUNAT.
+
+### Plantillas de sitio WordPress
+
+- WCN agrega una biblioteca de plantillas de sitio por segmento, con versiones (manifiesto y paquete del tema) y una sola versión publicada por plantilla.
+- Instalar una plantilla para una marca crea el subsitio en la red WordPress Multisite de plantillas, instala tema, patrones y páginas, conecta el Hub Connector con su token y deja una vista previa; al publicar se asocia el dominio de la marca con SSL. Los precios y planes nunca se escriben en la plantilla: se muestran por shortcode desde el catálogo.
+- La función se habilita por plan (`site_templates`).
+
+### Pendientes de este capítulo
+
+- Producto y entidad emisora con que el operador factura a los proveedores (D-37).
+- Plazos legales de conservación de los datos de un proveedor cerrado (D-38).
+- Hosting y URL de la red WordPress Multisite de plantillas (D-39).
+- Política de seguridad de filas en PostgreSQL (T-45).

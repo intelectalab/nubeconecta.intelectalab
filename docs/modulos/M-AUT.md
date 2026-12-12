@@ -55,6 +55,8 @@ Desde docs/00 §27 es también el dueño del **editor de textos enriquecido**: u
 | `sync_runs` | provider_account_id, connector, kind, started_at, finished_at, records_read, records_created, records_updated, records_not_found, errors_count, error_detail (jsonb), status | |
 | `imports` | entity, file_id, status, rows_total, rows_valid, rows_error, error_report_file_id, created_by, finished_at | |
 | `exports` | report, filters (jsonb), format (`xlsx`/`csv`/`pdf`), status, file_id, expires_at, created_by | |
+| `external_migrations` | tenant_account_id, source_system (`whmcs`/`blesta`/`boxbilling`/`hostbill`/`clientexec`/`csv`), source_kind (`database_dump`/`api`/`csv_bundle`), source_version, file_id, credentials_secret_id, entities (`customers`/`contacts`/`products`/`services`/`domains`/`invoices`/`payments`/`tickets`), mapping, counts, status (`draft`/`analyzing`/`mapped`/`dry_run_ready`/`importing`/`completed`/`failed`/`cancelled`), report_file_id, started_at, finished_at, error_message | Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV: análisis, mapeo, simulación, importación y reporte |
+| `external_migration_items` | external_migration_id, entity (`customers`/`contacts`/`products`/`services`/`domains`/`invoices`/`payments`/`tickets`), external_id, target_table, target_id, status (`pending`/`imported`/`skipped`/`error`), error_message, payload_sha256 | Cada registro de origen con su destino: migración reanudable e idempotente |
 
 ## 4. Casos de uso y flujos
 
@@ -259,6 +261,20 @@ Los efectos secundarios viajan por eventos; los controladores no llaman al motor
 
 - Ninguna de docs/00, sección 14 propia de este módulo; las plantillas de WhatsApp dependen de la aprobación de Meta (proceso externo).
 
+## 15. Ampliación de docs/00 §28: migración desde otros sistemas
+
+- **Propósito:** traer a NubeConecta los datos de un proveedor que usa WHMCS, Blesta, BoxBilling, HostBill, Clientexec o un paquete CSV, sin duplicar y con simulación previa.
+- **Flujo:** crear la migración con el archivo o las credenciales → analizar (conteos por entidad y mapeo propuesto) → completar el mapeo de productos, estados y monedas → simular (reporte de errores) → ejecutar con `Idempotency-Key` → reporte final. Máquina 35 de `docs/03`; flujo W.
+- **Reglas:** RN-AUT-021 (`docs/04`).
+- **Permisos:** `automation.external_migration.view` (admin, support), `automation.external_migration.create`, `automation.external_migration.update`, `automation.external_migration.execute` (admin); `automation.external_migration_item.view` (admin, support).
+- **Pantallas:** P-AUT-13 Migraciones desde otros sistemas; P-AUT-14 Detalle de migración (mapeo, simulación y reporte).
+- **Jobs y eventos:** `RunExternalMigration` (cola `imports`); `ExternalMigrationAnalyzed`, `ExternalMigrationDryRunReady`, `ExternalMigrationCompleted`, `ExternalMigrationFailed`.
+- **Integración:** docs/08, ficha 40.
+- **Ajustes:** `automation.external_migration.max_file_mb`, `automation.external_migration.batch_size`, `automation.external_migration.report_retention_days`.
+- **Pruebas obligatorias:** dos ejecuciones de la misma migración no duplican registros; una contraseña o número de tarjeta del origen no se guarda en ninguna tabla; una factura importada no genera envío a SUNAT; cancelar conserva lo importado.
+- **Historias del backlog:**
+  - **Migración desde otros sistemas:** Análisis y mapeo de una migración externa; Simulación de migración con reporte; Importación reanudable e idempotente; Paquete CSV de migración.
+
 ## Anexo: nombres fuera del contrato
 
 - `automation_runs.status`: `running`, `succeeded`, `failed`, `skipped`.
@@ -269,3 +285,4 @@ Los efectos secundarios viajan por eventos; los controladores no llaman al motor
 - `exports.status`: `queued`, `running`, `completed`, `failed`, `expired`.
 - La pantalla de auditoría vive en AUT pero usa `identity.audit_event.view` / `export`, porque la tabla `audit_events` pertenece a IDN.
 - Por docs/00 §27: tabla `rich_text_versions`; columnas `notification_templates.category` y `notification_templates.content_format`; permisos `automation.rich_text.*` (no es tabla) y `automation.rich_text_version.*`; endpoints `/admin/rich-text/sanitize`, `/admin/rich-text/preview`, `/admin/rich-text/variables`, `/admin/rich-text/images`, `/admin/rich-text-versions` y `/admin/rich-text-versions/{id}/restore`; evento `RichTextVersionCreated`.
+- Alcance de docs/00 §28: tablas `external_migrations` y `external_migration_items`, interfaz `ExternalSourceReader`, job `RunExternalMigration`.

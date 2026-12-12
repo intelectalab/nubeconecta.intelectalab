@@ -321,6 +321,35 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `web_connector.whois.public_fields` | Campos del WHOIS público que se muestran de un dominio registrado; nunca nombre, correo, teléfono ni dirección del titular aunque el registro los publique. | JSON, ver detalle | global | admin |
 | `web_connector.whois.suggestions_max` | Máximo de sugerencias de nombres y extensiones alternativas por búsqueda. | `8` | global | admin |
 | `web_connector.whois.retention_days` | Días que se conservan las consultas WHOIS (whois_lookups) antes de purgarlas. | null (por definir) | global | admin |
+| `tenancy.trial_days` | Días de prueba gratuita de un proveedor nuevo. | `14` | global | admin |
+| `tenancy.trial_reminder_days` | Días antes del fin de la prueba en que se avisa al administrador del proveedor. | `[7,3,1]` | global | admin |
+| `tenancy.past_due_grace_days` | Días que una cuenta morosa sigue operando antes de suspenderse. | `7` | global | admin |
+| `tenancy.suspended_to_cancel_days` | Días suspendida tras los que la cuenta pasa a cancelada. | `30` | global | admin |
+| `tenancy.signup.auto_approve` | Aprovisiona la cuenta al verificar el correo, sin revisión de ventas. | `true` | global | admin |
+| `tenancy.signup.email_token_hours` | Horas de vigencia del enlace de verificación del correo del registro. | `48` | global | admin |
+| `tenancy.signup.verify_url` | Página de la web comercial a la que lleva el enlace del correo de verificación del registro (se agrega ?token=). | `https://nubeconecta.com/registro/verificar` | global | admin |
+| `tenancy.signup.reserved_subdomains` | Subdominios que nadie puede registrar. | JSON, ver detalle | global | admin |
+| `tenancy.signup.limit_per_ip_per_hour` | Registros por IP (por su HMAC) y hora desde la web comercial. | `5` | global | admin |
+| `tenancy.signup.block_disposable_emails` | Rechaza correos de dominios desechables en el registro. | `true` | global | admin |
+| `tenancy.usage.warning_percent` | Porcentaje del límite del plan desde el que se avisa al proveedor. | `90` | global | admin |
+| `tenancy.usage.over_limit_grace_days` | Días para subir de plan o sumar bloques tras superar un límite; nunca se borran ni bloquean datos. | `7` | global | admin |
+| `tenancy.platform_domain` | Dominio base de los subdominios de los proveedores. | `nubeconecta.com` | global | admin |
+| `tenancy.domains.dns_check_minutes` | Cada cuántos minutos se verifican los dominios propios pendientes. | `15` | global | admin |
+| `tenancy.domains.max_custom_domains` | Dominios propios por proveedor para el panel y el portal. | `2` | global | admin |
+| `tenancy.domains.verification_max_hours` | Horas de verificación antes de marcar un dominio propio como fallido. | `72` | global | admin |
+| `tenancy.offboarding.export_retention_days` | Días que la exportación de datos de una cuenta cancelada queda disponible antes del cierre. | `30` | global | admin |
+| `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | null (por definir) | global | admin |
+| `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
+| `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
+| `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
+| `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
+| `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |
+| `web_connector.site_templates.preview_hours` | Horas que vive el sitio de vista previa de una plantilla sin publicar. | `72` | global | admin |
+| `web_connector.site_templates.max_attempts` | Reintentos de una instalación de plantilla fallida. | `3` | global | admin |
+| `web_connector.site_templates.network_url` | URL de la red WordPress Multisite donde se crean los sitios de plantilla. | null (por definir) | global | admin |
+| `web_connector.embed.cache_seconds` | Segundos de caché HTTP de las respuestas al widget embebible (Cache-Control y ETag). | `60` | global, brand | admin |
+| `web_connector.embed.max_origins` | Máximo de orígenes permitidos por sitio de tipo embed. | `5` | global | admin |
+| `web_connector.embed.requests_per_minute` | Límite de peticiones por minuto y por visitante (HMAC de la IP) con una clave publicable. | `120` | global | admin |
 <!-- settings-table:end -->
 
 ## 10. Validación del catálogo

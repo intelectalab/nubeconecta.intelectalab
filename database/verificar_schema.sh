@@ -979,6 +979,92 @@ VALUES ('$ORG','00000000-0000-0000-0000-000000027302',8,65536,1000,20000,'{almal
 expect_fail "ficha de servidor con un tipo de disco fuera de lista" "23514" "
 UPDATE vps_plan_specs SET disk_type='tape' WHERE product_id='00000000-0000-0000-0000-000000027302';"
 
+log ""
+log "== NubeConecta como SaaS: operadora, inquilinos, registros y dominios (docs/00 §28)"
+TPL=00000000-0000-0000-0000-000000028001
+TAC=00000000-0000-0000-0000-000000028002
+expect_ok "marcar la organización de prueba como operadora" "
+UPDATE organizations SET kind='operator' WHERE id='$ORG';"
+expect_fail "segunda organización operadora" "23505" "
+UPDATE organizations SET kind='operator' WHERE id='$ORG2';"
+expect_ok "planes de NubeConecta con un plan destacado activo" "
+INSERT INTO saas_plans (id, organization_id, code, name, monthly_price_minor, max_customers, features, is_featured, status) VALUES
+ ('$TPL','$ORG','crecimiento','Crecimiento',9900,500,'{wordpress_connector,site_templates}',true,'active'),
+ ('00000000-0000-0000-0000-000000028003','$ORG','inicio','Inicio',4900,100,'{}',false,'active');"
+expect_fail "segundo plan destacado activo" "23505" "
+UPDATE saas_plans SET is_featured=true WHERE id='00000000-0000-0000-0000-000000028003';"
+expect_fail "plan con una función fuera de lista" "23514" "
+UPDATE saas_plans SET features='{teleport}' WHERE id='$TPL';"
+expect_ok "cuenta de inquilino en prueba: fila de la operadora que apunta a la organización inquilina" "
+INSERT INTO tenant_accounts (id, organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$TAC','$ORG','$ORG2','Otra Empresa SAC','Rosa Admin','rosa@otra.test','otraempresa','$TPL','trial', now() + interval '14 days');"
+expect_fail "cuenta de inquilino guardada en una organización inquilina" "debe ser la organización operadora" "
+INSERT INTO tenant_accounts (organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$ORG2','$ORG2','X','X','x@x.test','xx1','$TPL','trial', now());"
+expect_fail "cuenta de inquilino que apunta a la organización operadora" "debe ser una organización inquilina" "
+INSERT INTO tenant_accounts (organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$ORG','$ORG','X','X','x@x.test','xx2','$TPL','trial', now());"
+expect_fail "cuenta cerrada sin fecha de purga" "23514" "
+UPDATE tenant_accounts SET status='closed', cancelled_at=now(), closed_at=now() WHERE id='$TAC';"
+expect_fail "subdominio con mayúsculas" "23514" "
+UPDATE tenant_accounts SET subdomain='Otra' WHERE id='$TAC';"
+expect_ok "registro desde la web con su clave de idempotencia" "
+INSERT INTO tenant_signups (organization_id, contact_name, contact_email, contact_phone, company_name, customer_count_range, subdomain, saas_plan_id, status, idempotency_key)
+VALUES ('$ORG','Rosa Admin','rosa@otra.test','+51 999 000 111','Otra Empresa SAC','from_100_to_500','otraempresa','$TPL','email_pending','idem-28-1');"
+expect_fail "mismo registro con la misma clave de idempotencia" "23505" "
+INSERT INTO tenant_signups (organization_id, contact_name, contact_email, contact_phone, company_name, customer_count_range, subdomain, status, idempotency_key)
+VALUES ('$ORG','Rosa Admin','rosa@otra.test','+51 999 000 111','Otra Empresa SAC','from_100_to_500','otraempresa','received','idem-28-1');"
+expect_fail "registro aprovisionado sin cuenta" "23514" "
+UPDATE tenant_signups SET status='provisioned' WHERE idempotency_key='idem-28-1';"
+expect_ok "subdominio de NubeConecta activo con certificado" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, status, verification_token, dns_target, verified_at, ssl_status)
+VALUES ('$ORG','$TAC','otraempresa.nubeconecta.com','platform_subdomain','active','tok-1','edge.nubeconecta.com', now(),'issued');"
+expect_fail "mismo dominio vivo en otra fila" "23505" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, verification_token, dns_target)
+VALUES ('$ORG','$TAC','otraempresa.nubeconecta.com','custom_portal','tok-2','edge.nubeconecta.com');"
+expect_fail "dominio propio activo sin certificado emitido" "23514" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, status, verification_token, dns_target, verified_at)
+VALUES ('$ORG','$TAC','clientes.otra.pe','custom_portal','active','tok-3','edge.nubeconecta.com', now());"
+expect_ok "evento del ciclo de vida del inquilino" "
+INSERT INTO tenant_lifecycle_events (organization_id, tenant_account_id, from_status, to_status, actor_type)
+VALUES ('$ORG','$TAC',NULL,'trial','system');"
+expect_fail "UPDATE de un evento del ciclo de vida" "42501" "
+UPDATE tenant_lifecycle_events SET reason='x' WHERE tenant_account_id='$TAC';"
+
+log ""
+log "== Migración desde otros sistemas y plantillas de sitio (docs/00 §28)"
+expect_ok "migración desde WHMCS por volcado y un registro importado" "
+INSERT INTO files (id, organization_id, path, original_name, mime_type, size_bytes)
+VALUES ('00000000-0000-0000-0000-000000028101','$ORG','$ORG/migraciones/whmcs.sql','whmcs.sql','application/sql',1048576);
+INSERT INTO external_migrations (id, organization_id, tenant_account_id, source_system, source_kind, file_id, status)
+VALUES ('00000000-0000-0000-0000-000000028102','$ORG','$TAC','whmcs','database_dump','00000000-0000-0000-0000-000000028101','mapped');
+INSERT INTO external_migration_items (organization_id, external_migration_id, entity, external_id, target_table, target_id, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000028102','customers','17','customers','00000000-0000-0000-0000-0000000000f1','imported');"
+expect_fail "mismo registro de origen importado dos veces" "23505" "
+INSERT INTO external_migration_items (organization_id, external_migration_id, entity, external_id, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000028102','customers','17','pending');"
+expect_fail "migración por API sin credenciales en la bóveda" "23514" "
+INSERT INTO external_migrations (organization_id, source_system, source_kind) VALUES ('$ORG','blesta','api');"
+
+log ""
+log "== Widget embebible para webs a medida (docs/15)"
+expect_ok "sitio de tipo embed activo sin webhook, con un origen permitido y clave publicable" "
+INSERT INTO wp_sites (id, organization_id, brand_id, name, base_url, kind, status, allowed_origins)
+VALUES ('00000000-0000-0000-0000-000000015001','$ORG','00000000-0000-0000-0000-0000000000d1','Web a medida','https://www.miweb-a-medida.pe','embed','active','{https://www.miweb-a-medida.pe}');
+INSERT INTO wp_site_tokens (organization_id, wp_site_id, name, token_hash, token_last_four, scope)
+VALUES ('$ORG','00000000-0000-0000-0000-000000015001','Widget',repeat('d',64),'abcd','embed');"
+expect_fail "sitio embed sin orígenes permitidos" "23514" "
+INSERT INTO wp_sites (organization_id, brand_id, name, base_url, kind, status)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000d1','Sin origen','https://sin-origen.pe','embed','pending');"
+expect_fail "sitio embed con ruta de webhook" "23514" "
+UPDATE wp_sites SET webhook_url='https://www.miweb-a-medida.pe/hook' WHERE id='00000000-0000-0000-0000-000000015001';"
+expect_fail "sitio WordPress activo sin webhook" "23514" "
+INSERT INTO wp_sites (organization_id, brand_id, name, base_url, status)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000d1','WP sin hook','https://wp-sin-hook.pe','active');"
+expect_fail "token con un alcance fuera de lista" "23514" "
+INSERT INTO wp_site_tokens (organization_id, wp_site_id, name, token_hash, token_last_four, scope)
+VALUES ('$ORG','00000000-0000-0000-0000-000000015001','X',repeat('f',64),'ffff','write');"
+
 # ---------------------------------------------------------------------
 log ""
 log "RESUMEN: $PASS pruebas OK, $FAIL fallidas, $TABLES tablas"

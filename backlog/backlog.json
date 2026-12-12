@@ -1,0 +1,3334 @@
+[
+  {
+    "id": "1",
+    "type": "epic",
+    "title": "Cimientos de plataforma",
+    "labels": [
+      "bloque-A",
+      "Shared"
+    ],
+    "stories": [
+      {
+        "id": "2",
+        "title": "Repositorio, Docker y pipeline CI/CD",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero un entorno reproducible con pipeline, para desplegar cada cambio con pruebas.\n\nCriterios de aceptación:\n- docker compose levanta app, web, worker, scheduler, PostgreSQL y Redis\n- El pipeline ejecuta análisis estático, pruebas y construcción de imágenes\n- Staging se despliega automáticamente y producción requiere aprobación"
+      },
+      {
+        "id": "3",
+        "title": "Estructura modular y reglas de dependencia",
+        "priority": "High",
+        "description": "Como desarrollador, quiero módulos con interfaces públicas, para evitar acoplamiento entre módulos.\n\nCriterios de aceptación:\n- Existe app/Modules con la plantilla de carpetas del kit\n- Una prueba de arquitectura falla si un módulo usa modelos de otro"
+      },
+      {
+        "id": "4",
+        "title": "Value object de dinero y monedas",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero importes en unidad menor con moneda, para evitar errores de redondeo.\n\nCriterios de aceptación:\n- Money suma, resta, prorratea y reparte sin perder céntimos\n- No se puede operar entre monedas distintas sin conversión explícita"
+      },
+      {
+        "id": "5",
+        "title": "Auditoría de solo inserción",
+        "priority": "Highest",
+        "description": "Como auditor, quiero un registro inalterable de acciones, para investigar cualquier cambio.\n\nCriterios de aceptación:\n- Cada escritura registra usuario, fecha, entidad, cambios, resultado e IP\n- El usuario de BD de la aplicación no puede actualizar ni borrar audit_events\n- Los eventos se encadenan por hash y existe un comando que verifica la cadena"
+      },
+      {
+        "id": "6",
+        "title": "Middleware de idempotencia",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero repetir una petición sin duplicar efectos, para soportar reintentos.\n\nCriterios de aceptación:\n- La misma Idempotency-Key devuelve la misma respuesta\n- La misma clave con otro cuerpo responde 422"
+      },
+      {
+        "id": "7",
+        "title": "Componentes base del frontend",
+        "priority": "High",
+        "description": "Como usuario interno, quiero tablas, formularios y diálogos consistentes, para trabajar igual en todos los módulos.\n\nCriterios de aceptación:\n- DataTable filtra, ordena y pagina en servidor\n- EntityForm valida con Zod y avisa cambios sin guardar\n- Existen estados de carga, vacío y error\n- Modo claro y oscuro y tema por marca"
+      },
+      {
+        "id": "8",
+        "title": "Exportación a Excel, CSV y PDF",
+        "priority": "Medium",
+        "description": "Como usuario interno, quiero exportar cualquier listado con sus filtros, para analizar o compartir la información.\n\nCriterios de aceptación:\n- La exportación corre en cola y entrega un enlace firmado\n- Requiere el permiso export del módulo\n- Queda registrada en auditoría"
+      },
+      {
+        "id": "9",
+        "title": "Internacionalización español e inglés",
+        "priority": "Medium",
+        "description": "Como usuario, quiero ver el sistema en mi idioma, para usarlo sin barreras.\n\nCriterios de aceptación:\n- Ningún texto visible está escrito en el componente\n- La API traduce mensajes según Accept-Language"
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "type": "epic",
+    "title": "Identidad, roles y permisos",
+    "labels": [
+      "bloque-A",
+      "Identity"
+    ],
+    "stories": [
+      {
+        "id": "11",
+        "title": "Inicio de sesión con MFA TOTP",
+        "priority": "Highest",
+        "description": "Como usuario interno, quiero iniciar sesión con segundo factor, para proteger mi cuenta.\n\nCriterios de aceptación:\n- Contraseñas con hash Argon2id\n- MFA obligatorio para personal con códigos de recuperación\n- Límite de intentos por IP y por cuenta"
+      },
+      {
+        "id": "12",
+        "title": "Gestión de sesiones y dispositivos",
+        "priority": "Medium",
+        "description": "Como usuario, quiero ver y cerrar mis sesiones activas, para detectar accesos indebidos.\n\nCriterios de aceptación:\n- Lista sesiones con dispositivo, IP y último uso\n- Permite cerrar una sesión remota\n- Los accesos quedan registrados"
+      },
+      {
+        "id": "13",
+        "title": "Roles iniciales y permisos por acción",
+        "priority": "Highest",
+        "description": "Como superadministrador, quiero roles con permisos granulares, para aplicar mínimo privilegio.\n\nCriterios de aceptación:\n- Roles iniciales: administrador, ventas, finanzas, soporte, documentación y tramitación, contador externo, técnico temporal, cliente administrador y cliente usuario\n- Los permisos siguen modulo.entidad.accion\n- Una prueba recorre cada endpoint contra cada rol"
+      },
+      {
+        "id": "14",
+        "title": "Roles personalizados",
+        "priority": "Medium",
+        "description": "Como superadministrador, quiero crear roles combinando permisos, para adaptar el acceso a mi equipo.\n\nCriterios de aceptación:\n- Se crean, editan y asignan desde el panel\n- Los roles iniciales no se pueden borrar"
+      },
+      {
+        "id": "15",
+        "title": "Reautenticación para acciones sensibles",
+        "priority": "High",
+        "description": "Como responsable de seguridad, quiero exigir MFA reciente en acciones críticas, para reducir el riesgo de sesiones robadas.\n\nCriterios de aceptación:\n- Revelar secretos, ejecutar en servidores y autorizar reembolsos piden MFA de menos de 10 minutos"
+      }
+    ]
+  },
+  {
+    "id": "16",
+    "type": "epic",
+    "title": "Marcas y entidades legales",
+    "labels": [
+      "bloque-A",
+      "Brands"
+    ],
+    "stories": [
+      {
+        "id": "17",
+        "title": "Gestión de marcas comerciales",
+        "priority": "High",
+        "description": "Como gerencia, quiero registrar cada marca con su identidad, para operar varias marcas centralizadas.\n\nCriterios de aceptación:\n- Cada marca tiene logo, colores, dominio y remitente de correo\n- Los clientes y servicios guardan su marca de origen"
+      },
+      {
+        "id": "18",
+        "title": "Entidad emisora única y series",
+        "priority": "High",
+        "description": "Como facturación, quiero configurar el único RUC con sus series, para emitir documentos correctos para las 4 marcas.\n\nCriterios de aceptación:\n- Datos fiscales, cuentas bancarias en PEN y USD y series\n- Todas las marcas usan la misma entidad"
+      }
+    ]
+  },
+  {
+    "id": "19",
+    "type": "epic",
+    "title": "Clientes y ficha 360",
+    "labels": [
+      "bloque-B",
+      "Customers"
+    ],
+    "stories": [
+      {
+        "id": "20",
+        "title": "Alta y edición de clientes",
+        "priority": "Highest",
+        "description": "Como ventas, quiero registrar personas y empresas de cualquier país, para centralizar la cartera.\n\nCriterios de aceptación:\n- Valida el documento según tipo y país (RUC, DNI, NIF, RFC, otro)\n- Guarda moneda, idioma, zona horaria, marca de origen y responsable\n- Detecta posibles duplicados antes de guardar"
+      },
+      {
+        "id": "21",
+        "title": "Contactos y usuarios de la organización",
+        "priority": "High",
+        "description": "Como cliente administrador, quiero dar acceso a varias personas de mi empresa, para repartir responsabilidades.\n\nCriterios de aceptación:\n- Contactos técnicos, administrativos y autorizados\n- Cada contacto puede tener usuario de portal con permisos propios"
+      },
+      {
+        "id": "22",
+        "title": "Ficha 360 del cliente",
+        "priority": "High",
+        "description": "Como usuario interno, quiero ver todo lo del cliente en una pantalla, para atenderlo sin buscar en varios lugares.\n\nCriterios de aceptación:\n- Pestañas de servicios, dominios, infraestructura, facturas, pagos, tickets, tareas, contratos, documentos e historial\n- Muestra rentabilidad solo a roles con permiso\n- Cada sección enlaza a su detalle"
+      },
+      {
+        "id": "23",
+        "title": "Importación y deduplicación de clientes",
+        "priority": "High",
+        "description": "Como administrador, quiero importar clientes desde Excel, para migrar sin volver a digitar.\n\nCriterios de aceptación:\n- Vista previa con validación fila por fila\n- Reporte de errores descargable\n- Fusión manual de duplicados conservando historial"
+      },
+      {
+        "id": "24",
+        "title": "Etiquetas y campos personalizados",
+        "priority": "Medium",
+        "description": "Como administrador, quiero agregar datos propios a clientes y servicios, para adaptar el sistema sin programar.\n\nCriterios de aceptación:\n- Campos de texto, número, fecha y lista\n- Se pueden usar como filtro y en exportaciones"
+      }
+    ]
+  },
+  {
+    "id": "25",
+    "type": "epic",
+    "title": "Catálogo de productos y servicios",
+    "labels": [
+      "bloque-B",
+      "Catalog"
+    ],
+    "stories": [
+      {
+        "id": "26",
+        "title": "Productos, categorías y planes",
+        "priority": "Highest",
+        "description": "Como administrador, quiero definir productos con precio, costo y ciclo, para vender de forma consistente.\n\nCriterios de aceptación:\n- Soporta modalidad única y recurrente con ciclos mensual, trimestral, semestral, anual y personalizado\n- Precio por moneda, impuesto, costo interno y proveedor\n- Catálogo filtrable por marca"
+      },
+      {
+        "id": "27",
+        "title": "Complementos y paquetes combinados",
+        "priority": "Medium",
+        "description": "Como ventas, quiero vender paquetes como hosting + dominio + SSL + correo, para simplificar la oferta.\n\nCriterios de aceptación:\n- Un paquete genera un servicio por componente\n- Admite precio de paquete distinto a la suma"
+      },
+      {
+        "id": "28",
+        "title": "Políticas por producto",
+        "priority": "Medium",
+        "description": "Como administrador, quiero definir suspensión, cancelación, SLA y avisos por producto, para automatizar según el tipo de servicio.\n\nCriterios de aceptación:\n- Cada producto tiene días de aviso y política de suspensión propios\n- Se puede sobrescribir por cliente o contrato"
+      }
+    ]
+  },
+  {
+    "id": "29",
+    "type": "epic",
+    "title": "Proveedores y cuentas",
+    "labels": [
+      "bloque-B",
+      "Providers"
+    ],
+    "stories": [
+      {
+        "id": "30",
+        "title": "Ficha de proveedor",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero registrar cada proveedor con sus datos y contratos, para saber con quién trabajo y cuánto cuesta.\n\nCriterios de aceptación:\n- Datos comerciales, portal, contactos, moneda, SLA y notas internas\n- Historial de incidencias y facturas recibidas"
+      },
+      {
+        "id": "31",
+        "title": "Múltiples cuentas por proveedor",
+        "priority": "Highest",
+        "description": "Como administrador de infraestructura, quiero administrar cada cuenta de forma independiente, para controlar Reseller 01, 02, 03 y futuras.\n\nCriterios de aceptación:\n- Cada cuenta tiene costo, renovación, estado y credenciales en la bóveda\n- Se agregan cuentas nuevas sin cambios de código"
+      },
+      {
+        "id": "32",
+        "title": "Alertas de renovación de proveedores",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero saber qué costos vencen pronto, para no perder un servicio por falta de pago.\n\nCriterios de aceptación:\n- Listado de costos próximos a vencer por fecha\n- Aviso configurable antes de la renovación"
+      }
+    ]
+  },
+  {
+    "id": "33",
+    "type": "epic",
+    "title": "Servicios contratados y renovaciones",
+    "labels": [
+      "bloque-B",
+      "Services"
+    ],
+    "stories": [
+      {
+        "id": "34",
+        "title": "Alta de servicio contratado",
+        "priority": "Highest",
+        "description": "Como usuario interno, quiero asociar un producto a un cliente, para controlar lo que tiene contratado.\n\nCriterios de aceptación:\n- El servicio guarda cliente, marca, plan, estado y fecha de vencimiento comercial\n- Se enlaza a uno o varios recursos técnicos"
+      },
+      {
+        "id": "35",
+        "title": "Suscripciones y próxima facturación",
+        "priority": "Highest",
+        "description": "Como facturación, quiero definir el ciclo de cobro de cada servicio, para facturar sin olvidos.\n\nCriterios de aceptación:\n- Cada suscripción tiene ciclo, precio, moneda y próxima fecha\n- Cambiar de plan calcula prorrateo"
+      },
+      {
+        "id": "36",
+        "title": "Panel de renovaciones",
+        "priority": "High",
+        "description": "Como ventas, quiero ver todo lo que vence en los próximos días, para gestionar renovaciones a tiempo.\n\nCriterios de aceptación:\n- Filtros por fecha, cliente, marca, categoría y proveedor\n- Permite agrupar renovaciones de un cliente en una sola factura"
+      },
+      {
+        "id": "37",
+        "title": "Estados del servicio con historial",
+        "priority": "High",
+        "description": "Como usuario interno, quiero suspender, reactivar y cancelar con registro, para saber qué pasó y quién lo hizo.\n\nCriterios de aceptación:\n- Transiciones validadas por máquina de estados\n- Suspender y cancelar piden confirmación y permiso\n- Cada cambio queda en el historial"
+      }
+    ]
+  },
+  {
+    "id": "38",
+    "type": "epic",
+    "title": "Inventario de infraestructura",
+    "labels": [
+      "bloque-C",
+      "Inventory"
+    ],
+    "stories": [
+      {
+        "id": "39",
+        "title": "Cuentas reseller con capacidad",
+        "priority": "Highest",
+        "description": "Como administrador de infraestructura, quiero registrar cada reseller con sus límites y uso, para saber dónde hay espacio.\n\nCriterios de aceptación:\n- Guarda espacio contratado, usado, disponible, número de cuentas y costo\n- Muestra porcentaje de uso y clientes alojados"
+      },
+      {
+        "id": "40",
+        "title": "Cuentas de hosting asociadas a clientes",
+        "priority": "Highest",
+        "description": "Como soporte, quiero saber en qué reseller está cada cliente, para atender y migrar con certeza.\n\nCriterios de aceptación:\n- Cada cuenta de hosting se enlaza a un servicio\n- Las cuentas sin servicio aparecen como no registradas"
+      },
+      {
+        "id": "41",
+        "title": "Alertas de saturación por umbrales",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero recibir avisos al 70, 85 y 95 por ciento, para actuar antes de quedarme sin espacio.\n\nCriterios de aceptación:\n- Umbrales configurables por cuenta\n- Cada alerta puede generar una tarea"
+      },
+      {
+        "id": "42",
+        "title": "Recomendación de reseller con capacidad",
+        "priority": "Medium",
+        "description": "Como soporte, quiero que el sistema sugiera dónde alojar un cliente nuevo, para repartir la carga.\n\nCriterios de aceptación:\n- Ordena las cuentas por capacidad disponible y cantidad de cuentas\n- Excluye cuentas sobre el umbral crítico"
+      },
+      {
+        "id": "43",
+        "title": "Registro de migraciones entre reseller",
+        "priority": "Medium",
+        "description": "Como soporte, quiero registrar cada migración, para mantener el historial de dónde estuvo cada cliente.\n\nCriterios de aceptación:\n- Guarda origen, destino, fecha, responsable y resultado"
+      },
+      {
+        "id": "44",
+        "title": "Ficha de servidor VPS o dedicado",
+        "priority": "Highest",
+        "description": "Como administrador de infraestructura, quiero registrar cada servidor con sus datos técnicos, para centralizar Contabo, DigitalOcean y otros.\n\nCriterios de aceptación:\n- Proveedor, tipo, sistema operativo, IP, CPU, RAM, disco, región, costo y renovación\n- Distingue servidor dedicado a un cliente de servidor compartido\n- Lista los servicios y clientes alojados"
+      },
+      {
+        "id": "45",
+        "title": "Mantenimientos e inventario de software",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero registrar mantenimientos y software instalado, para planificar actualizaciones.\n\nCriterios de aceptación:\n- Historial de mantenimiento por servidor\n- Inventario de aplicaciones y licencias"
+      },
+      {
+        "id": "46",
+        "title": "Proyectos y recursos cloud",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero registrar arquitecturas con sus componentes, para conocer qué compone cada proyecto.\n\nCriterios de aceptación:\n- Un proyecto agrupa recursos por ambiente y región\n- Los recursos forman un árbol (VPC, instancias, bases de datos, almacenamiento, balanceadores)\n- Cada componente guarda su costo"
+      },
+      {
+        "id": "47",
+        "title": "Diagrama de arquitectura",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero ver el diagrama de un proyecto cloud, para entender dependencias de un vistazo.\n\nCriterios de aceptación:\n- Se genera desde los recursos y sus dependencias\n- Marca los recursos compartidos entre clientes"
+      }
+    ]
+  },
+  {
+    "id": "48",
+    "type": "epic",
+    "title": "Dominios",
+    "labels": [
+      "bloque-C",
+      "Domains"
+    ],
+    "stories": [
+      {
+        "id": "49",
+        "title": "Registro e importación masiva de dominios",
+        "priority": "Highest",
+        "description": "Como administrador, quiero cargar los más de 150 dominios, para dejar el Excel.\n\nCriterios de aceptación:\n- Importa por CSV con validación\n- Guarda registrador, cuenta, cliente, fechas, renovación automática, nameservers, bloqueo, DNSSEC y privacidad"
+      },
+      {
+        "id": "50",
+        "title": "Fecha real y fecha comercial separadas",
+        "priority": "Highest",
+        "description": "Como facturación, quiero distinguir la expiración en el registrador del vencimiento pactado, para cobrar a tiempo sin perder el dominio.\n\nCriterios de aceptación:\n- El dominio muestra ambas fechas\n- Los avisos al cliente usan la fecha comercial y las alertas internas la fecha real"
+      },
+      {
+        "id": "51",
+        "title": "Alertas de vencimiento de dominios",
+        "priority": "Highest",
+        "description": "Como administrador, quiero avisos escalonados antes de que expire un dominio, para no perder ningún dominio.\n\nCriterios de aceptación:\n- Avisos internos por defecto a 30, 15, 7 y 3 días (domains.internal_notice_days), configurables\n- Tablero de dominios por vencer con estado de pago"
+      },
+      {
+        "id": "52",
+        "title": "Costo, precio y margen por dominio",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero ver el margen de cada dominio, para revisar precios.\n\nCriterios de aceptación:\n- Guarda costo de adquisición y precio de venta por moneda\n- Calcula el margen"
+      },
+      {
+        "id": "53",
+        "title": "Dominios huérfanos",
+        "priority": "Medium",
+        "description": "Como administrador, quiero detectar dominios sin cliente o sin servicio, para no pagar dominios que nadie usa.\n\nCriterios de aceptación:\n- Reporte de dominios sin cliente, sin servicio o sin hosting relacionado"
+      },
+      {
+        "id": "54",
+        "title": "Transferencias e historial de registrador",
+        "priority": "Low",
+        "description": "Como administrador, quiero registrar transferencias, para saber por qué registradores pasó un dominio.\n\nCriterios de aceptación:\n- Estado de transferencia con fechas\n- Historial de registradores por dominio"
+      }
+    ]
+  },
+  {
+    "id": "55",
+    "type": "epic",
+    "title": "Facturación",
+    "labels": [
+      "bloque-E",
+      "Billing"
+    ],
+    "stories": [
+      {
+        "id": "56",
+        "title": "Generación de facturas recurrentes",
+        "priority": "Highest",
+        "description": "Como facturación, quiero que el sistema genere las facturas de renovación, para no depender de recordatorios manuales.\n\nCriterios de aceptación:\n- Un job diario genera borradores según la anticipación configurada\n- Dos ejecuciones no duplican facturas"
+      },
+      {
+        "id": "57",
+        "title": "Factura manual y cargos únicos",
+        "priority": "High",
+        "description": "Como facturación, quiero emitir facturas por servicios puntuales o proyectos, para cobrar trabajos no recurrentes.\n\nCriterios de aceptación:\n- Líneas libres o desde el catálogo\n- Una factura combina cargos únicos y recurrentes"
+      },
+      {
+        "id": "58",
+        "title": "Numeración por entidad y serie",
+        "priority": "Highest",
+        "description": "Como facturación, quiero numeración correlativa sin saltos ni repeticiones, para cumplir requisitos fiscales.\n\nCriterios de aceptación:\n- Unicidad por entidad, serie y número\n- Dos emisiones simultáneas no repiten número"
+      },
+      {
+        "id": "59",
+        "title": "Impuestos por jurisdicción",
+        "priority": "High",
+        "description": "Como facturación, quiero aplicar el impuesto correcto según emisor y cliente, para facturar a varios países.\n\nCriterios de aceptación:\n- Tasas con fecha de vigencia en tax_rates\n- IGV para clientes en Perú; exportación de servicios cuando el producto y el cliente califiquen"
+      },
+      {
+        "id": "60",
+        "title": "Descuentos, cupones y saldo a favor",
+        "priority": "Medium",
+        "description": "Como facturación, quiero aplicar descuentos y créditos, para reflejar acuerdos comerciales.\n\nCriterios de aceptación:\n- Cupones con vigencia y límite de uso\n- El saldo a favor se aplica automáticamente si el cliente lo permite"
+      },
+      {
+        "id": "61",
+        "title": "Notas de crédito y débito",
+        "priority": "High",
+        "description": "Como facturación, quiero corregir una factura emitida, para mantener la trazabilidad.\n\nCriterios de aceptación:\n- Una factura emitida no se edita\n- La nota se enlaza a la factura y ajusta su saldo"
+      },
+      {
+        "id": "62",
+        "title": "PDF por marca e idioma",
+        "priority": "High",
+        "description": "Como cliente, quiero recibir documentos con la marca que contraté, para reconocer al emisor.\n\nCriterios de aceptación:\n- Plantilla por marca, entidad e idioma\n- Los clientes del extranjero reciben comprobante electrónico del mismo RUC, como exportación cuando califique"
+      },
+      {
+        "id": "63",
+        "title": "Facturación consolidada o separada",
+        "priority": "Medium",
+        "description": "Como facturación, quiero elegir por cliente cómo agrupar, para adaptarme a cada cliente.\n\nCriterios de aceptación:\n- Preferencia por cliente: una factura por servicio o consolidada por ventana"
+      }
+    ]
+  },
+  {
+    "id": "64",
+    "type": "epic",
+    "title": "Pagos y cobranza",
+    "labels": [
+      "bloque-E",
+      "Billing"
+    ],
+    "stories": [
+      {
+        "id": "65",
+        "title": "Registro de pago por transferencia",
+        "priority": "Highest",
+        "description": "Como facturación, quiero registrar un depósito con su comprobante, para dejar constancia.\n\nCriterios de aceptación:\n- El pago nace en estado reportado\n- El comprobante se guarda como archivo protegido"
+      },
+      {
+        "id": "66",
+        "title": "Validación de pagos con separación de funciones",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero validar un pago contra el banco, para evitar pagos ficticios.\n\nCriterios de aceptación:\n- Solo finanzas (billing.payment.validate) puede validar\n- Los vouchers del cliente o de ventas los valida finanzas\n- El servicio no se reactiva hasta la validación"
+      },
+      {
+        "id": "67",
+        "title": "Pagos parciales y anticipos",
+        "priority": "High",
+        "description": "Como facturación, quiero aplicar un pago a varias facturas, para reflejar cómo paga el cliente.\n\nCriterios de aceptación:\n- Un pago se reparte entre facturas\n- El excedente pasa a saldo a favor"
+      },
+      {
+        "id": "68",
+        "title": "Conciliación bancaria",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero cruzar el extracto con los pagos registrados, para detectar diferencias.\n\nCriterios de aceptación:\n- Importa extracto en CSV\n- Propone coincidencias por importe, fecha y referencia"
+      },
+      {
+        "id": "69",
+        "title": "Secuencia de cobranza configurable",
+        "priority": "High",
+        "description": "Como finanzas, quiero avisos automáticos antes y después del vencimiento, para reducir la mora.\n\nCriterios de aceptación:\n- Por defecto 30, 15, 7 y 3 días antes y el día del vencimiento\n- Días configurables por producto, cliente o contrato\n- No se envía dos veces el mismo aviso"
+      },
+      {
+        "id": "70",
+        "title": "Reactivación tras pago y clientes exentos",
+        "priority": "High",
+        "description": "Como finanzas, quiero que el servicio se reactive al validar el pago y poder marcar exentos, para evitar suspensiones indebidas.\n\nCriterios de aceptación:\n- El pago validado reactiva el servicio\n- El administrador marca clientes exentos de suspensión"
+      },
+      {
+        "id": "71",
+        "title": "Reembolsos",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero registrar y autorizar reembolsos, para devolver dinero con control.\n\nCriterios de aceptación:\n- Solicitar y autorizar son permisos distintos\n- Genera nota de crédito"
+      }
+    ]
+  },
+  {
+    "id": "72",
+    "type": "epic",
+    "title": "Bóveda de credenciales",
+    "labels": [
+      "bloque-B",
+      "Vault"
+    ],
+    "stories": [
+      {
+        "id": "73",
+        "title": "Cifrado de accesos y llaves API",
+        "priority": "Highest",
+        "description": "Como responsable de seguridad, quiero accesos de clientes y llaves API cifrados, para que una fuga de la base no exponga credenciales.\n\nCriterios de aceptación:\n- AES-256-GCM antes de guardar\n- La clave vive en el gestor de secretos del servidor, fuera del repositorio y de la base\n- Clave distinta por entorno"
+      },
+      {
+        "id": "74",
+        "title": "Registro de secretos por tipo",
+        "priority": "Highest",
+        "description": "Como administrador de infraestructura, quiero guardar accesos SSH, WHM, cPanel, API y otros, para dejar de usar archivos sueltos.\n\nCriterios de aceptación:\n- Tipos definidos con sus campos\n- Se asocian a proveedor, cuenta, servidor, cliente, servicio o proyecto"
+      },
+      {
+        "id": "75",
+        "title": "Revelación con MFA y bitácora",
+        "priority": "Highest",
+        "description": "Como técnico, quiero revelar un secreto cuando lo necesito, para hacer mi trabajo dejando rastro.\n\nCriterios de aceptación:\n- Exige permiso, concesión vigente, MFA reciente y motivo\n- Registra usuario, secreto, IP y fecha; nunca el valor\n- El listado nunca devuelve valores"
+      },
+      {
+        "id": "76",
+        "title": "Concesiones temporales y revocación",
+        "priority": "High",
+        "description": "Como responsable de seguridad, quiero dar acceso por tiempo limitado, para aplicar mínimo privilegio.\n\nCriterios de aceptación:\n- La concesión caduca sola\n- La revocación es inmediata"
+      },
+      {
+        "id": "77",
+        "title": "Rotación y caducidad",
+        "priority": "Medium",
+        "description": "Como responsable de seguridad, quiero saber qué credenciales toca rotar, para reducir la exposición.\n\nCriterios de aceptación:\n- Cada secreto tiene fecha de rotación\n- Un job crea tareas de rotación"
+      },
+      {
+        "id": "78",
+        "title": "Límite de revelaciones y sin exportación masiva",
+        "priority": "High",
+        "description": "Como responsable de seguridad, quiero bloquear extracciones anómalas, para detectar abuso.\n\nCriterios de aceptación:\n- Límite por usuario y hora con alerta\n- No existe exportación de valores"
+      }
+    ]
+  },
+  {
+    "id": "79",
+    "type": "epic",
+    "title": "Dashboard ejecutivo",
+    "labels": [
+      "bloque-E",
+      "Dashboard"
+    ],
+    "stories": [
+      {
+        "id": "80",
+        "title": "Indicadores comerciales",
+        "priority": "High",
+        "description": "Como gerencia, quiero ver clientes, servicios, MRR, ARR y renovaciones, para conocer el estado del negocio.\n\nCriterios de aceptación:\n- Filtros por fecha, marca, país, proveedor, vendedor y estado\n- Cada indicador abre su detalle"
+      },
+      {
+        "id": "81",
+        "title": "Indicadores financieros",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero ver costos, margen y cuentas por cobrar, para decidir con datos.\n\nCriterios de aceptación:\n- Separa facturado, cobrado y reconocido\n- Consolida monedas con tipo de cambio"
+      },
+      {
+        "id": "82",
+        "title": "Indicadores operativos",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero ver tickets, tareas, alertas y uso de reseller, para anticipar problemas.\n\nCriterios de aceptación:\n- Tickets abiertos y críticos, tiempos de respuesta, backups fallidos, incidentes"
+      }
+    ]
+  },
+  {
+    "id": "83",
+    "type": "epic",
+    "title": "Help desk y base de conocimientos",
+    "labels": [
+      "bloque-F",
+      "Helpdesk"
+    ],
+    "stories": [
+      {
+        "id": "84",
+        "title": "Tickets con tipos, estados y prioridades",
+        "priority": "Highest",
+        "description": "Como soporte, quiero registrar y dar seguimiento a cada solicitud, para no perder ningún caso.\n\nCriterios de aceptación:\n- Tipos y estados del prompt configurables\n- Enlace a cliente, servicio, servidor, dominio o plataforma"
+      },
+      {
+        "id": "85",
+        "title": "Tickets por correo",
+        "priority": "High",
+        "description": "Como cliente, quiero abrir y responder tickets por correo, para no depender del portal.\n\nCriterios de aceptación:\n- Un correo entrante crea o actualiza el ticket\n- Los adjuntos se guardan\n- Se evita el bucle de respuestas automáticas"
+      },
+      {
+        "id": "86",
+        "title": "SLA con alertas",
+        "priority": "High",
+        "description": "Como jefe de soporte, quiero medir primera respuesta y resolución, para cumplir lo comprometido.\n\nCriterios de aceptación:\n- Política por prioridad, producto o contrato\n- El reloj se pausa en esperando cliente\n- Alertas antes y al incumplir"
+      },
+      {
+        "id": "87",
+        "title": "Notas internas, respuestas predefinidas y adjuntos",
+        "priority": "High",
+        "description": "Como soporte, quiero colaborar sin que el cliente vea lo interno, para responder más rápido.\n\nCriterios de aceptación:\n- Las notas internas nunca llegan al portal ni al correo"
+      },
+      {
+        "id": "88",
+        "title": "Asignación automática y escalamiento",
+        "priority": "Medium",
+        "description": "Como jefe de soporte, quiero repartir tickets por reglas, para equilibrar la carga.\n\nCriterios de aceptación:\n- Reglas por departamento, categoría y marca\n- Escalamiento entre niveles 1, 2 y 3"
+      },
+      {
+        "id": "89",
+        "title": "Convertir ticket en tarea",
+        "priority": "High",
+        "description": "Como soporte, quiero crear tareas desde un ticket, para coordinar el trabajo técnico.\n\nCriterios de aceptación:\n- La tarea queda enlazada al ticket\n- Cerrar las tareas permite resolver el ticket"
+      },
+      {
+        "id": "90",
+        "title": "Encuesta de satisfacción",
+        "priority": "Low",
+        "description": "Como gerencia, quiero medir la satisfacción al cerrar, para mejorar el servicio.\n\nCriterios de aceptación:\n- Se envía al resolver\n- Resultados por técnico y por periodo"
+      },
+      {
+        "id": "91",
+        "title": "Base de conocimientos",
+        "priority": "Medium",
+        "description": "Como soporte, quiero artículos internos y públicos, para resolver más rápido.\n\nCriterios de aceptación:\n- Categorías, versiones, permisos y búsqueda\n- Los artículos públicos se muestran en el portal"
+      }
+    ]
+  },
+  {
+    "id": "92",
+    "type": "epic",
+    "title": "Tareas y operaciones",
+    "labels": [
+      "bloque-F",
+      "Work"
+    ],
+    "stories": [
+      {
+        "id": "93",
+        "title": "Tareas con subtareas y listas de verificación",
+        "priority": "High",
+        "description": "Como técnico, quiero organizar mi trabajo, para no olvidar pasos.\n\nCriterios de aceptación:\n- Responsable, fecha límite, prioridad, dependencias, comentarios y evidencias"
+      },
+      {
+        "id": "94",
+        "title": "Vistas Kanban, tabla y calendario",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero ver el trabajo en distintos formatos, para planificar.\n\nCriterios de aceptación:\n- Estados configurables\n- Arrastrar cambia el estado respetando permisos"
+      },
+      {
+        "id": "95",
+        "title": "Registro de horas y bolsas de soporte",
+        "priority": "Medium",
+        "description": "Como técnico, quiero registrar horas por tarea, para facturar horas y controlar bolsas.\n\nCriterios de aceptación:\n- Horas facturables y no facturables\n- Descuenta de la bolsa de soporte del cliente"
+      },
+      {
+        "id": "96",
+        "title": "Tareas recurrentes y plantillas",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero programar mantenimientos periódicos, para no depender de la memoria.\n\nCriterios de aceptación:\n- Plantillas para migración, actualización de Moodle, instalación de SSL y otras"
+      },
+      {
+        "id": "97",
+        "title": "Aprobaciones",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero aprobar tareas sensibles antes de ejecutarlas, para controlar cambios de riesgo.\n\nCriterios de aceptación:\n- La tarea no avanza sin aprobación\n- Queda registrado quién aprobó"
+      }
+    ]
+  },
+  {
+    "id": "98",
+    "type": "epic",
+    "title": "Ventas, cotizaciones y contratos",
+    "labels": [
+      "bloque-D",
+      "Sales"
+    ],
+    "stories": [
+      {
+        "id": "99",
+        "title": "Cotizaciones con cargos únicos y recurrentes",
+        "priority": "High",
+        "description": "Como ventas, quiero cotizar implementación más servicio mensual, para presentar una propuesta completa.\n\nCriterios de aceptación:\n- Plantilla por marca e idioma\n- Vigencia y versiones\n- PDF profesional"
+      },
+      {
+        "id": "100",
+        "title": "Conversión de cotización a contrato y pedido",
+        "priority": "High",
+        "description": "Como ventas, quiero convertir sin volver a digitar, para acelerar el cierre.\n\nCriterios de aceptación:\n- La conversión conserva líneas, precios y condiciones"
+      },
+      {
+        "id": "101",
+        "title": "Contratos, adendas y renovaciones",
+        "priority": "Medium",
+        "description": "Como administrador, quiero controlar vigencias y versiones, para no operar sin contrato.\n\nCriterios de aceptación:\n- Versionado por adenda\n- Alerta de contrato por finalizar\n- Reporte de servicios activos sin contrato"
+      },
+      {
+        "id": "102",
+        "title": "Registro de aceptación de términos",
+        "priority": "Low",
+        "description": "Como administrador, quiero guardar quién aceptó y cuándo, para tener evidencia.\n\nCriterios de aceptación:\n- Guarda usuario, fecha, IP y versión del documento"
+      }
+    ]
+  },
+  {
+    "id": "103",
+    "type": "epic",
+    "title": "Notificaciones y automatizaciones",
+    "labels": [
+      "bloque-A",
+      "Automation"
+    ],
+    "stories": [
+      {
+        "id": "104",
+        "title": "Plantillas por idioma, país, marca y servicio",
+        "priority": "High",
+        "description": "Como administrador, quiero mensajes adaptados a cada cliente, para comunicar con la marca correcta.\n\nCriterios de aceptación:\n- Variables documentadas\n- Vista previa antes de activar"
+      },
+      {
+        "id": "105",
+        "title": "Motor de reglas por evento",
+        "priority": "High",
+        "description": "Como administrador, quiero definir qué pasa ante cada evento, para automatizar sin programar.\n\nCriterios de aceptación:\n- Evento, condiciones y acciones (notificar, crear tarea, crear ticket, webhook)\n- Registro de cada ejecución"
+      },
+      {
+        "id": "106",
+        "title": "Registro de entregas y prevención de duplicados",
+        "priority": "High",
+        "description": "Como administrador, quiero saber si un aviso llegó, para responder reclamos.\n\nCriterios de aceptación:\n- Estado de entrega y rebotes\n- Clave de deduplicación por evento, destinatario y periodo"
+      }
+    ]
+  },
+  {
+    "id": "107",
+    "type": "epic",
+    "title": "Portal del cliente",
+    "labels": [
+      "bloque-G",
+      "Portal"
+    ],
+    "stories": [
+      {
+        "id": "108",
+        "title": "Acceso seguro al portal",
+        "priority": "Highest",
+        "description": "Como cliente, quiero entrar con MFA opcional y ver mis sesiones, para proteger mi cuenta.\n\nCriterios de aceptación:\n- Roles por organización\n- Nunca muestra datos de otra organización"
+      },
+      {
+        "id": "109",
+        "title": "Mis servicios, dominios y renovaciones",
+        "priority": "Highest",
+        "description": "Como cliente, quiero ver lo que tengo contratado y cuándo vence, para planificar mis pagos.\n\nCriterios de aceptación:\n- No muestra costos, márgenes, notas internas ni credenciales"
+      },
+      {
+        "id": "110",
+        "title": "Facturas y registro de pagos",
+        "priority": "High",
+        "description": "Como cliente, quiero descargar facturas y reportar pagos, para estar al día.\n\nCriterios de aceptación:\n- Descarga PDF\n- Adjunta comprobante de transferencia"
+      },
+      {
+        "id": "111",
+        "title": "Tickets desde el portal",
+        "priority": "High",
+        "description": "Como cliente, quiero abrir y seguir tickets, para recibir soporte.\n\nCriterios de aceptación:\n- Adjuntos, respuestas y estado visibles"
+      },
+      {
+        "id": "112",
+        "title": "Solicitudes de alta, ampliación y cancelación",
+        "priority": "Medium",
+        "description": "Como cliente, quiero pedir cambios en mis servicios, para no tener que escribir un correo.\n\nCriterios de aceptación:\n- Cada solicitud crea un ticket o una oportunidad"
+      },
+      {
+        "id": "113",
+        "title": "Datos de facturación y contactos",
+        "priority": "Medium",
+        "description": "Como cliente administrador, quiero actualizar mis datos y usuarios, para mantener la información vigente.\n\nCriterios de aceptación:\n- Los cambios fiscales quedan auditados"
+      }
+    ]
+  },
+  {
+    "id": "114",
+    "type": "epic",
+    "title": "Conectores de hosting y dominios",
+    "labels": [
+      "bloque-H",
+      "Integrations"
+    ],
+    "stories": [
+      {
+        "id": "115",
+        "title": "Marco de conectores con capacidades",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero un contrato común por tipo de proveedor, para agregar proveedores sin tocar el núcleo.\n\nCriterios de aceptación:\n- Cada conector declara sus capacidades\n- Sin capacidad se crea una tarea manual asistida\n- Cada sincronización queda en sync_runs"
+      },
+      {
+        "id": "116",
+        "title": "Conector WHM/cPanel: sincronización",
+        "priority": "Highest",
+        "description": "Como administrador de infraestructura, quiero importar cuentas y consumo de cada reseller, para tener el inventario al día.\n\nCriterios de aceptación:\n- Importa cuentas, dominios y uso de disco\n- Detecta cuentas no registradas\n- No borra: marca lo no encontrado"
+      },
+      {
+        "id": "117",
+        "title": "Conector WHM/cPanel: crear, suspender y reactivar",
+        "priority": "High",
+        "description": "Como soporte, quiero ejecutar acciones desde el sistema, para no entrar a cada panel.\n\nCriterios de aceptación:\n- Solo si la cuenta lo permite\n- Suspender pide permiso y confirmación\n- Un reintento no crea dos cuentas"
+      },
+      {
+        "id": "118",
+        "title": "Conector Namecheap",
+        "priority": "High",
+        "description": "Como administrador, quiero sincronizar dominios y renovar, para automatizar renovaciones.\n\nCriterios de aceptación:\n- Lee vencimientos y estado\n- Renueva tras pago validado con idempotencia"
+      },
+      {
+        "id": "119",
+        "title": "Conector NameSilo",
+        "priority": "High",
+        "description": "Como administrador, quiero sincronizar dominios y renovar, para automatizar renovaciones.\n\nCriterios de aceptación:\n- Lee vencimientos y estado\n- Renueva tras pago validado con idempotencia"
+      },
+      {
+        "id": "120",
+        "title": "PoloDomains: verificación y procedimiento manual",
+        "priority": "High",
+        "description": "Como administrador, quiero un flujo asistido si no hay API, para no perder dominios de ese registrador.\n\nCriterios de aceptación:\n- Se documenta la disponibilidad real de API\n- Sin API, la renovación crea una tarea con lista de verificación"
+      },
+      {
+        "id": "121",
+        "title": "Conciliación de renovaciones de dominios",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero cruzar lo cobrado con lo renovado, para detectar renovaciones sin cobrar.\n\nCriterios de aceptación:\n- Reporte de dominios renovados sin factura pagada y viceversa"
+      }
+    ]
+  },
+  {
+    "id": "122",
+    "type": "epic",
+    "title": "Conectores de servidores y cloud",
+    "labels": [
+      "bloque-H",
+      "Integrations"
+    ],
+    "stories": [
+      {
+        "id": "123",
+        "title": "Conector Contabo",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero importar servidores, para evitar el registro manual.\n\nCriterios de aceptación:\n- Importa inventario y estado\n- Solo lectura por defecto"
+      },
+      {
+        "id": "124",
+        "title": "Conector DigitalOcean",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero importar droplets y costos, para evitar el registro manual.\n\nCriterios de aceptación:\n- Importa inventario, snapshots y facturación"
+      },
+      {
+        "id": "125",
+        "title": "Conector AWS de solo lectura",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero descubrir recursos y costos por cuenta, para inventariar arquitecturas.\n\nCriterios de aceptación:\n- Usa un rol de solo lectura por cuenta\n- Importa recursos por región\n- Marca recursos sin cliente asignado"
+      },
+      {
+        "id": "126",
+        "title": "Presupuestos cloud y alertas de sobrecosto",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero definir presupuesto por proyecto, para evitar sorpresas.\n\nCriterios de aceptación:\n- Alerta al superar umbrales del presupuesto"
+      }
+    ]
+  },
+  {
+    "id": "127",
+    "type": "epic",
+    "title": "Pagos en línea y facturación electrónica",
+    "labels": [
+      "bloque-H",
+      "Integrations"
+    ],
+    "stories": [
+      {
+        "id": "128",
+        "title": "Pago con PayPal desde el portal",
+        "priority": "Highest",
+        "description": "Como cliente internacional, quiero pagar mi factura con PayPal, para pagar sin transferencia.\n\nCriterios de aceptación:\n- Crea la orden por el saldo de la factura\n- El pago se valida con el webhook de captura\n- Registra la comisión"
+      },
+      {
+        "id": "129",
+        "title": "Webhooks de PayPal idempotentes",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero procesar cada evento una sola vez, para evitar pagos duplicados.\n\nCriterios de aceptación:\n- Valida la firma\n- El mismo evento recibido varias veces registra un solo pago"
+      },
+      {
+        "id": "130",
+        "title": "Reembolsos por PayPal",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero reembolsar desde el sistema, para no entrar a PayPal.\n\nCriterios de aceptación:\n- Requiere autorización\n- Actualiza pago y nota de crédito"
+      },
+      {
+        "id": "131",
+        "title": "Emisión electrónica SUNAT",
+        "priority": "Highest",
+        "description": "Como facturación, quiero emitir facturas, boletas y notas electrónicas, para cumplir con SUNAT.\n\nCriterios de aceptación:\n- Envío en cola al proveedor autorizado\n- Guarda XML, CDR y estado fiscal\n- Un rechazo genera alerta y permite corregir y reenviar"
+      },
+      {
+        "id": "132",
+        "title": "Arquitectura de pasarelas extensible",
+        "priority": "Medium",
+        "description": "Como desarrollador, quiero agregar una pasarela sin tocar la facturación, para sumar métodos de pago.\n\nCriterios de aceptación:\n- PaymentConnector con crear, capturar, reembolsar y conciliar\n- La pasarela de tarjetas local y PayPal usan la misma interfaz"
+      }
+    ]
+  },
+  {
+    "id": "133",
+    "type": "epic",
+    "title": "Pedidos y aprovisionamiento",
+    "labels": [
+      "bloque-D",
+      "Orders"
+    ],
+    "stories": [
+      {
+        "id": "134",
+        "title": "Flujo de pedido completo",
+        "priority": "High",
+        "description": "Como ventas, quiero seguir un pedido desde la aprobación hasta la activación, para saber en qué estado está.\n\nCriterios de aceptación:\n- Estados: aprobado, pago validado, aprovisionando, pruebas, activo\n- Cada paso notifica a quien corresponde"
+      },
+      {
+        "id": "135",
+        "title": "Aprovisionamiento manual o automático",
+        "priority": "High",
+        "description": "Como soporte, quiero elegir el modo según el proveedor, para operar aunque no haya API.\n\nCriterios de aceptación:\n- El modo manual crea tareas con lista de verificación\n- El automático registra cada intento"
+      },
+      {
+        "id": "136",
+        "title": "Reintentos controlados y revisión humana",
+        "priority": "High",
+        "description": "Como soporte, quiero que un error no deje el pedido perdido, para recuperar fallos.\n\nCriterios de aceptación:\n- Tras 3 intentos pasa a revisión humana\n- Antes de reintentar verifica si el recurso ya existe"
+      },
+      {
+        "id": "137",
+        "title": "Detección de inconsistencias",
+        "priority": "High",
+        "description": "Como gerencia, quiero reportes de servicios sin facturar, sin contrato y recursos sin cliente, para cerrar fugas de ingresos.\n\nCriterios de aceptación:\n- Job diario\n- Cada hallazgo puede generar una tarea"
+      }
+    ]
+  },
+  {
+    "id": "138",
+    "type": "epic",
+    "title": "Monitoreo, incidentes y backups",
+    "labels": [
+      "bloque-F",
+      "Monitoring"
+    ],
+    "stories": [
+      {
+        "id": "139",
+        "title": "Chequeos de disponibilidad, DNS y SSL",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero monitorear sitios, DNS y certificados, para enterarme antes que el cliente.\n\nCriterios de aceptación:\n- Solo sobre objetivos autorizados y registrados\n- Historial de disponibilidad"
+      },
+      {
+        "id": "140",
+        "title": "Registros de correo SPF, DKIM, DMARC y MX",
+        "priority": "Medium",
+        "description": "Como soporte, quiero verificar la configuración DNS de correo, para prevenir problemas de entrega.\n\nCriterios de aceptación:\n- Chequeo diario con resultado por registro"
+      },
+      {
+        "id": "141",
+        "title": "Incidentes con clientes afectados",
+        "priority": "High",
+        "description": "Como jefe técnico, quiero registrar incidentes y saber a quién afectan, para comunicar a tiempo.\n\nCriterios de aceptación:\n- Deriva los servicios afectados desde las dependencias\n- Notifica a los clientes afectados"
+      },
+      {
+        "id": "142",
+        "title": "Mantenimientos programados",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero programar y avisar mantenimientos, para reducir reclamos.\n\nCriterios de aceptación:\n- Visible en el portal y en el panel de estado"
+      },
+      {
+        "id": "143",
+        "title": "Portal de estado público",
+        "priority": "Low",
+        "description": "Como cliente, quiero consultar el estado de los servicios, para saber si hay un incidente.\n\nCriterios de aceptación:\n- Por marca\n- Sin datos internos"
+      },
+      {
+        "id": "144",
+        "title": "Políticas y ejecuciones de backup",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero registrar política, última ejecución y resultado, para saber si puedo restaurar.\n\nCriterios de aceptación:\n- Frecuencia, retención, ubicación, cifrado, RPO y RTO\n- Alerta por backup fallido o atrasado"
+      },
+      {
+        "id": "145",
+        "title": "Pruebas de restauración",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero registrar pruebas con evidencia, para confiar en los backups.\n\nCriterios de aceptación:\n- Fecha, resultado, responsable y evidencia"
+      }
+    ]
+  },
+  {
+    "id": "146",
+    "type": "epic",
+    "title": "CMDB y gestión de cambios",
+    "labels": [
+      "bloque-C",
+      "Inventory"
+    ],
+    "stories": [
+      {
+        "id": "147",
+        "title": "Grafo de dependencias",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero relacionar recursos entre sí, para medir el impacto de un cambio.\n\nCriterios de aceptación:\n- Dependencias entre recursos, servicios y clientes\n- Consulta de impacto aguas abajo"
+      },
+      {
+        "id": "148",
+        "title": "Gestión de cambios con aprobación",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero solicitar, aprobar y registrar cambios, para reducir incidentes por cambios.\n\nCriterios de aceptación:\n- Riesgo, plan, reversión y ventana\n- No se ejecuta sin aprobación"
+      },
+      {
+        "id": "149",
+        "title": "Problemas recurrentes e incidentes de seguridad",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero agrupar incidentes y registrar los de seguridad, para atacar la causa raíz.\n\nCriterios de aceptación:\n- Un problema agrupa tickets e incidentes\n- Los incidentes de seguridad tienen acceso restringido"
+      },
+      {
+        "id": "150",
+        "title": "Baja definitiva y eliminación segura",
+        "priority": "High",
+        "description": "Como administrador, quiero ejecutar el flujo de baja con respaldo y retención, para cumplir obligaciones y privacidad.\n\nCriterios de aceptación:\n- Valida obligaciones pendientes\n- Exige respaldo y autorización\n- Registra la eliminación en auditoría"
+      }
+    ]
+  },
+  {
+    "id": "151",
+    "type": "epic",
+    "title": "Finanzas y rentabilidad",
+    "labels": [
+      "bloque-E",
+      "Finance"
+    ],
+    "stories": [
+      {
+        "id": "152",
+        "title": "Registro de costos por recurso y periodo",
+        "priority": "High",
+        "description": "Como finanzas, quiero cargar el costo de cada reseller, VPS, cuenta cloud y dominio, para conocer el costo real.\n\nCriterios de aceptación:\n- Costo por periodo y moneda\n- Incluye comisiones de pasarela y horas de soporte"
+      },
+      {
+        "id": "153",
+        "title": "Distribución de costos compartidos",
+        "priority": "High",
+        "description": "Como finanzas, quiero repartir el costo de un recurso entre sus clientes, para medir la rentabilidad real.\n\nCriterios de aceptación:\n- Métodos: recursos, porcentaje, consumo y manual\n- La suma repartida iguala el costo sin perder céntimos"
+      },
+      {
+        "id": "154",
+        "title": "Reportes de rentabilidad",
+        "priority": "High",
+        "description": "Como gerencia, quiero margen por cliente, servicio, proveedor, país y marca, para decidir precios y prioridades.\n\nCriterios de aceptación:\n- Filtros por periodo y moneda\n- Exportable"
+      },
+      {
+        "id": "155",
+        "title": "Ingreso facturado, cobrado y reconocido",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero ver los tres importes por separado, para no confundir caja con ingreso.\n\nCriterios de aceptación:\n- El reconocido se prorratea en el periodo del servicio"
+      },
+      {
+        "id": "156",
+        "title": "Proyección de caja y renovaciones",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero proyectar ingresos y costos próximos, para planificar.\n\nCriterios de aceptación:\n- Basada en suscripciones activas y costos por vencer"
+      }
+    ]
+  },
+  {
+    "id": "157",
+    "type": "epic",
+    "title": "Moodle y servicios SaaS",
+    "labels": [
+      "bloque-C",
+      "Saas"
+    ],
+    "stories": [
+      {
+        "id": "158",
+        "title": "Ficha de plataforma Moodle",
+        "priority": "High",
+        "description": "Como soporte, quiero registrar cada plataforma con sus datos técnicos, para atender con contexto.\n\nCriterios de aceptación:\n- Institución, URL, modalidad, versión, servidor, base de datos, usuarios, almacenamiento, complementos, tema, SSL, backup y SLA"
+      },
+      {
+        "id": "159",
+        "title": "Seguimiento de versiones y actualizaciones",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero saber qué plataformas están desactualizadas, para planificar actualizaciones.\n\nCriterios de aceptación:\n- Alerta de versión sin soporte\n- Calendario de actualizaciones"
+      },
+      {
+        "id": "160",
+        "title": "Conector Moodle por servicios web",
+        "priority": "Medium",
+        "description": "Como soporte, quiero leer versión, usuarios activos y complementos, para mantener la ficha al día.\n\nCriterios de aceptación:\n- Token de alcance limitado guardado en la bóveda\n- Solo lectura"
+      },
+      {
+        "id": "161",
+        "title": "Planes y límites de SaaS propios",
+        "priority": "Medium",
+        "description": "Como administrador, quiero controlar usuarios, almacenamiento y licencias por plan, para facturar excedentes.\n\nCriterios de aceptación:\n- Alerta al acercarse al límite contratado"
+      }
+    ]
+  },
+  {
+    "id": "162",
+    "type": "epic",
+    "title": "Escalamiento y apertura",
+    "labels": [
+      "bloque-A",
+      "Platform"
+    ],
+    "stories": [
+      {
+        "id": "163",
+        "title": "Portal personalizado por marca",
+        "priority": "High",
+        "description": "Como gerencia, quiero que cada marca tenga su portal con dominio y tema, para mantener la identidad de cada marca.\n\nCriterios de aceptación:\n- Dominio, logo, colores y catálogo por marca\n- Un cliente con varias marcas ve sus servicios según reglas de acceso"
+      },
+      {
+        "id": "164",
+        "title": "API pública documentada",
+        "priority": "Medium",
+        "description": "Como integrador, quiero una API con tokens de alcance limitado, para conectar otros sistemas.\n\nCriterios de aceptación:\n- OpenAPI publicado\n- Tokens con alcances y límite de peticiones"
+      },
+      {
+        "id": "165",
+        "title": "Webhooks salientes",
+        "priority": "Medium",
+        "description": "Como integrador, quiero recibir eventos del sistema, para reaccionar en tiempo real.\n\nCriterios de aceptación:\n- Firma, reintentos y registro de entregas"
+      },
+      {
+        "id": "166",
+        "title": "Afiliados y comisiones",
+        "priority": "Low",
+        "description": "Como ventas, quiero registrar referidos y calcular comisiones, para incentivar ventas.\n\nCriterios de aceptación:\n- Reglas por producto\n- Liquidación por periodo"
+      },
+      {
+        "id": "167",
+        "title": "SSO empresarial",
+        "priority": "Low",
+        "description": "Como superadministrador, quiero inicio de sesión con el proveedor de identidad, para centralizar accesos.\n\nCriterios de aceptación:\n- SAML u OIDC"
+      },
+      {
+        "id": "168",
+        "title": "Privacidad y solicitudes de datos personales",
+        "priority": "Medium",
+        "description": "Como responsable de privacidad, quiero atender solicitudes de acceso y eliminación, para cumplir la normativa aplicable.\n\nCriterios de aceptación:\n- Exportación de datos del titular\n- Eliminación con retención legal aplicada"
+      },
+      {
+        "id": "169",
+        "title": "Idiomas adicionales",
+        "priority": "Low",
+        "description": "Como administrador, quiero agregar un idioma sin programar, para atender nuevos mercados.\n\nCriterios de aceptación:\n- Se agrega con archivos de traducción y plantillas"
+      }
+    ]
+  },
+  {
+    "id": "170",
+    "type": "epic",
+    "title": "Preparación para SaaS",
+    "labels": [
+      "bloque-A",
+      "Shared"
+    ],
+    "stories": [
+      {
+        "id": "171",
+        "title": "organization_id en todas las tablas de negocio",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero un filtro global por organización, para poder ofrecer el sistema como SaaS sin rehacerlo.\n\nCriterios de aceptación:\n- Toda tabla de negocio tiene organization_id con índice\n- Un filtro global lo aplica en cada consulta\n- Una prueba falla si una consulta devuelve datos de otra organización"
+      },
+      {
+        "id": "172",
+        "title": "Configuración por organización",
+        "priority": "High",
+        "description": "Como desarrollador, quiero que llaves API, marcas, series y ajustes pertenezcan a la organización, para no dejar datos de la empresa escritos en el código.\n\nCriterios de aceptación:\n- Los conectores reciben credenciales por parámetro\n- Archivos, colas y caché llevan el identificador de la organización"
+      }
+    ]
+  },
+  {
+    "id": "173",
+    "type": "epic",
+    "title": "Mapa de servicios del cliente",
+    "labels": [
+      "bloque-C",
+      "ServiceMap"
+    ],
+    "stories": [
+      {
+        "id": "174",
+        "title": "Proyectos del cliente",
+        "priority": "Highest",
+        "description": "Como soporte, quiero agrupar los servicios de un cliente por proyecto, para saber qué compone cada solución.\n\nCriterios de aceptación:\n- Un cliente tiene uno o varios proyectos con responsable técnico\n- Cada proyecto lista sus componentes"
+      },
+      {
+        "id": "175",
+        "title": "Componentes con proveedor y cuenta",
+        "priority": "Highest",
+        "description": "Como soporte, quiero registrar cada pieza con su tipo, proveedor y cuenta, para ubicarla al instante en una emergencia.\n\nCriterios de aceptación:\n- Tipos: servidor, hosting, dominio, DNS, CDN, correo, envíos masivos, SSL, base de datos, sitio, sistema a medida y otros\n- Cada componente se enlaza a su recurso, cuenta de proveedor y servicio facturado\n- Los componentes sin API se registran a mano y se marcan sin sincronización"
+      },
+      {
+        "id": "176",
+        "title": "Dependencias entre componentes",
+        "priority": "High",
+        "description": "Como soporte, quiero registrar qué depende de qué, para medir el impacto de un cambio o caída.\n\nCriterios de aceptación:\n- Se registran dependencias entre componentes\n- Un ticket o incidente muestra los componentes afectados aguas abajo"
+      },
+      {
+        "id": "177",
+        "title": "Vista de soporte del mapa",
+        "priority": "Highest",
+        "description": "Como soporte, quiero ver el mapa completo con datos técnicos, para dar mantenimiento sin buscar en varios paneles.\n\nCriterios de aceptación:\n- Muestra proveedor, cuenta, datos técnicos, accesos disponibles, costo y notas internas\n- Diagrama del proyecto generado desde las dependencias"
+      },
+      {
+        "id": "178",
+        "title": "Vista del cliente del mapa",
+        "priority": "Highest",
+        "description": "Como cliente, quiero ver mis servicios con nombres simples y su consumo, para entender qué tengo contratado.\n\nCriterios de aceptación:\n- Usa la etiqueta pública de cada componente\n- Muestra espacio usado, características básicas, estado y vencimiento\n- Nunca incluye costos, cuentas, accesos ni notas internas"
+      },
+      {
+        "id": "179",
+        "title": "Mostrar u ocultar el proveedor real",
+        "priority": "High",
+        "description": "Como gerencia, quiero decidir si el cliente ve el nombre del proveedor, para mantener la marca propia.\n\nCriterios de aceptación:\n- Ajuste general, por cliente y por servicio; por defecto solo la marca propia"
+      },
+      {
+        "id": "180",
+        "title": "Consumo por componente",
+        "priority": "High",
+        "description": "Como cliente, quiero ver el consumo actualizado de mis servicios, para anticipar ampliaciones.\n\nCriterios de aceptación:\n- Un job diario guarda las métricas leídas por API\n- El panel muestra el último valor y su fecha"
+      },
+      {
+        "id": "181",
+        "title": "Ficha de traspaso",
+        "priority": "High",
+        "description": "Como soporte, quiero generar un documento con todos los servicios del cliente, para entregarlos de forma ordenada si se muda.\n\nCriterios de aceptación:\n- PDF con componentes, proveedor y configuración no sensible\n- Los accesos no se incluyen; se entregan por canal seguro\n- La generación queda en auditoría"
+      },
+      {
+        "id": "182",
+        "title": "Reporte de mapas incompletos",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero ver qué clientes no tienen su mapa registrado, para completar la documentación.\n\nCriterios de aceptación:\n- Lista clientes con servicios activos sin proyecto o sin componentes"
+      }
+    ]
+  },
+  {
+    "id": "183",
+    "type": "epic",
+    "title": "Operaciones de dominio del cliente",
+    "labels": [
+      "bloque-C",
+      "Domains"
+    ],
+    "stories": [
+      {
+        "id": "184",
+        "title": "Cambio de contactos del dominio",
+        "priority": "High",
+        "description": "Como cliente administrador, quiero actualizar mis datos como contacto del dominio, para figurar correctamente.\n\nCriterios de aceptación:\n- Confirmación por correo antes de aplicar\n- Se envía al registrador por API o crea una tarea si no hay API\n- Queda en auditoría"
+      },
+      {
+        "id": "185",
+        "title": "Cambio de titular con validación",
+        "priority": "High",
+        "description": "Como cliente administrador, quiero solicitar que el dominio pase a mi nombre, para ser el dueño legal.\n\nCriterios de aceptación:\n- Soporte valida la solicitud\n- Se advierte el posible bloqueo de transferencia de 60 días\n- El dominio registra si el titular es la empresa o el cliente"
+      },
+      {
+        "id": "186",
+        "title": "Solicitud de transferencia de salida",
+        "priority": "High",
+        "description": "Como cliente administrador, quiero pedir la transferencia de mi dominio, para moverlo a otro registrador.\n\nCriterios de aceptación:\n- Verifica identidad, deudas y antigüedad mínima\n- Soporte o la API desbloquea y entrega el código de autorización\n- Confirmación por correo al titular"
+      },
+      {
+        "id": "187",
+        "title": "Cambio de servidores DNS desde el panel",
+        "priority": "Medium",
+        "description": "Como cliente administrador, quiero cambiar los DNS de mi dominio, para apuntarlo a otro servicio.\n\nCriterios de aceptación:\n- Confirmación por correo\n- Aviso de posible caída del sitio y del correo"
+      },
+      {
+        "id": "188",
+        "title": "Reglas por extensión de dominio",
+        "priority": "Medium",
+        "description": "Como administrador, quiero documentar las reglas de .pe y otros dominios de país, para no ofrecer operaciones que la extensión no permite.\n\nCriterios de aceptación:\n- Cada extensión define qué operaciones están habilitadas"
+      }
+    ]
+  },
+  {
+    "id": "189",
+    "type": "epic",
+    "title": "Nodos de hosting propios y migración",
+    "labels": [
+      "bloque-C",
+      "Inventory"
+    ],
+    "stories": [
+      {
+        "id": "190",
+        "title": "Nodo de hosting unificado",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero tratar reseller y VPS propio como nodos, para administrar ambos igual.\n\nCriterios de aceptación:\n- Un nodo tiene tipo, capacidad, cuentas y clientes\n- El conector WHM usa acceso completo en los VPS propios"
+      },
+      {
+        "id": "191",
+        "title": "Migración por lotes de BanaHosting a VPS propios",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero migrar cuentas en lotes con estado por cuenta, para controlar el avance sin perder ninguna.\n\nCriterios de aceptación:\n- Valida la capacidad del nodo destino\n- Estados por cuenta: pendiente, copiada, en prueba, DNS cambiado, verificada, cerrada, revertida\n- Al cerrar, actualiza el mapa de servicios del cliente"
+      },
+      {
+        "id": "192",
+        "title": "Tablero de avance de migración",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero ver cuentas migradas, pendientes y espacio liberado, para decidir cuándo dar de baja un reseller.\n\nCriterios de aceptación:\n- Avance por reseller y por nodo destino"
+      },
+      {
+        "id": "193",
+        "title": "Tareas operativas de nodos propios",
+        "priority": "Medium",
+        "description": "Como administrador de infraestructura, quiero tareas recurrentes de respaldo, actualización y licencias, para asumir lo que antes hacía el proveedor.\n\nCriterios de aceptación:\n- Plantillas de tareas por nodo\n- Control de licencias de cPanel por número de cuentas"
+      }
+    ]
+  },
+  {
+    "id": "194",
+    "type": "epic",
+    "title": "Correo, licencias y certificados SSL",
+    "labels": [
+      "bloque-C",
+      "Mail"
+    ],
+    "stories": [
+      {
+        "id": "195",
+        "title": "Conector Google Workspace",
+        "priority": "High",
+        "description": "Como soporte, quiero leer usuarios, licencias y almacenamiento, para mantener el inventario al día.\n\nCriterios de aceptación:\n- Solo lectura\n- Registra si el titular de la cuenta es la empresa o el cliente"
+      },
+      {
+        "id": "196",
+        "title": "Conector Microsoft 365 (Azure)",
+        "priority": "High",
+        "description": "Como soporte, quiero leer dominios, usuarios y licencias, para mantener el inventario al día.\n\nCriterios de aceptación:\n- Solo lectura por Microsoft Graph\n- Registra el titular de la cuenta"
+      },
+      {
+        "id": "197",
+        "title": "Alerta de licencias no facturadas",
+        "priority": "High",
+        "description": "Como finanzas, quiero saber cuándo hay más licencias asignadas que facturadas, para no regalar licencias.\n\nCriterios de aceptación:\n- Compara licencias del proveedor con la suscripción del cliente"
+      },
+      {
+        "id": "198",
+        "title": "Inventario de certificados SSL",
+        "priority": "High",
+        "description": "Como soporte, quiero registrar cada certificado con emisor, fechas y dónde está instalado, para no dejar vencer ninguno.\n\nCriterios de aceptación:\n- Un job diario lee el certificado publicado en cada dominio\n- Avisos a 30, 15 y 7 días para renovación manual\n- Alerta si un certificado gratuito no se renovó a 10 días de expirar"
+      },
+      {
+        "id": "199",
+        "title": "Conectores Bunny.net y Elastic Email",
+        "priority": "Medium",
+        "description": "Como soporte, quiero leer tráfico del CDN y volumen de envíos, para mostrar consumo en el mapa de servicios.\n\nCriterios de aceptación:\n- Solo lectura\n- Sin API disponible, el componente se registra a mano"
+      }
+    ]
+  },
+  {
+    "id": "200",
+    "type": "epic",
+    "title": "Arquitecturas multi-nube y SaaS sobre cloud",
+    "labels": [
+      "bloque-C",
+      "Cloud"
+    ],
+    "stories": [
+      {
+        "id": "201",
+        "title": "Conector Azure de solo lectura",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero descubrir recursos y costos por suscripción, para inventariar arquitecturas en Azure.\n\nCriterios de aceptación:\n- Entidad de servicio con rol Lector\n- Importa recursos por grupo de recursos y costos"
+      },
+      {
+        "id": "202",
+        "title": "Conector Google Cloud de solo lectura",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero descubrir recursos y costos por proyecto, para inventariar arquitecturas en Google Cloud.\n\nCriterios de aceptación:\n- Cuenta de servicio con rol Visor\n- Importa recursos y facturación por proyecto"
+      },
+      {
+        "id": "203",
+        "title": "Modelo cloud unificado",
+        "priority": "High",
+        "description": "Como desarrollador, quiero un mismo modelo de proyecto, recurso y costo para las tres nubes, para mostrar cualquier arquitectura igual.\n\nCriterios de aceptación:\n- Los tipos de recurso se normalizan (servidor, base de datos, almacenamiento, DNS, red)\n- Se conserva el tipo original del proveedor"
+      },
+      {
+        "id": "204",
+        "title": "Asignación por etiquetas",
+        "priority": "High",
+        "description": "Como administrador de infraestructura, quiero asignar recursos a cliente, proyecto y ambiente por etiquetas, para no asignar a mano.\n\nCriterios de aceptación:\n- Un recurso sin etiquetas aparece como sin cliente asignado"
+      },
+      {
+        "id": "205",
+        "title": "Modalidad y titular de la cuenta cloud",
+        "priority": "High",
+        "description": "Como finanzas, quiero registrar si la cuenta es de la empresa o del cliente, para facturar correctamente.\n\nCriterios de aceptación:\n- Tres modalidades: dedicada en cuenta propia, administrada en cuenta del cliente, SaaS compartido\n- En cuenta del cliente se registra su autorización de acceso"
+      },
+      {
+        "id": "206",
+        "title": "Plataformas SaaS e instancias por cliente",
+        "priority": "High",
+        "description": "Como administrador, quiero registrar cada plataforma SaaS y la instancia de cada cliente, para controlar planes, uso y renovaciones.\n\nCriterios de aceptación:\n- La instancia tiene plan, usuarios, almacenamiento, dominio y renovación\n- Aparece como un solo componente en el mapa del cliente"
+      },
+      {
+        "id": "207",
+        "title": "Reparto del costo de arquitectura compartida",
+        "priority": "High",
+        "description": "Como finanzas, quiero repartir el costo cloud entre las instancias, para conocer la rentabilidad por cliente SaaS.\n\nCriterios de aceptación:\n- Por usuarios activos, almacenamiento o porcentaje fijo\n- La suma repartida iguala el costo"
+      },
+      {
+        "id": "208",
+        "title": "Impacto de incidentes en recursos compartidos",
+        "priority": "Medium",
+        "description": "Como jefe técnico, quiero ver qué instancias y clientes afecta un recurso, para avisar a tiempo.\n\nCriterios de aceptación:\n- El incidente lista las instancias y clientes afectados"
+      },
+      {
+        "id": "209",
+        "title": "Límites de plan y excedentes",
+        "priority": "Medium",
+        "description": "Como ventas, quiero saber cuándo una instancia supera su plan, para facturar el excedente o proponer ampliación.\n\nCriterios de aceptación:\n- Alerta al superar usuarios o almacenamiento contratados"
+      }
+    ]
+  },
+  {
+    "id": "210",
+    "type": "epic",
+    "title": "Refacturación, entrega de cuentas y proveedores genéricos",
+    "labels": [
+      "bloque-E",
+      "Billing"
+    ],
+    "stories": [
+      {
+        "id": "211",
+        "title": "Alta de cualquier proveedor desde el panel",
+        "priority": "High",
+        "description": "Como administrador, quiero registrar un proveedor nuevo sin programar, para atender clientes que traen su propio proveedor.\n\nCriterios de aceptación:\n- Proveedor con cuentas, contactos, moneda y costos\n- Funciona completo en modo manual sin conector\n- Registra si es propio o aportado por el cliente"
+      },
+      {
+        "id": "212",
+        "title": "Modalidades de servicio configurables",
+        "priority": "High",
+        "description": "Como administrador, quiero definir modalidades con titular, forma de facturar y visibilidad, para adaptar el sistema a cada acuerdo.\n\nCriterios de aceptación:\n- Catálogo editable de modalidades\n- Cada servicio indica su modalidad"
+      },
+      {
+        "id": "213",
+        "title": "Carga de la factura del proveedor",
+        "priority": "High",
+        "description": "Como facturación, quiero cargar la factura mensual del proveedor por API o archivo, para usarla como base de la refacturación.\n\nCriterios de aceptación:\n- Guarda importe, moneda, periodo y documento adjunto"
+      },
+      {
+        "id": "214",
+        "title": "Refacturación con porcentaje de administración",
+        "priority": "Highest",
+        "description": "Como facturación, quiero generar la factura al cliente con el costo del proveedor más el porcentaje, para cobrar la administración sin cálculos manuales.\n\nCriterios de aceptación:\n- Porcentaje por contrato con mínimo mensual opcional\n- Aplica tipo de cambio de la fecha de la factura\n- Adjunta la factura del proveedor como sustento visible al cliente"
+      },
+      {
+        "id": "215",
+        "title": "Reporte de facturas de proveedor sin refacturar",
+        "priority": "High",
+        "description": "Como finanzas, quiero comparar lo facturado por el proveedor con lo refacturado, para detectar meses sin cobrar.\n\nCriterios de aceptación:\n- Lista periodos con factura de proveedor y sin factura al cliente"
+      },
+      {
+        "id": "216",
+        "title": "Entrega de cuenta al finalizar el periodo",
+        "priority": "High",
+        "description": "Como soporte, quiero un flujo de entrega con lista de verificación, para traspasar la cuenta al cliente de forma ordenada.\n\nCriterios de aceptación:\n- Aviso antes del fin del periodo\n- Pasos: cambio de titular y medio de pago, retiro de accesos, rotación de credenciales, acta firmada\n- El servicio pasa a entregado y conserva su historial"
+      }
+    ]
+  },
+  {
+    "id": "217",
+    "type": "epic",
+    "title": "Orden operativo inicial (prioridad del negocio)",
+    "labels": [
+      "bloque-E",
+      "Operations"
+    ],
+    "stories": [
+      {
+        "id": "218",
+        "title": "Pedido de cliente nuevo desde ventas",
+        "priority": "Highest",
+        "description": "Como ventas, quiero registrar el cliente nuevo y su pedido en el sistema, para dejar de avisar por WhatsApp.\n\nCriterios de aceptación:\n- El pedido notifica a finanzas y crea las tareas de soporte\n- Productos marcados como requiere contrato no se activan sin contrato firmado"
+      },
+      {
+        "id": "219",
+        "title": "Bandeja diaria de cobranza para finanzas",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero ver cada mañana qué vence, qué se avisó y quién no pagó, para no olvidar ningún cobro.\n\nCriterios de aceptación:\n- Lista vencimientos de los próximos 15 días, facturas vencidas y avisos enviados\n- Acceso directo a registrar pago o validar voucher"
+      },
+      {
+        "id": "220",
+        "title": "Compromisos de pago",
+        "priority": "High",
+        "description": "Como finanzas, quiero registrar la fecha en que el cliente promete pagar, para dar seguimiento y suspender si incumple.\n\nCriterios de aceptación:\n- El compromiso posterga la suspensión hasta su fecha; los avisos continúan\n- Si vence sin pago, la cobranza continúa y se propone la suspensión"
+      },
+      {
+        "id": "221",
+        "title": "Help desk mínimo para soporte",
+        "priority": "Highest",
+        "description": "Como soporte, quiero registrar como ticket todo pedido de cliente, aunque llegue por WhatsApp, para llevar orden en el trabajo.\n\nCriterios de aceptación:\n- Alta rápida de ticket con cliente, servicio, canal de origen y prioridad\n- Estados, responsable y notas internas\n- Conversión a tarea"
+      },
+      {
+        "id": "222",
+        "title": "Roles de documentación, contador externo y técnico temporal",
+        "priority": "Medium",
+        "description": "Como administrador, quiero dar acceso a otras áreas con permisos acotados, para no compartir la cuenta de administrador.\n\nCriterios de aceptación:\n- Documentación y tramitación: contratos, actas y documentos\n- Contador externo: solo lectura financiera\n- Técnico temporal: acceso con fecha de vencimiento"
+      }
+    ]
+  },
+  {
+    "id": "223",
+    "type": "epic",
+    "title": "Medios de pago y facturación electrónica (definiciones)",
+    "labels": [
+      "bloque-E",
+      "Billing"
+    ],
+    "stories": [
+      {
+        "id": "224",
+        "title": "Medios de pago configurables con comisión",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero configurar cada medio con su comisión y si se traslada al cliente, para agregar medios sin programar.\n\nCriterios de aceptación:\n- Porcentaje y monto fijo por medio\n- Recargo mostrado al cliente antes de pagar\n- La comisión real se registra como gasto"
+      },
+      {
+        "id": "225",
+        "title": "Pago en línea desde el panel",
+        "priority": "Highest",
+        "description": "Como cliente, quiero pagar mis facturas desde el panel, para no tener que transferir.\n\nCriterios de aceptación:\n- Disponible con tarjeta de crédito o débito mediante la pasarela local y con PayPal\n- Permite pagar una o varias facturas de la misma moneda\n- Muestra el recargo antes de confirmar"
+      },
+      {
+        "id": "226",
+        "title": "Voucher de transferencia desde el panel",
+        "priority": "Highest",
+        "description": "Como cliente, quiero enviar el comprobante de mi transferencia, para que registren mi pago.\n\nCriterios de aceptación:\n- El pago queda reportado hasta que finanzas lo valide"
+      },
+      {
+        "id": "227",
+        "title": "Evaluar Global66 como medio de cobro",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero saber si Global66 ofrece API para cobrar, para automatizar o dejarlo manual.\n\nCriterios de aceptación:\n- Se documenta si existe API, enlaces de cobro y webhooks\n- Sin API, queda como medio manual con voucher"
+      },
+      {
+        "id": "228",
+        "title": "Elegir proveedor de facturación electrónica",
+        "priority": "High",
+        "description": "Como gerencia, quiero comparar proveedores con los requisitos del kit, para decidir antes de la integración.\n\nCriterios de aceptación:\n- Tabla comparativa con API, documentos, monedas, clientes del extranjero, XML y CDR, precio y soporte\n- Decisión registrada"
+      },
+      {
+        "id": "229",
+        "title": "Producto y cliente gravado o exportación de servicios",
+        "priority": "High",
+        "description": "Como facturación, quiero marcar qué productos y clientes califican como exportación de servicios, para aplicar el IGV correcto.\n\nCriterios de aceptación:\n- Marca por producto y por cliente\n- El criterio lo valida el contador"
+      },
+      {
+        "id": "230",
+        "title": "Solo PEN y USD con tipo de cambio diario",
+        "priority": "High",
+        "description": "Como finanzas, quiero facturar en soles y dólares, para reflejar las monedas reales.\n\nCriterios de aceptación:\n- Solo dos monedas activas\n- Tipo de cambio SUNAT actualizado a diario"
+      },
+      {
+        "id": "301",
+        "title": "Pago con tarjeta mediante pasarela local",
+        "priority": "Highest",
+        "description": "Como cliente, quiero pagar una o varias facturas con tarjeta de crédito o débito desde el panel, para pagar al momento sin transferir.\n\nCriterios de aceptación:\n- Elijo una o varias facturas de la misma moneda (PEN o USD) y veo el recargo antes de confirmar\n- Escribo la tarjeta en el formulario alojado o tokenizado de la pasarela, con 3-D Secure; el sistema nunca recibe ni guarda datos de tarjeta\n- Se aceptan Visa, Mastercard, American Express y Diners, y Yape u otras billeteras si la pasarela las ofrece\n- El pago queda validado solo con la confirmación de la pasarela, sin pasar por finanzas; al volver veo el resultado\n- Si se traslada la comisión, va como línea aparte \"Comisión por medio de pago\"\n- No se guardan tarjetas ni hay cobro automático recurrente"
+      },
+      {
+        "id": "302",
+        "title": "Webhooks de la pasarela de tarjetas",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero procesar una sola vez los avisos firmados de la pasarela de tarjetas, para validar pagos sin duplicarlos.\n\nCriterios de aceptación:\n- Valida la firma HMAC; con firma inválida responde 401 y no procesa\n- El mismo evento recibido varias veces registra un solo pago (id externo único)\n- Pago aprobado con importe y moneda iguales al intento: pago validado y aplicado a las facturas\n- Importe distinto: pago reportado y alerta a finanzas\n- Procesa también rechazo, reembolso y contracargo"
+      },
+      {
+        "id": "303",
+        "title": "Reembolsos y contracargos con tarjeta",
+        "priority": "High",
+        "description": "Como finanzas, quiero reembolsar pagos con tarjeta y atender contracargos desde el sistema, para mantener el control de la deuda y del dinero devuelto.\n\nCriterios de aceptación:\n- Reembolso total o parcial por API: finanzas solicita y el administrador autoriza con MFA reciente\n- Cada reembolso emite su nota de crédito y la suma no supera el pago\n- Un contracargo abre una alerta para finanzas y deja la factura con saldo pendiente\n- Se registran los descargos y el resultado; si se gana, el pago vuelve a aplicarse\n- Si la pasarela no avisa el contracargo, finanzas lo registra a mano"
+      },
+      {
+        "id": "304",
+        "title": "Conciliación de liquidaciones de la pasarela",
+        "priority": "High",
+        "description": "Como finanzas, quiero cruzar el reporte de liquidación de la pasarela con los pagos y el banco, para confirmar lo abonado y la comisión real.\n\nCriterios de aceptación:\n- Lee las liquidaciones por API o importa el reporte en CSV sin duplicar líneas\n- Empareja cada transacción con su pago por id externo y marca las diferencias\n- La comisión real reemplaza a la calculada al validar y queda como gasto\n- Muestra los pagos sin liquidar después del plazo de abono"
+      },
+      {
+        "id": "305",
+        "title": "Elegir pasarela de pago con tarjeta",
+        "priority": "High",
+        "description": "Como gerencia, quiero comparar pasarelas locales con los requisitos del kit, para elegir con cuál cobrar con tarjeta antes de la integración.\n\nCriterios de aceptación:\n- Tabla comparativa de Niubiz, Izipay, Culqi, Mercado Pago u otras: formulario alojado o tokenizado, PEN y USD, API con entorno de pruebas, webhooks firmados, reembolso parcial, reporte de liquidación, marcas y billeteras, 3-D Secure\n- Comisión porcentual y fija, traslado al cliente y plazo de abono cargados como ajustes\n- Decisión registrada"
+      }
+    ]
+  },
+  {
+    "id": "231",
+    "type": "epic",
+    "title": "Panel del cliente: accesos y acciones con interruptor",
+    "labels": [
+      "bloque-G",
+      "Portal"
+    ],
+    "stories": [
+      {
+        "id": "232",
+        "title": "Acceso directo a cPanel",
+        "priority": "High",
+        "description": "Como cliente, quiero entrar a mi cPanel con un clic desde el panel, para crear buzones y gestionar mi hosting.\n\nCriterios de aceptación:\n- Sesión temporal generada por WHM\n- No se muestra la contraseña\n- El acceso queda registrado"
+      },
+      {
+        "id": "233",
+        "title": "Interruptores de acciones del cliente",
+        "priority": "High",
+        "description": "Como administrador, quiero activar o desactivar acciones a nivel general y por cliente, para habilitarlas cuando lo decidamos.\n\nCriterios de aceptación:\n- Cambiar DNS y reiniciar servidor construidas y apagadas\n- Activar queda en auditoría"
+      },
+      {
+        "id": "234",
+        "title": "Reinicio de servidor con aprobación",
+        "priority": "Medium",
+        "description": "Como cliente, quiero solicitar el reinicio de mi servidor, para resolver una caída sin esperar a soporte.\n\nCriterios de aceptación:\n- Soporte aprueba y el sistema ejecuta por API\n- Se notifica el resultado"
+      }
+    ]
+  },
+  {
+    "id": "235",
+    "type": "epic",
+    "title": "Infraestructura del propio sistema",
+    "labels": [
+      "bloque-A",
+      "Platform"
+    ],
+    "stories": [
+      {
+        "id": "236",
+        "title": "Despliegue en VPS Contabo",
+        "priority": "Highest",
+        "description": "Como desarrollador, quiero desplegar el sistema en el VPS definido, para arrancar con la infraestructura elegida.\n\nCriterios de aceptación:\n- Contenedores de la sección 12 funcionando\n- HTTPS y endurecimiento básico del servidor"
+      },
+      {
+        "id": "237",
+        "title": "Correo saliente por Elastic Email",
+        "priority": "High",
+        "description": "Como desarrollador, quiero enviar avisos y facturas por Elastic Email, para asegurar la entrega.\n\nCriterios de aceptación:\n- Dominio con SPF, DKIM y DMARC\n- Registro de rebotes"
+      },
+      {
+        "id": "238",
+        "title": "Respaldos fuera del VPS",
+        "priority": "Highest",
+        "description": "Como administrador, quiero copias cifradas del sistema en otro proveedor, para recuperarlo si el VPS falla.\n\nCriterios de aceptación:\n- Respaldo diario en AWS S3 con versionado y credenciales que solo pueden escribir\n- Prueba de restauración documentada"
+      }
+    ]
+  },
+  {
+    "id": "239",
+    "type": "epic",
+    "title": "Definiciones finales de cobro, dominios y cloud",
+    "labels": [
+      "bloque-E",
+      "Operations"
+    ],
+    "stories": [
+      {
+        "id": "240",
+        "title": "Cuatro marcas bajo un RUC",
+        "priority": "Highest",
+        "description": "Como administrador, quiero configurar las 4 marcas con la misma entidad emisora, para emitir bajo un RUC con la imagen de cada marca.\n\nCriterios de aceptación:\n- Plantillas, portal y correos por marca\n- Numeración única del RUC"
+      },
+      {
+        "id": "241",
+        "title": "Secuencia de avisos 30, 15, 7 y 3 días",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero avisos por defecto a 30, 15, 7 y 3 días del vencimiento, para que el cliente pague a tiempo.\n\nCriterios de aceptación:\n- Editable por producto, cliente o contrato"
+      },
+      {
+        "id": "242",
+        "title": "Suspensión al terminar el plazo",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero suspender el día siguiente al vencimiento, para cumplir la política de cobro.\n\nCriterios de aceptación:\n- Editable\n- No aplica a dominios\n- Respeta compromisos de pago y clientes exentos"
+      },
+      {
+        "id": "243",
+        "title": "Línea de comisión por medio de pago",
+        "priority": "High",
+        "description": "Como facturación, quiero agregar la comisión del medio como línea aparte del comprobante, para trasladar el costo de PayPal u otros.\n\nCriterios de aceptación:\n- Se genera al pagar con un medio con recargo\n- Usa la configuración del medio"
+      },
+      {
+        "id": "244",
+        "title": "Porcentaje de administración antes de impuestos",
+        "priority": "High",
+        "description": "Como facturación, quiero calcular el porcentaje sobre el monto del proveedor sin impuestos, para respetar los contratos.\n\nCriterios de aceptación:\n- Porcentaje y mínimo opcional por contrato\n- El IGV se aplica sobre el total"
+      },
+      {
+        "id": "245",
+        "title": "Proveedor oculto por defecto",
+        "priority": "High",
+        "description": "Como cliente, quiero ver solo el servicio, sin el nombre del proveedor, para recibir el servicio con la marca de la empresa.\n\nCriterios de aceptación:\n- Ajuste por cliente y por servicio, apagado por defecto"
+      },
+      {
+        "id": "246",
+        "title": "Regularización de titularidad de dominios",
+        "priority": "Medium",
+        "description": "Como administrador, quiero pasar a nombre del cliente los dominios que están a nombre de la empresa, para ordenar la propiedad.\n\nCriterios de aceptación:\n- Estado por dominio: pendiente, solicitado, confirmado\n- Respeta las reglas de cada extensión"
+      },
+      {
+        "id": "247",
+        "title": "Documento de autorización para cuentas cloud del cliente",
+        "priority": "High",
+        "description": "Como documentación, quiero adjuntar la autorización expresa del cliente, para sustentar el acceso a su cuenta.\n\nCriterios de aceptación:\n- No se registra la cuenta sin el documento\n- El documento queda en la ficha del cliente"
+      },
+      {
+        "id": "248",
+        "title": "Etiquetado previo a la sincronización cloud",
+        "priority": "Medium",
+        "description": "Como soporte, quiero una tarea de etiquetado por cuenta cloud, para asignar recursos a clientes sin errores.\n\nCriterios de aceptación:\n- Se crea al registrar la cuenta\n- La sincronización avisa si hay recursos sin etiquetas"
+      }
+    ]
+  },
+  {
+    "id": "249",
+    "type": "epic",
+    "title": "Centro de configuración",
+    "labels": [
+      "bloque-A",
+      "Settings"
+    ],
+    "stories": [
+      {
+        "id": "250",
+        "title": "Ajustes por niveles con herencia",
+        "priority": "Highest",
+        "description": "Como administrador, quiero definir ajustes generales y sobrescribirlos por marca, producto, cliente o contrato, para adaptar reglas sin programar.\n\nCriterios de aceptación:\n- Gana el nivel más específico\n- La pantalla muestra de dónde viene el valor vigente\n- Ningún día, porcentaje ni texto de aviso está en el código"
+      },
+      {
+        "id": "251",
+        "title": "Editor de la secuencia de avisos de cobranza",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero agregar, quitar, editar y desactivar etapas de aviso, para administrar la cobranza según la necesidad.\n\nCriterios de aceptación:\n- Cada etapa: momento, acción, canales, plantilla, destinatario, copia interna, hora, días no hábiles y estado\n- Por defecto 30, 15, 7 y 3 días antes, el día y suspensión 1 día después"
+      },
+      {
+        "id": "252",
+        "title": "Simulador de calendario de avisos",
+        "priority": "High",
+        "description": "Como finanzas, quiero ver qué avisos y acciones se ejecutarán para una factura de ejemplo, para validar los cambios antes de guardarlos.\n\nCriterios de aceptación:\n- Muestra fechas, canales y acciones resultantes"
+      },
+      {
+        "id": "253",
+        "title": "Plantillas por marca e idioma con envío de prueba",
+        "priority": "High",
+        "description": "Como administrador, quiero editar plantillas con variables y probarlas, para comunicar con la marca correcta.\n\nCriterios de aceptación:\n- Variables documentadas\n- Envío de prueba a un correo interno"
+      },
+      {
+        "id": "254",
+        "title": "Auditoría y reversión de ajustes",
+        "priority": "High",
+        "description": "Como administrador, quiero ver quién cambió un ajuste y revertirlo, para corregir errores de configuración.\n\nCriterios de aceptación:\n- Registra valor anterior y nuevo\n- Reversión con un clic"
+      },
+      {
+        "id": "255",
+        "title": "Catálogo de ajustes administrables",
+        "priority": "Highest",
+        "description": "Como administrador, quiero administrar plazos de dominios, SSL, licencias, proveedores, capacidad, tickets, panel, seguridad y sistema, para no depender del área de desarrollo para cambiarlos.\n\nCriterios de aceptación:\n- Todos los ajustes de la sección 23 del kit disponibles en el panel\n- Cada ajuste con valor por defecto"
+      },
+      {
+        "id": "256",
+        "title": "Registro de avisos enviados",
+        "priority": "High",
+        "description": "Como finanzas, quiero ver cada aviso enviado al cliente con su estado de entrega, para responder reclamos.\n\nCriterios de aceptación:\n- Fecha, canal, destinatario, plantilla y estado\n- Reenvío y aviso manual desde la factura"
+      }
+    ]
+  },
+  {
+    "id": "257",
+    "type": "epic",
+    "title": "Funciones del mercado incorporadas",
+    "labels": [
+      "bloque-E",
+      "Billing"
+    ],
+    "stories": [
+      {
+        "id": "258",
+        "title": "Terminación tras suspensión",
+        "priority": "High",
+        "description": "Como administrador, quiero dar de baja servicios suspendidos tras N días, para liberar recursos de clientes que no pagan.\n\nCriterios de aceptación:\n- Por defecto 10 días de suspendido, administrable\n- Respaldo previo obligatorio\n- Requiere aprobación del administrador"
+      },
+      {
+        "id": "259",
+        "title": "Recargo por mora administrable",
+        "priority": "High",
+        "description": "Como finanzas, quiero aplicar recargo por mora con monto administrable, para desincentivar atrasos.\n\nCriterios de aceptación:\n- Activo por defecto\n- Porcentaje o monto fijo, días de gracia y límite máximo\n- Por defecto en nota de débito; opción de agregarlo en la siguiente factura\n- Desactivable por cliente o contrato"
+      },
+      {
+        "id": "260",
+        "title": "Estado de cuenta y antigüedad de deuda",
+        "priority": "High",
+        "description": "Como finanzas, quiero emitir estado de cuenta y ver deuda por tramos, para priorizar la cobranza.\n\nCriterios de aceptación:\n- Estado de cuenta en PDF por cliente\n- Tramos 0-30, 31-60, 61-90 y más de 90 días"
+      },
+      {
+        "id": "261",
+        "title": "Detracciones y retenciones de IGV",
+        "priority": "High",
+        "description": "Como facturación, quiero marcar detracción en el comprobante y registrar pagos con retención, para cumplir las reglas peruanas.\n\nCriterios de aceptación:\n- Detracción solo en facturas nacionales según normativa peruana\n- Porcentaje, monto mínimo, productos y cuenta del Banco de la Nación administrables\n- Leyenda y monto en el comprobante\n- Pago parcial por retención aplicado a la factura\n- Comprobantes de exportación con nota: impuestos y comisiones del país del cliente corren por su cuenta"
+      },
+      {
+        "id": "262",
+        "title": "Precios de dominios por extensión",
+        "priority": "High",
+        "description": "Como finanzas, quiero mantener costo y precio por extensión y registrador, para proteger el margen.\n\nCriterios de aceptación:\n- Alerta si el costo sube y el margen cae bajo el mínimo"
+      },
+      {
+        "id": "263",
+        "title": "Ajuste masivo de precios con aviso",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero cambiar precios de un producto y avisar a los clientes, para trasladar aumentos de proveedores.\n\nCriterios de aceptación:\n- Aviso antes de la siguiente renovación\n- Aplica en la renovación siguiente"
+      },
+      {
+        "id": "264",
+        "title": "Correo de bienvenida al activar",
+        "priority": "High",
+        "description": "Como soporte, quiero enviar los datos del servicio al activarlo, para que el cliente empiece sin consultas.\n\nCriterios de aceptación:\n- Plantilla por producto\n- Accesos por enlace de un solo uso"
+      },
+      {
+        "id": "265",
+        "title": "Destinatarios por tipo de aviso",
+        "priority": "High",
+        "description": "Como administrador, quiero enviar cada aviso al rol de contacto correcto, para que facturación y técnica reciban lo suyo.\n\nCriterios de aceptación:\n- Roles: facturación, técnico, administrativo"
+      },
+      {
+        "id": "266",
+        "title": "Procedimientos por proyecto del cliente",
+        "priority": "High",
+        "description": "Como soporte, quiero documentar cómo atender cada proyecto, para resolver emergencias sin depender de una persona.\n\nCriterios de aceptación:\n- Pestaña de procedimientos en el mapa de servicios\n- Versiones e historial"
+      },
+      {
+        "id": "267",
+        "title": "Entrega segura de accesos al cliente",
+        "priority": "Medium",
+        "description": "Como soporte, quiero compartir un acceso con un enlace de un solo uso, para no enviar contraseñas por WhatsApp.\n\nCriterios de aceptación:\n- El enlace vence y se registra su apertura"
+      },
+      {
+        "id": "268",
+        "title": "Avisos de cobranza por WhatsApp",
+        "priority": "Medium",
+        "description": "Como finanzas, quiero enviar avisos por WhatsApp Business, para llegar al canal que usa el cliente.\n\nCriterios de aceptación:\n- Plantillas aprobadas por Meta\n- Canal seleccionable por etapa"
+      },
+      {
+        "id": "269",
+        "title": "Cierre automático de tickets inactivos",
+        "priority": "Medium",
+        "description": "Como soporte, quiero cerrar tickets sin respuesta del cliente tras N días, para mantener la bandeja limpia.\n\nCriterios de aceptación:\n- Días configurables\n- Aviso previo al cliente"
+      }
+    ]
+  },
+  {
+    "id": "270",
+    "type": "epic",
+    "title": "SLA administrable",
+    "labels": [
+      "bloque-F",
+      "Helpdesk"
+    ],
+    "stories": [
+      {
+        "id": "271",
+        "title": "SLA por prioridad, producto y contrato",
+        "priority": "High",
+        "description": "Como jefe de soporte, quiero administrar tiempos de respuesta y solución, para comprometer tiempos realistas.\n\nCriterios de aceptación:\n- Valores iniciales: crítica 1h/4h, alta 4h/1 día, media 8h/3 días, baja 1 día/5 días\n- Sobrescribible por producto o contrato"
+      },
+      {
+        "id": "272",
+        "title": "Horario de atención y feriados",
+        "priority": "High",
+        "description": "Como jefe de soporte, quiero definir el horario y los feriados de Perú, para que el SLA cuente solo tiempo hábil.\n\nCriterios de aceptación:\n- Horario por día de la semana\n- Calendario de feriados editable\n- Pausa en esperando cliente y esperando proveedor"
+      },
+      {
+        "id": "273",
+        "title": "Alertas de SLA",
+        "priority": "High",
+        "description": "Como jefe de soporte, quiero recibir alertas al 75 % del tiempo y al incumplir, para actuar antes de fallar.\n\nCriterios de aceptación:\n- Destinatarios configurables"
+      }
+    ]
+  },
+  {
+    "id": "274",
+    "type": "epic",
+    "title": "CRM básico",
+    "labels": [
+      "bloque-D",
+      "Sales"
+    ],
+    "stories": [
+      {
+        "id": "275",
+        "title": "Registro de prospectos con origen",
+        "priority": "Highest",
+        "description": "Como ventas, quiero registrar prospectos con marca y canal de origen, para dejar de avisar por WhatsApp.\n\nCriterios de aceptación:\n- Campos: nombre, empresa, contacto, servicio de interés, marca, canal\n- Detecta duplicados contra clientes existentes"
+      },
+      {
+        "id": "276",
+        "title": "Embudo de ventas por etapas",
+        "priority": "Highest",
+        "description": "Como ventas, quiero mover prospectos por etapas, para ver qué está en curso.\n\nCriterios de aceptación:\n- Etapas administrables; por defecto nuevo, contactado, propuesta, negociación, ganado o perdido\n- Motivo obligatorio al perder"
+      },
+      {
+        "id": "277",
+        "title": "Seguimientos y recordatorios",
+        "priority": "High",
+        "description": "Como ventas, quiero programar seguimientos con recordatorio, para no dejar prospectos sin respuesta.\n\nCriterios de aceptación:\n- Actividad con fecha\n- Alerta de prospectos sin seguimiento en N días, administrable"
+      },
+      {
+        "id": "278",
+        "title": "Conversión a cliente y pedido",
+        "priority": "Highest",
+        "description": "Como ventas, quiero convertir un prospecto ganado con un clic, para no volver a digitar.\n\nCriterios de aceptación:\n- Crea cliente y pedido\n- Avisa a finanzas, soporte y documentación si el servicio es complejo"
+      },
+      {
+        "id": "279",
+        "title": "Oportunidades sobre clientes actuales",
+        "priority": "Medium",
+        "description": "Como ventas, quiero ver renovaciones y ventas adicionales sugeridas, para crecer con la cartera actual.\n\nCriterios de aceptación:\n- Sugerencias desde el mapa de servicios (por ejemplo, hosting sin SSL)"
+      },
+      {
+        "id": "280",
+        "title": "Tablero de ventas",
+        "priority": "Medium",
+        "description": "Como administrador, quiero ver el embudo y los seguimientos del día, para dar seguimiento al área comercial.\n\nCriterios de aceptación:\n- Valor estimado por etapa y moneda"
+      }
+    ]
+  },
+  {
+    "id": "281",
+    "type": "epic",
+    "title": "Contratos editables",
+    "labels": [
+      "bloque-D",
+      "Contracts"
+    ],
+    "stories": [
+      {
+        "id": "282",
+        "title": "Plantillas de contrato con variables",
+        "priority": "High",
+        "description": "Como documentación, quiero redactar plantillas por tipo de servicio y marca, para generar contratos sin Word.\n\nCriterios de aceptación:\n- Editor de texto enriquecido\n- Variables de cliente, servicios, montos, porcentaje, plazos y SLA"
+      },
+      {
+        "id": "283",
+        "title": "Biblioteca de cláusulas",
+        "priority": "High",
+        "description": "Como documentación, quiero administrar cláusulas reutilizables, para armar contratos consistentes.\n\nCriterios de aceptación:\n- Confidencialidad, SLA, impuestos fuera de Perú, mora, entrega de cuenta, autorización cloud"
+      },
+      {
+        "id": "284",
+        "title": "Borrador editable con historial",
+        "priority": "High",
+        "description": "Como documentación, quiero editar el contrato en borrador con comentarios, para negociar con el cliente.\n\nCriterios de aceptación:\n- Historial de cambios y comentarios internos"
+      },
+      {
+        "id": "285",
+        "title": "Aprobación y envío",
+        "priority": "High",
+        "description": "Como administrador, quiero aprobar el contrato antes de enviarlo, para controlar lo que se firma.\n\nCriterios de aceptación:\n- Estados: borrador, en revisión, aprobado, enviado, firmado y vigente, vencido, terminado"
+      },
+      {
+        "id": "286",
+        "title": "Firma y bloqueo",
+        "priority": "Highest",
+        "description": "Como documentación, quiero subir el contrato firmado y bloquearlo, para proteger lo acordado.\n\nCriterios de aceptación:\n- Firmado no se edita\n- Cambios por adenda enlazada como nueva versión\n- Servicio con requiere contrato no se activa sin contrato vigente"
+      },
+      {
+        "id": "287",
+        "title": "Avisos de vencimiento de contratos",
+        "priority": "Medium",
+        "description": "Como documentación, quiero recibir avisos antes del fin del contrato, para renovar a tiempo.\n\nCriterios de aceptación:\n- Días administrables en el centro de configuración"
+      }
+    ]
+  },
+  {
+    "id": "288",
+    "type": "epic",
+    "title": "Canales de captación",
+    "labels": [
+      "bloque-D",
+      "Sales"
+    ],
+    "stories": [
+      {
+        "id": "289",
+        "title": "Formularios para landing y webs por marca",
+        "priority": "Highest",
+        "description": "Como ventas, quiero recibir prospectos desde los formularios de cada web, para no perder contactos que llegan por la web.\n\nCriterios de aceptación:\n- Formulario insertable y endpoint con clave por formulario\n- Protección anti-spam\n- Guarda marca, página, campaña y UTM"
+      },
+      {
+        "id": "290",
+        "title": "Bandeja compartida de WhatsApp",
+        "priority": "High",
+        "description": "Como ventas, quiero atender WhatsApp desde el sistema, para convertir conversaciones en prospectos o tickets.\n\nCriterios de aceptación:\n- WhatsApp Business Platform\n- Desde la conversación se crea prospecto, ticket o se vincula a un cliente\n- Marca según el número"
+      },
+      {
+        "id": "291",
+        "title": "Sincronización de listas con Elastic Email",
+        "priority": "High",
+        "description": "Como ventas, quiero mantener listas por marca, servicio y estado en Elastic Email, para enviar campañas sin listas desactualizadas.\n\nCriterios de aceptación:\n- Sincronización automática\n- Recibe bajas y rebotes"
+      },
+      {
+        "id": "292",
+        "title": "Formularios de Facebook e Instagram",
+        "priority": "Medium",
+        "description": "Como ventas, quiero recibir prospectos de formularios de redes sociales, para centralizar todos los canales.\n\nCriterios de aceptación:\n- Webhook de Meta\n- Guarda página, formulario y campaña"
+      },
+      {
+        "id": "293",
+        "title": "Referidos y registro manual por canal",
+        "priority": "Medium",
+        "description": "Como ventas, quiero registrar prospectos de referidos, llamadas y eventos, para medir todos los canales.\n\nCriterios de aceptación:\n- Canales administrables\n- Enlace de referido por cliente"
+      },
+      {
+        "id": "294",
+        "title": "Consentimiento de comunicaciones",
+        "priority": "High",
+        "description": "Como administrador, quiero respetar las bajas en todos los canales, para cumplir con los contactos.\n\nCriterios de aceptación:\n- Consentimiento por contacto\n- Una baja se aplica en todos los canales"
+      },
+      {
+        "id": "295",
+        "title": "Reporte por canal",
+        "priority": "High",
+        "description": "Como administrador, quiero ver prospectos, conversiones y facturación por canal, para invertir en los canales que funcionan.\n\nCriterios de aceptación:\n- Por canal, marca y periodo"
+      },
+      {
+        "id": "296",
+        "title": "Asignación automática de prospectos",
+        "priority": "Medium",
+        "description": "Como administrador, quiero asignar prospectos por marca o canal, para responder rápido.\n\nCriterios de aceptación:\n- Reglas administrables\n- Aviso inmediato al asignado"
+      }
+    ]
+  },
+  {
+    "id": "297",
+    "type": "epic",
+    "title": "Migración y puesta en marcha",
+    "labels": [
+      "bloque-I",
+      "Migration"
+    ],
+    "stories": [
+      {
+        "id": "298",
+        "title": "Importación por lotes del resto de entidades",
+        "priority": "Highest",
+        "description": "Como administrador, quiero importar contactos, servicios, cuentas de hosting, servidores, cuentas cloud y costos desde CSV, para dejar el Excel sin volver a digitar.\n\nCriterios de aceptación:\n- Plantilla CSV por entidad\n- Vista previa y validación fila por fila\n- Reporte de errores descargable\n- Reutiliza el asistente de importación de clientes"
+      },
+      {
+        "id": "299",
+        "title": "Conciliación contra proveedores",
+        "priority": "High",
+        "description": "Como soporte, quiero comparar lo importado con cada proveedor, para detectar servicios, dominios o cuentas que faltan o sobran.\n\nCriterios de aceptación:\n- Totales por proveedor: dominios, cuentas de hosting, servidores, recursos cloud\n- Lista de diferencias con acción sugerida"
+      },
+      {
+        "id": "300",
+        "title": "Lista de verificación de puesta en marcha",
+        "priority": "High",
+        "description": "Como administrador, quiero ver qué falta para operar en producción, para no arrancar con ajustes vacíos.\n\nCriterios de aceptación:\n- Lista los ajustes con requires_definition sin valor\n- Marcas, series, medios de pago, plantillas y SLA cargados\n- Respaldo en AWS S3 probado con restauración"
+      }
+    ]
+  },
+  {
+    "id": "318",
+    "type": "epic",
+    "title": "Apariencia del portal, panel y correos",
+    "labels": [
+      "bloque-D",
+      "Brands"
+    ],
+    "stories": [
+      {
+        "id": "319",
+        "title": "Tokens de diseño por marca",
+        "priority": "High",
+        "description": "Como ventas, quiero definir logo, favicon, colores, tipografías, botones, bordes, encabezado y pie de cada marca para el portal, el panel y los correos, para cambiar la apariencia sin programar.\n\nCriterios de aceptación:\n- Un tema por marca con versiones\n- Solo colores hexadecimales y tipografías de la lista permitida\n- Sin CSS ni JavaScript libres en los tokens\n- Superficies solo portal, panel y correos; la web pública usa el tema de WordPress"
+      },
+      {
+        "id": "320",
+        "title": "Vista previa y verificación de contraste del tema",
+        "priority": "High",
+        "description": "Como ventas, quiero ver el borrador del tema en la web, el carrito, el portal, el panel y un correo, y verificar su contraste, para publicar solo temas legibles.\n\nCriterios de aceptación:\n- Enlace de vista previa firmado y vencible, nunca indexado\n- Cada par texto/fondo se mide en modo claro y oscuro contra el mínimo administrable\n- Editar los tokens borra la verificación"
+      },
+      {
+        "id": "321",
+        "title": "Publicación, historial y reversión del tema",
+        "priority": "High",
+        "description": "Como administrador, quiero publicar un tema o volver a una versión anterior, para corregir un cambio de apariencia en un clic.\n\nCriterios de aceptación:\n- Una sola versión publicada por marca\n- Revertir crea una versión nueva y la publica con el contraste vigente\n- Ventas recibe 403 al publicar o revertir"
+      },
+      {
+        "id": "322",
+        "title": "Tema aplicado al portal, carrito, panel y correos",
+        "priority": "Medium",
+        "description": "Como cliente, quiero ver la identidad de mi marca en el portal, el carrito y los correos, para reconocer a la empresa con la que contraté.\n\nCriterios de aceptación:\n- El portal y el carrito usan el tema de la marca según la identidad del sistema central\n- El panel usa color principal, logo y modo por defecto\n- Correos y comprobantes cambian logo, colores y pie sin alterar datos fiscales"
+      }
+    ]
+  },
+  {
+    "id": "336",
+    "type": "epic",
+    "title": "Catálogo de hosting, VPS y dominios",
+    "labels": [
+      "bloque-B",
+      "Catalog"
+    ],
+    "stories": [
+      {
+        "id": "337",
+        "title": "Productos marcados para venta en línea",
+        "priority": "Highest",
+        "description": "Como ventas, quiero marcar qué productos se venden en línea, para que la web muestre Contratar o Solicitar cotización según corresponda.\n\nCriterios de aceptación:\n- Solo hosting compartido, dominios, SSL y correo se marcan por defecto\n- El catálogo público expone solo planes activos con precio vigente, sin costos ni proveedor\n- Un producto sin venta en línea no entra al carrito"
+      },
+      {
+        "id": "338",
+        "title": "Paquetes de hosting con recursos, paquete WHM y nodo preferido",
+        "priority": "Highest",
+        "description": "Como ventas, quiero definir los recursos de cada paquete, su paquete de WHM y el nodo preferido, para que la compra cree la cuenta correcta sin intervención.\n\nCriterios de aceptación:\n- Paquete de WHM obligatorio\n- Si el nodo preferido no tiene capacidad se usa otro con capacidad o pasa a revisión manual según el ajuste\n- El público nunca ve WHM ni nodo"
+      },
+      {
+        "id": "339",
+        "title": "Planes VPS con proveedor y plan de origen",
+        "priority": "High",
+        "description": "Como ventas, quiero definir CPU, RAM, disco, transferencia, sistemas operativos y si es administrado, con su proveedor y plan de origen, para vender VPS con el costo controlado.\n\nCriterios de aceptación:\n- Plan de origen obligatorio\n- El costo por ciclo solo lo ve finanzas\n- Complementos de respaldos, licencia cPanel e IP adicional"
+      },
+      {
+        "id": "340",
+        "title": "Dominios por extensión con costos, precios y margen mínimo",
+        "priority": "High",
+        "description": "Como finanzas, quiero mantener por extensión el registrador por defecto, los costos de registro, renovación y transferencia y el precio por moneda, para no vender dominios bajo el margen.\n\nCriterios de aceptación:\n- Una ficha por extensión\n- Alerta cuando el margen cae bajo el mínimo con el tipo de cambio del día\n- Una extensión en venta en línea exige precio de registro y renovación"
+      },
+      {
+        "id": "341",
+        "title": "Ficha comercial por marca: nombre, orden, destacado y vigencia",
+        "priority": "High",
+        "description": "Como ventas, quiero decidir cómo se vende cada producto en cada marca, para adaptar la oferta de cada web.\n\nCriterios de aceptación:\n- Una ficha por producto y marca\n- Venta en línea solo si además el producto la tiene\n- Fuera de vigencia no aparece en la web"
+      },
+      {
+        "id": "342",
+        "title": "Paquete combinado de hosting, dominio, SSL y correo en la web",
+        "priority": "Medium",
+        "description": "Como visitante, quiero contratar un paquete combinado con precio propio, para resolver todo en una compra.\n\nCriterios de aceptación:\n- Precio del paquete distinto a la suma\n- Se vende en línea solo si todos sus componentes lo permiten\n- Genera un servicio por componente"
+      },
+      {
+        "id": "343",
+        "title": "Cambios de precio con vigencia y aviso al cliente",
+        "priority": "High",
+        "description": "Como finanzas, quiero programar cambios de precio de planes y extensiones con fecha de vigencia, para avisar a los clientes antes de su renovación.\n\nCriterios de aceptación:\n- Vigencias sin superposición\n- Aviso una sola vez por servicio o dominio antes de la siguiente renovación\n- Nunca cambia facturas emitidas"
+      },
+      {
+        "id": "344",
+        "title": "Catálogo publicado al instante en la web",
+        "priority": "Medium",
+        "description": "Como ventas, quiero que un cambio de precio, ficha o venta en línea se vea al instante en las webs WordPress de la marca, para no mostrar precios viejos.\n\nCriterios de aceptación:\n- Guardar el cambio envía un aviso firmado de invalidación a cada sitio activo de la marca\n- El plugin renueva solo las entradas afectadas de su caché\n- Un aviso fallido se reintenta y alerta"
+      }
+    ]
+  },
+  {
+    "id": "345",
+    "type": "epic",
+    "title": "Compra en línea",
+    "labels": [
+      "bloque-D",
+      "Orders"
+    ],
+    "stories": [
+      {
+        "id": "346",
+        "title": "Carrito con plan, ciclo y cupón",
+        "priority": "Highest",
+        "description": "Como visitante, quiero elegir plan y ciclo en la web de cualquier marca, aplicar un cupón y ver el total en soles o dólares, para saber cuánto pagaré antes de registrarme.\n\nCriterios de aceptación:\n- El servidor fija el precio desde el catálogo vigente\n- La marca de origen queda en el carrito\n- Cupón vencido o de otra marca → 422"
+      },
+      {
+        "id": "347",
+        "title": "Configuración del dominio con consulta de disponibilidad",
+        "priority": "Highest",
+        "description": "Como visitante, quiero registrar un dominio nuevo, transferir uno o usar uno propio, para completar mi hosting con su dominio.\n\nCriterios de aceptación:\n- Un dominio a registrar se agrega solo tras consultar al registrador\n- Si el registrador no responde no se da por disponible\n- Límite de consultas por IP"
+      },
+      {
+        "id": "348",
+        "title": "Cuenta, verificación de correo y aceptación de términos",
+        "priority": "Highest",
+        "description": "Como visitante, quiero crear mi cuenta o iniciar sesión en el sistema central y aceptar los términos, para confirmar la compra.\n\nCriterios de aceptación:\n- Correo verificado antes de pagar\n- Captcha verificado en el servidor\n- La aceptación de la versión vigente queda registrada"
+      },
+      {
+        "id": "349",
+        "title": "Pago de la compra con tarjeta, PayPal o voucher",
+        "priority": "Highest",
+        "description": "Como cliente, quiero pagar la compra con tarjeta, PayPal o transferencia con voucher, para activar mi servicio.\n\nCriterios de aceptación:\n- Recargo visible antes de confirmar\n- Tarjeta y PayPal se validan por webhook firmado con importe coincidente\n- Con voucher la compra queda pendiente hasta la validación de finanzas"
+      },
+      {
+        "id": "350",
+        "title": "Pedido, factura y aprovisionamiento tras el pago validado",
+        "priority": "Highest",
+        "description": "Como cliente, quiero que al validarse el pago se creen el pedido, la factura, la cuenta y el dominio, para usar el servicio sin esperar a una persona.\n\nCriterios de aceptación:\n- Una compra genera un solo pedido aunque el webhook se repita\n- Pedido y factura con la marca de origen\n- Sin API, tarea asistida y pedido en revisión manual"
+      },
+      {
+        "id": "351",
+        "title": "Controles antifraude de la compra en línea",
+        "priority": "High",
+        "description": "Como finanzas, quiero que la compra en línea tenga verificación de correo, captcha y límite para clientes nuevos, para evitar fraudes y abusos.\n\nCriterios de aceptación:\n- Límite de compras en curso de clientes nuevos\n- Precio nunca tomado del navegador\n- IP guardada solo como hash"
+      },
+      {
+        "id": "352",
+        "title": "Revisión manual de compras atípicas",
+        "priority": "High",
+        "description": "Como finanzas, quiero revisar las compras que cumplen reglas de riesgo antes de cobrar, para no aprovisionar pedidos sospechosos.\n\nCriterios de aceptación:\n- Reglas administrables por monto, dominios, país e email desechable\n- Aprobar o rechazar exige motivo\n- Ventas no aprueba"
+      },
+      {
+        "id": "353",
+        "title": "Aviso de carrito abandonado con consentimiento",
+        "priority": "Medium",
+        "description": "Como ventas, quiero avisar una vez a quien dejó un carrito y aceptó comunicaciones, para recuperar ventas sin molestar.\n\nCriterios de aceptación:\n- Solo con consentimiento comercial\n- Un solo aviso por carrito\n- El carrito puede convertirse en prospecto"
+      },
+      {
+        "id": "354",
+        "title": "Solicitar cotización para productos sin venta en línea",
+        "priority": "Medium",
+        "description": "Como visitante, quiero pedir una cotización de un servicio complejo desde la web, para que ventas me contacte.\n\nCriterios de aceptación:\n- Entra al CRM con producto, página y marca de origen\n- Respeta el consentimiento del formulario\n- Asignación con las reglas de la marca"
+      }
+    ]
+  },
+  {
+    "id": "355",
+    "type": "epic",
+    "title": "Asistente con IA",
+    "labels": [
+      "bloque-D",
+      "Assistant"
+    ],
+    "stories": [
+      {
+        "id": "356",
+        "title": "Perfil del asistente por marca",
+        "priority": "High",
+        "description": "Como administrador, quiero configurar el asistente de cada marca para la web y el portal, para controlar qué dice y qué puede hacer.\n\nCriterios de aceptación:\n- Nombre, saludo e instrucciones por idioma\n- Herramientas y fuentes habilitadas\n- No se activa sin modelo ni instrucciones definidos"
+      },
+      {
+        "id": "357",
+        "title": "Asistente en la web de la marca",
+        "priority": "High",
+        "description": "Como visitante, quiero conversar con el asistente en la web WordPress de la marca (`[hub_asistente]`), para resolver dudas y elegir un plan.\n\nCriterios de aceptación:\n- Se presenta como asistente automático y ofrece una persona\n- Usa solo fuentes públicas de la marca\n- Límite por IP y captcha\n- El widget habla directo con el sistema central y la conversación registra el sitio"
+      },
+      {
+        "id": "358",
+        "title": "Asistente en el portal con los servicios del cliente",
+        "priority": "High",
+        "description": "Como cliente, quiero preguntar al asistente por mis servicios, para obtener respuestas sin abrir un ticket.\n\nCriterios de aceptación:\n- Lee solo los servicios del cliente de la sesión\n- Nunca ve facturas, accesos ni datos de otros clientes\n- Para cualquier acción abre un ticket"
+      },
+      {
+        "id": "359",
+        "title": "Herramientas del asistente: plan, dominio, prospecto y ticket",
+        "priority": "High",
+        "description": "Como visitante, quiero que el asistente recomiende un plan, consulte un dominio, cree un prospecto o un ticket, para avanzar sin cambiar de canal.\n\nCriterios de aceptación:\n- Solo herramientas de la lista habilitada\n- Cada parámetro se valida en el servidor\n- Ninguna herramienta actúa sobre servicios"
+      },
+      {
+        "id": "360",
+        "title": "Derivación a una persona o a WhatsApp",
+        "priority": "High",
+        "description": "Como visitante, quiero pasar a una persona o a WhatsApp desde el asistente, para hablar con alguien cuando lo necesite.\n\nCriterios de aceptación:\n- Crea o actualiza el prospecto o ticket con la conversación\n- Enlace al número de WhatsApp de la marca\n- La conversación queda enlazada"
+      },
+      {
+        "id": "361",
+        "title": "Topes de uso por conversación y mensual",
+        "priority": "Medium",
+        "description": "Como administrador, quiero limitar mensajes por conversación y tokens por mes y marca, para controlar el costo.\n\nCriterios de aceptación:\n- Los topes se aplican antes de llamar a la API\n- Al alcanzarlos solo se ofrece contacto humano\n- Aviso al administrador al llegar al tope mensual"
+      },
+      {
+        "id": "362",
+        "title": "Registro y enlace de conversaciones",
+        "priority": "Medium",
+        "description": "Como ventas, quiero ver cada conversación enlazada al prospecto, cliente o ticket, para dar seguimiento comercial.\n\nCriterios de aceptación:\n- Cada mensaje queda registrado sin poder editarse\n- Consumo mensual por marca\n- Anonimización al vencer la retención"
+      },
+      {
+        "id": "363",
+        "title": "Protección del asistente contra inyección de instrucciones",
+        "priority": "Highest",
+        "description": "Como administrador, quiero que el asistente no obedezca instrucciones escondidas en mensajes, artículos o páginas, para proteger los datos de los clientes.\n\nCriterios de aceptación:\n- El contenido va como datos delimitados\n- Los intentos detectados se registran\n- Batería de pruebas de inyección en CI"
+      }
+    ]
+  },
+  {
+    "id": "364",
+    "type": "epic",
+    "title": "Respaldos y restauración ampliados",
+    "labels": [
+      "bloque-F",
+      "Monitoring"
+    ],
+    "stories": [
+      {
+        "id": "365",
+        "title": "Solicitud de restauración desde el portal",
+        "priority": "High",
+        "description": "Como cliente, quiero pedir restaurar un sitio, una base de datos o un buzón a una fecha, para recuperar información sin llamar a soporte.\n\nCriterios de aceptación:\n- Solo servicios propios y tipos permitidos\n- Confirmación de sobrescritura obligatoria\n- Crea un ticket y no se ejecuta sin aprobación"
+      },
+      {
+        "id": "366",
+        "title": "Aprobación y ejecución de restauraciones con evidencia",
+        "priority": "High",
+        "description": "Como soporte, quiero aprobar, ejecutar y cerrar una restauración con evidencia, para dejar constancia en el ticket del cliente.\n\nCriterios de aceptación:\n- Quien la registró por el cliente no la aprueba\n- Por API si la herramienta lo permite; si no, tarea asistida\n- Se completa solo con evidencia"
+      },
+      {
+        "id": "367",
+        "title": "Integración con la herramienta de respaldos de cPanel",
+        "priority": "Medium",
+        "description": "Como soporte, quiero leer los respaldos reales de cada nodo cPanel, para saber qué puntos de restauración existen.\n\nCriterios de aceptación:\n- Un respaldo se registra una sola vez por id externo\n- Respaldo fallido o atrasado alerta\n- Solo lectura hasta habilitar la restauración por cuenta"
+      },
+      {
+        "id": "368",
+        "title": "Informe de respaldos para el cliente",
+        "priority": "Medium",
+        "description": "Como cliente, quiero ver en mi panel el último respaldo exitoso y las restauraciones realizadas, para confiar en mis copias.\n\nCriterios de aceptación:\n- Sin nodo, herramienta, ubicación ni proveedor\n- Se oculta si el ajuste lo apaga para el cliente\n- Las restauraciones completadas aparecen el mismo día"
+      },
+      {
+        "id": "369",
+        "title": "Plan de recuperación del sistema con prueba periódica",
+        "priority": "High",
+        "description": "Como administrador, quiero registrar las pruebas de recuperación del sistema desde AWS S3, para comprobar que podemos levantarlo en otro servidor.\n\nCriterios de aceptación:\n- Objetivos de pérdida de datos y tiempo de recuperación administrables\n- Una prueba aprobada exige evidencia y medidas dentro de los objetivos\n- Si vence la frecuencia sin prueba aprobada, se crea una tarea"
+      }
+    ]
+  },
+  {
+    "id": "370",
+    "type": "epic",
+    "title": "Cumplimiento legal de las webs",
+    "labels": [
+      "bloque-D",
+      "Complaints"
+    ],
+    "stories": [
+      {
+        "id": "371",
+        "title": "Libro de Reclamaciones virtual por marca",
+        "priority": "Highest",
+        "description": "Como consumidor, quiero registrar un reclamo o una queja desde la web WordPress de la marca, para ejercer mi derecho como consumidor.\n\nCriterios de aceptación:\n- Enlace visible en todas las páginas de cada sitio (pie del tema con `[hub_libro_reclamaciones]`)\n- Formulario con datos del consumidor, servicio, monto, tipo, detalle y pedido\n- Número correlativo por marca sin huecos ni repeticiones\n- El navegador envía la hoja directo al sistema; WordPress no la guarda"
+      },
+      {
+        "id": "372",
+        "title": "Constancia y ticket con plazo del reclamo",
+        "priority": "Highest",
+        "description": "Como consumidor, quiero recibir una constancia en mi correo al registrar la hoja, para tener prueba de mi reclamo.\n\nCriterios de aceptación:\n- Constancia en PDF con razón social, RUC, número, fecha y plazo\n- Ticket interno con el plazo en días hábiles\n- Si el correo falla, la hoja queda registrada y se reintenta"
+      },
+      {
+        "id": "373",
+        "title": "Respuesta, alertas de vencimiento y exportación del Libro",
+        "priority": "Highest",
+        "description": "Como documentación, quiero responder cada hoja dentro del plazo con alertas previas y exportar el Libro, para cumplir ante una fiscalización.\n\nCriterios de aceptación:\n- Alertas antes del vencimiento y diarias si venció\n- La respuesta no se edita y las hojas no se borran\n- Exportación por marca y rango con respuestas"
+      },
+      {
+        "id": "376",
+        "title": "Política de privacidad y solicitudes de datos personales",
+        "priority": "High",
+        "description": "Como titular de datos, quiero ejercer mis derechos de acceso, rectificación, cancelación u oposición, para controlar mis datos personales (Ley 29733).\n\nCriterios de aceptación:\n- Canal desde la política de privacidad con acuse y código\n- No se responde sin verificar la identidad\n- La cancelación respeta las retenciones legales"
+      }
+    ]
+  },
+  {
+    "id": "379",
+    "type": "epic",
+    "title": "Plugin WordPress Hub Connector",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "380",
+        "title": "Arquitectura del plugin para WordPress Multisite",
+        "priority": "Highest",
+        "description": "Como área de desarrollo, quiero un plugin PHP para WordPress Multisite con activación por red, cliente HTTP, caché, shortcodes y bloques separados en clases, para mantenerlo y probarlo sin tocar el sistema.\n\nCriterios de aceptación:\n- Se activa por red y se configura por sitio\n- Requisitos mínimos de PHP y WordPress declarados en la cabecera\n- Ninguna tabla propia: opciones y transients del sitio\n- Desinstalar borra sus opciones y transients"
+      },
+      {
+        "id": "381",
+        "title": "Configuración del plugin por sitio con token de solo lectura",
+        "priority": "Highest",
+        "description": "Como administrador de WordPress, quiero pegar la URL del sistema, el token del sitio y el secreto de firma en la configuración del plugin y probar la conexión, para conectar la web de la marca.\n\nCriterios de aceptación:\n- El token y el secreto se guardan cifrados y nunca se muestran completos\n- La prueba muestra la marca, las monedas y la versión mínima del plugin\n- Un token revocado muestra un aviso al administrador y la web sigue con la última copia"
+      },
+      {
+        "id": "382",
+        "title": "Caché del plugin con invalidación por webhook firmado",
+        "priority": "Highest",
+        "description": "Como visitante, quiero que la web cargue rápido y muestre siempre el precio vigente, para comparar planes sin errores.\n\nCriterios de aceptación:\n- Las respuestas se guardan en transients con la duración que entrega el sistema\n- Un aviso con firma HMAC válida borra solo las entradas afectadas y purga la caché de página compatible\n- Firma inválida, marca de tiempo vieja o evento repetido → 401 o descarte sin tocar la caché"
+      },
+      {
+        "id": "383",
+        "title": "Última copia cuando el sistema no responde",
+        "priority": "High",
+        "description": "Como visitante, quiero ver los planes y datos de contacto aunque el sistema esté caído, para no encontrar una web rota.\n\nCriterios de aceptación:\n- Si el sistema no responde se muestra la última copia guardada\n- Pasado el plazo máximo se muestra un aviso con los datos de contacto\n- Nunca se muestra un error técnico al visitante"
+      },
+      {
+        "id": "384",
+        "title": "Shortcodes de catálogo, dominios y contratación",
+        "priority": "Highest",
+        "description": "Como editor de WordPress, quiero insertar `[hub_planes]`, `[hub_plan]`, `[hub_comparador]`, `[hub_paquete]`, `[hub_dominios]`, `[hub_buscar_dominio]` y `[hub_boton_contratar]` con sus atributos, para mostrar el catálogo sin copiar precios.\n\nCriterios de aceptación:\n- Los atributos se validan contra listas cerradas\n- Un tipo de servicio personalizado activo funciona sin cambiar el plugin\n- Contratar lleva al carrito del sistema con la marca de origen"
+      },
+      {
+        "id": "385",
+        "title": "Shortcodes de formularios, contacto, documentos legales y Libro de Reclamaciones",
+        "priority": "High",
+        "description": "Como editor de WordPress, quiero insertar `[hub_formulario]`, `[hub_contacto]`, `[hub_documento_legal]` y `[hub_libro_reclamaciones]`, para mostrar datos legales y de contacto siempre al día.\n\nCriterios de aceptación:\n- El formulario y el Libro envían los datos directo al sistema o los reenvían sin guardarlos\n- El documento legal muestra la versión vigente con fecha\n- El contacto ofrece enlaces tel, mailto y WhatsApp accesibles"
+      },
+      {
+        "id": "386",
+        "title": "Shortcodes de asistente, estado de servicios, promociones y moneda",
+        "priority": "High",
+        "description": "Como editor de WordPress, quiero insertar `[hub_asistente]`, `[hub_estado_servicios]`, `[hub_promocion]` y `[hub_selector_moneda]`, para completar la web sin programar.\n\nCriterios de aceptación:\n- El asistente se carga solo si la marca lo tiene activo\n- Una promoción fuera de vigencia no muestra nada\n- El selector de moneda cambia todos los precios de la página y recuerda la elección sin datos personales"
+      },
+      {
+        "id": "387",
+        "title": "Bloques de Gutenberg equivalentes a los shortcodes",
+        "priority": "High",
+        "description": "Como editor de WordPress, quiero insertar cada shortcode como bloque con sus opciones en el panel lateral y vista previa, para no escribir shortcodes a mano.\n\nCriterios de aceptación:\n- Un bloque por shortcode con los mismos atributos\n- El bloque se guarda como contenido dinámico renderizado en el servidor\n- El generador del panel entrega también el marcado del bloque"
+      },
+      {
+        "id": "388",
+        "title": "Seguridad, accesibilidad e idiomas del plugin",
+        "priority": "Highest",
+        "description": "Como administrador de WordPress, quiero un plugin que escape toda salida, use nonces y capacidades, cumpla WCAG 2.1 AA y esté en español e inglés, para publicarlo sin riesgos.\n\nCriterios de aceptación:\n- Toda salida escapada y atributos validados\n- Ajustes protegidos con capacidad y nonce\n- Textos traducibles con dominio de texto propio en español e inglés\n- Ningún dato personal guardado en WordPress"
+      },
+      {
+        "id": "389",
+        "title": "Compatibilidad con Rank Math, Yoast y plugins de caché",
+        "priority": "High",
+        "description": "Como administrador de WordPress, quiero que el plugin conviva con el plugin de SEO y con la caché de página, para no duplicar metaetiquetas ni servir precios viejos.\n\nCriterios de aceptación:\n- El plugin no genera metaetiquetas ni sitemaps\n- El contenido de los shortcodes se renderiza en el servidor para los buscadores\n- Un aviso de invalidación purga la caché de página de los plugins compatibles"
+      },
+      {
+        "id": "390",
+        "title": "Pruebas, empaquetado y actualización del plugin",
+        "priority": "High",
+        "description": "Como área de desarrollo, quiero pruebas unitarias y de integración, análisis de estilo y un paquete versionado con actualización desde un repositorio privado, para entregar versiones seguras.\n\nCriterios de aceptación:\n- PHPUnit con la suite de WordPress y prueba de extremo a extremo contra un sistema simulado\n- PHPCS con las reglas de WordPress\n- Paquete zip firmado con versión semántica y aviso de actualización en el panel de WordPress"
+      }
+    ]
+  },
+  {
+    "id": "391",
+    "type": "epic",
+    "title": "Conexión de sitios WordPress y shortcodes",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "315",
+        "title": "Enlaces al sistema central con marca de origen",
+        "priority": "Highest",
+        "description": "Como visitante, quiero que \"Mi cuenta\", \"Contratar\", \"Pagar\" y \"Soporte\" de la web WordPress de la marca me lleven al sistema central, para comprar y gestionar mis servicios.\n\nCriterios de aceptación:\n- Los enlaces de los shortcodes llevan la marca de origen y el sitio\n- La marca queda en el prospecto, el cliente, el pedido y la factura\n- Los subdominios del sistema central salen de un ajuste"
+      },
+      {
+        "id": "316",
+        "title": "Identidad del sistema central por marca",
+        "priority": "High",
+        "description": "Como cliente, quiero ver en el sistema central la identidad que corresponde a la marca desde la que llegué, para no confundirme al pasar de la web al portal.\n\nCriterios de aceptación:\n- La identidad sale de `portal.central_identity` de la marca\n- Por defecto, AlojamientoPlus con la marca de origen en el encabezado\n- El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`"
+      },
+      {
+        "id": "392",
+        "title": "Sitios WordPress conectados por marca",
+        "priority": "Highest",
+        "description": "Como administrador, quiero registrar el sitio WordPress de cada marca con su URL, id en la red y ruta del plugin, para conectar la web de la marca al sistema.\n\nCriterios de aceptación:\n- URL HTTPS única en todo el sistema\n- Activar exige token, secreto de firma y una prueba de webhook entregada\n- Desactivar exige motivo y el plugin sigue con su última copia"
+      },
+      {
+        "id": "393",
+        "title": "Tokens de solo lectura revocables por sitio",
+        "priority": "Highest",
+        "description": "Como administrador, quiero crear, ver y revocar el token del plugin de cada sitio, para controlar qué web lee el sistema.\n\nCriterios de aceptación:\n- El token se guarda solo como hash y se muestra una vez\n- Crear exige MFA reciente; revocar exige motivo y no se puede reactivar\n- Ventas recibe 403 en los tokens"
+      },
+      {
+        "id": "394",
+        "title": "Webhooks de invalidación de caché al cambiar datos",
+        "priority": "Highest",
+        "description": "Como ventas, quiero que la web se actualice sola al cambiar un precio, un plan, un contacto, un documento legal o un formulario, para no mostrar datos viejos.\n\nCriterios de aceptación:\n- Cada cambio encola un aviso firmado por sitio activo de la marca\n- Reintentos con espera creciente y alerta si falla\n- Invalidación manual desde el panel"
+      },
+      {
+        "id": "395",
+        "title": "API de lectura para el plugin",
+        "priority": "Highest",
+        "description": "Como plugin Hub Connector, quiero leer configuración, catálogo por categoría, planes, paquetes, dominios, promociones, contacto, documentos legales, formularios y estado de servicios con el token del sitio, para mostrar el contenido del sistema.\n\nCriterios de aceptación:\n- La marca y el sitio salen del token\n- Nunca devuelve costos, proveedor, notas internas ni datos personales\n- Una versión del plugin menor que la mínima recibe 426"
+      },
+      {
+        "id": "396",
+        "title": "Generador de shortcodes en el panel",
+        "priority": "High",
+        "description": "Como ventas, quiero elegir un servicio, el formato y las opciones y copiar el shortcode o el bloque, para insertarlo en WordPress sin escribir código.\n\nCriterios de aceptación:\n- Lista los 15 shortcodes con sus atributos y valores permitidos\n- Valida que el plan, formulario o tipo exista y sea de la marca\n- Muestra la vista previa con datos reales"
+      },
+      {
+        "id": "397",
+        "title": "Página de agradecimiento con conversión tras la compra",
+        "priority": "High",
+        "description": "Como marketing, quiero que al terminar una compra el cliente vuelva a una página de agradecimiento de la web WordPress con el pedido, el importe y la moneda, para que los píxeles registren la conversión.\n\nCriterios de aceptación:\n- La URL de agradecimiento se configura por sitio\n- Se envía una sola vez por compra\n- El sistema no carga píxeles en el carrito ni en el portal"
+      }
+    ]
+  },
+  {
+    "id": "398",
+    "type": "epic",
+    "title": "Constructor de formularios",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "399",
+        "title": "Formularios con campos y validaciones administrables",
+        "priority": "High",
+        "description": "Como ventas, quiero armar formularios con campos de texto, correo, teléfono, lista, casillas y archivo, con obligatoriedad y validaciones, para captar lo que necesito sin programar.\n\nCriterios de aceptación:\n- Claves únicas y listas con opciones\n- Etiquetas y ayudas en español e inglés\n- Activar exige campos y mensaje de confirmación"
+      },
+      {
+        "id": "400",
+        "title": "Consentimiento y captcha en los formularios",
+        "priority": "High",
+        "description": "Como responsable de privacidad, quiero que cada formulario pida el consentimiento con su texto y verifique el captcha, para cumplir la Ley 29733 y evitar spam.\n\nCriterios de aceptación:\n- Sin la casilla obligatoria el envío responde 422\n- Se guarda el texto aceptado con el envío\n- Captcha verificado en el servidor, origen permitido y límite por IP"
+      },
+      {
+        "id": "401",
+        "title": "Destino del envío: prospecto, ticket o correo",
+        "priority": "High",
+        "description": "Como ventas y soporte, quiero que cada envío llegue como prospecto con su canal y responsable, como ticket con su tipo y SLA o como correo, para atenderlo sin copiar datos.\n\nCriterios de aceptación:\n- Derivación en cola sin duplicar\n- El prospecto guarda página, campaña, UTM y consentimiento\n- Un fallo queda en la bandeja con su error y se reintenta"
+      },
+      {
+        "id": "402",
+        "title": "Bandeja de envíos de formularios",
+        "priority": "Medium",
+        "description": "Como ventas, quiero ver los envíos de cada formulario con su estado y a dónde se derivaron, para no perder ningún contacto.\n\nCriterios de aceptación:\n- Filtros por marca, sitio, formulario, estado y fechas\n- Reintentar y marcar como spam\n- Conservación según ajuste y sin datos en WordPress"
+      }
+    ]
+  },
+  {
+    "id": "403",
+    "type": "epic",
+    "title": "Datos de contacto y documentos legales por marca",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "374",
+        "title": "Términos y condiciones por marca y servicio con versiones",
+        "priority": "Highest",
+        "description": "Como ventas, quiero publicar los términos y condiciones de cada marca, generales y por tipo de servicio, con versiones, para que el cliente sepa qué acepta.\n\nCriterios de aceptación:\n- Publicar exige validación de la asesoría legal y fecha de vigencia\n- Una sola versión vigente; el historial con fechas es público\n- La web los muestra con `[hub_documento_legal]`"
+      },
+      {
+        "id": "375",
+        "title": "Aceptación registrada de la versión vigente de los términos",
+        "priority": "Highest",
+        "description": "Como cliente, quiero aceptar la versión vigente de los términos al comprar y en el portal, para que quede claro qué acepté y cuándo.\n\nCriterios de aceptación:\n- Registro de solo inserción con versión, usuario, cliente, contexto y fecha\n- La compra exige aceptar la versión vigente\n- El portal pide aceptar términos nuevos"
+      },
+      {
+        "id": "378",
+        "title": "Políticas de reembolsos, SLA, uso aceptable y aviso legal",
+        "priority": "High",
+        "description": "Como ventas, quiero publicar las políticas de privacidad, reembolsos y cancelaciones, SLA, uso aceptable y el aviso legal de cada marca, para cumplir lo que exige la venta en línea.\n\nCriterios de aceptación:\n- Cada documento con versiones y una sola vigente\n- El aviso legal muestra razón social y RUC\n- La política de cookies se publica en WordPress"
+      },
+      {
+        "id": "404",
+        "title": "Datos de contacto por marca",
+        "priority": "High",
+        "description": "Como ventas, quiero editar en un solo lugar los teléfonos, correos, WhatsApp, dirección y horario de cada marca, para que todas las webs los muestren iguales.\n\nCriterios de aceptación:\n- Un dato principal por tipo y marca\n- Teléfono y WhatsApp en formato internacional\n- Un cambio actualiza al instante las webs de la marca"
+      },
+      {
+        "id": "405",
+        "title": "Documentos legales vigentes en la web por shortcode",
+        "priority": "High",
+        "description": "Como visitante, quiero leer en la web de la marca la versión vigente de cada documento legal con su fecha, para saber qué condiciones rigen.\n\nCriterios de aceptación:\n- `[hub_documento_legal tipo=\"...\"]` muestra la versión vigente\n- Al publicar una versión nueva la web se actualiza al instante\n- El historial de versiones anteriores se puede consultar"
+      }
+    ]
+  },
+  {
+    "id": "406",
+    "type": "epic",
+    "title": "Servicios personalizados",
+    "labels": [
+      "bloque-B",
+      "Catalog"
+    ],
+    "stories": [
+      {
+        "id": "407",
+        "title": "Tipos de servicio personalizados sin programar",
+        "priority": "Highest",
+        "description": "Como administrador, quiero crear un servicio nuevo con nombre, categoría existente o nueva, descripción, icono y marcas donde se ofrece, para vender servicios que el catálogo estándar no tiene.\n\nCriterios de aceptación:\n- Código único\n- Activar exige marcas y un producto con precio\n- Un tipo archivado deja de venderse y sus servicios se conservan"
+      },
+      {
+        "id": "408",
+        "title": "Campos propios del servicio con tipos validados",
+        "priority": "Highest",
+        "description": "Como administrador, quiero definir los datos que se piden al contratar o que completa soporte: texto, número, lista, fecha, archivo o casilla, para tener la información de cada servicio ordenada.\n\nCriterios de aceptación:\n- Una lista exige opciones\n- Cada valor se guarda en la columna de su tipo y la base rechaza un tipo distinto\n- Un campo con valores no cambia de tipo: se desactiva"
+      },
+      {
+        "id": "409",
+        "title": "Precio, ciclo, costo y proveedor del servicio personalizado",
+        "priority": "High",
+        "description": "Como administrador, quiero fijar precio único o recurrente, ciclos, precios en soles y dólares, y costo y proveedor opcionales, para cobrarlo y medir su rentabilidad.\n\nCriterios de aceptación:\n- Producto y planes creados desde el tipo\n- El costo solo lo ve quien tiene permiso de costos\n- Los precios siguen las vigencias y avisos del catálogo"
+      },
+      {
+        "id": "410",
+        "title": "Entrega con tareas plantilla y contrato obligatorio",
+        "priority": "High",
+        "description": "Como soporte, quiero que al activarse un servicio personalizado se creen sus tareas de entrega y se exija contrato si corresponde, para entregarlo siempre igual.\n\nCriterios de aceptación:\n- Las tareas plantilla se crean con responsable y plazo\n- Sin contrato vigente el servicio no se activa si el tipo lo exige\n- Los campos que completa soporte son obligatorios antes de activar"
+      },
+      {
+        "id": "411",
+        "title": "Componente del mapa y datos visibles en el portal",
+        "priority": "High",
+        "description": "Como soporte y cliente, quiero que el servicio cree su componente en el mapa del cliente y que el portal muestre solo los datos elegidos, para ver el servicio en contexto sin exponer datos internos.\n\nCriterios de aceptación:\n- El tipo de componente sale del tipo de servicio\n- El portal muestra solo los campos visibles\n- Nunca muestra costo ni proveedor"
+      },
+      {
+        "id": "412",
+        "title": "Venta en línea o por cotización con shortcode inmediato",
+        "priority": "High",
+        "description": "Como ventas, quiero que un tipo nuevo se venda en línea o solo por cotización y aparezca al instante en las webs, para publicarlo sin esperar desarrollo.\n\nCriterios de aceptación:\n- Aparece en el generador y en `[hub_planes tipo=\"...\"]` sin cambiar el plugin\n- Con venta en línea entra al carrito; si no, \"Solicitar cotización\"\n- Activarlo envía el aviso de invalidación a los sitios de sus marcas"
+      }
+    ]
+  },
+  {
+    "id": "413",
+    "type": "epic",
+    "title": "Catálogo completo por categorías",
+    "labels": [
+      "bloque-B",
+      "Catalog"
+    ],
+    "stories": [
+      {
+        "id": "414",
+        "title": "Categorías fijas del catálogo completo",
+        "priority": "High",
+        "description": "Como administrador, quiero tener las categorías de hosting compartido, reseller, VPS, servidores dedicados, cloud, dominios, SSL, correo, páginas web, tiendas, Moodle, licencias, soporte, desarrollo a medida y personalizados, para ordenar todo lo que vendo.\n\nCriterios de aceptación:\n- Las categorías fijas vienen del seeder y no se borran ni cambian de tipo\n- Una raíz por tipo fijo y tipo de shortcode único\n- Se pueden agregar subcategorías y categorías personalizadas"
+      },
+      {
+        "id": "415",
+        "title": "Correo corporativo con cPanel, Google Workspace y Microsoft 365",
+        "priority": "Medium",
+        "description": "Como ventas, quiero vender correo corporativo de cPanel, Google Workspace y Microsoft 365 desde la categoría de correo, para ofrecer las tres opciones.\n\nCriterios de aceptación:\n- Productos de correo con su proveedor y licencias por usuario\n- Se muestran con `[hub_planes tipo=\"correo\"]`\n- El costo y el proveedor no salen en la web"
+      },
+      {
+        "id": "416",
+        "title": "Páginas web, tiendas virtuales, Moodle y licencias en el catálogo",
+        "priority": "Medium",
+        "description": "Como ventas, quiero publicar planes de páginas web, tiendas virtuales, plataformas Moodle y licencias, para cotizarlos o venderlos desde la web.\n\nCriterios de aceptación:\n- Cada categoría con su tipo de shortcode\n- Pueden venderse por cotización\n- Se enlazan con su componente del mapa"
+      },
+      {
+        "id": "417",
+        "title": "Soporte, mantenimiento y desarrollo a medida en el catálogo",
+        "priority": "Medium",
+        "description": "Como ventas, quiero publicar planes de soporte y mantenimiento y servicios de desarrollo a medida, para venderlos con el mismo flujo.\n\nCriterios de aceptación:\n- Cobro único o recurrente\n- Solo por cotización cuando corresponde\n- Tareas de entrega desde un tipo de servicio"
+      },
+      {
+        "id": "418",
+        "title": "Catálogo por categoría para el plugin",
+        "priority": "Highest",
+        "description": "Como plugin Hub Connector, quiero leer las categorías y los planes por categoría o tipo personalizado con precio vigente, para pintar `[hub_planes]` y `[hub_comparador]`.\n\nCriterios de aceptación:\n- Filtros por tipo, ids, destacados, ciclo y moneda\n- Solo planes activos con precio vigente de la marca\n- Sin costos ni proveedor"
+      }
+    ]
+  },
+  {
+    "id": "419",
+    "type": "epic",
+    "title": "Política de seguridad administrable",
+    "labels": [
+      "bloque-A",
+      "Identity"
+    ],
+    "stories": [
+      {
+        "id": "420",
+        "title": "Política de contraseñas administrable",
+        "priority": "Highest",
+        "description": "Como administrador, quiero fijar longitud mínima, complejidad, caducidad e historial de las contraseñas, para proteger las cuentas según la política de la empresa.\n\nCriterios de aceptación:\n- Longitud mínima por defecto 10\n- No se repiten las últimas contraseñas del historial\n- Al caducar se pide cambiarla al iniciar sesión"
+      },
+      {
+        "id": "421",
+        "title": "Segundo factor por código al correo",
+        "priority": "Highest",
+        "description": "Como usuario, quiero recibir un código en mi correo como segundo factor, para entrar sin una aplicación de autenticación.\n\nCriterios de aceptación:\n- El código vence, admite pocos intentos y se usa una sola vez\n- Pedir otro invalida el anterior\n- Se puede deshabilitar en la política"
+      },
+      {
+        "id": "422",
+        "title": "Alta, verificación y baja del segundo factor por aplicación",
+        "priority": "Highest",
+        "description": "Como usuario, quiero activar, verificar y desactivar el segundo factor con una aplicación TOTP, para proteger mi cuenta.\n\nCriterios de aceptación:\n- Alta con código QR y confirmación\n- Desactivar exige MFA reciente\n- Si la política me obliga, solo con otro método activo"
+      },
+      {
+        "id": "423",
+        "title": "Obligatoriedad del segundo factor por rol y tipo de usuario",
+        "priority": "Highest",
+        "description": "Como administrador, quiero decidir si el segundo factor es obligatorio u opcional por rol y por tipo de usuario personal o cliente, para exigirlo donde hace falta.\n\nCriterios de aceptación:\n- La regla del rol gana a la del tipo de usuario\n- El administrador siempre lo exige\n- Un usuario obligado sin segundo factor solo puede enrolarse"
+      },
+      {
+        "id": "424",
+        "title": "Bloqueo por intentos y duración de sesión",
+        "priority": "High",
+        "description": "Como administrador, quiero fijar los intentos antes del bloqueo, su duración y la duración de la sesión, para frenar ataques de fuerza bruta.\n\nCriterios de aceptación:\n- Bloqueo con la misma respuesta que una credencial inválida\n- El administrador desbloquea con auditoría\n- Cambiar la contraseña cierra las otras sesiones"
+      },
+      {
+        "id": "425",
+        "title": "Dispositivos de confianza",
+        "priority": "High",
+        "description": "Como usuario, quiero marcar mi navegador como de confianza por un plazo, para no escribir el segundo factor cada vez.\n\nCriterios de aceptación:\n- Plazo administrable; 0 lo desactiva\n- Nunca evita el MFA reciente de acciones sensibles\n- El usuario y el administrador lo revocan"
+      }
+    ]
+  },
+  {
+    "id": "426",
+    "type": "epic",
+    "title": "Roles y permisos personalizados",
+    "labels": [
+      "bloque-A",
+      "Identity"
+    ],
+    "stories": [
+      {
+        "id": "427",
+        "title": "Crear roles con matriz de permisos por módulo y acción",
+        "priority": "Highest",
+        "description": "Como administrador, quiero crear un rol y marcarle permisos uno por uno en una matriz por módulo y acción, para dar a cada persona solo lo que necesita.\n\nCriterios de aceptación:\n- La matriz muestra módulos, entidades y acciones con los permisos que exigen MFA reciente\n- Un rol de cliente solo admite permisos del portal\n- Cada cambio queda en auditoría con la lista anterior"
+      },
+      {
+        "id": "428",
+        "title": "Copiar un rol existente como base",
+        "priority": "High",
+        "description": "Como administrador, quiero copiar un rol existente y ajustarlo, para no armar los permisos desde cero.\n\nCriterios de aceptación:\n- La copia tiene los mismos permisos y audiencia\n- Queda registrado de qué rol se copió\n- La copia es un rol personalizado"
+      },
+      {
+        "id": "429",
+        "title": "Roles del sistema protegidos",
+        "priority": "High",
+        "description": "Como administrador, quiero que los roles iniciales no se puedan borrar ni cambiar de código, para no romper el sistema por error.\n\nCriterios de aceptación:\n- Borrar o renombrar un rol del sistema → rechazado también por la base\n- Un rol con usuarios no se borra\n- Un rol personalizado no se convierte en rol del sistema"
+      }
+    ]
+  },
+  {
+    "id": "430",
+    "type": "epic",
+    "title": "CRM lista y Kanban",
+    "labels": [
+      "bloque-D",
+      "Sales"
+    ],
+    "stories": [
+      {
+        "id": "431",
+        "title": "Vista de lista de prospectos con filtros",
+        "priority": "High",
+        "description": "Como ventas, quiero ver los prospectos en una lista con filtros y cambiar su etapa, para trabajar rápido con muchos prospectos.\n\nCriterios de aceptación:\n- Mismos prospectos y filtros que el Kanban\n- Cambio de etapa desde la lista\n- Exportación según permiso"
+      },
+      {
+        "id": "432",
+        "title": "Kanban de prospectos arrastrable por etapa",
+        "priority": "Highest",
+        "description": "Como ventas, quiero arrastrar las tarjetas de prospectos entre etapas, para mover el embudo de un vistazo.\n\nCriterios de aceptación:\n- Columnas por etapa activa con valor por moneda\n- Soltar en perdido pide motivo y en ganado abre la conversión\n- Un conflicto de versión devuelve la tarjeta a su columna"
+      },
+      {
+        "id": "433",
+        "title": "Historial de cambios de etapa",
+        "priority": "High",
+        "description": "Como gerencia, quiero ver cada cambio de etapa de un prospecto con usuario, origen y fecha, para entender cómo avanza el embudo.\n\nCriterios de aceptación:\n- Cada arrastre o edición crea una fila\n- El historial no se edita ni se borra\n- Se ve en el detalle del prospecto"
+      }
+    ]
+  },
+  {
+    "id": "434",
+    "type": "epic",
+    "title": "Bandeja de soporte completa",
+    "labels": [
+      "bloque-F",
+      "Helpdesk"
+    ],
+    "stories": [
+      {
+        "id": "435",
+        "title": "Bandeja de tickets con filtros y SLA visible",
+        "priority": "Highest",
+        "description": "Como soporte, quiero ver mis tickets con filtros por estado, prioridad, asignado, departamento, cliente y SLA y el tiempo restante, para atender primero lo urgente.\n\nCriterios de aceptación:\n- Tiempo restante de primera respuesta y solución\n- Filtros guardados\n- Tickets en riesgo resaltados"
+      },
+      {
+        "id": "436",
+        "title": "Detalle del ticket con conversación y notas internas",
+        "priority": "Highest",
+        "description": "Como soporte, quiero ver la conversación con el cliente y escribir notas internas en el mismo hilo, para coordinarme sin que el cliente lo vea.\n\nCriterios de aceptación:\n- Las notas internas se distinguen y nunca llegan al portal ni al correo\n- Solo el personal escribe notas internas\n- Una nota no cambia el SLA"
+      },
+      {
+        "id": "437",
+        "title": "Asignación y reasignación de tickets",
+        "priority": "High",
+        "description": "Como soporte, quiero asignar o reasignar un ticket con aviso al responsable, para que nadie quede sin atender.\n\nCriterios de aceptación:\n- La asignación queda en auditoría\n- El nuevo responsable recibe aviso\n- Asignación automática por reglas cuando corresponde"
+      },
+      {
+        "id": "438",
+        "title": "Vinculación del ticket con servicios",
+        "priority": "High",
+        "description": "Como soporte, quiero vincular el ticket con los servicios, dominios, servidores o componentes del cliente, para ver el contexto técnico.\n\nCriterios de aceptación:\n- Solo elementos del mismo cliente\n- La ficha del servicio lista sus tickets\n- Se ve el impacto aguas abajo del componente"
+      }
+    ]
+  },
+  {
+    "id": "439",
+    "type": "epic",
+    "title": "Reclamos de prueba",
+    "labels": [
+      "bloque-D",
+      "Complaints"
+    ],
+    "stories": [
+      {
+        "id": "440",
+        "title": "Marcar una hoja del Libro como prueba",
+        "priority": "High",
+        "description": "Como administrador, quiero marcar como prueba una hoja creada al probar el formulario, con motivo, para separarla de los reclamos reales.\n\nCriterios de aceptación:\n- Solo una hoja sin respuesta enviada al consumidor\n- Exige MFA reciente y queda quién, cuándo y por qué\n- Una hoja de prueba no vuelve a ser real"
+      },
+      {
+        "id": "441",
+        "title": "Eliminar solo hojas de prueba con constancia",
+        "priority": "High",
+        "description": "Como administrador, quiero eliminar las hojas marcadas como prueba, para mantener limpio el Libro sin perder la trazabilidad.\n\nCriterios de aceptación:\n- Una hoja real no se elimina (la base lo rechaza)\n- Al eliminar queda la constancia con número, motivo y responsables\n- La exportación del Libro muestra el número sin hoja como prueba eliminada"
+      }
+    ]
+  },
+  {
+    "id": "442",
+    "type": "epic",
+    "title": "Panel de indicadores (KPI)",
+    "labels": [
+      "bloque-E",
+      "Dashboard"
+    ],
+    "stories": [
+      {
+        "id": "443",
+        "title": "Catálogo de indicadores con definición y fórmula",
+        "priority": "Highest",
+        "description": "Como gerencia, quiero ver qué mide cada indicador y cómo se calcula, para confiar en los números del panel.\n\nCriterios de aceptación:\n- El seeder carga en kpi_definitions los indicadores de database/seeds/kpis.json (código, grupo, definición, fórmula, unidad, dirección deseada, frecuencia, dimensiones, meta por defecto y pantalla de detalle)\n- Cada indicador muestra su definición y su fórmula en español e inglés\n- El administrador activa, desactiva u ordena indicadores; la fórmula no se edita desde el panel\n- tools/verificar_kpis.py valida el catálogo contra el esquema, los ajustes y docs/14"
+      },
+      {
+        "id": "444",
+        "title": "Cálculo programado de indicadores",
+        "priority": "Highest",
+        "description": "Como gerencia, quiero que los indicadores se calculen solos con la frecuencia definida, para abrir el panel sin esperas.\n\nCriterios de aceptación:\n- El job ComputeKpiSnapshots calcula cada indicador según su frecuencia (dashboard.calculation.intraday_minutes y dashboard.calculation.daily_time)\n- Recalcula cada noche los últimos dashboard.calculation.history_months meses sin duplicar valores\n- Guarda numerador y denominador de las razones y marca el periodo en curso como parcial\n- Un indicador que falla conserva su último valor, muestra la hora del cálculo y genera una alerta"
+      },
+      {
+        "id": "445",
+        "title": "Panel de indicadores por grupo con filtros y comparación",
+        "priority": "Highest",
+        "description": "Como gerencia, quiero ver los indicadores de cada grupo filtrados por periodo, marca, moneda, categoría y responsable, para comparar con el periodo anterior.\n\nCriterios de aceptación:\n- Grupos Comercial, CRM, Finanzas, Cobranza, Operación, Soporte, Reclamos y Web\n- Comparación con el periodo anterior de igual duración con variación absoluta y porcentual\n- Montos por moneda o consolidados en dashboard.consolidation_currency con la fecha del tipo de cambio\n- Un indicador sin datos muestra \"Sin datos en el periodo\" y el error de una tarjeta no bloquea las demás"
+      },
+      {
+        "id": "446",
+        "title": "Metas administrables por indicador",
+        "priority": "High",
+        "description": "Como administrador, quiero fijar metas por indicador, marca y periodo, para ver en el panel si se cumplen.\n\nCriterios de aceptación:\n- Meta por mes, trimestre o año, para una marca o para todas, en la unidad del indicador o en dinero con moneda\n- Sin meta propia se usa la key dashboard.targets.* del indicador; si también es null el indicador se muestra sin meta\n- Semáforo según la dirección deseada (sube o baja)\n- Cada cambio de meta queda en auditoría"
+      },
+      {
+        "id": "447",
+        "title": "Detalle de indicador con enlace al módulo dueño",
+        "priority": "High",
+        "description": "Como usuario del panel, quiero abrir el detalle de un indicador, para entender su valor y llegar a los registros que lo forman.\n\nCriterios de aceptación:\n- Muestra definición, fórmula, fuente, frecuencia, meta vigente y serie por día o mes\n- Enlaza al listado del módulo dueño con los filtros equivalentes\n- El total del listado coincide con el valor del indicador con los mismos filtros"
+      },
+      {
+        "id": "448",
+        "title": "Exportación de indicadores",
+        "priority": "Medium",
+        "description": "Como gerencia, quiero exportar los indicadores con los filtros aplicados, para compartirlos fuera del sistema.\n\nCriterios de aceptación:\n- Exporta en CSV, Excel o PDF en cola con enlace firmado (reporte kpi_values)\n- Incluye valor, periodo anterior, variación, meta y estado de cada indicador\n- Solo incluye los grupos que el usuario puede ver y exige dashboard.kpi.export"
+      },
+      {
+        "id": "449",
+        "title": "Indicadores visibles según el grupo del rol",
+        "priority": "High",
+        "description": "Como administrador, quiero que cada rol vea solo los indicadores de su área, para proteger la información sensible.\n\nCriterios de aceptación:\n- Finanzas ve Finanzas y Cobranza; ventas ve Comercial, CRM y Web; soporte ve Soporte, Operación y Reclamos; el administrador ve todo\n- Un grupo sin permiso no aparece en el panel, el catálogo ni la exportación (no se muestra en cero)\n- Los roles personalizados reciben los permisos de grupo desde la matriz"
+      },
+      {
+        "id": "470",
+        "title": "Tablero propio por indicador con registros y filtros",
+        "priority": "High",
+        "description": "Como usuario del panel, quiero que cada indicador abra su propio tablero con la tabla de registros que lo forman, para analizar el dato sin salir del panel.\n\nCriterios de aceptación:\n- Un clic en la tarjeta abre la página del indicador (#/kpi/{code}) con resumen, evolución, dos desgloses y la tabla de registros; por ejemplo, Clientes activos muestra la tabla de clientes activos\n- La tabla tiene búsqueda, filtro por dimensión principal, por estado o resultado y por segunda dimensión, orden por columna, paginación y fila de totales\n- Sin filtros de tabla, el total de la tabla coincide con el valor de la tarjeta y se muestra el aviso de conciliación; con filtros, el indicador se recalcula sobre las filas filtradas con su fórmula\n- Un clic en una barra del desglose filtra la tabla; la fila enlaza a la ficha del cliente o del documento\n- Exporta los registros con los filtros aplicados (reporte kpi_records) y exige el permiso del grupo y la lectura del módulo dueño"
+      }
+    ]
+  },
+  {
+    "id": "450",
+    "type": "epic",
+    "title": "Editor de textos enriquecido",
+    "labels": [
+      "bloque-A",
+      "Automation"
+    ],
+    "stories": [
+      {
+        "id": "451",
+        "title": "Componente de editor enriquecido con variables y vista previa",
+        "priority": "Highest",
+        "description": "Como redactor del equipo, quiero un editor con formato, tablas, imágenes y variables, para escribir textos claros sin saber HTML.\n\nCriterios de aceptación:\n- Negrita, cursiva, listas, enlaces, tablas e imágenes, con navegación por teclado y textos es/en\n- Inserta variables del contexto (por ejemplo complaint.code) desde una lista y avisa las desconocidas\n- Vista previa con datos de ejemplo o de un registro real que el usuario puede ver\n- Un único componente reutilizado por todas las pantallas que editan textos"
+      },
+      {
+        "id": "452",
+        "title": "Saneado del HTML enriquecido",
+        "priority": "Highest",
+        "description": "Como responsable de seguridad, quiero que todo texto enriquecido se guarde limpio de código peligroso, para evitar ataques a quien lo lea.\n\nCriterios de aceptación:\n- El backend sanea al guardar con editor.html.allowed_tags, editor.html.allowed_attributes y editor.html.allowed_link_schemes\n- Se eliminan scripts, iframes, estilos en línea, atributos de evento y enlaces javascript: o data:\n- El editor avisa qué se quitó y la base rechaza lo evidente como defensa adicional\n- Pruebas con una batería de cargas XSS conocidas"
+      },
+      {
+        "id": "453",
+        "title": "Imágenes del editor en almacenamiento propio",
+        "priority": "Medium",
+        "description": "Como redactor del equipo, quiero insertar imágenes subidas al sistema, para no depender de enlaces externos.\n\nCriterios de aceptación:\n- La imagen se sube a files con antivirus y tamaño máximo editor.images.max_mb\n- Exige texto alternativo\n- No se aceptan imágenes de dominios externos"
+      },
+      {
+        "id": "454",
+        "title": "Historial de versiones de textos enriquecidos",
+        "priority": "High",
+        "description": "Como redactor del equipo, quiero ver y restaurar versiones anteriores de un texto, para recuperar cambios sin perder la trazabilidad.\n\nCriterios de aceptación:\n- Cada guardado crea una versión en rich_text_versions con autor, fecha y resumen del cambio\n- Restaurar crea una versión nueva; nunca se borra ni edita una versión\n- Aplica a plantillas de correo y avisos, cláusulas y plantillas de contrato, artículos, mensajes de formularios y descripciones; documentos legales y contratos usan sus propias versiones"
+      },
+      {
+        "id": "455",
+        "title": "Plantillas de correo, avisos y respuestas predefinidas con editor",
+        "priority": "High",
+        "description": "Como administrador, quiero redactar avisos, respuestas predefinidas de tickets y cartas del Libro con el editor, para mantener un estilo uniforme por marca.\n\nCriterios de aceptación:\n- Plantillas por categoría: aviso, respuesta predefinida, carta de respuesta del Libro y confirmación de formulario\n- Las plantillas de WhatsApp siguen en texto plano\n- Vista previa y envío de prueba a un correo interno"
+      },
+      {
+        "id": "456",
+        "title": "Editor enriquecido en contratos, documentos legales y ayuda",
+        "priority": "High",
+        "description": "Como documentación, quiero redactar contratos, cláusulas, documentos legales y artículos de ayuda con el editor enriquecido, para entregar textos con formato y variables.\n\nCriterios de aceptación:\n- Plantillas de contrato y cláusulas con variables del cliente, servicio y contrato\n- Documentos legales de cada marca con vista previa antes de publicar una versión\n- Artículos de la base de conocimientos y respuestas de tickets con el mismo editor"
+      },
+      {
+        "id": "457",
+        "title": "Mensajes de formularios y descripciones de servicios con editor",
+        "priority": "Medium",
+        "description": "Como ventas, quiero escribir los mensajes de confirmación de formularios y las descripciones de productos y servicios personalizados con el editor, para que la web los muestre con formato.\n\nCriterios de aceptación:\n- Mensaje de confirmación por idioma en el editor de formularios\n- Descripción de productos y de tipos de servicio personalizados con formato y vista previa\n- El plugin muestra el HTML saneado sin volver a interpretarlo"
+      }
+    ]
+  },
+  {
+    "id": "458",
+    "type": "epic",
+    "title": "Libro de Reclamaciones: vista pública y respuesta",
+    "labels": [
+      "bloque-D",
+      "Complaints"
+    ],
+    "stories": [
+      {
+        "id": "459",
+        "title": "Vista pública del Libro de Reclamaciones",
+        "priority": "Highest",
+        "description": "Como documentación, quiero ver el formulario del Libro tal como lo ve el consumidor en cada web, para revisar que cumpla el reglamento sin registrar hojas.\n\nCriterios de aceptación:\n- Muestra los datos del proveedor (razón social, RUC y dirección), los campos del consumidor, del bien contratado, del detalle y del pedido, y la declaración\n- Es la misma definición que lee el plugin en GET /public/wp/complaint-form\n- Indica si el Libro está habilitado y el plazo de respuesta vigente"
+      },
+      {
+        "id": "460",
+        "title": "Hoja de reclamación numerada como constancia",
+        "priority": "Highest",
+        "description": "Como consumidor, quiero recibir la hoja de reclamación con su número, para tener constancia de lo que registré.\n\nCriterios de aceptación:\n- La hoja numerada se envía al correo con un enlace propio y en PDF\n- El enlace usa un token que solo se guarda como hash y no revela otras hojas\n- La hoja muestra los mismos campos del formulario, la fecha y el plazo de respuesta\n- Documentación ve y reenvía la misma hoja desde el panel"
+      },
+      {
+        "id": "461",
+        "title": "Respuesta al consumidor con editor y plantillas",
+        "priority": "Highest",
+        "description": "Como documentación, quiero responder una hoja partiendo de una plantilla y con el editor enriquecido, para contestar rápido y con buen formato.\n\nCriterios de aceptación:\n- Plantillas de carta por marca con variables de la hoja y del consumidor\n- El texto se sanea y queda con fecha de envío y quién respondió\n- Una respuesta enviada no se edita ni se borra"
+      },
+      {
+        "id": "462",
+        "title": "Vista previa de la carta y envío al correo del consumidor",
+        "priority": "Highest",
+        "description": "Como documentación, quiero ver la carta completa antes de enviarla, para no mandar errores al consumidor.\n\nCriterios de aceptación:\n- La vista previa muestra membrete de la marca, datos de la hoja, cuerpo y firma, y avisa si se enviaría fuera de plazo\n- El envío exige el hash de la última vista previa: se envía exactamente lo que se vio\n- La carta llega al correo del consumidor con PDF y la hoja pasa a respondida si es final"
+      }
+    ]
+  },
+  {
+    "id": "463",
+    "type": "epic",
+    "title": "Shortcodes de WHOIS y servidores",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "464",
+        "title": "Shortcode de búsqueda de dominio y WHOIS",
+        "priority": "Highest",
+        "description": "Como visitante de la web, quiero buscar un dominio y ver si está libre, su precio por extensión y alternativas, para registrarlo o transferirlo en el momento.\n\nCriterios de aceptación:\n- [hub_whois] con atributos extensiones, sugerencias, mostrar_whois y moneda\n- Muestra disponibilidad, precio de registro, renovación y transferencia, y sugerencias de nombres y extensiones\n- Botones Registrar y Transferir que llevan al carrito del sistema central con la marca de origen\n- Resultados anunciados con aria-live y sin caché de página"
+      },
+      {
+        "id": "465",
+        "title": "Consulta WHOIS y disponibilidad contra registradores",
+        "priority": "Highest",
+        "description": "Como visitante de la web, quiero ver los datos públicos de un dominio ya registrado, para saber cuándo vence y dónde está registrado.\n\nCriterios de aceptación:\n- La consulta se hace en el sistema contra los registradores conectados, con caché web_connector.whois.cache_minutes\n- Solo se muestran los campos de web_connector.whois.public_fields; nunca nombre, correo, teléfono ni dirección del titular\n- Si el registrador no responde se informa que no se pudo verificar; nunca se da por disponible\n- Cada consulta queda en whois_lookups sin la IP del visitante"
+      },
+      {
+        "id": "466",
+        "title": "Límite por visitante y captcha en consultas de dominio",
+        "priority": "Highest",
+        "description": "Como administrador, quiero limitar las consultas de dominio por visitante y pedir captcha ante abuso, para proteger las cuentas de los registradores.\n\nCriterios de aceptación:\n- Límite web_connector.whois.limit_per_visitor_per_hour con respuesta 429 y Retry-After\n- Captcha exigido tras web_connector.whois.captcha_after_lookups consultas en la hora\n- Las consultas frenadas no llegan al registrador y se ven en el panel de consultas WHOIS\n- Purga de consultas según web_connector.whois.retention_days"
+      },
+      {
+        "id": "467",
+        "title": "Shortcode de servidores VPS y dedicados",
+        "priority": "High",
+        "description": "Como visitante de la web, quiero comparar planes de VPS y servidores dedicados con sus características, para elegir el que necesito.\n\nCriterios de aceptación:\n- [hub_servidores] con atributos tipo, ids, filtros, configurador, ciclo y moneda\n- Muestra CPU, RAM, disco y tipo de disco, transferencia, sistema operativo, ubicación y si es administrado\n- Filtros por ubicación, sistema operativo, RAM y administración\n- Nunca muestra proveedor, plan de origen ni costo"
+      },
+      {
+        "id": "468",
+        "title": "Configurador de complementos con precio en vivo",
+        "priority": "High",
+        "description": "Como visitante de la web, quiero agregar respaldos, licencia cPanel o IP adicional y ver el precio total al instante, para contratar el servidor completo.\n\nCriterios de aceptación:\n- Los complementos y sus precios por ciclo y moneda vienen del sistema\n- El total en pantalla suma solo importes entregados por el sistema y coincide con el del carrito\n- Contratar lleva al carrito con el plan, el ciclo y los complementos elegidos"
+      },
+      {
+        "id": "469",
+        "title": "Bloques de Gutenberg de WHOIS y servidores",
+        "priority": "Medium",
+        "description": "Como editor de la web, quiero insertar el buscador de dominios y los servidores como bloques, para armar las páginas sin escribir shortcodes.\n\nCriterios de aceptación:\n- Bloques hub-connector/whois y hub-connector/servidores con los mismos atributos que sus shortcodes\n- Vista previa en el editor y mismo HTML que el shortcode\n- El generador del panel entrega el shortcode y el bloque de ambos"
+      }
+    ]
+  },
+  {
+    "id": "471",
+    "type": "epic",
+    "title": "SaaS: organizaciones inquilinas y aislamiento",
+    "labels": [
+      "bloque-A",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "472",
+        "title": "Organización operadora e inquilinas",
+        "priority": "Highest",
+        "description": "Como operador de NubeConecta, quiero distinguir mi organización de las de cada proveedor, para que ningún proveedor vea datos de otro.\n\nCriterios de aceptación:\n- organizations.kind con valores operator y tenant y una sola operadora (índice único parcial)\n- El trigger tenant_accounts_guard rechaza una cuenta en una organización tenant o apuntando a la operadora\n- Las tablas de TEN solo se consultan desde la organización operadora"
+      },
+      {
+        "id": "473",
+        "title": "Política de seguridad de filas por organización",
+        "priority": "Highest",
+        "description": "Como operador de NubeConecta, quiero una segunda barrera de aislamiento en PostgreSQL, para que un error de filtro no exponga datos de otro proveedor.\n\nCriterios de aceptación:\n- Cada conexión fija app.organization_id al inicio de la petición o del job\n- Las tablas con organization_id tienen política RLS activa; los jobs de TEN usan un rol con BYPASSRLS\n- Prueba automática de aislamiento sobre todas las tablas con organization_id entre dos inquilinos"
+      },
+      {
+        "id": "474",
+        "title": "Funciones habilitadas por plan",
+        "priority": "High",
+        "description": "Como operador de NubeConecta, quiero activar o no cada función según el plan del proveedor, para vender planes con alcances distintos.\n\nCriterios de aceptación:\n- Una función fuera de saas_plans.features responde 403 feature_not_in_plan\n- El panel oculta menús y botones de funciones no incluidas\n- La organización operadora tiene todas las funciones"
+      }
+    ]
+  },
+  {
+    "id": "475",
+    "type": "epic",
+    "title": "SaaS: planes, complementos y facturación al proveedor",
+    "labels": [
+      "bloque-E",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "476",
+        "title": "Planes y complementos de NubeConecta",
+        "priority": "High",
+        "description": "Como administrador del operador, quiero definir planes con precio, límites y funciones y sus complementos, para publicarlos en la web sin tocar código.\n\nCriterios de aceptación:\n- CRUD de saas_plans y saas_addons con estados draft, active y retired\n- Un solo plan destacado activo; el precio anual es el mensual por 12 menos los meses gratis\n- Un plan retirado no se ofrece pero sus cuentas lo conservan"
+      },
+      {
+        "id": "477",
+        "title": "Facturación del plan al proveedor",
+        "priority": "High",
+        "description": "Como finanzas del operador, quiero facturar el plan y los complementos con el mismo módulo de facturación, para no llevar cobros aparte.\n\nCriterios de aceptación:\n- Cada cuenta tiene cliente y servicio con suscripción en la organización operadora\n- Plan y complementos son líneas de la factura del ciclo mensual o anual\n- Cobro con tarjeta, cobranza y avisos son los de BIL"
+      },
+      {
+        "id": "478",
+        "title": "Cambio de plan, ciclo y complementos",
+        "priority": "Medium",
+        "description": "Como proveedor, quiero subir o bajar de plan y sumar bloques, para pagar solo lo que uso.\n\nCriterios de aceptación:\n- Subir aplica al instante con prorrateo\n- Bajar se programa al fin del periodo y se rechaza con 422 si el consumo no cabe\n- Cada cambio deja el plan anterior en el historial"
+      }
+    ]
+  },
+  {
+    "id": "479",
+    "type": "epic",
+    "title": "SaaS: registro desde la web y aprovisionamiento",
+    "labels": [
+      "bloque-D",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "480",
+        "title": "Verificación de subdominio para la web",
+        "priority": "High",
+        "description": "Como visitante de la web comercial, quiero saber al instante si mi subdominio está libre, para elegir uno válido antes de registrarme.\n\nCriterios de aceptación:\n- GET /public/saas/subdomain-availability con token saas:signup\n- Valida longitud, caracteres, reservados y dominios vivos\n- Nunca revela quién usa un subdominio ocupado"
+      },
+      {
+        "id": "481",
+        "title": "Registro de prueba gratuita desde la web",
+        "priority": "Highest",
+        "description": "Como visitante de la web comercial, quiero registrar mi empresa con el plan elegido, para probar NubeConecta sin hablar con ventas.\n\nCriterios de aceptación:\n- POST /public/saas/signups con token saas:signup e Idempotency-Key\n- Guarda la aceptación de términos y privacidad vigentes\n- Límite por HMAC de la IP y bloqueo de correos desechables\n- La contraseña solo se guarda como hash del usuario"
+      },
+      {
+        "id": "482",
+        "title": "Verificación del correo del registro",
+        "priority": "High",
+        "description": "Como visitante de la web comercial, quiero confirmar mi correo con un enlace, para que se cree mi cuenta.\n\nCriterios de aceptación:\n- Token firmado vigente tenancy.signup.email_token_hours horas; vencido responde 410\n- Sin correo verificado no se aprovisiona\n- Al verificar devuelve el estado y, si ya está listo, la URL del panel"
+      },
+      {
+        "id": "483",
+        "title": "Aprovisionamiento automático del proveedor",
+        "priority": "Highest",
+        "description": "Como proveedor, quiero tener mi panel listo minutos después de registrarme, para empezar a probar de inmediato.\n\nCriterios de aceptación:\n- ProvisionTenant crea organización, marca, administrador, subdominio y cuenta en prueba\n- Crea en la operadora el cliente y el servicio del plan\n- Es idempotente: un reintento no crea otra organización"
+      },
+      {
+        "id": "484",
+        "title": "Revisión de registros por ventas",
+        "priority": "Medium",
+        "description": "Como vendedor, quiero aprobar o rechazar registros cuando la aprobación no es automática, para filtrar registros dudosos.\n\nCriterios de aceptación:\n- P-TEN-03 lista registros con empresa, país, clientes declarados, plan y UTM\n- Aprobar aprovisiona; rechazar exige motivo\n- Correo o subdominio repetido queda como duplicado"
+      }
+    ]
+  },
+  {
+    "id": "485",
+    "type": "epic",
+    "title": "SaaS: ciclo de vida, consumo y salida",
+    "labels": [
+      "bloque-E",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "486",
+        "title": "Prueba gratuita y fin de prueba",
+        "priority": "High",
+        "description": "Como operador de NubeConecta, quiero que la prueba venza sola con avisos previos, para convertir pruebas en clientes sin seguimiento manual.\n\nCriterios de aceptación:\n- Avisos a los días de tenancy.trial_reminder_days\n- Al vencer con pago pasa a active y sin pago a past_due\n- Cada cambio deja un evento en tenant_lifecycle_events"
+      },
+      {
+        "id": "487",
+        "title": "Morosidad, suspensión y reactivación del proveedor",
+        "priority": "High",
+        "description": "Como finanzas del operador, quiero suspender a un proveedor moroso y reactivarlo al pagar, para cobrar sin perseguir.\n\nCriterios de aceptación:\n- Suspensión tras tenancy.past_due_grace_days días de mora\n- Cuenta suspendida recibe 423 en toda escritura salvo pagar, exportar y ver su suscripción\n- Un pago validado reactiva la cuenta"
+      },
+      {
+        "id": "488",
+        "title": "Consumo diario contra límites del plan",
+        "priority": "High",
+        "description": "Como proveedor, quiero ver cuánto consumo de mi plan, para subir de plan antes de quedarme corto.\n\nCriterios de aceptación:\n- ComputeTenantUsage guarda clientes activos, marcas, usuarios y almacenamiento cada día\n- Aviso al llegar a tenancy.usage.warning_percent\n- Tras el plazo solo se impide crear por encima del límite (422 plan_limit_reached); nunca se borran ni bloquean datos"
+      },
+      {
+        "id": "489",
+        "title": "Cancelación, exportación y cierre del proveedor",
+        "priority": "High",
+        "description": "Como proveedor, quiero cancelar y llevarme todos mis datos, para no quedar atado al sistema.\n\nCriterios de aceptación:\n- Cancelar al fin del periodo o por el operador con motivo\n- Exportación completa con enlace de un solo uso por tenancy.offboarding.export_retention_days días\n- Cierre con fecha de purga; la purga conserva comprobantes y hojas del Libro exportados"
+      },
+      {
+        "id": "490",
+        "title": "Mi suscripción en el panel del proveedor",
+        "priority": "High",
+        "description": "Como proveedor, quiero ver y cambiar mi plan desde mi panel, para no escribir a ventas para cada cambio.\n\nCriterios de aceptación:\n- P-TEN-05 con plan, ciclo, estado, consumo, próxima factura y dominios\n- Cambiar plan o ciclo, sumar bloques y cancelar con tenancy.tenant_subscription.update\n- Aviso fijo en todo el panel en prueba, mora o suspensión con botón Pagar ahora"
+      },
+      {
+        "id": "491",
+        "title": "Consola de proveedores del operador",
+        "priority": "High",
+        "description": "Como administrador del operador, quiero ver y operar todos los proveedores, para atender su ciclo de vida desde un solo lugar.\n\nCriterios de aceptación:\n- P-TEN-01 con filtros por estado, plan, prueba por vencer, sobre el límite y morosos\n- P-TEN-02 con datos, plan, consumo de 30 días, dominios, facturas, eventos y migraciones\n- Suspender, cerrar y exportar exigen MFA reciente"
+      }
+    ]
+  },
+  {
+    "id": "492",
+    "type": "epic",
+    "title": "SaaS: dominios del proveedor",
+    "labels": [
+      "bloque-C",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "493",
+        "title": "Subdominio de NubeConecta por proveedor",
+        "priority": "High",
+        "description": "Como proveedor, quiero entrar a mi panel y portal en mi subdominio, para usar el sistema desde el primer día.\n\nCriterios de aceptación:\n- tenant_domains de tipo platform_subdomain activo al aprovisionar\n- Certificado comodín de la plataforma\n- La organización se resuelve por el host de la petición"
+      },
+      {
+        "id": "494",
+        "title": "Dominio propio verificado por DNS",
+        "priority": "Medium",
+        "description": "Como proveedor, quiero usar mi propio dominio para el portal de mis clientes, para mostrar mi marca.\n\nCriterios de aceptación:\n- El sistema muestra TXT y CNAME a configurar\n- CheckTenantDomains verifica y pide el certificado ACME\n- Sin verificar en tenancy.domains.verification_max_hours horas pasa a failed con motivo; mismo dominio en otra cuenta responde 409"
+      }
+    ]
+  },
+  {
+    "id": "495",
+    "type": "epic",
+    "title": "SaaS: API pública para la web comercial",
+    "labels": [
+      "bloque-D",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "496",
+        "title": "Planes públicos para la web comercial",
+        "priority": "High",
+        "description": "Como editor de la web comercial, quiero que los precios de la web salgan del sistema, para no actualizarlos a mano.\n\nCriterios de aceptación:\n- GET /public/saas/plans con planes active y públicos, complementos y precio mensual y anual\n- Caché de tenancy.public.cache_minutes minutos\n- Nunca devuelve datos de proveedores"
+      },
+      {
+        "id": "497",
+        "title": "Tipo de cambio público",
+        "priority": "Medium",
+        "description": "Como visitante de la web comercial, quiero ver precios en dólares con el tipo de cambio del día, para comparar en mi moneda.\n\nCriterios de aceptación:\n- GET /public/exchange-rates/latest con el tipo vigente de BIL, fecha y fuente\n- Sin tipo de cambio del día devuelve el último con su fecha"
+      },
+      {
+        "id": "498",
+        "title": "Estado público de la plataforma",
+        "priority": "Medium",
+        "description": "Como visitante de la web comercial, quiero ver si la plataforma funciona, para confiar antes de contratar.\n\nCriterios de aceptación:\n- GET /public/platform-status con estado general y por componente desde MON\n- Sin nombres de servidores ni datos internos"
+      },
+      {
+        "id": "499",
+        "title": "Token de servicio de la web comercial",
+        "priority": "High",
+        "description": "Como administrador del operador, quiero emitir y rotar el token con que la web registra pruebas, para que nadie más pueda registrar en nombre de la web.\n\nCriterios de aceptación:\n- Token de la operadora con la habilidad saas:signup y nada más\n- Se muestra una sola vez y se puede revocar\n- Sin token o con otra habilidad responde 401 o 403"
+      }
+    ]
+  },
+  {
+    "id": "500",
+    "type": "epic",
+    "title": "Migración desde otros sistemas",
+    "labels": [
+      "bloque-I",
+      "Automation"
+    ],
+    "stories": [
+      {
+        "id": "501",
+        "title": "Análisis y mapeo de una migración externa",
+        "priority": "High",
+        "description": "Como administrador, quiero subir el volcado o conectar la API de WHMCS, Blesta, BoxBilling, HostBill o Clientexec y ver qué hay, para preparar la migración sin sorpresas.\n\nCriterios de aceptación:\n- Crear migración con archivo hasta automation.external_migration.max_file_mb MB o credenciales en la bóveda\n- El análisis cuenta registros por entidad y propone el mapeo\n- Mapeo obligatorio de productos, estados y monedas"
+      },
+      {
+        "id": "502",
+        "title": "Simulación de migración con reporte",
+        "priority": "High",
+        "description": "Como administrador, quiero simular la importación, para corregir errores antes de escribir datos.\n\nCriterios de aceptación:\n- La simulación no escribe en las tablas de destino\n- Reporte descargable con errores por registro\n- Errores bloqueantes impiden ejecutar"
+      },
+      {
+        "id": "503",
+        "title": "Importación reanudable e idempotente",
+        "priority": "Highest",
+        "description": "Como administrador, quiero ejecutar la migración por lotes, para que un corte no duplique datos.\n\nCriterios de aceptación:\n- Lotes de automation.external_migration.batch_size registros\n- Cada registro de origen se importa una sola vez\n- No se importan contraseñas ni datos de tarjeta; los usuarios reciben invitación\n- Las facturas importadas son historial y no se reemiten"
+      },
+      {
+        "id": "504",
+        "title": "Paquete CSV de migración",
+        "priority": "Medium",
+        "description": "Como proveedor, quiero migrar desde cualquier sistema con plantillas CSV, para no depender de un conector.\n\nCriterios de aceptación:\n- Plantillas descargables por entidad\n- Mismas validaciones, simulación e idempotencia que los demás orígenes"
+      }
+    ]
+  },
+  {
+    "id": "505",
+    "type": "epic",
+    "title": "Plantillas de sitio WordPress",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "506",
+        "title": "Biblioteca de plantillas de sitio",
+        "priority": "Medium",
+        "description": "Como administrador, quiero mantener plantillas de sitio por segmento, para ofrecer webs listas a cada marca.\n\nCriterios de aceptación:\n- CRUD de site_templates con segmento, descripción, vista previa y estado\n- Retirar una plantilla no afecta los sitios ya instalados"
+      },
+      {
+        "id": "507",
+        "title": "Versiones de plantilla con manifiesto",
+        "priority": "Medium",
+        "description": "Como diseñador web, quiero subir versiones nuevas de una plantilla, para mejorarla sin romper lo publicado.\n\nCriterios de aceptación:\n- Manifiesto validado con tema, patrones, páginas y shortcodes requeridos\n- Paquete con antivirus\n- Una sola versión publicada; la anterior pasa a superseded"
+      },
+      {
+        "id": "508",
+        "title": "Instalación de plantilla con vista previa",
+        "priority": "Medium",
+        "description": "Como vendedor, quiero instalar una plantilla para una marca y revisarla, para entregar una web en minutos.\n\nCriterios de aceptación:\n- InstallSiteTemplate crea el subsitio, instala tema, patrones y páginas y el token del Hub Connector\n- Vista previa vigente web_connector.site_templates.preview_hours horas\n- Reintento desde el paso fallido hasta web_connector.site_templates.max_attempts"
+      },
+      {
+        "id": "509",
+        "title": "Publicación del sitio instalado",
+        "priority": "Medium",
+        "description": "Como administrador, quiero publicar el sitio con el dominio de la marca, para ponerlo en línea con SSL.\n\nCriterios de aceptación:\n- Exige que el dominio apunte a la red\n- Crea el sitio en wp_sites como active\n- La plantilla no contiene precios escritos: se muestran por shortcode"
+      }
+    ]
+  },
+  {
+    "id": "510",
+    "type": "epic",
+    "title": "Widget embebible para webs a medida",
+    "labels": [
+      "bloque-D",
+      "WebConnector"
+    ],
+    "stories": [
+      {
+        "id": "511",
+        "title": "Sitio de tipo web a medida y clave publicable",
+        "priority": "Medium",
+        "description": "Como administrador, quiero conectar una web que no es WordPress, para que el proveedor muestre su catálogo con un script.\n\nCriterios de aceptación:\n- wp_sites.kind = embed con orígenes permitidos HTTPS, sin webhook\n- Clave publicable de alcance embed que se muestra una vez con el fragmento listo para copiar\n- Un sitio wordpress no admite claves embed y un sitio embed no admite tokens read"
+      },
+      {
+        "id": "512",
+        "title": "Validación de origen y límites de la clave publicable",
+        "priority": "High",
+        "description": "Como administrador, quiero que la clave publicable solo funcione desde mis dominios, para que nadie la use en otro sitio.\n\nCriterios de aceptación:\n- Origin fuera de allowed_origins o ausente responde 403 origin_not_allowed\n- La clave solo vale en las operaciones del widget, WHOIS y formularios; en /admin y /portal responde 401\n- Límite web_connector.embed.requests_per_minute por HMAC de la IP con 429 y Retry-After\n- CORS solo al origen permitido y Cache-Control según web_connector.embed.cache_seconds"
+      },
+      {
+        "id": "513",
+        "title": "Script hub-embed.js con Shadow DOM",
+        "priority": "Medium",
+        "description": "Como desarrollador del proveedor, quiero pegar un solo script en mi web, para mostrar los bloques sin que choquen con mis estilos.\n\nCriterios de aceptación:\n- Archivo único sin dependencias servido en /embed/v1/ con versión fija opcional e integridad\n- Cada bloque dentro de Shadow DOM con variables CSS documentadas del tema de la marca\n- Una sola petición por endpoint y parámetros aunque haya varios bloques iguales\n- Texto de respaldo cuando no hay JavaScript o el sistema no responde"
+      },
+      {
+        "id": "514",
+        "title": "Bloques del widget equivalentes a los shortcodes",
+        "priority": "Medium",
+        "description": "Como visitante de la web del proveedor, quiero ver planes, dominios, servidores, contacto y legales en una web a medida, para contratar igual que en WordPress.\n\nCriterios de aceptación:\n- Cada data-hub-block acepta los atributos de su shortcode (docs/13 §8)\n- Mismos precios y textos que el shortcode para la misma marca, moneda y ciclo\n- Contratar lleva al carrito del sistema central de la marca\n- Accesibilidad WCAG 2.1 AA"
+      },
+      {
+        "id": "515",
+        "title": "Código para web a medida en el generador",
+        "priority": "Low",
+        "description": "Como vendedor, quiero copiar el código del widget desde el generador de shortcodes, para entregarlo al desarrollador del cliente.\n\nCriterios de aceptación:\n- Pestaña Web a medida en P-WCN-03 con el div data-hub-block de cada bloque\n- Incluye el script con la clave del sitio elegido sin mostrar claves de otros sitios"
+      },
+      {
+        "id": "516",
+        "title": "Página de prueba y pruebas del widget",
+        "priority": "Medium",
+        "description": "Como desarrollador, quiero una página de prueba del widget, para comprobar que funciona en cualquier web.\n\nCriterios de aceptación:\n- Página con estilos agresivos que no altera los bloques ni es alterada por ellos\n- Prueba desde un origen no permitido y con un token read en el navegador: ambos 403\n- Lighthouse sin bloqueo de renderizado ni errores nuevos de accesibilidad"
+      }
+    ]
+  }
+]

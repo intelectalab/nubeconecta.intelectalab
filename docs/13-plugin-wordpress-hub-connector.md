@@ -6,6 +6,8 @@ Nombres de código, clases, rutas, opciones y claves en inglés; textos visibles
 
 ## 1. Propósito y límites
 
+> Para webs que no son WordPress existe el widget embebible `hub-embed.js`, con los mismos bloques y reglas (`docs/15-widget-embebible.md`).
+
 **Hace:** leer del sistema, con el token de solo lectura de su sitio, el catálogo y los precios, los precios de dominios, paquetes, promociones, datos de contacto, documentos legales, definiciones de formularios, estado de los servicios, planes de VPS y servidores dedicados con complementos, el formulario del Libro de Reclamaciones y la configuración de la marca; reenviar, sin guardar, las búsquedas de dominio y WHOIS del visitante; guardarlos en caché; pintarlos con shortcodes y bloques de Gutenberg equivalentes; renovar la caché al recibir un aviso firmado del sistema; seguir mostrando la última copia si el sistema no responde.
 
 **No hace:**

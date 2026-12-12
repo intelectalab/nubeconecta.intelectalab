@@ -89,3 +89,16 @@
 | WHOIS / RDAP | Datos públicos de registro de un dominio (registrador, fechas, estado, servidores de nombres); el sistema nunca muestra datos personales del titular | `[hub_whois]`, `web_connector.whois.public_fields` |
 | Consulta WHOIS | Cada búsqueda de un visitante en la web; base del límite por visitante y del captcha | `whois_lookups` |
 | Configurador de servidores | Parte de `[hub_servidores]` donde el visitante elige ciclo, sistema operativo y complementos y ve el total al instante | `product_addons`, `vps_plan_specs` |
+| NubeConecta | Nombre comercial del sistema cuando se vende como SaaS a otros proveedores | docs/00 §28 |
+| Organización operadora | La organización que opera NubeConecta y factura a los proveedores; una sola | `organizations.kind` = `operator` |
+| Inquilino (proveedor) | Empresa que usa NubeConecta con su propia organización y datos aislados | `tenant_accounts`, `organizations.kind` = `tenant` |
+| Plan de NubeConecta | Lo que paga un proveedor: precio, límites y funciones habilitadas | `saas_plans` |
+| Complemento del plan | Bloque de clientes, marca o usuario adicional, o migración asistida | `saas_addons`, `tenant_addons` |
+| Registro de prueba | Alta de un proveedor desde la web comercial, con verificación de correo | `tenant_signups` |
+| Aprovisionar | Crear la organización, marca, administrador, subdominio y cuenta de prueba de un proveedor | Job `ProvisionTenant` |
+| Consumo del plan | Clientes activos, marcas, usuarios y almacenamiento de un proveedor contra sus límites | `tenant_usage_snapshots` |
+| Dominio propio del proveedor | Dominio del proveedor para su portal o panel, verificado por DNS | `tenant_domains` |
+| Migración desde otro sistema | Importación de datos desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV | `external_migrations` |
+| Simulación de migración | Ejecución sin escribir que muestra qué se importaría y qué errores hay | `external_migrations.status` = `dry_run_ready` |
+| Plantilla de sitio | Diseño de sitio WordPress listo para instalar en una marca | `site_templates`, `site_template_versions` |
+| Instalación de plantilla | Creación del sitio de una marca desde una plantilla, con vista previa antes de publicar | `site_template_installs` |

@@ -16,7 +16,7 @@
 --     notification_deliveries, webhook_events, más dos auxiliares agregadas
 --     (notification_delivery_events, webhook_event_processings) que guardan el
 --     estado cambiante de avisos y webhooks sin modificar las filas originales,
-    --     y ai_messages (registro de conversaciones del asistente, docs/00 §25),
+--     y ai_messages (registro de conversaciones del asistente, docs/00 §25),
 --     legal_acceptances (aceptación de documentos legales), lead_stage_changes
 --     (historial de etapas del CRM) y complaint_deletions (bitácora de hojas de
 --     prueba eliminadas del Libro de Reclamaciones) y rich_text_versions (historial
@@ -61,43 +61,14 @@ CREATE TABLE organizations (
     default_locale   text NOT NULL DEFAULT 'es',
     default_timezone text NOT NULL DEFAULT 'America/Lima',
     status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
-    -- Multitenancy Fase 1: suscripción SaaS por inquilino. is_operator marca la
-    -- organización operadora (dueña de los planes y de las vistas de plataforma).
-    is_operator       boolean NOT NULL DEFAULT false,
-    saas_plan_id      uuid NULL,   -- FK a saas_plans (se agrega tras definir la tabla)
-    saas_status       text NULL CHECK (saas_status IS NULL OR saas_status IN ('trial','active','suspended','cancelled')),
-    saas_renewal_date date NULL,
-    -- Multitenancy Fase 2: subdominio del inquilino (<subdomain>.<base>); resuelve
-    -- la organización por host antes del login (branding por inquilino).
-    subdomain         text NULL CHECK (subdomain IS NULL OR subdomain ~ '^[a-z0-9][a-z0-9-]{0,40}$'),
+    kind             text NOT NULL DEFAULT 'tenant' CHECK (kind IN ('operator','tenant')),   -- operator = dueño de NubeConecta; tenant = proveedor que lo usa (docs/00 §28)
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     deleted_at timestamptz NULL
 );
-COMMENT ON TABLE organizations IS 'Empresa operadora dueña de los datos. Hoy existe una sola fila; prepara el sistema para SaaS (docs/00 §19).';
-CREATE UNIQUE INDEX organizations_subdomain_uq ON organizations (subdomain) WHERE subdomain IS NOT NULL AND deleted_at IS NULL;
-
--- Planes SaaS que la empresa operadora vende a sus inquilinos (multitenancy Fase 1).
-CREATE TABLE saas_plans (
-    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    organization_id  uuid NOT NULL REFERENCES organizations(id),   -- operadora dueña del plan
-    code             text NOT NULL,
-    name             text NOT NULL,
-    price_minor      bigint NOT NULL DEFAULT 0 CHECK (price_minor >= 0),
-    currency         char(3) NOT NULL DEFAULT 'PEN' CHECK (currency IN ('PEN','USD')),
-    max_staff_users  integer NULL CHECK (max_staff_users IS NULL OR max_staff_users > 0),   -- NULL = sin límite
-    max_customers    integer NULL CHECK (max_customers   IS NULL OR max_customers   > 0),
-    max_services     integer NULL CHECK (max_services    IS NULL OR max_services    > 0),
-    status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
-    version          integer NOT NULL DEFAULT 1 CHECK (version >= 1),
-    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
-    created_by uuid NULL, updated_by uuid NULL,
-    deleted_at timestamptz NULL,
-    UNIQUE (organization_id, code)
-);
-COMMENT ON TABLE saas_plans IS 'Planes de la suscripción SaaS (precio y límites) que la operadora ofrece a los inquilinos; multitenancy Fase 1.';
-ALTER TABLE organizations ADD CONSTRAINT organizations_saas_plan_id_fkey FOREIGN KEY (saas_plan_id) REFERENCES saas_plans(id);
+COMMENT ON TABLE organizations IS 'Organización dueña de los datos. Una sola con kind = operator (el dueño de NubeConecta); cada proveedor que usa el sistema como SaaS es una organización kind = tenant con su fila en tenant_accounts (docs/00 §19 y §28).';
+CREATE UNIQUE INDEX organizations_one_operator ON organizations (kind) WHERE kind = 'operator';
 
 CREATE TABLE users (
     id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -128,26 +99,8 @@ CREATE TABLE users (
     CHECK (mfa_method IS DISTINCT FROM 'totp' OR mfa_secret IS NOT NULL)
 );
 CREATE UNIQUE INDEX users_org_email_uq ON users (organization_id, lower(email)) WHERE deleted_at IS NULL;
--- Multitenancy Fase 1 (Opción A): el correo es único en TODO el sistema, no solo
--- por organización. Permite resolver el inquilino desde el correo en el login
--- (sin subdominio). Un mismo correo no puede pertenecer a dos inquilinos.
-CREATE UNIQUE INDEX users_global_email_uq ON users (lower(email)) WHERE deleted_at IS NULL;
 CREATE INDEX ON users (organization_id, type, status);
 COMMENT ON TABLE users IS 'Usuarios del personal y de clientes (portal). Segundo factor por aplicación TOTP o por código al correo, obligatorio u opcional según la política de seguridad administrable (security.*).';
-
-CREATE TABLE user_tokens (
-    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    organization_id uuid NOT NULL REFERENCES organizations(id),
-    user_id         uuid NOT NULL REFERENCES users(id),
-    purpose         text NOT NULL CHECK (purpose IN ('invitation','password_reset')),
-    token_hash      char(64) NOT NULL UNIQUE,   -- sha256; el valor plano solo viaja en el correo
-    expires_at      timestamptz NOT NULL,       -- invitación 72 h, restablecimiento 60 min (config hub.auth.*)
-    consumed_at     timestamptz NULL,           -- un solo uso
-    revoked_at      timestamptz NULL,           -- reemplazado por uno nuevo del mismo usuario y propósito
-    created_at      timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON user_tokens (user_id, purpose) WHERE consumed_at IS NULL AND revoked_at IS NULL;
-COMMENT ON TABLE user_tokens IS 'Tokens de un solo uso del portal: invitación para fijar la contraseña y restablecimiento de contraseña (solo hash, caducidad corta, uno vigente por usuario y propósito).';
 
 CREATE TABLE roles (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -438,7 +391,7 @@ CREATE TABLE personal_access_tokens (
     tokenable_id     uuid NOT NULL,
     name             text NOT NULL,
     token            char(64) NOT NULL UNIQUE,                               -- hash SHA-256; el valor plano se muestra una sola vez
-    abilities        text NULL,                                              -- JSON: services:read, domains:read, invoices:read, tickets:read, tickets:write
+    abilities        text NULL,                                              -- JSON: services:read, domains:read, invoices:read, tickets:read, tickets:write, saas:signup (web comercial)
     customer_id      uuid NULL,                                              -- FK al final (customers): token limitado a un cliente
     last_used_at     timestamptz NULL,
     expires_at       timestamptz NULL,
@@ -904,8 +857,7 @@ CREATE TABLE plan_prices (
     organization_id  uuid NOT NULL REFERENCES organizations(id),
     plan_id          uuid NOT NULL REFERENCES plans(id),
     currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
-    price_minor      bigint NOT NULL CHECK (price_minor >= 0),   -- precio ordinario / de renovación
-    promo_price_minor bigint NULL CHECK (promo_price_minor IS NULL OR promo_price_minor >= 0),  -- promo del primer periodo (NULL = sin promo)
+    price_minor      bigint NOT NULL CHECK (price_minor >= 0),
     setup_fee_minor  bigint NOT NULL DEFAULT 0 CHECK (setup_fee_minor >= 0),
     effective_from   date NOT NULL,
     effective_to     date NULL,
@@ -1605,8 +1557,6 @@ CREATE INDEX ON domains (organization_id, registry_expires_at) WHERE deleted_at 
 CREATE INDEX ON domains (organization_id, customer_id) WHERE deleted_at IS NULL;
 CREATE INDEX ON domains (organization_id, holder) WHERE deleted_at IS NULL;
 CREATE INDEX ON domains (organization_id, tld);
-CREATE INDEX domains_org_status_idx ON domains (organization_id, status) WHERE deleted_at IS NULL;
-CREATE INDEX domains_org_provider_account_idx ON domains (organization_id, provider_account_id) WHERE deleted_at IS NULL;
 COMMENT ON TABLE domains IS 'Dominios con dos fechas distintas: registry_expires_at (registrador) y la fecha comercial de su servicio; titular empresa o cliente.';
 
 CREATE TABLE domain_contacts (
@@ -2743,7 +2693,6 @@ CREATE TABLE payments (
 );
 CREATE INDEX ON payments (organization_id, status, created_at DESC);
 CREATE INDEX ON payments (organization_id, customer_id, created_at DESC);
-CREATE INDEX payments_org_received_validated_idx ON payments (organization_id, received_at) WHERE status = 'validated';
 COMMENT ON TABLE payments IS 'Pagos y vouchers. Un voucher crea un pago "reported"; solo finanzas lo valida. PayPal y la pasarela de tarjetas se validan con su webhook firmado e importe coincidente. Un contracargo lo deja en "charged_back".';
 
 CREATE TABLE payment_allocations (
@@ -2903,7 +2852,6 @@ CREATE TABLE coupons (
     max_uses        integer NULL CHECK (max_uses > 0),
     uses_count      integer NOT NULL DEFAULT 0 CHECK (uses_count >= 0),
     is_active       boolean NOT NULL DEFAULT true,
-    is_public       boolean NOT NULL DEFAULT false,   -- solo los públicos se exponen en el bloque 'promocion' del widget
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
@@ -3640,21 +3588,6 @@ CREATE TABLE notification_templates (
 );
 COMMENT ON TABLE notification_templates IS 'Plantillas de aviso por canal, marca, idioma y país; ningún texto de aviso vive en el código.';
 
--- Feed in-app por usuario del personal (campana del header); cada usuario lee solo lo suyo.
-CREATE TABLE user_notifications (
-    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    organization_id uuid NOT NULL REFERENCES organizations(id),
-    user_id         uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    type            text NOT NULL,
-    title           text NOT NULL,
-    body            text NULL,
-    link            text NULL,
-    read_at         timestamptz NULL,
-    created_at      timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX ON user_notifications (organization_id, user_id, created_at);
-CREATE INDEX ON user_notifications (user_id) WHERE read_at IS NULL;
-
 CREATE TABLE notification_deliveries (
     id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id          uuid NOT NULL REFERENCES organizations(id),
@@ -3899,7 +3832,7 @@ CREATE TABLE wp_sites (
     name               text NOT NULL,
     base_url           text NOT NULL,                  -- URL pública del sitio (https://www.servercreativo.com)
     network_site_id    integer NULL CHECK (network_site_id >= 1),   -- id del sitio dentro de WordPress Multisite (blog_id)
-    kind               text NOT NULL DEFAULT 'wordpress' CHECK (kind IN ('wordpress','embed')),
+    kind               text NOT NULL DEFAULT 'wordpress' CHECK (kind IN ('wordpress','embed')),   -- wordpress = plugin Hub Connector; embed = web a medida con hub-embed.js (docs/15)
     status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','disabled')),
     webhook_url        text NULL,                      -- ruta REST del plugin que recibe la invalidación (…/wp-json/hub-connector/v1/invalidate)
     webhook_secret_id  uuid NULL REFERENCES secrets(id),   -- secreto HMAC de la firma en la bóveda (owner_type wp_site)
@@ -3919,6 +3852,7 @@ CREATE TABLE wp_sites (
     CHECK (thank_you_url IS NULL OR thank_you_url ~ '^https://'),
     -- Un sitio activo recibe avisos: necesita la ruta del plugin y el secreto de firma.
     CHECK (status <> 'active' OR kind = 'embed' OR (webhook_url IS NOT NULL AND webhook_secret_id IS NOT NULL)),
+    -- Un sitio con widget embebible necesita al menos un origen permitido y no usa webhook.
     CHECK (kind <> 'embed' OR (cardinality(allowed_origins) >= 1 AND webhook_url IS NULL)),
     CHECK (status <> 'disabled' OR disabled_reason IS NOT NULL)
 );
@@ -3933,7 +3867,7 @@ CREATE TABLE wp_site_tokens (
     name              text NOT NULL,
     token_hash        char(64) NOT NULL UNIQUE,        -- sha256 del token; el valor plano se muestra una sola vez
     token_last_four   char(4) NOT NULL,                -- para reconocerlo en el panel
-    scope             text NOT NULL DEFAULT 'read' CHECK (scope IN ('read','embed')),
+    scope             text NOT NULL DEFAULT 'read' CHECK (scope IN ('read','embed')),   -- read = plugin en el servidor; embed = clave publicable del widget, atada a los orígenes del sitio (docs/15)
     expires_at        timestamptz NULL,                -- según web_connector.token_expiry_days
     last_used_at      timestamptz NULL,
     last_used_ip_hash char(64) NULL,
@@ -5096,6 +5030,330 @@ ALTER TABLE products ADD CONSTRAINT products_service_type_fk
 
 CREATE INDEX ON services (organization_id, contract_id);
 
+
+-- =====================================================================
+-- docs/00 §28: NubeConecta como SaaS comercial (TEN), migración desde otros
+-- sistemas (AUT) y plantillas de sitio (WCN)
+-- =====================================================================
+
+CREATE TABLE saas_plans (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    code                       text NOT NULL CHECK (code ~ '^[a-z][a-z0-9_-]{1,40}$'),   -- Código estable (inicio, crecimiento, pro, empresa).
+    name                       text NOT NULL,
+    audience                   text NULL,   -- Para quién es el plan (texto de la web).
+    monthly_price_minor        bigint NULL CHECK (monthly_price_minor >= 0),   -- Precio mensual en unidad menor; NULL = a cotizar.
+    currency                   char(3) NOT NULL DEFAULT 'USD' CHECK (currency IN ('PEN','USD')),
+    annual_free_months         smallint NOT NULL DEFAULT 2 CHECK (annual_free_months BETWEEN 0 AND 6),   -- Meses sin costo en pago anual.
+    max_customers              integer NULL CHECK (max_customers > 0),   -- Clientes activos incluidos; NULL = sin tope.
+    max_brands                 integer NULL CHECK (max_brands > 0),   -- Marcas incluidas; NULL = sin tope.
+    max_staff_users            integer NULL CHECK (max_staff_users > 0),   -- Usuarios del personal incluidos; NULL = sin tope.
+    features                   text[] NOT NULL DEFAULT '{}' CHECK (features <@ ARRAY['wordpress_connector','site_templates','ai_assistant','service_map','vault','api_access','outbound_webhooks','kpi_dashboard','priority_support','custom_portal_domain']::text[]),   -- Funciones habilitadas por el plan.
+    is_public                  boolean NOT NULL DEFAULT true,   -- Se muestra en la web comercial.
+    is_featured                boolean NOT NULL DEFAULT false,   -- Plan destacado ("Más elegido"); uno solo activo.
+    sort_order                 integer NOT NULL DEFAULT 0,
+    status                     text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','retired')),
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, code)
+);
+CREATE UNIQUE INDEX saas_plans_one_featured ON saas_plans (organization_id) WHERE is_featured AND status = 'active';
+COMMENT ON TABLE saas_plans IS 'Planes comerciales de NubeConecta que el operador vende a los proveedores (inquilinos): precio, límites y funciones habilitadas. Fuente de verdad de los límites; la web comercial los muestra por GET /public/saas/plans.';
+
+CREATE TABLE saas_addons (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    code                       text NOT NULL CHECK (code ~ '^[a-z][a-z0-9_-]{1,40}$'),
+    name                       text NOT NULL,
+    kind                       text NOT NULL CHECK (kind IN ('extra_customers_block','extra_brand','extra_staff_user','assisted_migration','other')),
+    unit_size                  integer NULL CHECK (unit_size > 0),   -- Unidades por bloque (100 clientes por bloque).
+    price_minor                bigint NOT NULL CHECK (price_minor >= 0),
+    currency                   char(3) NOT NULL DEFAULT 'USD' CHECK (currency IN ('PEN','USD')),
+    billing_period             text NOT NULL CHECK (billing_period IN ('monthly','one_time')),
+    max_quantity               integer NULL CHECK (max_quantity > 0),
+    plan_codes                 text[] NOT NULL DEFAULT '{}',   -- Planes donde se ofrece; vacío = todos.
+    status                     text NOT NULL DEFAULT 'active' CHECK (status IN ('active','retired')),
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, code),
+    CHECK (kind <> 'extra_customers_block' OR unit_size IS NOT NULL)
+);
+COMMENT ON TABLE saas_addons IS 'Complementos que el proveedor suma a su plan: bloques de clientes adicionales, marcas adicionales y migración asistida.';
+
+CREATE TABLE tenant_accounts (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_organization_id     uuid NOT NULL REFERENCES organizations(id),   -- Organización del inquilino; se crea al dar de alta.
+    legal_name                 text NOT NULL,
+    tax_id                     text NULL CHECK (tax_id ~ '^[0-9A-Z-]{6,20}$'),   -- RUC u otro identificador fiscal.
+    country                    char(2) NOT NULL DEFAULT 'PE' CHECK (country ~ '^[A-Z]{2}$'),
+    contact_name               text NOT NULL,
+    contact_email              text NOT NULL CHECK (contact_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+    contact_phone              text NULL,
+    subdomain                  text NOT NULL CHECK (subdomain ~ '^[a-z0-9]([a-z0-9-]{1,28}[a-z0-9])$'),   -- Subdominio de NubeConecta (tumarca.nubeconecta.com).
+    saas_plan_id               uuid NOT NULL REFERENCES saas_plans(id),
+    billing_cycle              text NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','annual')),
+    status                     text NOT NULL DEFAULT 'trial' CHECK (status IN ('trial','active','past_due','suspended','cancelled','closed')),   -- Cambia solo con las acciones del ciclo de vida.
+    trial_ends_at              timestamptz NULL,
+    activated_at               timestamptz NULL,
+    past_due_since             timestamptz NULL,
+    suspended_at               timestamptz NULL,
+    cancelled_at               timestamptz NULL,
+    closed_at                  timestamptz NULL,
+    cancellation_reason        text NULL,
+    operator_customer_id       uuid NULL REFERENCES customers(id),   -- Cliente del operador que factura al inquilino.
+    operator_service_id        uuid NULL REFERENCES services(id),   -- Servicio del operador con la suscripción del plan.
+    data_export_file_id        uuid NULL REFERENCES files(id),
+    data_purge_after           date NULL,   -- Fecha desde la que se pueden borrar los datos tras el cierre.
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, subdomain),
+    UNIQUE (tenant_organization_id),
+    CHECK (status <> 'trial' OR trial_ends_at IS NOT NULL),
+    CHECK (status NOT IN ('active','past_due') OR activated_at IS NOT NULL),
+    CHECK (status <> 'past_due' OR past_due_since IS NOT NULL),
+    CHECK (status <> 'suspended' OR suspended_at IS NOT NULL),
+    CHECK (status NOT IN ('cancelled','closed') OR cancelled_at IS NOT NULL),
+    CHECK (status <> 'closed' OR (closed_at IS NOT NULL AND data_purge_after IS NOT NULL))
+);
+CREATE INDEX ON tenant_accounts (organization_id, status, trial_ends_at);
+COMMENT ON TABLE tenant_accounts IS 'Cada proveedor que usa NubeConecta (inquilino). La fila es del operador (organization_id) y apunta a la organización del inquilino, donde viven todos sus datos. Se cobra como servicio del operador (operator_customer_id, operator_service_id).';
+
+CREATE TABLE tenant_addons (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id          uuid NOT NULL REFERENCES tenant_accounts(id),
+    saas_addon_id              uuid NOT NULL REFERENCES saas_addons(id),
+    quantity                   integer NOT NULL DEFAULT 1 CHECK (quantity > 0),
+    status                     text NOT NULL DEFAULT 'active' CHECK (status IN ('active','ended')),
+    starts_at                  timestamptz NOT NULL DEFAULT now(),
+    ends_at                    timestamptz NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (status <> 'ended' OR ends_at IS NOT NULL),
+    CHECK (ends_at IS NULL OR ends_at >= starts_at)
+);
+COMMENT ON TABLE tenant_addons IS 'Complementos contratados por un inquilino, con cantidad y vigencia; se facturan como líneas de su servicio en el operador.';
+
+CREATE TABLE tenant_signups (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    source                     text NOT NULL DEFAULT 'website' CHECK (source IN ('website','sales')),
+    contact_name               text NOT NULL,
+    contact_email              text NOT NULL CHECK (contact_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+    contact_phone              text NOT NULL,
+    company_name               text NOT NULL,
+    customer_count_range       text NOT NULL CHECK (customer_count_range IN ('lt_100','from_100_to_500','from_500_to_2000','gt_2000')),
+    country                    char(2) NOT NULL DEFAULT 'PE' CHECK (country ~ '^[A-Z]{2}$'),
+    tax_id                     text NULL,
+    subdomain                  text NOT NULL CHECK (subdomain ~ '^[a-z0-9]([a-z0-9-]{1,28}[a-z0-9])$'),
+    saas_plan_id               uuid NULL REFERENCES saas_plans(id),
+    billing_cycle              text NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly','annual')),
+    extra_customer_blocks      integer NOT NULL DEFAULT 0 CHECK (extra_customer_blocks >= 0),
+    status                     text NOT NULL DEFAULT 'received' CHECK (status IN ('received','email_pending','provisioning','provisioned','rejected','duplicate')),
+    email_verified_at          timestamptz NULL,
+    tenant_account_id          uuid NULL REFERENCES tenant_accounts(id),
+    rejection_reason           text NULL,
+    legal_document_version_ids uuid[] NOT NULL DEFAULT '{}',   -- Versiones de términos y privacidad aceptadas.
+    utm                        jsonb NOT NULL DEFAULT '{}',
+    ip_hash                    char(64) NULL,   -- HMAC de la IP; nunca la IP.
+    idempotency_key            text NOT NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, idempotency_key),
+    CHECK (status <> 'provisioned' OR tenant_account_id IS NOT NULL),
+    CHECK (status <> 'rejected' OR rejection_reason IS NOT NULL)
+);
+CREATE INDEX ON tenant_signups (organization_id, status, created_at DESC);
+CREATE INDEX ON tenant_signups (organization_id, lower(contact_email));
+COMMENT ON TABLE tenant_signups IS 'Registros de prueba gratuita que llegan desde la web comercial (nubeconecta.com) o que carga ventas. Al aprobarse (automático o manual) crean la cuenta del proveedor.';
+
+CREATE TABLE tenant_domains (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id          uuid NOT NULL REFERENCES tenant_accounts(id),
+    hostname                   text NOT NULL CHECK (hostname ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'),
+    kind                       text NOT NULL CHECK (kind IN ('platform_subdomain','custom_portal','custom_panel')),
+    status                     text NOT NULL DEFAULT 'pending_dns' CHECK (status IN ('pending_dns','verifying','active','failed','removed')),
+    verification_token         text NOT NULL,   -- Valor del registro TXT de verificación.
+    dns_target                 text NOT NULL,   -- Destino CNAME que debe configurar el proveedor.
+    verified_at                timestamptz NULL,
+    last_checked_at            timestamptz NULL,
+    ssl_status                 text NOT NULL DEFAULT 'pending' CHECK (ssl_status IN ('pending','issued','failed')),
+    ssl_expires_at             timestamptz NULL,
+    failure_reason             text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (status <> 'active' OR (verified_at IS NOT NULL AND ssl_status = 'issued')),
+    CHECK (status <> 'failed' OR failure_reason IS NOT NULL)
+);
+CREATE UNIQUE INDEX tenant_domains_hostname_live ON tenant_domains (hostname) WHERE status <> 'removed';
+COMMENT ON TABLE tenant_domains IS 'Dominios por los que se entra al panel y al portal de un inquilino: el subdominio de NubeConecta y los dominios propios verificados por DNS con certificado ACME.';
+
+CREATE TABLE tenant_usage_snapshots (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id          uuid NOT NULL REFERENCES tenant_accounts(id),
+    snapshot_date              date NOT NULL,
+    active_customers           integer NOT NULL CHECK (active_customers >= 0),
+    brands                     integer NOT NULL CHECK (brands >= 0),
+    staff_users                integer NOT NULL CHECK (staff_users >= 0),
+    storage_mb                 integer NOT NULL DEFAULT 0 CHECK (storage_mb >= 0),
+    over_limit                 boolean NOT NULL DEFAULT false,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, tenant_account_id, snapshot_date)
+);
+COMMENT ON TABLE tenant_usage_snapshots IS 'Foto diaria del consumo de cada inquilino frente a los límites de su plan (job ComputeTenantUsage). Base de los avisos de límite y de la facturación de bloques adicionales.';
+
+CREATE TABLE tenant_lifecycle_events (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id          uuid NOT NULL REFERENCES tenant_accounts(id),
+    from_status                text NULL CHECK (from_status IN ('trial','active','past_due','suspended','cancelled','closed')),
+    to_status                  text NOT NULL CHECK (to_status IN ('trial','active','past_due','suspended','cancelled','closed')),
+    reason                     text NULL,
+    actor_type                 text NOT NULL CHECK (actor_type IN ('system','staff','tenant')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL
+);
+CREATE INDEX ON tenant_lifecycle_events (organization_id, tenant_account_id, created_at DESC);
+COMMENT ON TABLE tenant_lifecycle_events IS 'Historial inalterable de cambios de estado de cada inquilino (solo inserción).';
+
+CREATE TABLE external_migrations (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id          uuid NULL REFERENCES tenant_accounts(id),   -- Inquilino destino cuando la ejecuta el operador.
+    source_system              text NOT NULL CHECK (source_system IN ('whmcs','blesta','boxbilling','hostbill','clientexec','csv')),
+    source_kind                text NOT NULL CHECK (source_kind IN ('database_dump','api','csv_bundle')),
+    source_version             text NULL,
+    file_id                    uuid NULL REFERENCES files(id),   -- Volcado SQL o paquete CSV subido.
+    credentials_secret_id      uuid NULL REFERENCES secrets(id),   -- Credenciales de la API de origen en la bóveda.
+    entities                   text[] NOT NULL DEFAULT '{}' CHECK (entities <@ ARRAY['customers','contacts','products','services','domains','invoices','payments','tickets']::text[]),
+    mapping                    jsonb NOT NULL DEFAULT '{}',
+    counts                     jsonb NOT NULL DEFAULT '{}',
+    status                     text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','analyzing','mapped','dry_run_ready','importing','completed','failed','cancelled')),
+    report_file_id             uuid NULL REFERENCES files(id),
+    started_at                 timestamptz NULL,
+    finished_at                timestamptz NULL,
+    error_message              text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (source_kind <> 'api' OR credentials_secret_id IS NOT NULL),
+    CHECK (source_kind = 'api' OR file_id IS NOT NULL OR status = 'draft'),
+    CHECK (status <> 'failed' OR error_message IS NOT NULL),
+    CHECK (status NOT IN ('completed','failed') OR finished_at IS NOT NULL)
+);
+CREATE INDEX ON external_migrations (organization_id, status, created_at DESC);
+COMMENT ON TABLE external_migrations IS 'Migración de datos desde otro software de hosting (WHMCS, Blesta, BoxBilling, HostBill, Clientexec) o un paquete CSV: análisis, mapeo, simulación e importación con reporte. La usa el operador para un inquilino nuevo o un proveedor para sí mismo.';
+
+CREATE TABLE external_migration_items (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    external_migration_id      uuid NOT NULL REFERENCES external_migrations(id),
+    entity                     text NOT NULL CHECK (entity IN ('customers','contacts','products','services','domains','invoices','payments','tickets')),
+    external_id                text NOT NULL,
+    target_table               text NULL,
+    target_id                  uuid NULL,
+    status                     text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','imported','skipped','error')),
+    error_message              text NULL,
+    payload_sha256             char(64) NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, external_migration_id, entity, external_id),
+    CHECK (status <> 'imported' OR (target_table IS NOT NULL AND target_id IS NOT NULL)),
+    CHECK (status <> 'error' OR error_message IS NOT NULL)
+);
+COMMENT ON TABLE external_migration_items IS 'Cada registro del sistema de origen con su destino: hace la migración reanudable e idempotente y deja trazabilidad entre el id externo y el nuevo.';
+
+CREATE TABLE site_templates (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    code                       text NOT NULL CHECK (code ~ '^[a-z][a-z0-9-]{1,40}$'),
+    name                       text NOT NULL,
+    segment                    text NOT NULL CHECK (segment IN ('smb_b2b','cloud_vps','entrepreneurs','education','agency','enterprise')),
+    description                text NULL,
+    preview_file_id            uuid NULL REFERENCES files(id),
+    status                     text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','retired')),
+    sort_order                 integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, code)
+);
+COMMENT ON TABLE site_templates IS 'Biblioteca de plantillas visuales de sitio WordPress (tema de bloques con patrones y shortcodes ya colocados) que un proveedor instala para su marca (docs/00 §28).';
+
+CREATE TABLE site_template_versions (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    site_template_id           uuid NOT NULL REFERENCES site_templates(id),
+    version_label              text NOT NULL CHECK (version_label ~ '^[0-9]+\.[0-9]+\.[0-9]+$'),
+    manifest                   jsonb NOT NULL,
+    package_file_id            uuid NOT NULL REFERENCES files(id),
+    changelog                  text NULL,
+    status                     text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','superseded')),
+    published_at               timestamptz NULL,
+    published_by               uuid NULL REFERENCES users(id),
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, site_template_id, version_label),
+    CHECK (status = 'draft' OR published_at IS NOT NULL)
+);
+CREATE UNIQUE INDEX site_template_versions_one_published ON site_template_versions (site_template_id) WHERE status = 'published';
+COMMENT ON TABLE site_template_versions IS 'Versión publicada de una plantilla: manifiesto (páginas, patrones, shortcodes requeridos, tokens editables) y paquete del tema. Una sola publicada por plantilla.';
+
+CREATE TABLE site_template_installs (
+    id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id            uuid NOT NULL REFERENCES organizations(id),
+    brand_id                   uuid NOT NULL REFERENCES brands(id),
+    site_template_version_id   uuid NOT NULL REFERENCES site_template_versions(id),
+    wp_site_id                 uuid NULL REFERENCES wp_sites(id),
+    brand_theme_version_id     uuid NULL REFERENCES brand_theme_versions(id),   -- Tokens de marca aplicados (colores, tipografía, logo).
+    status                     text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','provisioning','preview_ready','published','failed','cancelled')),
+    preview_url                text NULL,
+    steps                      jsonb NOT NULL DEFAULT '[]',
+    attempts                   integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    error_message              text NULL,
+    started_at                 timestamptz NULL,
+    finished_at                timestamptz NULL,
+    published_at               timestamptz NULL,
+    idempotency_key            text NOT NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (organization_id, idempotency_key),
+    CHECK (status NOT IN ('preview_ready','published') OR (wp_site_id IS NOT NULL AND preview_url IS NOT NULL)),
+    CHECK (status <> 'published' OR published_at IS NOT NULL),
+    CHECK (status <> 'failed' OR error_message IS NOT NULL)
+);
+CREATE INDEX ON site_template_installs (organization_id, brand_id, created_at DESC);
+COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca: crea o actualiza el sitio en WordPress Multisite con el tema, los patrones, las páginas con shortcodes y el token del Hub Connector, con vista previa antes de publicar.';
+
+-- Una cuenta de proveedor solo puede pertenecer a la organización operadora y apuntar a una organización inquilina.
+CREATE OR REPLACE FUNCTION hub_tenant_accounts_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (SELECT kind FROM organizations WHERE id = NEW.organization_id) <> 'operator' THEN
+        RAISE EXCEPTION 'tenant_accounts.organization_id debe ser la organización operadora';
+    END IF;
+    IF (SELECT kind FROM organizations WHERE id = NEW.tenant_organization_id) <> 'tenant' THEN
+        RAISE EXCEPTION 'tenant_accounts.tenant_organization_id debe ser una organización inquilina';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER tenant_accounts_guard BEFORE INSERT OR UPDATE OF organization_id, tenant_organization_id ON tenant_accounts
+    FOR EACH ROW EXECUTE FUNCTION hub_tenant_accounts_guard();
+
 -- =====================================================================
 -- Tablas solo de inserción: bloqueo por trigger (también para el dueño)
 -- =====================================================================
@@ -5106,7 +5364,8 @@ BEGIN
     FOREACH t IN ARRAY ARRAY[
         'audit_events','secret_access_logs','setting_changes','notification_deliveries','webhook_events',
         'notification_delivery_events','webhook_event_processings','ai_messages',
-        'legal_acceptances','lead_stage_changes','complaint_deletions','rich_text_versions'
+        'legal_acceptances','lead_stage_changes','complaint_deletions','rich_text_versions',
+        'tenant_lifecycle_events'
     ] LOOP
         EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION hub_forbid_mutation()',
                        t || '_no_mutation', t);
@@ -5137,7 +5396,8 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO hub_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON
     audit_events, secret_access_logs, setting_changes, notification_deliveries, webhook_events,
     notification_delivery_events, webhook_event_processings, ai_messages,
-    legal_acceptances, lead_stage_changes, complaint_deletions, rich_text_versions
+    legal_acceptances, lead_stage_changes, complaint_deletions, rich_text_versions,
+    tenant_lifecycle_events
 FROM hub_app;
 
 -- Las consultas WHOIS no se editan; solo las borra la purga por retención (web_connector.whois.retention_days).

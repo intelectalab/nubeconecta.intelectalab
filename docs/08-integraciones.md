@@ -852,6 +852,51 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Alternativa manual | Sin capacidad de disponibilidad en ningún registrador de la extensión: la extensión no se ofrece en `[hub_whois]` y la web muestra "Solicitar cotización". |
 | Qué verificar antes de construir | **NO VERIFICADO:** si Namecheap, NameSilo y PoloDomains ofrecen por API disponibilidad, WHOIS o RDAP y sugerencias, con qué límites de consulta y si sus condiciones permiten mostrar esos datos en una web pública; disponibilidad de RDAP para .pe, .com.pe, .cl, .mx y .co y sus condiciones de uso; si devuelven precios premium (fichas 11 a 13; `docs/11`, D-35). |
 
+### 38. Web comercial de NubeConecta (`nubeconecta-web`)
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Que la web comercial `nubeconecta.com` (Next.js + Payload CMS, repositorio aparte) muestre los planes vigentes, verifique subdominios, registre pruebas gratuitas, muestre el tipo de cambio y el estado de la plataforma, sin copiar datos a mano. |
+| Interfaz | API pública de TEN: `/public/saas/plans`, `/public/saas/subdomain-availability`, `/public/saas/signups`, `/public/saas/signups/verify-email`, `/public/exchange-rates/latest`, `/public/platform-status` (docs/06). |
+| Autenticación | Token de servicio de la organización operadora con la habilidad `saas:signup` para verificar subdominios y registrar; el resto es abierto. |
+| Dónde vive la credencial | En la bóveda del sistema (emisión) y como variable de entorno del servidor de la web; nunca en el navegador ni en el CMS. |
+| Permisos mínimos | Solo `saas:signup`; el token no da acceso a `/admin` ni a `/portal`. |
+| Límites y reintentos | Límite por HMAC de la IP del visitante (`tenancy.signup.limit_per_ip_per_hour`), que la web reenvía en `X-Hub-Visitor-Ip`; la web reintenta un registro con la misma `Idempotency-Key` sin duplicar. Caché de lectura `tenancy.public.cache_minutes`. |
+| Privacidad | La contraseña del administrador viaja una sola vez y solo queda como hash; la web no guarda la contraseña ni el registro completo, solo el recibo. |
+| Errores | Sistema caído → la web muestra el formulario de contacto como alternativa y guarda el intento en su CMS para que ventas lo cargue a mano. |
+| Alternativa manual | Ventas registra la prueba en P-TEN-03 a partir del contacto recibido. |
+| Qué verificar antes de construir | Dominio de la web y del panel definitivos (`tenancy.platform_domain`), y el captcha de la web (D-24). |
+
+### 39. DNS y ACME para dominios propios de proveedores
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Verificar que un proveedor controla el dominio propio de su portal o panel y emitirle un certificado. |
+| Interfaz | Resolución DNS pública de TXT (`_nubeconecta-verify.<dominio>` con `tenant_domains.verification_token`) y CNAME (`tenant_domains.dns_target`), y el cliente ACME de la ficha 28 con desafío HTTP-01 en el proxy de la plataforma. |
+| Autenticación | No requiere: consulta DNS pública; ACME con la cuenta de la plataforma. |
+| Dónde vive la credencial | Clave de cuenta ACME en la bóveda. |
+| Permisos mínimos | Solo lectura de DNS; nunca se escribe en el DNS del proveedor. |
+| Límites y reintentos | `CheckTenantDomains` cada `tenancy.domains.dns_check_minutes` minutos hasta `tenancy.domains.verification_max_hours` horas; respeta los límites de emisión de la autoridad ACME (renovación 30 días antes). |
+| Privacidad | Solo se guardan el nombre del dominio y su estado. |
+| Errores | DNS incorrecto → sigue `verifying` con el motivo visible; certificado rechazado → `ssl_status = failed` y aviso. |
+| Alternativa manual | El proveedor sigue usando su subdominio de NubeConecta. |
+| Qué verificar antes de construir | Proxy o balanceador que atiende los dominios propios y su recarga de certificados sin reinicio (definir con infraestructura). |
+
+### 40. Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec y CSV
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Traer a NubeConecta los clientes, contactos, productos, servicios, dominios, facturas, pagos y tickets de un proveedor que usa otro sistema. |
+| Interfaz | Lector por origen (`ExternalSourceReader`) con `analyze`, `read` por entidad y lote, y mapeo; job `RunExternalMigration`. Origen por volcado de base de datos (`database_dump`), API del sistema de origen (`api`) o paquete CSV con plantilla propia (`csv_bundle`). |
+| Autenticación | Credenciales de la API del sistema de origen guardadas en la bóveda (`external_migrations.credentials_secret_id`); el volcado o el CSV se suben a `files`. |
+| Dónde vive la credencial | Bóveda; se revoca al terminar la migración. |
+| Permisos mínimos | Solo lectura en el sistema de origen. |
+| Límites y reintentos | Archivos hasta `automation.external_migration.max_file_mb` MB; lotes de `automation.external_migration.batch_size`; reanudable e idempotente (RN-AUT-021). |
+| Privacidad | No se importan contraseñas ni datos de tarjeta; el volcado se borra al cerrar la migración y el reporte se conserva `automation.external_migration.report_retention_days` días. |
+| Errores | Registro con error → `external_migration_items.status = error` con motivo, sin detener el lote. |
+| Alternativa manual | Paquete CSV con la plantilla de NubeConecta. |
+| Qué verificar antes de construir | **NO VERIFICADO:** estructura de la base y de la API de cada versión de WHMCS, Blesta, BoxBilling, HostBill y Clientexec; se recomienda empezar por WHMCS 8 y CSV. |
+
 ## Resumen de verificación
 
 | Proveedor | Estado | Qué quedó confirmado |
@@ -868,6 +913,9 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Plugin Hub Connector y WordPress Multisite | Especificado en `docs/13`; WordPress no reconsultado | Hosting, versiones, tema, constructor y plugins de SEO, cookies y caché: NO VERIFICADO. |
 | WHOIS y RDAP de registradores para `[hub_whois]` | NO VERIFICADO | Capacidades de disponibilidad, WHOIS o RDAP y sugerencias por registrador, límites y condiciones de uso público (`docs/11`, D-35). |
 | Herramienta de respaldos de cPanel, captcha, ACME, píxeles de marketing | NO VERIFICADO | Herramienta o proveedor por elegir o por confirmar (`docs/11`, D-21, D-24, D-30, D-33, T-23). |
+| Web comercial de NubeConecta | Especificado en `nubeconecta-web` | API pública de TEN definida en este kit. |
+| DNS y ACME para dominios de proveedores | Según ficha 28 | Proxy de dominios propios por definir con infraestructura. |
+| WHMCS, Blesta, BoxBilling, HostBill, Clientexec | NO VERIFICADO | Estructura de base y API de cada versión. |
 | Resto | Según kit | No se reconsultaron al preparar el kit; confirmar antes de construir. |
 
 ## Fuentes
@@ -893,3 +941,4 @@ URLs abiertas o consultadas durante la preparación (7 de octubre de 2026):
 - Alcance de docs/00 §26: interfaz `WordpressPluginNotifier` y sus DTO (`WpSiteTarget`, `CacheInvalidation`, `InvalidationResult`); job `SendWpCacheInvalidations`; ruta REST del plugin `/wp-json/hub-connector/v1/invalidate`. Se retiraron `WordpressConnector`, `SearchConsoleConnector`, `PageSpeedConnector`, la ruta `/api/v1/webhooks/wordpress` y los jobs `RenewSiteCertificates`, `SyncWordpressSources`, `SyncSearchConsoleStats` y `MeasurePagePerformance`.
 - Uso de `providers.provider_account.approve` (acción estándar) para habilitar escritura por cuenta.
 - Alcance de docs/00 §27: métodos `RegistrarConnector::checkAvailability`, `whois` y `suggest` y sus DTO (`AvailabilityResult`, `WhoisData`, `DomainSuggestion`); job `PurgeWhoisLookups`; cabecera `X-Hub-Visitor-Ip`; ruta REST del plugin `/wp-json/hub-connector/v1/whois`.
+- Alcance de docs/00 §28: interfaz `ExternalSourceReader` y job `RunExternalMigration`; registro TXT `_nubeconecta-verify`; cabecera `X-Hub-Visitor-Ip` también en `/public/saas/*`.
