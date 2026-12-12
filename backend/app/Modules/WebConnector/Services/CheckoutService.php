@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WebConnector\Services;
 
+use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Customers\Models\Customer;
@@ -74,22 +75,43 @@ final class CheckoutService
             $lines[] = $addon['line'];
         }
 
-        $invoice = $this->invoices->draftForCheckout($customer->id, $brandId, $currency, $lines, [
-            'origin' => 'self_service_checkout', 'self_service' => true,
-            'plan_id' => (string) $plan->id, 'domain' => isset($in['domain']) ? (string) $in['domain'] : null,
-            'wp_site_id' => (string) $site->id,
-            'addons' => array_values(array_map(static fn (array $a): string => $a['id'], $addonLines)),
-            'coupon_code' => $coupon?->code,
-            'coupon_discount_minor' => $firstDiscount ?: null,
-        ]);
-        $invoice = $this->invoices->issue($invoice, null);
+        $addonIds = array_values(array_map(static fn (array $a): string => $a['id'], $addonLines));
 
-        // Cuenta el uso del cupón recién después de emitir, de forma atómica: el update
-        // condicional (y el CHECK uses_count <= max_uses) evita pasarse del límite en carrera.
-        if ($coupon !== null && $firstDiscount > 0) {
-            DB::table('coupons')->where('id', $coupon->id)
-                ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses'))
-                ->update(['uses_count' => DB::raw('uses_count + 1'), 'updated_at' => now()]);
+        // 4c) Idempotencia: un reenvío del MISMO carrito (doble clic, botón "atrás", reintento
+        // tras abandonar el pago) reusa la factura de autoservicio aún impaga en vez de emitir un
+        // duplicado. Así el cliente no acumula varias facturas idénticas —ni recibe varios avisos
+        // de cobranza por ellas (una factura por carrito dentro de una ventana de 24 h).
+        $cartHash = self::cartHash($plan->id, $currency, $addonIds, $coupon?->code, $in);
+        $invoice = Invoice::query()
+            ->where('customer_id', $customer->id)
+            ->whereIn('status', ['issued', 'partially_paid', 'overdue'])
+            ->whereRaw("custom->>'origin' = 'self_service_checkout'")
+            ->whereRaw("custom->>'cart_hash' = ?", [$cartHash])
+            ->where('created_at', '>=', now()->subHours(24))
+            ->orderByDesc('created_at')
+            ->first();
+
+        if ($invoice === null) {
+            // 4d) Factura nueva del primer periodo (IGV incluido), marcada como autoservicio.
+            $invoice = $this->invoices->draftForCheckout($customer->id, $brandId, $currency, $lines, [
+                'origin' => 'self_service_checkout', 'self_service' => true,
+                'plan_id' => (string) $plan->id, 'domain' => isset($in['domain']) ? (string) $in['domain'] : null,
+                'wp_site_id' => (string) $site->id,
+                'addons' => $addonIds,
+                'coupon_code' => $coupon?->code,
+                'coupon_discount_minor' => $firstDiscount ?: null,
+                'cart_hash' => $cartHash,
+            ]);
+            $invoice = $this->invoices->issue($invoice, null);
+
+            // Cuenta el uso del cupón recién después de emitir, de forma atómica: el update
+            // condicional (y el CHECK uses_count <= max_uses) evita pasarse del límite en carrera.
+            // Solo al emitir una factura NUEVA: un reenvío reusa la factura y no recuenta el cupón.
+            if ($coupon !== null && $firstDiscount > 0) {
+                DB::table('coupons')->where('id', $coupon->id)
+                    ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses'))
+                    ->update(['uses_count' => DB::raw('uses_count + 1'), 'updated_at' => now()]);
+            }
         }
 
         // 5) Arranca el pago con Mercado Pago (Checkout Pro) → URL de redirección.
@@ -106,6 +128,27 @@ final class CheckoutService
             'amount_minor' => (int) $invoice->total_minor,
             'currency' => $currency,
         ];
+    }
+
+    /**
+     * Firma estable del carrito para deduplicar reenvíos del checkout: mismo plan, moneda,
+     * complementos (orden indiferente), cupón y dominio producen el mismo hash.
+     *
+     * @param  list<string>  $addonIds
+     * @param  array<string, mixed>  $in
+     */
+    private static function cartHash(string|int $planId, string $currency, array $addonIds, ?string $couponCode, array $in): string
+    {
+        $addons = $addonIds;
+        sort($addons);
+
+        return hash('sha256', (string) json_encode([
+            'plan' => (string) $planId,
+            'currency' => $currency,
+            'addons' => array_values($addons),
+            'coupon' => $couponCode !== null ? mb_strtoupper(trim($couponCode)) : null,
+            'domain' => isset($in['domain']) ? mb_strtolower(trim((string) $in['domain'])) : null,
+        ], JSON_UNESCAPED_UNICODE));
     }
 
     /**

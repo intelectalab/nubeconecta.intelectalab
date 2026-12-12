@@ -41,6 +41,10 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->app->forgetScopedInstances();
         Http::preventStrayRequests();
         Http::fake(function (HttpRequest $r) {
+            // Reuso de un checkout vigente: GET /checkout/preferences/{id} (checkoutUrl()).
+            if (preg_match('#/checkout/preferences/[^/?]+$#', $r->url()) === 1) {
+                return Http::response(['id' => 'pref', 'init_point' => 'https://www.mercadopago.com.pe/x', 'sandbox_init_point' => 'https://sandbox.mercadopago.com.pe/x']);
+            }
             if (str_ends_with($r->url(), '/checkout/preferences')) {
                 return Http::response(['id' => 'pref-'.(++$this->prefs), 'init_point' => 'https://www.mercadopago.com.pe/x', 'sandbox_init_point' => 'https://sandbox.mercadopago.com.pe/x'], 201);
             }
@@ -52,9 +56,10 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         });
 
         // El plan mensual ($this->monthly, 1990 PEN) pertenece a hostingProduct; lo hacemos vendible en línea.
+        // Marcar el producto «venta en línea» crea su ficha (product_listings) por marca de forma
+        // automática (ProductController::syncOnlineListings): no hace falta crearla a mano.
         $ver = $this->getJson("/api/v1/admin/products/{$this->hostingProduct}")->json('data.version');
         $this->patchJson("/api/v1/admin/products/{$this->hostingProduct}", ['version' => $ver, 'sellable_online' => true])->assertOk();
-        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $this->hostingProduct, 'brand_id' => $this->brand, 'display_name' => ['es' => 'Hosting Emprendedor'], 'sellable_online' => true], $this->key())->assertCreated();
 
         // Sitio WP + token (scope read) directo en BD: un token read vale con el sitio en 'pending'.
         $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
@@ -135,7 +140,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $addon = $this->postJson('/api/v1/admin/products', ['code' => 'BACKUP', 'category_id' => $category, 'brand_id' => $this->brand, 'name' => 'Respaldo extra', 'billing_type' => 'recurring'])->assertCreated()->json('data.id');
         $ver = $this->getJson("/api/v1/admin/products/{$addon}")->json('data.version');
         $this->patchJson("/api/v1/admin/products/{$addon}", ['version' => $ver, 'sellable_online' => true])->assertOk();
-        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $addon, 'brand_id' => $this->brand, 'display_name' => ['es' => 'Respaldo extra'], 'sellable_online' => true], $this->key())->assertCreated();
+        // La ficha (product_listings) se crea sola al marcar «venta en línea».
         $addonPlan = $this->postJson('/api/v1/admin/plans', ['product_id' => $addon, 'code' => 'bk-m', 'name' => 'Mensual', 'cycle' => 'monthly'])->assertCreated()->json('data.id');
         $this->postJson('/api/v1/admin/plan-prices', ['plan_id' => $addonPlan, 'currency' => 'PEN', 'price_minor' => 1000, 'effective_from' => '2020-01-01'])->assertCreated();
         DB::table('product_addons')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'product_id' => $this->hostingProduct, 'addon_product_id' => $addon, 'is_required' => false, 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -325,5 +330,42 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(1, DB::table('tasks')->where('customer_id', $customer)->count());
         $this->assertSame(1, DB::table('users')->where('email', 'bryan@cliente.test')->count());
         $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
+    }
+
+    public function test_resubmitting_same_cart_reuses_invoice(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $first = $this->checkout($this->validBuyer())->assertCreated()->json('data');
+        $second = $this->checkout($this->validBuyer())->assertCreated()->json('data');
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // Un reenvío del MISMO carrito reusa la factura impaga: no crea una segunda.
+        $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
+        $this->assertSame($first['invoice_number'], $second['invoice_number']);
+        $this->assertSame((int) $first['amount_minor'], (int) $second['amount_minor']);
+    }
+
+    public function test_different_cart_creates_a_separate_invoice(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $this->checkout($this->validBuyer(['domain' => 'uno.pe']))->assertCreated();
+        $this->checkout($this->validBuyer(['domain' => 'dos.pe']))->assertCreated();
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // Un carrito distinto (otro dominio) sí crea su propia factura.
+        $this->assertSame(2, DB::table('invoices')->where('customer_id', $customer)->count());
+    }
+
+    public function test_resubmit_with_coupon_does_not_double_count_use(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $id = $this->coupon('BIENVENIDA10');
+        $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated();
+        $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated();
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // El reenvío reusa la factura: ni duplica el comprobante ni recuenta el cupón.
+        $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
+        $this->assertSame(1, (int) DB::table('coupons')->where('id', $id)->value('uses_count'));
     }
 }
