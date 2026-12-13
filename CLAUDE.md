@@ -99,7 +99,7 @@ Del alcance de la v1.7 no existe nada salvo el widget: ni el módulo TEN complet
 
 Tampoco existe el soporte de NubeConecta al proveedor (v1.8, `CAMBIOS-v1.8.md`): está en el contrato (RN-TEN-017 a RN-TEN-021, P-TEN-06, `/admin/tenancy/my-support-tickets`, columna `tickets.tenant_account_id`) y es la historia 517 del backlog. Depende de `tenant_accounts`, así que no se puede programar antes de resolver el conflicto de Tenancy de la sección siguiente. Al implementarlo, reutiliza el módulo Support (tickets, mensajes, SLA, avisos): no crees una mesa de ayuda paralela dentro de Tenancy.
 
-La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia 518), la asignación por departamento (RN-HLP-013 y RN-HLP-014, historia 88) y el aviso de ticket crítico (RN-HLP-015, historia 519) tampoco existen todavía, pero no dependen de Tenancy: van en el módulo Support actual.
+La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia 518), la asignación por departamento (RN-HLP-013 y RN-HLP-014, historia 88) y el aviso de ticket crítico (RN-HLP-015, historia 519) tampoco existen todavía, pero no dependen de Tenancy: van en el módulo Support actual. Lo mismo la fecha única de facturación (RN-BIL-066 a RN-BIL-069, historia 520, módulo Billing) y la renovación interna de dominios (RN-DOM-018, historia 521, módulo Domains); ojo: la 521 cambia RN-DOM-012, que hoy exige factura pagada para renovar.
 
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
@@ -125,7 +125,7 @@ Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 785 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 787 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |

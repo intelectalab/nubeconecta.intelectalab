@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 419 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 421 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -1060,6 +1060,16 @@ Como administrador, quiero registrar transferencias, para saber por qué registr
 Criterios de aceptación:
 - Estado de transferencia con fechas
 - Historial de registradores por dominio
+
+### 521 · Renovación interna de dominios cubiertos por la fecha comercial (High)
+
+Como operación, quiero que un dominio ya pagado por el cliente se renueve solo en su fecha real con el registrador, para cobrar una vez al año sin dejar vencer nada.
+
+Criterios de aceptación:
+- RenewCoveredDomains crea la operación renewal domains.covered_renewal_days_before días antes de la fecha real cuando la fecha comercial es posterior
+- No emite factura al cliente y registra el costo del registrador en el servicio
+- Servicio suspendido o cancelado: no renueva y avisa a soporte según domains.internal_notice_days
+- Un reintento no crea una segunda operación
 
 ## Inventario de infraestructura · `bloque-C Inventory`
 
@@ -2558,6 +2568,19 @@ Como facturación, quiero elegir por cliente cómo agrupar, para adaptarme a cad
 
 Criterios de aceptación:
 - Preferencia por cliente: una factura por servicio o consolidada por ventana
+- Tercera opción, fecha única anual, según la historia Fecha única de facturación anual por cliente
+
+### 520 · Fecha única de facturación anual por cliente (High)
+
+Como cliente con servicios que vencen en fechas distintas, quiero pagar todo una sola vez al año, para no recibir facturas en fechas diferentes.
+
+Criterios de aceptación:
+- El cliente puede estar en modo por servicio, agrupado o fecha única con día y mes (1 a 28)
+- Alinear a la fecha única muestra antes, por servicio, la fecha actual, la nueva y el tramo prorrateado, y al confirmar emite una sola factura de ajuste (sin cobro si billing.unified_date.charge_alignment es falso)
+- Solo se alinean los ciclos de billing.unified_date.cycles; los demás quedan excluidos con su motivo
+- Desde la alineación GenerateRenewalInvoices emite una sola factura anual por cliente y una sola secuencia de avisos
+- Un servicio nuevo se prorratea hasta la fecha única, o hasta la del año siguiente si faltan menos de billing.unified_date.min_prorated_days días
+- Volver a otro modo no mueve fechas
 
 ## Finanzas y rentabilidad · `bloque-E Finance`
 

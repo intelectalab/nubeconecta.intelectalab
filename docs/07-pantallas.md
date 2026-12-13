@@ -65,7 +65,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-BRD-05 | Editor de tema con vista previa | BRD · Brands | sales | Guardar borrador; Verificar contraste; Enlace de vista previa; Publicar |
 | P-CUS-01 | Clientes | CUS · Customers | sales | Crear cliente; Exportar; Fusionar seleccionados |
 | P-CUS-02 | Formulario de cliente | CUS · Customers | sales | Guardar; Abrir posible duplicado |
-| P-CUS-03 | Ficha 360° del cliente | CUS · Customers | support | Editar cliente; Agregar nota; Nuevo ticket; Nuevo pedido; Estado de cuenta PDF |
+| P-CUS-03 | Ficha 360° del cliente | CUS · Customers | support | Editar cliente; Agregar nota; Nuevo ticket; Nuevo pedido; Estado de cuenta PDF; Alinear a la fecha única |
 | P-CUS-04 | Contactos y usuarios del portal | CUS · Customers | sales | Agregar contacto; Editar; Dar o quitar acceso al portal; Reenviar invitación; Eliminar |
 | P-CUS-05 | Fusión de clientes duplicados | CUS · Customers | admin | Confirmar fusión (escribiendo el código del absorbido) |
 | P-CUS-06 | Privacidad del titular | CUS · Customers | admin | Exportar datos del titular; Ejecutar eliminación/anonimización |

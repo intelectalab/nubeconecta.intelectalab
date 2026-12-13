@@ -700,7 +700,9 @@ CREATE TABLE customers (
     status                text NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
     tax_treatment         text NOT NULL DEFAULT 'taxed' CHECK (tax_treatment IN ('taxed','export')),
     is_withholding_agent  boolean NOT NULL DEFAULT false,  -- agente de retención de IGV
-    invoice_consolidation text NOT NULL DEFAULT 'consolidated' CHECK (invoice_consolidation IN ('consolidated','per_service')),
+    invoice_consolidation text NOT NULL DEFAULT 'consolidated' CHECK (invoice_consolidation IN ('consolidated','per_service','unified_date')),
+    billing_anchor_month  smallint NULL CHECK (billing_anchor_month BETWEEN 1 AND 12),   -- fecha única de facturación (RN-BIL-066)
+    billing_anchor_day    smallint NULL CHECK (billing_anchor_day BETWEEN 1 AND 28),
     origin_brand_id       uuid NOT NULL REFERENCES brands(id),
     account_manager_id    uuid NULL REFERENCES users(id),
     custom                jsonb NOT NULL DEFAULT '{}',
@@ -709,6 +711,7 @@ CREATE TABLE customers (
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     deleted_at timestamptz NULL,
+    CHECK (invoice_consolidation <> 'unified_date' OR (billing_anchor_month IS NOT NULL AND billing_anchor_day IS NOT NULL)),
     UNIQUE (organization_id, code)
 );
 CREATE UNIQUE INDEX customers_org_taxid_uq ON customers (organization_id, tax_id_type, tax_id)

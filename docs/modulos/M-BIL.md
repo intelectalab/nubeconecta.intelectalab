@@ -14,7 +14,7 @@ Un solo motor genera todos los documentos (facturas, boletas, notas de crédito 
 ## 2. Alcance
 
 **Incluye**
-- Generación diaria de borradores de renovación con la anticipación configurada; consolidación por cliente (una por servicio o agrupada por ventana); facturas manuales con líneas libres o de catálogo y cargos únicos y recurrentes combinados.
+- Generación diaria de borradores de renovación con la anticipación configurada; consolidación por cliente (una por servicio, agrupada por ventana o fecha única anual con alineación prorrateada de sus servicios, RN-BIL-066 a RN-BIL-069); facturas manuales con líneas libres o de catálogo y cargos únicos y recurrentes combinados.
 - Cálculo: prorrateo, descuentos, cupones con vigencia y límite de uso, saldo a favor automático si el cliente lo permite, porcentaje de administración en refacturación, IGV con tasa vigente en `tax_rates` o exportación de servicios si producto y cliente califican.
 - Emisión: serie y número del único RUC dentro de una transacción con bloqueo; PDF por marca, entidad e idioma; una factura emitida no se edita.
 - Notas de crédito y débito enlazadas que ajustan saldo; reembolsos totales o parciales con solicitud y autorización separadas, ejecutados por API cuando el medio lo permite.
@@ -284,6 +284,7 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 ## 11. Ajustes administrables
 
 - `billing.invoice_generation_days`, `billing.invoice_consolidation`, `billing.auto_apply_credit_balance`
+- Fecha única: `billing.unified_date.cycles`, `billing.unified_date.charge_alignment`, `billing.unified_date.min_prorated_days`
 - `billing.late_fee.enabled`, `billing.late_fee.type`, `billing.late_fee.value`, `billing.late_fee.grace_days`, `billing.late_fee.max_amount`, `billing.late_fee.document`
 - `billing.detraction.enabled`, `billing.detraction.percentage`, `billing.detraction.min_amount`, `billing.detraction.products`, `billing.detraction.bank_account`
 - `billing.export.invoice_note`
@@ -304,6 +305,7 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 - Notas de crédito y débito
 - PDF por marca e idioma
 - Facturación consolidada o separada
+- Fecha única de facturación anual por cliente
 - Registro de pago por transferencia
 - Validación de pagos con separación de funciones
 - Pagos parciales y anticipos
@@ -363,6 +365,7 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 - Reembolso parcial deja el pago `validated` con NC por el importe; la suma de reembolsos no supera el pago (422).
 - Contracargo sobre factura pagada la deja con saldo (`overdue` si venció) y abre alerta `chargeback`; ganado, el pago se reaplica.
 - Leer dos veces la misma liquidación no duplica líneas; la comisión real reemplaza la estimada al conciliar.
+- Fecha única: cliente con hosting anual que vence el 10-ago y fecha única 15-mar → la vista previa y la alineación muestran el mismo tramo prorrateado; al confirmar, una factura de ajuste; desde entonces una sola factura anual con ambos servicios. Servicio mensual → excluido con motivo. Servicio nuevo a 10 días de la fecha única → 10 días más un año.
 
 ## 14. Preguntas abiertas
 

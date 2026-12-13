@@ -366,6 +366,23 @@ Un solo motor genera todos los documentos a partir de las suscripciones y de los
 - Monedas: soles y dólares. La tasa de IGV vive en `tax_rates` con fecha de vigencia; la condición de exportación se marca por producto y por cliente, según el criterio del contador.
 - Tres importes se reportan por separado: facturado, cobrado e ingreso reconocido.
 
+### Fecha única de facturación y renovaciones con otra fecha
+
+Cada cliente elige cómo le llegan sus facturas (`customers.invoice_consolidation`):
+
+| Modo | Para quién | Cómo funciona |
+| --- | --- | --- |
+| Por servicio | El cliente que quiere cada servicio en su propia fecha | Una factura por servicio, en su fecha de vencimiento |
+| Agrupada | El cliente que prefiere menos facturas | Los servicios que vencen en la misma ventana de días van en una factura |
+| Fecha única | El cliente que quiere un solo pago al año | Todos sus servicios anuales se cobran juntos en un mismo día y mes (por ejemplo, cada 15 de marzo) |
+
+- Caso típico: un cliente trae su hosting y su dominio desde otro proveedor y cada uno vence en una fecha distinta, pero quiere pagar todo una vez al año. Se le asigna la fecha única y se alinean sus servicios a esa fecha.
+- Alinear muestra antes, servicio por servicio, la fecha actual, la nueva y el monto prorrateado del tramo que falta para llegar a la fecha única; al confirmar se emite una sola factura de ajuste con esos tramos. El operador puede no cobrar el ajuste (cortesía). Desde entonces el cliente recibe una sola factura y una sola secuencia de avisos por año.
+- Solo se alinean los servicios con ciclo anual o mayor; los mensuales y trimestrales siguen en su fecha, y la vista previa lo indica.
+- Un servicio nuevo de un cliente con fecha única se cobra primero en forma prorrateada hasta la fecha única y luego entra en la factura anual. Si faltan muy pocos días, la primera factura cubre hasta la fecha única del año siguiente.
+- Internamente, cada servicio se sigue renovando con su proveedor o registrador en su fecha real. Un dominio cuya fecha comercial ya cubre su fecha real en el registrador se renueva solo, sin factura nueva al cliente, y el costo queda registrado para la rentabilidad. Así el cliente paga una vez y NubeConecta renueva cada cosa cuando corresponde.
+- El cliente que prefiere recibir cada servicio por separado y en sus propias fechas usa el modo por servicio; cambiar de modo no mueve fechas ya alineadas: cada servicio vuelve a su propio ritmo en su siguiente renovación.
+
 ### Cobranza automática
 
 La secuencia por defecto es la que usa hoy la empresa; se administra desde el centro de configuración (sección 23) a nivel general, por marca, producto, cliente o contrato, y el más específico gana.
@@ -501,6 +518,7 @@ Todo lo que llama a un tercero o tarda más de un segundo corre en cola; ninguna
 | `RunDunningSequence` | Diario | Envía avisos y escala la mora |
 | `SyncResellerAccounts` | Cada 6 horas | Cuentas, dominios y consumo de cada reseller |
 | `SyncDomains` | Diario | Fechas de expiración y estado en registradores |
+| `RenewCoveredDomains` | Diario | Renueva con el registrador los dominios cuya fecha comercial ya cubre la fecha real, sin factura al cliente (RN-DOM-018) |
 | `SyncServers`, `SyncCloudResources` | Diario | Inventario y costos |
 | `CheckCapacityThresholds` | Cada hora | Alertas de 70 %, 85 % y 95 % |
 | `CheckSslAndDns` | Diario | SSL por vencer y registros SPF, DKIM, DMARC, MX |

@@ -6608,6 +6608,85 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/customers/{id}/billing-alignment:
+    post:
+      description: Alinea los servicios elegibles del cliente a su fecha única de facturación y emite una sola factura de ajuste con los tramos prorrateados (sin cobro si billing.unified_date.charge_alignment es falso). Exige que el cliente esté en invoice_consolidation = unified_date (422 si no). RN-BIL-067.
+      operationId: alignCustomerBillingDate
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingAlignmentInput'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingAlignmentResource'
+          description: Recurso creado.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Alinear servicios a la fecha única
+      tags:
+      - Billing (BIL)
+      x-module: BIL
+      x-permission: billing.invoice.create
+  /admin/customers/{id}/billing-alignment/preview:
+    post:
+      description: 'Simula la alineación sin guardar nada: por servicio, fecha comercial actual, fecha nueva, días del tramo e importe prorrateado; servicios excluidos con su motivo (ciclo no elegible, suspendido) y total de la factura de ajuste.'
+      operationId: previewCustomerBillingAlignment
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillingAlignmentInput'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingAlignmentResource'
+          description: Operación exitosa.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Vista previa de la alineación a la fecha única
+      tags:
+      - Billing (BIL)
+      x-module: BIL
+      x-permission: billing.invoice.view
   /admin/customers/{id}/contacts:
     get:
       tags:
@@ -43209,6 +43288,81 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/BankStatementLine'
+    BillingAlignment:
+      type: object
+      description: Resultado (o simulación) de alinear los servicios de un cliente a su fecha única de facturación.
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        anchor_date:
+          type: string
+          format: date
+          description: Fecha única de referencia usada en el cálculo.
+        charged:
+          type: boolean
+          description: Si el tramo se cobra (billing.unified_date.charge_alignment).
+        invoice_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Factura de ajuste emitida; nula en la vista previa o si no hay nada que cobrar.
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              service_id:
+                type: string
+                format: uuid
+              service_label:
+                type: string
+              cycle:
+                type: string
+              current_due_date:
+                type: string
+                format: date
+              new_due_date:
+                type: string
+                format: date
+              days:
+                type: integer
+              amount:
+                $ref: '#/components/schemas/Money'
+        excluded:
+          type: array
+          items:
+            type: object
+            properties:
+              service_id:
+                type: string
+                format: uuid
+              service_label:
+                type: string
+              reason:
+                type: string
+                enum:
+                - cycle_not_eligible
+                - service_not_active
+                - already_aligned
+        total:
+          $ref: '#/components/schemas/Money'
+    BillingAlignmentInput:
+      type: object
+      description: Servicios a alinear; sin service_ids se toman todos los elegibles del cliente.
+      properties:
+        service_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    BillingAlignmentResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/BillingAlignment'
     Brand:
       type: object
       description: Marca comercial.
@@ -45862,6 +46016,17 @@ components:
           enum:
           - consolidated
           - per_service
+          - unified_date
+        billing_anchor_month: &idanchor1
+          type: integer
+          minimum: 1
+          maximum: 12
+          description: Mes de la fecha única de facturación; obligatorio con invoice_consolidation = unified_date (RN-BIL-066).
+        billing_anchor_day: &idanchor2
+          type: integer
+          minimum: 1
+          maximum: 28
+          description: Día de la fecha única de facturación (1 a 28).
         is_withholding_agent: &id253
           type: boolean
         show_provider_names:
@@ -46010,6 +46175,8 @@ components:
         account_manager_id: *id250
         tax_treatment: *id251
         invoice_consolidation: *id252
+        billing_anchor_month: *idanchor1
+        billing_anchor_day: *idanchor2
         is_withholding_agent: *id253
         custom:
           type: object

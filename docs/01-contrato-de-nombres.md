@@ -184,7 +184,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `customers.tax_id_type`: `ruc`, `dni`, `ce`, `passport`, `foreign_tax_id`, `other`
 - `customers.status`: `active`, `inactive`
 - `customers.tax_treatment`: `taxed`, `export`
-- `customers.invoice_consolidation`: `consolidated`, `per_service`
+- `customers.invoice_consolidation`: `consolidated`, `per_service`, `unified_date`
 - `contacts.roles`: `billing`, `administrative`, `technical`, `authorized`
 - `communication_consents.channel`: `all`, `email`, `whatsapp`, `sms`, `phone`
 - `communication_consents.purpose`: `marketing`, `terms`, `privacy`

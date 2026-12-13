@@ -132,7 +132,10 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `billing.invoice_generation_days` | Días de anticipación con que se genera la factura en borrador antes de la próxima fecha de facturación de la suscripción. | `30` | global, brand, product, customer, contract | admin |
 | `billing.initial_invoice_due_days` | Días de plazo de pago de la factura inicial de un pedido, contados desde su emisión (0 = vence el mismo día). Las renovaciones vencen en la fecha de renovación. | `7` | global | admin, finance |
 | `billing.invoice_generation_days_by_cycle` | Días de anticipación por ciclo de facturación (clave = ciclo del plan). Un ciclo sin valor usa billing.invoice_generation_days. | `{}` | global, brand, product, customer, contract | admin |
-| `billing.invoice_consolidation` | Consolidar los servicios del cliente que vencen en la misma ventana en una factura, o emitir una factura por servicio. | null (por definir) | global, customer | admin |
+| `billing.invoice_consolidation` | Cómo se factura al cliente: consolidar los servicios que vencen en la misma ventana, una factura por servicio en su fecha, o fecha única anual (todos los servicios anuales juntos en un mismo día y mes). | null (por definir) | global, customer | admin |
+| `billing.unified_date.cycles` | Ciclos de suscripción que entran en la factura de fecha única; los demás siguen en su propia fecha. | `["annual","biennial","triennial"]` | global, customer | admin, finance |
+| `billing.unified_date.charge_alignment` | Cobrar el tramo prorrateado al alinear los servicios a la fecha única; en falso se alinea sin cobro (cortesía). | `true` | global, customer | admin, finance |
+| `billing.unified_date.min_prorated_days` | Si a un servicio nuevo le faltan menos de estos días para la fecha única, su primera factura cubre además el año siguiente completo. | `30` | global, customer | admin, finance |
 | `billing.consolidation_window_days` | Tamaño de la ventana, en días, dentro de la cual los vencimientos se consolidan en una sola factura. | null (por definir) | global, customer | admin |
 | `billing.currencies` | Monedas activas para documentos de venta. | `["PEN","USD"]` | global | admin |
 | `billing.exchange_rate.source` | Fuente del tipo de cambio diario. | `sunat` | global | admin |
@@ -180,6 +183,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `services.suspension.exempt` | Exento de suspensión automática (sigue recibiendo avisos). | `false` | global, product, customer, contract | admin |
 | `domains.customer_notice_days` | Días antes del vencimiento comercial en que se avisa al cliente. | `[30,15,7,3]` | global, brand, product, customer, contract | admin, finance |
 | `domains.internal_notice_days` | Días antes de la expiración real en el registrador en que se avisa internamente. | `[30,15,7,3]` | global, brand, product | admin |
+| `domains.covered_renewal_days_before` | Días antes de la fecha real en el registrador en que se renueva un dominio cuya fecha comercial ya la cubre (renovación interna sin factura al cliente). | `15` | global, product | admin |
 | `domains.sync_frequency` | Frecuencia de sincronización con registradores. | `daily` | global | admin |
 | `domains.transfer_out.min_days_since_registration_or_transfer` | Días posteriores al registro o a una transferencia en que no se acepta una transferencia de salida (las reglas de tld_rules prevalecen). | `60` | global | admin |
 | `domains.owner_change.transfer_lock_days` | Días de bloqueo de transferencia que se avisan al cambiar el titular de un dominio genérico. | `60` | global | admin |

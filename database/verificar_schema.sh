@@ -135,6 +135,13 @@ INSERT INTO contacts (organization_id, customer_id, name, email, roles)
 VALUES ('$ORG','00000000-0000-0000-0000-0000000000f1','Luis Pagos','pagos@turismo.test','{billing,administrative}');"
 [ "$(q "select code from customers where id='00000000-0000-0000-0000-0000000000f1'")" = "CLI-000001" ] \
     && ok "correlativo legible generado: CLI-000001" || bad "correlativo legible incorrecto"
+expect_fail "fecha única de facturación sin día ni mes" "23514" "
+UPDATE customers SET invoice_consolidation='unified_date' WHERE id='00000000-0000-0000-0000-0000000000f1';"
+expect_fail "fecha única el día 29" "23514" "
+UPDATE customers SET invoice_consolidation='unified_date', billing_anchor_month=2, billing_anchor_day=29 WHERE id='00000000-0000-0000-0000-0000000000f1';"
+expect_ok "fecha única de facturación cada 15 de marzo" "
+UPDATE customers SET invoice_consolidation='unified_date', billing_anchor_month=3, billing_anchor_day=15 WHERE id='00000000-0000-0000-0000-0000000000f1';
+UPDATE customers SET invoice_consolidation='consolidated' WHERE id='00000000-0000-0000-0000-0000000000f1';"
 
 expect_ok "insertar catálogo, servicio activo, suscripción y recurso enlazado" "
 INSERT INTO product_categories (id, organization_id, code, name) VALUES ('00000000-0000-0000-0000-000000000101','$ORG','hosting','Hosting');

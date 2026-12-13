@@ -43,6 +43,10 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-BIL-025 | El estado de cuenta por cliente se genera en PDF y la antigüedad de deuda usa los tramos de `billing.statement.aging_buckets` (0-30, 31-60, 61-90, más de 90). | §22 #4 | U: factura vencida hace 45 días cae en 31-60. |
 | RN-BIL-026 | El cálculo sigue el orden del kit: prorrateo, descuentos, cupones y saldo a favor, porcentaje de administración si es refacturación, y al final IGV o exportación. | §7 | U: caso con todos los conceptos produce el total esperado. |
 | RN-BIL-027 | Un cambio masivo de precio de un producto se aplica en la siguiente renovación de cada suscripción y solo después de avisar al cliente con `billing.price_change.notice_days` de anticipación. | §22 #7 | U: renovación dentro del plazo de aviso usa el precio anterior. |
+| RN-BIL-066 | Con `customers.invoice_consolidation` en `unified_date`, el cliente tiene fecha única (`customers.billing_anchor_month` y `customers.billing_anchor_day`, del 1 al 28; la base rechaza el modo sin ambos). `GenerateRenewalInvoices` emite una sola factura por cliente y fecha única con todas sus suscripciones de ciclo en `billing.unified_date.cycles`; las demás siguen RN-BIL-003 como si el cliente estuviera en `consolidated`. | §7, §23 | U: modo `unified_date` sin día → rechazado (23514); día 29 → rechazado; cliente con hosting y dominio anuales alineados → una factura con dos líneas. |
+| RN-BIL-067 | Alinear a la fecha única (`POST /admin/customers/{id}/billing-alignment`, con vista previa en `/preview`) lleva la fecha comercial y `next_invoice_date` de cada servicio elegible a la primera fecha única igual o posterior a su fecha comercial actual, y cobra el tramo entre ambas prorrateado por días sobre el precio de su suscripción en una sola factura de ajuste. Con `billing.unified_date.charge_alignment` en falso el tramo se registra sin cobro. Los servicios sin ciclo elegible o suspendidos se listan como excluidos con su motivo. Exige `Idempotency-Key` y queda en auditoría. | §7, §23 | U: dominio con fecha comercial 10-ago y fecha única 15-mar → nueva fecha 15-mar del año siguiente y tramo de 217 días prorrateado; vista previa y alineación dan el mismo total; dos POST iguales → una factura. |
+| RN-BIL-068 | Un servicio nuevo de un cliente con fecha única se factura prorrateado desde su activación hasta la siguiente fecha única; si quedan menos de `billing.unified_date.min_prorated_days` días, la primera factura cubre además el año siguiente completo. Desde ahí entra en la factura anual del cliente. | §7, §23 | U: activación a 200 días de la fecha única → 200 días prorrateados; a 10 días → 10 días más un año. |
+| RN-BIL-069 | Cambiar de `unified_date` a otro modo no mueve fechas: cada servicio conserva su fecha comercial alineada y desde su siguiente renovación sigue su propio ciclo. Los avisos al cliente usan siempre la fecha comercial, así que con fecha única recibe una sola secuencia de avisos por año. | §7, §23 | I: cliente pasa a `per_service` → la próxima factura de cada servicio sale en su fecha alineada y la siguiente un ciclo después. |
 
 ### Cobranza
 
@@ -148,12 +152,13 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-DOM-009 | Las operaciones del cliente sobre .pe, .cl, .mx y .co solo se habilitan cuando la extensión tiene sus reglas documentadas en `tld_rules`. | §14, §16, §21 | I: extensión sin regla → operación no disponible. |
 | RN-DOM-010 | Toda operación de dominio exige `Idempotency-Key`. | contrato | I: dos POST iguales crean una operación. |
 | RN-DOM-011 | Cada dominio registra su titular (`domains.holder`: `company` o `customer`); el reporte de regularización lista los de la empresa y su avance en `domain_regularizations`. | §16, §21 | I: el reporte filtra por `holder = company`. |
-| RN-DOM-012 | La renovación solo se ejecuta con la factura de renovación `paid` (pago validado). | §16 | I: pago `reported` no crea operación `renewal` enviada. |
+| RN-DOM-012 | La renovación con el registrador se ejecuta con la factura de renovación `paid` (pago validado) o, si la fecha comercial ya cubre la fecha real, sin factura nueva según RN-DOM-018. | §7, §16 | I: pago `reported` no crea operación `renewal` enviada; dominio con fecha comercial posterior a la real se renueva sin factura. |
 | RN-DOM-013 | Cada extensión y registrador tiene costo y precio en `domain_tld_prices`; si el margen cae bajo `catalog.domain_prices.min_margin_percent` se genera una alerta. | §22 #6 | U: costo sube y margen cae → alerta. |
 | RN-DOM-014 | La sincronización nunca borra: un dominio que desaparece del registrador queda "no encontrado" y genera alerta. | §6 | I: sync sin el dominio no lo elimina. |
 | RN-DOM-015 | La disponibilidad y el WHOIS que muestran `[hub_whois]` y `[hub_buscar_dominio]` se consultan en el sistema contra los registradores conectados que declaran esa capacidad (`RegistrarConnector::capabilities()`), con caché `web_connector.whois.cache_minutes` por dominio; si ninguno responde, el resultado es `unknown` y nunca se informa "disponible". Del WHOIS de un dominio registrado solo se muestran los campos de `web_connector.whois.public_fields`; nunca nombre, correo, teléfono ni dirección del titular, aunque el registro los publique. | §27 | U: registrador caído → `unknown`; U: respuesta con datos del titular → no salen en la API; I: dos consultas del mismo dominio dentro de la caché → una sola llamada al registrador. |
 | RN-DOM-016 | Cada visitante tiene un límite de `web_connector.whois.limit_per_visitor_per_hour` consultas por hora (429 con `code = rate_limited` y `Retry-After`) y, desde `web_connector.whois.captcha_after_lookups` consultas en la hora, debe resolver el captcha (429 con `code = captcha_required` hasta enviar un token válido); las consultas frenadas no llegan al registrador. El visitante se identifica por el HMAC de su IP, que reenvía el plugin. | §27 | I: consulta frenada con registrador → 23514; U: consulta 11 sin captcha → 429 `captcha_required`; consulta 31 → 429 `rate_limited`. |
 | RN-DOM-017 | `whois_lookups` guarda solo el HMAC de la IP, el dominio consultado, el resultado, el registrador y si vino de la caché; la aplicación no la edita y `PurgeWhoisLookups` borra las consultas más antiguas que `web_connector.whois.retention_days` (con el ajuste en `null` no borra nada). Soporte y el administrador las consultan para detectar abuso. | §27 | I: `UPDATE` de una consulta → 42501; U: con retención 30 se borran las de 31 días. |
+| RN-DOM-018 | Renovación interna: si `services.commercial_due_date` del dominio es posterior a `domains.registry_expires_at` (el cliente ya pagó ese periodo, como con la fecha única o un dominio traído de otro proveedor), el job diario `RenewCoveredDomains` crea la operación `renewal` `domains.covered_renewal_days_before` días antes de la fecha real, sin factura al cliente, y registra el costo del registrador en el servicio. No renueva si el servicio está suspendido o cancelado: avisa a soporte según `domains.internal_notice_days`. | §7, §16 | U: fecha comercial 15-mar-2028 y fecha real 10-ago-2027 → operación `renewal` a los días configurados antes del 10-ago-2027 y costo registrado; servicio suspendido → sin operación y aviso interno; reintento → una sola operación. |
 
 ---
 
@@ -500,10 +505,10 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 
 | Módulo | Reglas |
 |---|---|
-| BIL (facturación 27, cobranza 11, pagos 16) | 54 |
+| BIL (facturación 31, cobranza 11, pagos 16) | 58 |
 | SRV (servicios 13, portal 7) | 20 |
 | MAP | 9 |
-| DOM | 17 |
+| DOM | 18 |
 | CTR | 8 |
 | SAL | 11 |
 | CUS | 2 |
@@ -523,7 +528,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | DSH | 6 |
 | AUT | 5 |
 | TEN | 21 |
-| **Total** | **308** |
+| **Total** | **313** |
 
 ## Nombres usados fuera del contrato
 
