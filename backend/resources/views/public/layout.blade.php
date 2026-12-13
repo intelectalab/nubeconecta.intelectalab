@@ -6,6 +6,11 @@
     <title>@yield('title', 'NubeConecta — Plataforma de hosting y cloud con tu marca')</title>
     <meta name="description" content="@yield('meta_description', 'NubeConecta: vende hosting, dominios y cloud con tu propia marca. Facturación SUNAT, cobranza automática, portal del cliente y soporte en un solo sistema.')">
 
+    {{-- Favicon: marca NubeConecta (cuadro azul + nodo "hub") --}}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="mask-icon" href="/favicon.svg" color="#2450f0">
+    <meta name="theme-color" content="#2450f0">
+
     {{-- Open Graph --}}
     <meta property="og:type" content="website">
     <meta property="og:title" content="@yield('title', 'NubeConecta')">
