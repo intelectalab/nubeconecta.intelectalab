@@ -43,8 +43,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="{{ $label }}" for="contact_name">Tu nombre y apellidos</label>
-                        <input class="{{ $input }}" id="contact_name" name="contact_name" type="text" required maxlength="160" autocomplete="name" placeholder="Ej. Alejandro Morales" value="{{ old('contact_name') }}">
-                        @if($err('contact_name'))<p class="mt-1 text-error font-body-sm text-body-sm">{{ $err('contact_name') }}</p>@endif
+                        <input class="{{ $input }}" id="contact_name" name="contact_name" type="text" required maxlength="160" autocomplete="name" autofocus placeholder="Ej. Alejandro Morales" value="{{ old('contact_name') }}" @if($err('contact_name')) aria-invalid="true" aria-describedby="contact_name-err" @endif>
+                        @if($err('contact_name'))<p id="contact_name-err" class="mt-1 text-error font-body-sm text-body-sm">{{ $err('contact_name') }}</p>@endif
                     </div>
                     <div>
                         <label class="{{ $label }}" for="contact_email">Correo de trabajo</label>
@@ -56,8 +56,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="{{ $label }}" for="contact_phone">Celular o WhatsApp</label>
-                        <input class="{{ $input }}" id="contact_phone" name="contact_phone" type="tel" required maxlength="40" autocomplete="tel" placeholder="+51 987 654 321" value="{{ old('contact_phone') }}">
-                        @if($err('contact_phone'))<p class="mt-1 text-error font-body-sm text-body-sm">{{ $err('contact_phone') }}</p>@endif
+                        <input class="{{ $input }}" id="contact_phone" name="contact_phone" type="tel" inputmode="tel" required maxlength="40" autocomplete="tel" placeholder="+51 987 654 321" value="{{ old('contact_phone') }}" @if($err('contact_phone')) aria-invalid="true" aria-describedby="contact_phone-err" @endif>
+                        @if($err('contact_phone'))<p id="contact_phone-err" class="mt-1 text-error font-body-sm text-body-sm">{{ $err('contact_phone') }}</p>@endif
                     </div>
                     <div>
                         <label class="{{ $label }}" for="company_name">Nombre de tu empresa o agencia</label>
@@ -182,7 +182,9 @@
     var input = document.getElementById('subdomain');
     var status = document.getElementById('subdomain-status');
     if (!input || !status) return;
+    var form = input.form;
     var timer = null;
+    var available = null; // null = sin verificar, true/false = resultado
     var messages = {
         invalid_format: 'Usa de 3 a 30 letras, números o guiones',
         reserved: 'Ese nombre no está disponible',
@@ -191,10 +193,12 @@
     function show(ok, text) {
         status.className = 'inline-flex items-center gap-1 font-code-sm text-code-sm font-semibold ' + (ok ? 'text-tertiary-container' : 'text-error');
         status.textContent = text;
+        input.setAttribute('aria-invalid', ok ? 'false' : 'true');
     }
     input.addEventListener('input', function () {
         input.value = input.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
         status.textContent = '';
+        available = null;
         clearTimeout(timer);
         if (input.value.length < 3) return;
         timer = setTimeout(function () {
@@ -202,11 +206,22 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
                     if (!d) return;
+                    available = d.available;
                     show(d.available, d.available ? 'Disponible' : (messages[d.reason] || 'No disponible'));
                 })
                 .catch(function () {});
         }, 350);
     });
+    // No dejar enviar si ya sabemos que el subdominio no está disponible.
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            if (available === false) {
+                e.preventDefault();
+                show(false, 'Elige otra dirección disponible');
+                input.focus();
+            }
+        });
+    }
 })();
 </script>
 @endpush
