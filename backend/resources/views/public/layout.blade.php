@@ -30,8 +30,8 @@
         </div>
     </main>
 
-    {{-- WhatsApp flotante (TODO: número real desde ajuste de marca) --}}
-    <a aria-label="Contactar por WhatsApp" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-on-secondary-fixed hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_20px_rgba(11,26,58,0.25)] transition-all duration-200 hover:scale-105 active:scale-95" href="{{ $whatsappUrl ?? 'https://wa.me/51999999999' }}" rel="noopener noreferrer" target="_blank">
+    {{-- WhatsApp flotante (número desde config hub.commercial.whatsapp / COMMERCIAL_WHATSAPP) --}}
+    <a aria-label="Contactar por WhatsApp" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-on-secondary-fixed hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_20px_rgba(11,26,58,0.25)] transition-all duration-200 hover:scale-105 active:scale-95" href="{{ $whatsappUrl ?? ('https://wa.me/'.config('hub.commercial.whatsapp', '51957269431')) }}" rel="noopener noreferrer" target="_blank">
         <span class="material-symbols-outlined text-[28px]">chat</span>
     </a>
 

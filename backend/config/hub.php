@@ -83,6 +83,10 @@ return [
         'alojamientoplus_url' => env('COMMERCIAL_ALOJAMIENTOPLUS_URL', 'https://alojamientoplus.com'),
         'contact_email' => env('COMMERCIAL_CONTACT_EMAIL', 'soporte@nubeconecta.com'),
         'panel_url' => env('COMMERCIAL_PANEL_URL', 'https://panel.nubeconecta.com/admin/'),
+        // Número de WhatsApp de atención (solo dígitos con código de país) para el botón flotante de la landing.
+        'whatsapp' => env('COMMERCIAL_WHATSAPP', '51957269431'),
+        // Tasa referencial S/ -> US$ usada SOLO para mostrar precios en dólares en la landing (no para facturar).
+        'pen_usd_rate' => (float) env('COMMERCIAL_PEN_USD_RATE', 3.70),
     ],
 
     'files' => [

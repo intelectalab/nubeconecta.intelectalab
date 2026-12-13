@@ -65,9 +65,7 @@
         <div class="pt-space-md flex flex-col md:flex-row items-center justify-between gap-space-sm font-code-sm text-code-sm text-surface-variant">
             <div class="text-center md:text-left"><span>© {{ date('Y') }} NubeConecta · Grupo de Soluciones Creativas S.A.C. · RUC 20607431117</span></div>
             <div class="flex items-center gap-space-md">
-                <a aria-label="LinkedIn" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">share</span></a>
                 <a aria-label="Canal de soporte" class="text-surface-variant hover:text-on-primary transition-colors" href="{{ route('landing.ayuda') }}"><span class="material-symbols-outlined text-[18px]">forum</span></a>
-                <a aria-label="Estado de servicios" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">rss_feed</span></a>
             </div>
         </div>
     </div>

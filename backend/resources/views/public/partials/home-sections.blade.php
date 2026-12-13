@@ -918,8 +918,15 @@
         @if($featured)<div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-[#F5A524] text-on-secondary-fixed font-eyebrow text-[11px] font-bold tracking-wide">Más elegido</div>@endif
         <div class="flex flex-col gap-4">
             <div><h3 class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">{{ $plan->name }}</h3></div>
+            @php($pen = (int) round($plan->price_minor / 100))
+            @php($rate = (float) config('hub.commercial.pen_usd_rate', 3.70))
+            @php($usd = $rate > 0 ? (int) round($pen / $rate) : 0)
+            @php($sMes = 'S/ '.number_format($pen))
+            @php($sAno = 'S/ '.number_format((int) round($pen * 0.8)))
+            @php($uMes = 'US$ '.number_format($usd))
+            @php($uAno = 'US$ '.number_format((int) round($usd * 0.8)))
             <div class="flex items-baseline gap-1">
-                <span class="font-display text-[36px] font-bold {{ $featured ? 'text-primary-container' : 'text-on-secondary-fixed' }}">{{ $plan->currency === 'USD' ? 'US$' : 'S/' }} {{ number_format($plan->price_minor / 100, 0) }}</span>
+                <span class="price-val font-display text-[36px] font-bold {{ $featured ? 'text-primary-container' : 'text-on-secondary-fixed' }}" data-s-mes="{{ $sMes }}" data-s-ano="{{ $sAno }}" data-u-mes="{{ $uMes }}" data-u-ano="{{ $uAno }}">{{ $sMes }}</span>
                 <span class="font-body-sm text-on-surface-variant">/mes</span>
             </div>
             <div class="flex flex-col gap-2 font-body-sm text-[13px] text-on-secondary-fixed pt-2">
@@ -1259,12 +1266,12 @@
             Prueba NubeConecta 14 días con tu propio catálogo.
           </p>
 </div>
-<div class="relative z-10 w-full max-w-[620px] flex flex-col sm:flex-row items-center gap-3">
-<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest text-on-surface font-body-md placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container shadow-inner" placeholder="Tu correo de trabajo" type="email"/>
-<button class="w-full sm:w-auto shrink-0 h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md font-semibold transition-colors shadow-md" type="button">
+<form action="{{ route('landing.registro') }}" method="GET" class="relative z-10 w-full max-w-[620px] flex flex-col sm:flex-row items-center gap-3">
+<input name="contact_email" class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest text-on-surface font-body-md placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container shadow-inner" placeholder="Tu correo de trabajo" type="email"/>
+<button class="w-full sm:w-auto shrink-0 h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md font-semibold transition-colors shadow-md" type="submit">
             Empezar gratis
           </button>
-<a class="w-full sm:w-auto shrink-0 h-12 px-5 rounded-xl bg-surface-variant/20 hover:bg-surface-variant/30 text-on-primary font-body-md font-semibold inline-flex items-center justify-center gap-2 transition-colors" href="https://wa.me/51999999999" rel="noopener noreferrer" target="_blank">
+<a class="w-full sm:w-auto shrink-0 h-12 px-5 rounded-xl bg-surface-variant/20 hover:bg-surface-variant/30 text-on-primary font-body-md font-semibold inline-flex items-center justify-center gap-2 transition-colors" href="https://wa.me/{{ config('hub.commercial.whatsapp', '51957269431') }}" rel="noopener noreferrer" target="_blank">
 <span class="material-symbols-outlined text-[20px]">chat</span>
 <span>Hablar con un asesor</span>
 </a>

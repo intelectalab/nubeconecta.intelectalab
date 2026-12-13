@@ -48,7 +48,7 @@
                     </div>
                     <div>
                         <label class="{{ $label }}" for="contact_email">Correo de trabajo</label>
-                        <input class="{{ $input }}" id="contact_email" name="contact_email" type="email" required maxlength="190" autocomplete="email" placeholder="tu@tuempresa.com" value="{{ old('contact_email') }}">
+                        <input class="{{ $input }}" id="contact_email" name="contact_email" type="email" required maxlength="190" autocomplete="email" placeholder="tu@tuempresa.com" value="{{ old('contact_email', request('contact_email')) }}">
                         @if($err('contact_email'))<p class="mt-1 text-error font-body-sm text-body-sm">{{ $err('contact_email') }}</p>@endif
                     </div>
                 </div>
