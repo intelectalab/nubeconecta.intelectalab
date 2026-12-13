@@ -1094,7 +1094,7 @@
 <span class="material-symbols-outlined text-primary-container faq-chevron transition-transform">expand_more</span>
 </button>
 <div class="faq-body hidden pt-3 font-body-md text-body-md text-secondary">
-            Integramos cPanel/WHM, Plesk, servidores VPS (Hetzner, DigitalOcean, AWS), registradores de dominios (.pe vía Punto.pe y gTLDs).
+            Integramos cPanel/WHM, Plesk, servidores VPS (Hetzner, DigitalOcean, AWS), registradores de dominios (.pe vía Punto.pe y gTLDs). ¿Aún no tienes infraestructura? La provee <a class="text-primary-container font-semibold hover:underline" href="{{ $apUrl }}" target="_blank" rel="noopener noreferrer">AlojamientoPlus</a>: hosting, VPS y dominios listos para revender con tu marca.
           </div>
 </div>
 <!-- Q5 -->

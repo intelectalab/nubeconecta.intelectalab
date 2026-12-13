@@ -5,62 +5,62 @@
 @section('content')
 @php
     $apUrl = config('hub.commercial.alojamientoplus_url') ?: 'https://alojamientoplus.com';
-    // Comparativa: cada fila = [etiqueta, Inicio, Crecimiento, Pro, Empresa]. 'Y' = incluido, '-' = no incluido, otro texto = valor.
+    // Comparativa: cada fila = [etiqueta, Básico, Pro, Ilimitado]. 'Y' = incluido, '-' = no incluido, otro texto = valor.
     $comparison = [
         '1. Clientes y marcas' => [
-            ['Clientes activos incluidos', '100', '500', '2,000', 'A medida'],
-            ['Marcas comerciales con portal y dominio propio', '1', '3', 'Ilimitadas', 'Ilimitadas'],
-            ['Usuarios de panel con permisos por rol', '2', '5', '15', 'Ilimitados'],
-            ['Multi-empresa con 1 solo RUC', '-', 'Sí', 'Sí', 'Sí'],
+            ['Clientes activos incluidos', '100', '1,000', 'Ilimitados'],
+            ['Marcas comerciales con portal y dominio propio', '1', '3', 'Ilimitadas'],
+            ['Usuarios de panel con permisos por rol', '5', '20', 'Ilimitados'],
+            ['Multi-empresa con 1 solo RUC', '-', 'Sí', 'Sí'],
         ],
         '2. Facturación y cobranza SUNAT' => [
-            ['Factura, boleta, notas de crédito/débito electrónicas', 'Ilimitadas', 'Ilimitadas', 'Ilimitadas', 'Ilimitadas (OSE dedicado)'],
-            ['Envíos y validación directa SUNAT en tiempo real', 'Y', 'Y', 'Y', 'Y'],
-            ['Recordatorios automáticos pre-vencimiento por correo y WhatsApp', 'Y', 'Y', 'Y', 'Y'],
-            ['Suspensión y reactivación automática en cPanel/WHM', '-', 'Y', 'Y', 'Y'],
-            ['Cobro en Soles (S/) y Dólares (US$) simultáneo', 'Y', 'Y', 'Y', 'Y'],
-            ['Pasarela de pago Mercado Pago (tarjeta, Yape y más) y voucher', 'Y', 'Y', 'Y', 'Y'],
+            ['Factura, boleta, notas de crédito/débito electrónicas', 'Ilimitadas', 'Ilimitadas', 'Ilimitadas'],
+            ['Envíos y validación directa SUNAT en tiempo real', 'Y', 'Y', 'Y'],
+            ['Recordatorios automáticos pre-vencimiento por correo y WhatsApp', 'Y', 'Y', 'Y'],
+            ['Suspensión y reactivación automática en cPanel/WHM', '-', 'Y', 'Y'],
+            ['Cobro en Soles (S/) y Dólares (US$) simultáneo', 'Y', 'Y', 'Y'],
+            ['Pasarela de pago Mercado Pago (tarjeta, Yape y más) y voucher', 'Y', 'Y', 'Y'],
         ],
-        '3. Portal del cliente White Label' => [
-            ['Dominio personalizado (ej: clientes.tumarca.pe)', 'Y', 'Y', 'Y', 'Y'],
-            ['Logo, tipografía y colores propios', 'Y', 'Y', 'Y', 'Y'],
-            ['Autogestión de contraseñas, DNS y acceso cPanel directo', 'Y', 'Y', 'Y', 'Y'],
-            ['Historial tributario y descarga de XML/PDF SUNAT', 'Y', 'Y', 'Y', 'Y'],
-            ['Libro de Reclamaciones virtual integrado', 'Y', 'Y', 'Y', 'Y'],
+        '3. Portal del cliente con tu marca' => [
+            ['Dominio personalizado (ej: clientes.tumarca.pe)', 'Y', 'Y', 'Y'],
+            ['Logo, tipografía y colores propios', 'Y', 'Y', 'Y'],
+            ['Autogestión de contraseñas, DNS y acceso cPanel directo', 'Y', 'Y', 'Y'],
+            ['Historial tributario y descarga de XML/PDF SUNAT', 'Y', 'Y', 'Y'],
+            ['Libro de Reclamaciones virtual integrado', 'Y', 'Y', 'Y'],
         ],
         '4. Soporte y SLA' => [
-            ['Canal de tickets centralizado', 'Y', 'Y', 'Y', 'Y'],
-            ['Tiempos de respuesta (SLA) parametrizables', 'Estándar', '4 horas', '1 hora', '15 min por contrato'],
-            ['Base de conocimientos para clientes', 'Y', 'Y', 'Y', 'Y'],
-            ['Notas internas privadas y asignación de agentes', '-', 'Y', 'Y', 'Y'],
+            ['Canal de tickets centralizado', 'Y', 'Y', 'Y'],
+            ['Tiempos de respuesta (SLA) parametrizables', 'Estándar', '4 horas', '15 min'],
+            ['Base de conocimientos para clientes', 'Y', 'Y', 'Y'],
+            ['Notas internas privadas y asignación de agentes', '-', 'Y', 'Y'],
         ],
         '5. Web y WordPress' => [
-            ['Plugin WordPress con bloques dinámicos', '-', '17 bloques', '17 bloques', '17 bloques + SDK'],
-            ['Tablas de precios auto-sincronizadas en tiempo real', '-', 'Y', 'Y', 'Y'],
-            ['Buscador de dominios .pe, .com y contratación en 1 clic', '-', 'Y', 'Y', 'Y'],
-            ['Plantillas de sitio web listas para revender', '-', '3 plantillas', '8 plantillas', 'Plantillas a medida'],
+            ['Plugin WordPress con bloques dinámicos', '-', '17 bloques', '17 bloques + SDK'],
+            ['Tablas de precios auto-sincronizadas en tiempo real', '-', 'Y', 'Y'],
+            ['Buscador de dominios .pe, .com y contratación en 1 clic', '-', 'Y', 'Y'],
+            ['Plantillas de sitio web listas para revender', '-', '3 plantillas', '8 plantillas'],
         ],
         '6. Asistente con Inteligencia Artificial' => [
-            ['Widget de chat IA con catálogo de la agencia', '-', '500 msgs/mes', '2,500 msgs/mes', 'Ilimitado'],
-            ['Cotización instantánea y recomendación de planes', '-', 'Y', 'Y', 'Y'],
-            ['Transferencia fluida a operador humano', '-', 'Y', 'Y', 'Y'],
+            ['Widget de chat IA con catálogo de la agencia', '-', '2,500 msgs/mes', 'Ilimitado'],
+            ['Cotización instantánea y recomendación de planes', '-', 'Y', 'Y'],
+            ['Transferencia fluida a operador humano', '-', 'Y', 'Y'],
         ],
         '7. Integraciones y API' => [
-            ['Integración directa cPanel, WHM, Plesk y Virtualmin', 'Y', 'Y', 'Y', 'Y'],
-            ['Conexión a registradores (Punto.pe, ResellerClub, Openprovider)', 'Y', 'Y', 'Y', 'Y'],
-            ['API REST documentada y webhooks en vivo', '-', '-', 'Completa', 'Completa dedicada'],
+            ['Integración directa cPanel, WHM, Plesk y Virtualmin', 'Y', 'Y', 'Y'],
+            ['Conexión a registradores (Punto.pe, ResellerClub, Openprovider)', 'Y', 'Y', 'Y'],
+            ['API REST documentada y webhooks en vivo', '-', 'Completa', 'Completa dedicada'],
         ],
         '8. Seguridad y Normativa' => [
-            ['Bóveda cifrada AES-256 para contraseñas de servidor', 'Y', 'Y', 'Y', 'Y'],
-            ['Cumplimiento Ley 29733 (Protección de Datos Personales)', 'Y', 'Y', 'Y', 'Y'],
-            ['Doble factor de autenticación (2FA) administradores y clientes', 'Y', 'Y', 'Y', 'Y'],
-            ['Respaldos diarios automáticos de base de datos', 'Y', 'Y', 'Y', 'Y'],
+            ['Bóveda cifrada AES-256 para contraseñas de servidor', 'Y', 'Y', 'Y'],
+            ['Cumplimiento Ley 29733 (Protección de Datos Personales)', 'Y', 'Y', 'Y'],
+            ['Doble factor de autenticación (2FA) administradores y clientes', 'Y', 'Y', 'Y'],
+            ['Respaldos diarios automáticos de base de datos', 'Y', 'Y', 'Y'],
         ],
         '9. Acompañamiento y Migración' => [
-            ['Soporte en español vía chat y tickets desde Lima', 'Y', 'Y', 'Y', 'Y'],
-            ['Capacitación inicial de inducción', 'Video', '1 sesión 1-a-1', '3 sesiones', 'Programa integral'],
-            ['Migración asistida desde WHMCS, BoxBilling o Excel', 'Opcional', 'Opcional', 'Hasta 500 clientes', 'Llave en mano total'],
-            ['Gerente de cuenta técnico dedicado', '-', '-', '-', 'Y'],
+            ['Soporte en español vía chat y tickets desde Lima', 'Y', 'Y', 'Y'],
+            ['Capacitación inicial de inducción', 'Video', '1 sesión 1-a-1', '3 sesiones'],
+            ['Migración asistida desde WHMCS, BoxBilling o Excel', 'Opcional', 'Hasta 500 clientes', 'Llave en mano total'],
+            ['Gerente de cuenta técnico dedicado', '-', '-', 'Y'],
         ],
     ];
     $addons = [
@@ -78,7 +78,7 @@
         ['¿Qué ocurre cuando concluye la prueba gratis de 14 días?', 'Tienes acceso completo sin ingresar datos de tarjeta bancaria. Al finalizar los 14 días, tú decides qué plan activar. Toda la configuración, clientes cargados y plantillas permanecen intactos.'],
         ['¿Y si también necesito hosting, VPS o dominios para mis clientes?', 'NubeConecta es el software con el que los vendes y administras. La infraestructura (hosting, VPS y dominios) la provee AlojamientoPlus; puedes conocer su oferta en su sitio.'],
     ];
-    $planNames = ['Inicio', 'Crecimiento', 'Pro', 'Empresa'];
+    $planNames = ['Básico', 'Pro', 'Ilimitado'];
 @endphp
 
 {{-- 1. ENCABEZADO + PLANES --}}
@@ -125,10 +125,9 @@
     @else
     @php
         $static = [
-            ['Inicio', 'Para proveedores que están formalizando su cartera', 'S/ 109', '100 clientes', ['Hasta 100 clientes activos', '1 marca comercial independiente', '2 usuarios de equipo'], ['Facturación electrónica SUNAT ilimitada', 'Portal del cliente White Label', 'Tickets de soporte con SLA estándar', 'Pasarela de pago Mercado Pago y voucher'], null],
-            ['Crecimiento', 'Para empresas de hosting y agencias en expansión', 'S/ 225', '500 clientes', ['Hasta 500 clientes activos', '3 marcas con 1 solo RUC', '5 usuarios de equipo'], ['Todo lo incluido en Inicio +', 'Plugin WordPress con 17 bloques', 'Asistente con IA para soporte 24/7', 'Mapa visual de dependencias por cliente', 'Reglas de corte y suspensión automática'], null],
-            ['Pro', 'Para empresas consolidadas con alto volumen operativo', 'S/ 375', '2,000 clientes', ['Hasta 2,000 clientes activos', 'Marcas comerciales ilimitadas', '15 usuarios de equipo'], ['Todo lo de Crecimiento +', 'API REST completa y webhooks', 'Soporte prioritario (SLA 15 min)', 'Reportes contables avanzados', 'Bóveda de credenciales cifrada'], null],
-            ['Empresa', 'Para mayoristas, telcos y grandes proveedores de nube', 'A medida', '+2,000 clientes', ['Más de 2,000 clientes', 'Marcas ilimitadas multi-RUC', 'Usuarios y roles ilimitados'], ['Servidores dedicados u On-Premise', 'SLA 99.95% garantizado por contrato', 'Migración asistida de base de datos', 'Integración con ERPs corporativos', 'Gerente de cuenta técnico en Lima'], 'Contrato anual flexible y SLA custom'],
+            ['Básico', 'Para proveedores que están formalizando su cartera', 'S/ 99', '100 clientes', ['Hasta 100 clientes activos', '1 marca comercial independiente', '5 usuarios de equipo'], ['Facturación electrónica SUNAT ilimitada', 'Portal del cliente con tu marca', 'Tickets de soporte con SLA estándar', 'Pasarela de pago Mercado Pago y voucher'], null],
+            ['Pro', 'Para empresas de hosting y agencias en expansión', 'S/ 249', '1,000 clientes', ['Hasta 1,000 clientes activos', '3 marcas con 1 solo RUC', '20 usuarios de equipo'], ['Todo lo incluido en Básico +', 'Plugin WordPress con 17 bloques', 'Asistente con IA para soporte 24/7', 'Mapa visual de dependencias por cliente', 'Reglas de corte y suspensión automática'], null],
+            ['Ilimitado', 'Para empresas consolidadas con alto volumen operativo', 'S/ 499', 'Ilimitado', ['Clientes activos ilimitados', 'Marcas comerciales ilimitadas', 'Usuarios de equipo ilimitados'], ['Todo lo de Pro +', 'API REST completa y webhooks', 'Soporte prioritario (SLA 15 min)', 'Reportes contables avanzados', 'Bóveda de credenciales cifrada'], null],
         ];
     @endphp
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch max-w-[1240px] mx-auto">
@@ -186,9 +185,9 @@
                 <tr class="bg-surface-container-low text-on-secondary-fixed">
                     <th class="py-5 px-6 font-headline-sm text-[16px] font-bold w-2/5">Capacidades y módulos</th>
                     @foreach($planNames as $n)
-                    <th class="py-5 px-4 font-headline-sm text-[15px] font-bold text-center w-[15%] {{ $n === 'Crecimiento' ? 'bg-surface-container/60 text-primary-container' : '' }}">
+                    <th class="py-5 px-4 font-headline-sm text-[15px] font-bold text-center w-[18%] {{ $n === 'Pro' ? 'bg-surface-container/60 text-primary-container' : '' }}">
                         <div>{{ $n }}</div>
-                        <a class="inline-block mt-1 font-body-sm text-[12px] font-semibold {{ $n === 'Empresa' ? 'text-on-surface-variant' : 'text-primary-container' }} hover:underline" href="{{ route('landing.registro') }}">{{ $n === 'Empresa' ? 'Consultar' : 'Elegir' }}</a>
+                        <a class="inline-block mt-1 font-body-sm text-[12px] font-semibold text-primary-container hover:underline" href="{{ route('landing.registro') }}">Elegir</a>
                     </th>
                     @endforeach
                 </tr>
@@ -196,7 +195,7 @@
             <tbody class="divide-y divide-surface-container font-body-sm text-body-sm text-on-surface">
                 @foreach($comparison as $category => $rows)
                 <tr class="bg-surface-container-high/40">
-                    <td class="py-3 px-6 font-eyebrow text-eyebrow uppercase font-bold text-on-secondary-fixed tracking-wider" colspan="5">{{ $category }}</td>
+                    <td class="py-3 px-6 font-eyebrow text-eyebrow uppercase font-bold text-on-secondary-fixed tracking-wider" colspan="4">{{ $category }}</td>
                 </tr>
                 @foreach($rows as $row)
                 <tr class="hover:bg-surface-bright transition-colors">
