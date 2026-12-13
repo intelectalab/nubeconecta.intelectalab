@@ -107,7 +107,7 @@ final class TenancySignupTest extends IdentityTestCase
             'id' => $id, 'organization_id' => $this->operatorId, 'contact_email' => 'ana@acme.pe',
             'subdomain' => 'acme', 'status' => 'email_pending',
         ]);
-        Mail::assertSent(TenantSignupVerificationMail::class);
+        Mail::assertQueued(TenantSignupVerificationMail::class);
 
         // Mismo Idempotency-Key → mismo registro, no crea otro.
         $again = $this->withToken($token)->withHeaders(['Idempotency-Key' => 'k-123'])

@@ -81,7 +81,7 @@ final class LandingF2Test extends IdentityTestCase
             ->assertSee('Revisa tu correo');
 
         $this->assertDatabaseHas('tenant_signups', ['subdomain' => 'andescloud', 'contact_email' => 'ana@andes.pe', 'status' => 'email_pending']);
-        Mail::assertSent(TenantSignupVerificationMail::class);
+        Mail::assertQueued(TenantSignupVerificationMail::class);
     }
 
     public function test_registro_store_rejects_reserved_and_invalid_subdomain(): void
