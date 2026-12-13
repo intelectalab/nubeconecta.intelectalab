@@ -115,7 +115,9 @@ No escribas código nuevo encima de la Fase 1 sin que esa decisión esté tomada
 
 `make verify` compara el kit consigo mismo: documentación, `schema.sql`, `openapi.yaml`, permisos, ajustes, indicadores y backlog. **No mira el código.** Que pase en verde no significa que el backend cumpla el contrato.
 
-Hoy reporta 10 hallazgos, todos reales y documentados en `SINCRONIZACION.md`. No los silencies tocando el verificador: resuélvelos uno por uno, o déjalos como están hasta que haya decisión.
+Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `SINCRONIZACION.md`. No los silencies tocando el verificador: resuélvelos uno por uno, o déjalos como están hasta que haya decisión.
+
+`make verify` se detiene en el primer paso que falla, así que mientras `coherence` tenga hallazgos los pasos siguientes no corren. Usa `make -k verify` para ver el resultado de todos.
 
 ### Deriva conocida entre el contrato y el código
 

@@ -28,7 +28,7 @@ Resultado: 692 permisos, 224 ajustes y 10 roles.
 
 ## Permisos renombrados
 
-El módulo del Libro de Reclamaciones es `complaints` (LRC) en el contrato, pero el código usaba nombres de `helpdesk`. Se renombraron en `ReclamosView.tsx`, `Support/routes/api.php` y `KpiController.php`:
+El módulo del Libro de Reclamaciones es `complaints` (LRC) en el contrato, pero el código usaba nombres de `helpdesk`. Se renombraron en `ReclamosView.tsx`, `Support/routes/api.php` (las cinco rutas de `/admin/complaints` y la de respuestas) y `KpiController.php`:
 
 | Antes | Ahora |
 | --- | --- |
@@ -40,9 +40,26 @@ El módulo del Libro de Reclamaciones es `complaints` (LRC) en el contrato, pero
 
 **Hay que volver a sembrar los permisos** en cualquier base existente, o los usuarios perderán el acceso a Reclamos.
 
+### Corrección del 13-12-2026
+
+La primera entrega de esta rama dejó sin renombrar la línea `$crud('complaints', ComplaintController::class, 'helpdesk.complaint')` de `Support/routes/api.php`. Las rutas de listar, ver, crear, editar y borrar hojas seguían pidiendo `helpdesk.complaint.*`, que ya no existe en `permissions.json`. Al volver a sembrar, los roles `support` y `documentation` habrían recibido 403 en Reclamos mientras la pantalla les mostraba el menú; solo `admin` y `superadmin` seguían entrando por el comodín. Ahora pide `complaints.complaint.*`, y no queda ninguna referencia a `helpdesk.complaint` en el código.
+
+En el mismo commit se agregaron a la tabla de `docs/09-centro-de-configuracion.md` los tres ajustes propios del repositorio que se conservaron en la fusión de semillas. Sin ellos `make settings` fallaba, y no se veía porque `make verify` se detiene en el primer paso que falla (`coherence`). `settings.json` volvió al orden del kit, sin cambiar su contenido.
+
+Si ya creaste la rama con la primera entrega, actualízala con el bundle nuevo:
+
+```bash
+git checkout feat/sincronizar-kit-v1.7
+git pull /ruta/al/paquete/1-sincronizacion-kit/sincronizacion-kit-v1.7.bundle feat/sincronizar-kit-v1.7
+```
+
+Es un avance directo (fast-forward): el commit nuevo va encima del anterior.
+
 ## Los 10 hallazgos que `make verify` reporta hoy
 
 Antes de esta rama no había verificador, así que esta deriva existía sin que nadie la viera. Ninguno se resuelve solo: cada uno necesita una decisión. No los silencies tocando el verificador.
+
+Los 10 salen del paso `coherence`. Los demás pasos (`schema`, `settings`, `kpis` y `backlog`) pasan en verde. Como `make verify` se detiene en el primer paso que falla, usa `make -k verify` para que corra todos y confirmar que no hay nada más.
 
 ### Tenancy (5) — los resuelve la decisión de fondo
 
@@ -68,7 +85,7 @@ Se resuelven al migrar TEN al diseño del kit (`organizations.kind` más `tenant
 El orden importa: cada paso depende del anterior.
 
 1. **Revisar y fusionar esta rama.** No cambia comportamiento salvo el renombrado de permisos.
-2. **Decidir el diseño de Tenancy:** migrar a `organizations.kind` más `tenant_accounts`, o rebajar el kit a la Fase 1. Sin esto, los pasos 4 a 7 no se pueden escribir. Hoy la Fase 1 la usan `PlataformaView.tsx`, `EnsureOperator`, `TenantProvisioner`, `ExpireSubscriptionsCommand` y cinco permisos: son pocos archivos, y cuanto más se tarde, más caro sale.
+2. **Decidir el diseño de Tenancy:** migrar a `organizations.kind` más `tenant_accounts`, o rebajar el kit a la Fase 1. Sin esto, los pasos 4 a 7 no se pueden escribir. Hoy `is_operator` y las columnas `saas_*` aparecen en nueve archivos: `PlataformaView.tsx`, `EnsureOperator`, `TenantProvisioner`, `TenantController`, `TenantResource`, `ExpireSubscriptionsCommand`, `PlanLimits`, el modelo `Organization` y `IdentitySeeder`, más los cinco permisos. Siguen siendo pocos, y cuanto más se tarde, más caro sale.
 3. **Resolver los otros 5 hallazgos** de la lista de arriba.
 4. **Capa de datos del SaaS:** las siete tablas de tenancy, los campos nuevos de `saas_plans` y los 27 permisos. Épicas 471 y 475.
 5. **Registro y aprovisionamiento:** el job `ProvisionTenant`, verificación de subdominio y de correo. Épica 479.

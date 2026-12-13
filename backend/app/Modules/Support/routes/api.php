@@ -24,7 +24,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     $crud('tickets', TicketController::class, 'helpdesk.ticket');
     Route::get('tickets/summary', [TicketController::class, 'summary'])->middleware('permission:helpdesk.ticket.view')->name('tickets.summary');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');
-    $crud('complaints', ComplaintController::class, 'helpdesk.complaint');
+    $crud('complaints', ComplaintController::class, 'complaints.complaint');
     Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:complaints.complaint_response.create', 'idempotency:optional'])->name('complaints.responses.store');
     // Base de conocimientos / centro de ayuda (helpdesk.kb_*).
     $crud('kb-categories', KbCategoryController::class, 'helpdesk.kb_category');

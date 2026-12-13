@@ -130,6 +130,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | Key | Descripción | Defecto | Niveles | Edita |
 |---|---|---|---|---|
 | `billing.invoice_generation_days` | Días de anticipación con que se genera la factura en borrador antes de la próxima fecha de facturación de la suscripción. | `30` | global, brand, product, customer, contract | admin |
+| `billing.initial_invoice_due_days` | Días de plazo de pago de la factura inicial de un pedido, contados desde su emisión (0 = vence el mismo día). Las renovaciones vencen en la fecha de renovación. | `7` | global | admin, finance |
 | `billing.invoice_generation_days_by_cycle` | Días de anticipación por ciclo de facturación (clave = ciclo del plan). Un ciclo sin valor usa billing.invoice_generation_days. | `{}` | global, brand, product, customer, contract | admin |
 | `billing.invoice_consolidation` | Consolidar los servicios del cliente que vencen en la misma ventana en una factura, o emitir una factura por servicio. | null (por definir) | global, customer | admin |
 | `billing.consolidation_window_days` | Tamaño de la ventana, en días, dentro de la cual los vencimientos se consolidan en una sola factura. | null (por definir) | global, customer | admin |
@@ -206,6 +207,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `helpdesk.categories` | Categorías de ticket para reportes (columna tickets.category). | null (por definir) | global, brand | admin |
 | `helpdesk.attachments.retention_months` | Meses de retención de adjuntos de tickets. | `12` | global | admin |
 | `service_map.metrics_frequency` | Frecuencia de lectura de consumo de los componentes. | `daily` | global | admin |
+| `portal.login_branding` | Branding del panel izquierdo del login de clientes (un solo login global): logo, textos, beneficios y colores. Los campos vacíos usan el valor por defecto; se sanea antes de servirse en el endpoint público. | JSON, ver detalle | global | admin |
 | `portal.show_provider_name` | Mostrar al cliente el nombre real del proveedor en lugar de solo la marca propia. | `false` | global, brand, customer | admin |
 | `portal.actions.cpanel_login.enabled` | Acción del cliente: entrar a su cPanel con sesión temporal. | `true` | global, customer | admin |
 | `portal.actions.usage_view.enabled` | Acción del cliente: ver consumo y características. | `true` | global, customer | admin |
@@ -220,6 +222,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `security.login_max_attempts` | Intentos fallidos de inicio de sesión antes de bloquear temporalmente la cuenta. | `5` | global | admin |
 | `security.login_lockout_minutes` | Minutos de bloqueo tras superar security.login_max_attempts. | `15` | global | admin |
 | `security.mfa.required_for_staff` | Segundo factor obligatorio para el personal (tipo de usuario staff), salvo que security.mfa.required_by_role diga otra cosa para el rol. | `true` | global | admin |
+| `security.mfa.required_for_admin` | Segundo factor obligatorio para las cuentas con rol admin. Por defecto activo; desactivarlo baja la seguridad de todos los administradores. | `true` | global | admin |
 | `security.mfa.required_for_customers` | Segundo factor obligatorio para los usuarios de clientes (tipo de usuario customer), salvo que security.mfa.required_by_role diga otra cosa para el rol. | `false` | global, customer | admin |
 | `security.vault.reveal_limit_per_hour` | Límite de revelaciones de secretos por usuario y por hora. | `10` | global | admin |
 | `security.sensitive_action_mfa_max_age_minutes` | Antigüedad máxima del MFA para revelar un acceso, ejecutar en un servidor o autorizar un reembolso. | `10` | global | admin |
