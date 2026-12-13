@@ -1942,6 +1942,14 @@ Criterios de aceptación:
 - Solo elementos del mismo cliente
 - La ficha del servicio lista sus tickets
 - Se ve el impacto aguas abajo del componente",434,bloque-F Helpdesk,High
+518,Story,Respuesta automática al recibir un ticket,"Como cliente, quiero una confirmación inmediata al enviar un ticket, para saber que llegó y cuándo me responderán.
+
+Criterios de aceptación:
+- Con helpdesk.auto_reply.enabled activo para la marca y el canal en helpdesk.auto_reply.channels, se agrega un mensaje público del sistema con la plantilla ticket.received y se envía por el canal de origen
+- El mensaje incluye número, asunto, prioridad y vencimiento de la primera respuesta; fuera de horario indica cuándo se atenderá
+- No cambia first_responded_at ni detiene el SLA; se envía una sola vez por ticket
+- Nunca se envía a tickets creados por el personal desde el panel, por monitoreo ni desde correos automáticos
+- Funciona también para los tickets de los proveedores en la organización operadora",434,bloque-F Helpdesk,Medium
 439,Epic,Reclamos de prueba,"Épica del módulo Complaints (LRC), bloque D: hojas del Libro de Reclamaciones marcadas como prueba y eliminables con constancia, sin tocar las reales. Ver docs/00 §26 y docs/modulos/M-LRC.md.",,bloque-D Complaints,High
 440,Story,Marcar una hoja del Libro como prueba,"Como administrador, quiero marcar como prueba una hoja creada al probar el formulario, con motivo, para separarla de los reclamos reales.
 

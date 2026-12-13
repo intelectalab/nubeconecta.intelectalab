@@ -206,6 +206,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `helpdesk.departments` | Departamentos a los que se asigna un ticket (columna tickets.department). | `["support","billing","sales"]` | global, brand | admin |
 | `helpdesk.categories` | Categorías de ticket para reportes (columna tickets.category). | null (por definir) | global, brand | admin |
 | `helpdesk.attachments.retention_months` | Meses de retención de adjuntos de tickets. | `12` | global | admin |
+| `helpdesk.auto_reply.enabled` | Responder automáticamente al cliente al recibir un ticket, con su número y el plazo de la primera respuesta según el SLA (plantilla ticket.received). No cuenta como primera respuesta. | `true` | global, brand | admin, support |
+| `helpdesk.auto_reply.channels` | Canales de origen del ticket que reciben la respuesta automática. Los tickets creados por el personal o por monitoreo nunca la reciben. | `["email","portal","whatsapp","web_form","assistant"]` | global, brand | admin, support |
 | `service_map.metrics_frequency` | Frecuencia de lectura de consumo de los componentes. | `daily` | global | admin |
 | `portal.login_branding` | Branding del panel izquierdo del login de clientes (un solo login global): logo, textos, beneficios y colores. Los campos vacíos usan el valor por defecto; se sanea antes de servirse en el endpoint público. | JSON, ver detalle | global | admin |
 | `portal.show_provider_name` | Mostrar al cliente el nombre real del proveedor en lugar de solo la marca propia. | `false` | global, brand, customer | admin |
@@ -344,7 +346,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | null (por definir) | global | admin |
 | `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
 | `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
-| `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | null (por definir) | global | admin |
+| `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | JSON, ver detalle | global | admin |
 | `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
 | `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
 | `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |

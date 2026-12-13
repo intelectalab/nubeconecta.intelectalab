@@ -1111,6 +1111,15 @@ El SLA se administra por prioridad y puede sobrescribirse por producto o contrat
 
 Ajustes del SLA: horario de atención por día de la semana, calendario de feriados, alertas al 75 % del tiempo y al incumplir, y destinatarios de la alerta.
 
+### Respuesta automática al recibir un ticket
+
+- Al crearse un ticket, el sistema puede responder solo al cliente para confirmar que lo recibió: número del ticket, asunto, prioridad y hasta cuándo recibirá la primera respuesta según su SLA. Si llega fuera del horario de atención, lo dice y menciona cuándo se empezará a atender.
+- Se activa o desactiva en el centro de configuración, en general o por marca (`helpdesk.auto_reply.enabled`), y se elige con qué canales de origen se envía (`helpdesk.auto_reply.channels`). El texto es la plantilla `ticket.received`, editable por marca e idioma con el editor de textos enriquecido.
+- La respuesta queda en la conversación del ticket como mensaje del sistema, visible para el cliente, y se envía por el mismo canal por el que llegó el ticket (por WhatsApp solo con una plantilla aprobada por Meta).
+- No cuenta como primera respuesta: el reloj del SLA sigue corriendo hasta que responda una persona.
+- No se envía a tickets abiertos por el personal desde el panel, a los creados por monitoreo, ni a un correo que ya es una respuesta automática (prevención de bucles).
+- En la organización operadora de NubeConecta vale también para los tickets que abren los proveedores desde su panel; cada proveedor la configura por su lado para sus propios clientes.
+
 ### Detracciones y recargo por mora
 
 - **Detracción:** se aplica solo a facturas nacionales, según la normativa peruana vigente. El porcentaje, el monto mínimo, los productos alcanzados y la cuenta del Banco de la Nación se administran en el panel; el comprobante incluye la leyenda y el monto de la detracción. El contador valida la configuración inicial. Fuera de Perú no se aplica detracción: los impuestos, retenciones y comisiones bancarias o de pago del país del cliente corren por cuenta del cliente. Así se indica en el contrato y en una nota fija del comprobante de exportación, y el monto facturado no se reduce por esos conceptos.
@@ -1492,7 +1501,16 @@ La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, s
 - Cada ticket vive en la mesa de ayuda de la organización operadora, a nombre del cliente con que se le factura al proveedor y marcado con su cuenta (`tickets.tenant_account_id`). El equipo de NubeConecta lo atiende en su bandeja de siempre, con SLA, asignación, escalamiento y notas internas, y ve el nombre y el plan del proveedor.
 - El proveedor elige el tipo (incidente, solicitud, consulta o facturación) y la prioridad. Los tickets de facturación van al departamento de facturación y los demás a soporte. Los cambios de plan no se piden por ticket: se hacen en "Mi suscripción".
 - El proveedor ve solo los tickets de su propia cuenta y solo los mensajes públicos; nunca las notas internas del operador ni los tickets de otro proveedor.
-- Los planes con soporte prioritario usan los tiempos de `tenancy.support.priority_sla_targets`; los demás, los tiempos de siempre del operador (`helpdesk.sla.default_targets`).
+- Los planes con soporte prioritario usan los tiempos de `tenancy.support.priority_sla_targets`; los demás, los tiempos de siempre del operador (`helpdesk.sla.default_targets`). Ambos corren dentro del horario de atención; el soporte prioritario acorta los plazos, no agrega atención fuera de horario. Valores iniciales del soporte prioritario:
+
+| Prioridad | Primera respuesta | Solución |
+| --- | --- | --- |
+| Crítica | 30 minutos | 2 horas |
+| Alta | 2 horas | 4 horas |
+| Media | 4 horas | 1 día hábil |
+| Baja | 8 horas | 3 días hábiles |
+
+- Al abrir un ticket, el proveedor recibe la respuesta automática de la mesa de ayuda si el operador la tiene activa (sección 23, "Respuesta automática al recibir un ticket").
 - El soporte sigue abierto con la cuenta en prueba, morosa o suspendida, porque un proveedor suspendido necesita pedir ayuda para regularizarse. Con la cuenta cancelada solo ve y responde los tickets que ya tenía abiertos; al cerrarse la cuenta, sus tickets abiertos se cierran.
 
 ### Dominios del proveedor

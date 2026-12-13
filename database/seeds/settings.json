@@ -1752,6 +1752,49 @@
       "unit": "months"
     },
     {
+      "key": "helpdesk.auto_reply.enabled",
+      "group": "Tickets",
+      "description": "Responder automáticamente al cliente al recibir un ticket, con su número y el plazo de la primera respuesta según el SLA (plantilla ticket.received). No cuenta como primera respuesta.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin",
+        "support"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23"
+    },
+    {
+      "key": "helpdesk.auto_reply.channels",
+      "group": "Tickets",
+      "description": "Canales de origen del ticket que reciben la respuesta automática. Los tickets creados por el personal o por monitoreo nunca la reciben.",
+      "type": "list",
+      "default": [
+        "email",
+        "portal",
+        "whatsapp",
+        "web_form",
+        "assistant"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin",
+        "support"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23",
+      "notes": "Valores de tickets.channel salvo internal y monitoring. Por WhatsApp exige una plantilla aprobada por Meta."
+    },
+    {
       "key": "service_map.metrics_frequency",
       "group": "Mapa de servicios",
       "description": "Frecuencia de lectura de consumo de los componentes.",
@@ -4310,8 +4353,49 @@
       "group": "SaaS (NubeConecta)",
       "description": "SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador.",
       "type": "json",
-      "default": null,
-      "requires_definition": true,
+      "default": {
+        "critical": {
+          "first_response": {
+            "value": 30,
+            "unit": "business_minutes"
+          },
+          "resolution": {
+            "value": 2,
+            "unit": "business_hours"
+          }
+        },
+        "high": {
+          "first_response": {
+            "value": 2,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 4,
+            "unit": "business_hours"
+          }
+        },
+        "medium": {
+          "first_response": {
+            "value": 4,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 1,
+            "unit": "business_days"
+          }
+        },
+        "low": {
+          "first_response": {
+            "value": 8,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 3,
+            "unit": "business_days"
+          }
+        }
+      },
+      "requires_definition": false,
       "levels": [
         "global"
       ],
@@ -4320,7 +4404,7 @@
       ],
       "edit_permission": "settings.setting.update",
       "origin": "§28",
-      "notes": "Mismo formato que helpdesk.sla.default_targets (critical, high, medium, low con first_response y resolution). Se fija al crear el ticket (RN-TEN-020)."
+      "notes": "Mismo formato que helpdesk.sla.default_targets; unidades business_minutes, business_hours y business_days, siempre dentro del horario de atención (el soporte prioritario no agrega atención fuera de horario). Se fija al crear el ticket (RN-TEN-020)."
     },
     {
       "key": "automation.external_migration.max_file_mb",

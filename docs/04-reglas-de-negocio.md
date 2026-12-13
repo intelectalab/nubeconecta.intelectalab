@@ -228,6 +228,8 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-HLP-008 | La base de conocimientos del sistema (`kb_articles`) guarda artículos públicos para el portal y el asistente y artículos internos para soporte; el blog y la ayuda de las webs viven en WordPress y no se copian: el portal enlaza a la base de conocimientos de la marca (`web_connector.kb_url`). | §26 | E: la ayuda del portal muestra los artículos públicos y el enlace a la base de conocimientos de la marca. |
 | RN-HLP-009 | La bandeja de tickets filtra por estado, prioridad, asignado, departamento, cliente, marca y SLA por vencer o vencido, y muestra el tiempo restante de primera respuesta y de solución; el detalle muestra la conversación en orden y las notas internas marcadas. Una nota interna la escribe solo el personal, nunca se muestra al cliente ni sale por correo y no pausa ni reanuda el SLA. | §26 | I: nota interna con autor cliente → 23514; I: el portal y el correo no reciben notas internas; U: agregar una nota no cambia `first_responded_at`. |
 | RN-HLP-010 | Asignar o reasignar un ticket queda en auditoría y avisa al asignado; un ticket solo se vincula con servicios, dominios, servidores o componentes del mismo cliente, y el vínculo se ve en la ficha del servicio. | §26 | I: vincular un servicio de otro cliente → 422; E: la ficha del servicio lista el ticket vinculado. |
+| RN-HLP-011 | Con `helpdesk.auto_reply.enabled` activo para la marca del ticket, al crearse un ticket por un canal de `helpdesk.auto_reply.channels` se agrega un mensaje público del sistema con la plantilla `ticket.received` (número, asunto, prioridad y vencimiento de la primera respuesta; aviso de fuera de horario si corresponde) y se envía por el canal de origen. Por WhatsApp solo con plantilla aprobada por Meta; sin ella no se envía y queda registrado. | §23 | I: ticket por portal con la opción activa → un mensaje del sistema y un correo; con la opción apagada → ninguno; ticket fuera de horario → el texto indica cuándo se atenderá. |
+| RN-HLP-012 | La respuesta automática no cuenta como primera respuesta (`first_responded_at` no cambia y el SLA sigue corriendo), se envía una sola vez por ticket y nunca a tickets creados por el personal desde el panel, por monitoreo, ni desde un correo con `Auto-Submitted` distinto de `no`. | §23 | U: tras la respuesta automática `first_responded_at` sigue vacío; reintento del job → no duplica; ticket de canal `monitoring` o creado por staff → sin respuesta automática. |
 
 ---
 
@@ -503,7 +505,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | SAL | 11 |
 | CUS | 2 |
 | VLT | 10 |
-| HLP | 10 |
+| HLP | 12 |
 | INV | 8 |
 | CLD | 8 |
 | CFG | 9 |
@@ -518,7 +520,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | DSH | 6 |
 | AUT | 5 |
 | TEN | 21 |
-| **Total** | **303** |
+| **Total** | **305** |
 
 ## Nombres usados fuera del contrato
 

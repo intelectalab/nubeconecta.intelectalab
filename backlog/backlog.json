@@ -2790,6 +2790,12 @@
         "title": "Vinculación del ticket con servicios",
         "priority": "High",
         "description": "Como soporte, quiero vincular el ticket con los servicios, dominios, servidores o componentes del cliente, para ver el contexto técnico.\n\nCriterios de aceptación:\n- Solo elementos del mismo cliente\n- La ficha del servicio lista sus tickets\n- Se ve el impacto aguas abajo del componente"
+      },
+      {
+        "id": "518",
+        "title": "Respuesta automática al recibir un ticket",
+        "priority": "Medium",
+        "description": "Como cliente, quiero una confirmación inmediata al enviar un ticket, para saber que llegó y cuándo me responderán.\n\nCriterios de aceptación:\n- Con helpdesk.auto_reply.enabled activo para la marca y el canal en helpdesk.auto_reply.channels, se agrega un mensaje público del sistema con la plantilla ticket.received y se envía por el canal de origen\n- El mensaje incluye número, asunto, prioridad y vencimiento de la primera respuesta; fuera de horario indica cuándo se atenderá\n- No cambia first_responded_at ni detiene el SLA; se envía una sola vez por ticket\n- Nunca se envía a tickets creados por el personal desde el panel, por monitoreo ni desde correos automáticos\n- Funciona también para los tickets de los proveedores en la organización operadora"
       }
     ]
   },

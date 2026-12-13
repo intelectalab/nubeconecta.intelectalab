@@ -18,6 +18,7 @@ Registra como ticket todo pedido de cliente, llegue por portal, correo, WhatsApp
 - Alta rápida (help desk mínimo): cliente, servicio, canal de origen, prioridad.
 - Tickets por correo: un correo entrante crea o actualiza el ticket; adjuntos guardados; prevención de bucles de respuestas automáticas.
 - Tickets desde WhatsApp (bandeja compartida de SAL) y desde el portal.
+- Respuesta automática al recibir un ticket (plantilla `ticket.received` de AUT, por marca e idioma): confirma número, prioridad y plazo de la primera respuesta; activable por marca y por canal de origen; no cuenta como primera respuesta (RN-HLP-011 y RN-HLP-012).
 - En la organización operadora de NubeConecta, tickets de los proveedores abiertos desde su panel ("Soporte de NubeConecta", M-TEN, RN-TEN-017 a RN-TEN-021): llevan `tickets.tenant_account_id` y se atienden en la misma bandeja.
 - Notas internas que nunca llegan al portal ni al correo; respuestas predefinidas (plantillas de AUT con `notification_templates.category = canned_reply`); adjuntos con retención administrable.
 - Respuestas de tickets, respuestas predefinidas y artículos de la base de conocimientos escritos con el editor de textos enriquecido común (AUT, docs/00 §27), con HTML saneado; los artículos guardan su historial en `rich_text_versions`. El correo saliente lleva el HTML saneado y su versión en texto plano.
@@ -173,6 +174,7 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - `helpdesk.sla.warning_percent` (75)
 - `helpdesk.sla.alert_recipients`
 - `helpdesk.ticket_types`, `helpdesk.departments`, `helpdesk.categories` (listas configurables)
+- `helpdesk.auto_reply.enabled` (activo) y `helpdesk.auto_reply.channels` (correo, portal, WhatsApp, formulario web y asistente)
 - Horario de atención y feriados (CFG)
 
 ## 12. Historias del backlog
@@ -204,6 +206,7 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - Detalle del ticket con conversación y notas internas
 - Asignación y reasignación de tickets
 - Vinculación del ticket con servicios
+- Respuesta automática al recibir un ticket
 
 ## 13. Criterios de terminado y pruebas obligatorias
 
@@ -221,6 +224,7 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - Reasignar queda en auditoría y avisa al nuevo responsable.
 - El ticket de una hoja del Libro de Reclamaciones vence en la misma fecha que la hoja.
 - Una respuesta o un artículo con `<script>` o `onerror` se guardan saneados; una respuesta predefinida con una variable desconocida → 422.
+- Respuesta automática: ticket por portal con la opción activa → un mensaje público del sistema y un correo con número y vencimiento de la primera respuesta; `first_responded_at` sigue vacío; el reintento no la duplica; opción apagada para la marca, ticket creado por el personal o por monitoreo → ninguna.
 
 ## 14. Preguntas abiertas
 

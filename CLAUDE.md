@@ -99,6 +99,8 @@ Del alcance de la v1.7 no existe nada salvo el widget: ni el módulo TEN complet
 
 Tampoco existe el soporte de NubeConecta al proveedor (v1.8, `CAMBIOS-v1.8.md`): está en el contrato (RN-TEN-017 a RN-TEN-021, P-TEN-06, `/admin/tenancy/my-support-tickets`, columna `tickets.tenant_account_id`) y es la historia 517 del backlog. Depende de `tenant_accounts`, así que no se puede programar antes de resolver el conflicto de Tenancy de la sección siguiente. Al implementarlo, reutiliza el módulo Support (tickets, mensajes, SLA, avisos): no crees una mesa de ayuda paralela dentro de Tenancy.
 
+La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia 518) tampoco existe todavía, pero no depende de Tenancy: va en el módulo Support actual.
+
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
 `backend/app/Modules/Tenancy` implementa una «Multitenancy Fase 1» con un diseño propio que **choca con el del kit**:

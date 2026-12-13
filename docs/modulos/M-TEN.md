@@ -132,7 +132,7 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - **Rol principal:** admin del inquilino
 - **Columnas:** número, asunto, tipo, prioridad, estado, vence primera respuesta, vence solución, última actualización.
 - **Campos del ticket nuevo:** asunto, tipo (incidente, solicitud, consulta o facturación), prioridad, descripción y adjuntos. Un aviso recuerda que los cambios de plan se hacen en "Mi suscripción".
-- **Detalle:** conversación en orden con los mensajes públicos; nunca las notas internas del operador. Si el plan tiene soporte prioritario, se indica junto a los vencimientos.
+- **Detalle:** conversación en orden con los mensajes públicos; nunca las notas internas del operador. El primer mensaje es la respuesta automática de NubeConecta si el operador la tiene activa (RN-HLP-011). Si el plan tiene soporte prioritario, se indica junto a los vencimientos.
 - **Acciones:** Abrir ticket y Responder → `tenancy.tenant_support_ticket.create`; Ver → `tenancy.tenant_support_ticket.view`.
 - **Vacío / error:** "Todavía no abriste tickets con NubeConecta"; con la cuenta cancelada se oculta "Abrir ticket" y crear responde 423.
 
@@ -157,7 +157,7 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - Salida: `tenancy.offboarding.export_retention_days`, `tenancy.offboarding.purge_after_days`.
 - Facturación: `tenancy.billing.operator_product_code` (por definir).
 - API pública: `tenancy.public.cache_minutes`.
-- Soporte al proveedor: `tenancy.support.priority_sla_targets` (por definir; sin valor, los planes con soporte prioritario usan los tiempos normales).
+- Soporte al proveedor: `tenancy.support.priority_sla_targets` (crítica 30 min / 2 h, alta 2 h / 4 h, media 4 h / 1 día hábil, baja 8 h / 3 días hábiles, en horario de atención).
 
 ## 12. Historias del backlog
 
@@ -184,6 +184,7 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - Un ticket abierto desde el panel del proveedor se crea en la organización operadora con su `tenant_account_id` y el cliente del proveedor; el proveedor A pide un ticket del proveedor B → 404; las notas internas del operador nunca aparecen en `/admin/tenancy/my-support-tickets`.
 - Cuenta suspendida: abrir y responder tickets → 201. Cuenta cancelada: abrir → 423, responder uno abierto → 201.
 - Plan con `priority_support`: el SLA sale de `tenancy.support.priority_sla_targets`; un cambio de plan no recalcula los tickets abiertos.
+- Con `helpdesk.auto_reply.enabled` activo en la operadora, el ticket del proveedor recibe la respuesta automática y aparece como primer mensaje en P-TEN-06.
 
 ## 14. Preguntas abiertas
 

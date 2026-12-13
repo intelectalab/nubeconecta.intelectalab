@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 417 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 418 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -3181,6 +3181,17 @@ Criterios de aceptación:
 - Solo elementos del mismo cliente
 - La ficha del servicio lista sus tickets
 - Se ve el impacto aguas abajo del componente
+
+### 518 · Respuesta automática al recibir un ticket (Medium)
+
+Como cliente, quiero una confirmación inmediata al enviar un ticket, para saber que llegó y cuándo me responderán.
+
+Criterios de aceptación:
+- Con helpdesk.auto_reply.enabled activo para la marca y el canal en helpdesk.auto_reply.channels, se agrega un mensaje público del sistema con la plantilla ticket.received y se envía por el canal de origen
+- El mensaje incluye número, asunto, prioridad y vencimiento de la primera respuesta; fuera de horario indica cuándo se atenderá
+- No cambia first_responded_at ni detiene el SLA; se envía una sola vez por ticket
+- Nunca se envía a tickets creados por el personal desde el panel, por monitoreo ni desde correos automáticos
+- Funciona también para los tickets de los proveedores en la organización operadora
 
 ## Help desk y base de conocimientos · `bloque-F Helpdesk`
 
