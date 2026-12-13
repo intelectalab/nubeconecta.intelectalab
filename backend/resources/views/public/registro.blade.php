@@ -157,7 +157,7 @@
             <div class="relative z-10 flex flex-col gap-3">
                 @foreach([
                     ['branding_watermark', 'Portal con tu marca', 'Tus clientes ven tu logo, tus colores y tu propio dominio.'],
-                    ['receipt_long', 'Facturación y cobranza', 'Facturas electrónicas, recordatorios de pago y pasarelas locales.'],
+                    ['receipt_long', 'Facturación y cobranza', 'Facturas electrónicas, recordatorios de pago y cobro con Mercado Pago.'],
                     ['support_agent', 'Soporte a tus clientes', 'Tickets, centro de ayuda y avisos automáticos en un solo panel.'],
                     ['speed', 'Listo en minutos', 'Confirmas tu correo y tu espacio se prepara solo.'],
                 ] as [$icon, $title, $text])

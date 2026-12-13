@@ -1,32 +1,4 @@
 @php($apUrl = config('hub.commercial.alojamientoplus_url') ?: 'https://alojamientoplus.com')
-<!-- 2. AUDIENCE STRIP -->
-<section class="w-full bg-surface-container-lowest py-16">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col items-center gap-8">
-<h2 class="font-headline-sm text-headline-sm font-semibold text-center text-on-surface-variant max-w-[760px]">
-        Hecho para proveedores de hosting, agencias web y equipos de TI de Perú y Latinoamérica
-      </h2>
-<div class="w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 items-center">
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-<div class="h-14 rounded-lg bg-surface-container-low flex items-center justify-center px-4 transition-colors hover:bg-surface-container">
-<span class="font-headline-sm text-[14px] font-bold tracking-tight text-secondary/70 uppercase">Tu logo aquí</span>
-</div>
-</div>
-</div>
-</section>
 <!-- 3. DEMO VIDEO SECTION -->
 <section class="w-full bg-surface-container-low py-[96px]" id="demo-video">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
@@ -571,7 +543,7 @@
 <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-[11px]">En vivo</span>
 </div>
 <div class="flex items-center justify-between bg-surface-container-low p-2.5 rounded">
-<span class="font-code-sm text-code-sm font-semibold text-primary-container">[hub_checkout pasarela="culqi,yape"]</span>
+<span class="font-code-sm text-code-sm font-semibold text-primary-container">[hub_checkout pasarela="mercadopago"]</span>
 <span class="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-[11px]">En vivo</span>
 </div>
 </div>

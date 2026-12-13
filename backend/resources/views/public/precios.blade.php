@@ -19,7 +19,7 @@
             ['Recordatorios automáticos pre-vencimiento por correo y WhatsApp', 'Y', 'Y', 'Y', 'Y'],
             ['Suspensión y reactivación automática en cPanel/WHM', '-', 'Y', 'Y', 'Y'],
             ['Cobro en Soles (S/) y Dólares (US$) simultáneo', 'Y', 'Y', 'Y', 'Y'],
-            ['Pasarelas: Niubiz, Izipay, Culqi, Mercado Pago, PayPal y voucher', 'Y', 'Y', 'Y', 'Y'],
+            ['Pasarela de pago Mercado Pago (tarjeta, Yape y más) y voucher', 'Y', 'Y', 'Y', 'Y'],
         ],
         '3. Portal del cliente White Label' => [
             ['Dominio personalizado (ej: clientes.tumarca.pe)', 'Y', 'Y', 'Y', 'Y'],
@@ -125,7 +125,7 @@
     @else
     @php
         $static = [
-            ['Inicio', 'Para proveedores que están formalizando su cartera', 'S/ 109', '100 clientes', ['Hasta 100 clientes activos', '1 marca comercial independiente', '2 usuarios de equipo'], ['Facturación electrónica SUNAT ilimitada', 'Portal del cliente White Label', 'Tickets de soporte con SLA estándar', 'Pasarelas locales (Niubiz/Izipay) y PayPal'], null],
+            ['Inicio', 'Para proveedores que están formalizando su cartera', 'S/ 109', '100 clientes', ['Hasta 100 clientes activos', '1 marca comercial independiente', '2 usuarios de equipo'], ['Facturación electrónica SUNAT ilimitada', 'Portal del cliente White Label', 'Tickets de soporte con SLA estándar', 'Pasarela de pago Mercado Pago y voucher'], null],
             ['Crecimiento', 'Para empresas de hosting y agencias en expansión', 'S/ 225', '500 clientes', ['Hasta 500 clientes activos', '3 marcas con 1 solo RUC', '5 usuarios de equipo'], ['Todo lo incluido en Inicio +', 'Plugin WordPress con 17 bloques', 'Asistente con IA para soporte 24/7', 'Mapa visual de dependencias por cliente', 'Reglas de corte y suspensión automática'], null],
             ['Pro', 'Para empresas consolidadas con alto volumen operativo', 'S/ 375', '2,000 clientes', ['Hasta 2,000 clientes activos', 'Marcas comerciales ilimitadas', '15 usuarios de equipo'], ['Todo lo de Crecimiento +', 'API REST completa y webhooks', 'Soporte prioritario (SLA 15 min)', 'Reportes contables avanzados', 'Bóveda de credenciales cifrada'], null],
             ['Empresa', 'Para mayoristas, telcos y grandes proveedores de nube', 'A medida', '+2,000 clientes', ['Más de 2,000 clientes', 'Marcas ilimitadas multi-RUC', 'Usuarios y roles ilimitados'], ['Servidores dedicados u On-Premise', 'SLA 99.95% garantizado por contrato', 'Migración asistida de base de datos', 'Integración con ERPs corporativos', 'Gerente de cuenta técnico en Lima'], 'Contrato anual flexible y SLA custom'],
