@@ -25,7 +25,7 @@ final class CatalogTest extends IdentityTestCase
         $this->admin = $this->makeUser(['admin'], mfa: true);
         $this->actAs($this->admin);
         $entity = $this->postJson('/api/v1/admin/legal-entities', ['legal_name' => 'Entidad de Prueba SAC', 'tax_id' => '20000000001'])->assertCreated()->json('data.id');
-        $this->brand = $this->postJson('/api/v1/admin/brands', ['code' => 'alojamientoplus', 'name' => 'AlojamientoPlus', 'portal_domain' => 'portal.ap.test', 'default_legal_entity_id' => $entity])->assertCreated()->json('data.id');
+        $this->brand = $this->postJson('/api/v1/admin/brands', ['code' => 'nubeconecta', 'name' => 'NubeConecta', 'portal_domain' => 'portal.nubeconecta.test', 'default_legal_entity_id' => $entity])->assertCreated()->json('data.id');
     }
 
     private function actAs(User $user): void

@@ -738,7 +738,7 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 
 | Campo | Detalle |
 | --- | --- |
-| Propósito | Emitir y renovar los certificados de los subdominios del sistema central en alojamientoplus.com (portal, panel y API; `system.central_domains`). Los dominios de las webs de marca apuntan al WordPress Multisite y su certificado lo gestiona ese hosting (docs/00 §26). |
+| Propósito | Emitir y renovar los certificados de los subdominios del sistema central en nubeconecta.com (portal, panel y API; `system.central_domains`). Los dominios de las webs de marca apuntan al WordPress Multisite y su certificado lo gestiona ese hosting (docs/00 §26). |
 | Interfaz | Sin conector de proveedor: lo hace el servidor web o proxy inverso con ACME (por ejemplo Let's Encrypt); MON vigila el vencimiento con el job de certificados (ficha 27). |
 | Autenticación | Desafío ACME HTTP-01 o DNS-01 por dominio. |
 | Dónde vive la credencial | Cuenta ACME y claves en el servidor (fuera de la base). |

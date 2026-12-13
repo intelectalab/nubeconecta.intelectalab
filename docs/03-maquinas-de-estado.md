@@ -1221,7 +1221,7 @@ La baja por mora sigue el flujo E, paso 6b.
 | 1 | Visitante | En www.servercreativo.com (sitio WordPress de la marca) elige plan de hosting y ciclo en `[hub_planes]` y pulsa `[hub_boton_contratar]` | carts: — → open |
 | 2 | Visitante | Busca un dominio en `[hub_buscar_dominio]`; el registrador confirma que está libre y lo agrega | (cart_items con consulta de disponibilidad) |
 | 3 | Visitante | Aplica un cupón de la promoción de la portada y ve el total en soles | — |
-| 4 | Visitante | "Contratar" lo lleva al sistema central en alojamientoplus.com con la marca de origen; crea su cuenta, verifica el correo y acepta los términos | checkout_sessions: — → open (o → manual_review si es atípica; finanzas: manual_review → open) |
+| 4 | Visitante | "Contratar" lo lleva al sistema central en nubeconecta.com con la marca de origen; crea su cuenta, verifica el correo y acepta los términos | checkout_sessions: — → open (o → manual_review si es atípica; finanzas: manual_review → open) |
 | 5 | Cliente | Paga con tarjeta en el formulario de la pasarela | payment_checkouts: — → created → approved; payments: — → validated; checkout_sessions: open → awaiting_payment → paid |
 | 5' | Cliente / finanzas | Alternativa: sube el voucher y finanzas lo valida | payments: — → reported → validated; checkout_sessions: open → awaiting_validation → paid |
 | 6 | Sistema | Crea el pedido y la factura con la marca de origen y aplica el pago | checkout_sessions: paid → completed; orders: — → draft → approved → payment_validated; invoices: — → draft → issued → paid; carts: open → converted |

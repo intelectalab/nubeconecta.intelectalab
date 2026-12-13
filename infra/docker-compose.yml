@@ -21,8 +21,8 @@ x-laravel-env: &laravel-env
   MAIL_MAILER: smtp
   MAIL_HOST: mailpit
   MAIL_PORT: 1025
-  MAIL_FROM_ADDRESS: no-reply@alojamientoplus.test
-  MAIL_FROM_NAME: AlojamientoPlus
+  MAIL_FROM_ADDRESS: no-reply@nubeconecta.test
+  MAIL_FROM_NAME: NubeConecta
   HUB_PORTAL_URL: ${HUB_PORTAL_URL:-http://localhost:3001}
   # The portal SPA runs on Vite :3001; Sanctum must classify its origin as stateful.
   SANCTUM_STATEFUL_DOMAINS: localhost,localhost:3000,localhost:3001,localhost:8080,127.0.0.1,127.0.0.1:3000,127.0.0.1:3001,127.0.0.1:8080,::1

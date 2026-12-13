@@ -290,8 +290,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `system.backup.rpo_minutes` | Objetivo de pérdida máxima de datos (RPO) del propio sistema, en minutos. | null (por definir) | global | admin |
 | `system.backup.rto_minutes` | Objetivo de tiempo de recuperación (RTO) del propio sistema en otro servidor, en minutos. | null (por definir) | global | admin |
 | `system.dr_test.frequency_days` | Cada cuántos días debe registrarse una prueba del plan de recuperación; al vencer se crea una tarea para soporte. | `90` | global | admin |
-| `portal.central_identity` | Cómo se ve el sistema central para un cliente que llega desde la web de la marca: identidad de AlojamientoPlus con la marca de origen en el encabezado (central_brand) o identidad de su marca dentro del dominio central (origin_brand). | `central_brand` | global, brand | admin |
-| `system.central_domains` | Subdominios del sistema central en alojamientoplus.com: portal y compra, panel interno y API. | `{"portal":null,"admin":null,"api":null}` | global | admin |
+| `portal.central_identity` | Cómo se ve el sistema central para un cliente que llega desde la web de la marca: identidad de NubeConecta con la marca de origen en el encabezado (central_brand) o identidad de su marca dentro del dominio central (origin_brand). | `central_brand` | global, brand | admin |
+| `system.central_domains` | Subdominios del sistema central en nubeconecta.com: portal y compra, panel interno y API. | `{"portal":null,"admin":null,"api":null}` | global | admin |
 | `web_connector.cache_ttl_seconds` | Segundos que el plugin Hub Connector guarda en caché lo que lee del sistema antes de volver a pedirlo; un aviso de invalidación la renueva al instante. | `600` | global, brand | admin |
 | `web_connector.stale_max_hours` | Horas durante las que el plugin sigue mostrando la última copia si el sistema no responde; pasado ese plazo muestra un aviso con los datos de contacto. | `72` | global | admin |
 | `web_connector.token_expiry_days` | Días de vigencia de un token de solo lectura del plugin; 0 = sin vencimiento (se revoca a mano). | `365` | global | admin |

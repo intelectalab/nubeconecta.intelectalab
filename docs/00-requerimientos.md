@@ -1214,7 +1214,7 @@ Estados del contrato: borrador, en revisión, aprobado, enviado, firmado y vigen
 
 ## 25. Web multimarca con CMS, compra en línea, asistente con IA y respaldos ampliados
 
-Cada marca tiene su propia web administrada desde un CMS dentro del sistema, pero todas llevan al cliente al sistema central en alojamientoplus.com para comprar, pagar, consultar sus servicios y pedir soporte.
+Cada marca tiene su propia web administrada desde un CMS dentro del sistema, pero todas llevan al cliente al sistema central en nubeconecta.com para comprar, pagar, consultar sus servicios y pedir soporte.
 
 > **Actualización del 8 de octubre:** las webs públicas se harán en WordPress, no con un CMS dentro del sistema. Las subsecciones de CMS, apariencia de la web, CSS, scripts de marketing, cookies, blog, páginas de error y SEO de esta sección quedan reemplazadas por la sección 26. Siguen vigentes: dominios y sistema central, compra en línea, asistente con IA, respaldos ampliados, apariencia del portal, panel y correos, administración de paquetes y Libro de Reclamaciones.
 
@@ -1222,12 +1222,12 @@ Cada marca tiene su propia web administrada desde un CMS dentro del sistema, per
 
 | Dominio | Qué muestra | A dónde lleva |
 | --- | --- | --- |
-| www.alojamientoplus.com | Web de AlojamientoPlus administrada desde el CMS | Al sistema central en el mismo dominio |
-| Sistema central en alojamientoplus.com (por ejemplo mi.alojamientoplus.com y admin.alojamientoplus.com; subdominios por confirmar) | Portal del cliente, carrito y pago, panel interno, API | — |
-| www.servercreativo.com y los dominios de las otras marcas | Solo la web CMS de esa marca, con su logo, colores, páginas y catálogo | "Mi cuenta", "Contratar", "Pagar" y "Soporte" llevan al sistema central en alojamientoplus.com, con la marca de origen registrada |
+| www.nubeconecta.com | Web de NubeConecta administrada desde el CMS | Al sistema central en el mismo dominio |
+| Sistema central en nubeconecta.com (por ejemplo mi.nubeconecta.com y admin.nubeconecta.com; subdominios por confirmar) | Portal del cliente, carrito y pago, panel interno, API | — |
+| www.servercreativo.com y los dominios de las otras marcas | Solo la web CMS de esa marca, con su logo, colores, páginas y catálogo | "Mi cuenta", "Contratar", "Pagar" y "Soporte" llevan al sistema central en nubeconecta.com, con la marca de origen registrada |
 
 - La marca de origen viaja en cada enlace hacia el sistema central: queda en el prospecto, el cliente, el pedido y la factura, y define plantillas de correo y comprobante.
-- Cómo se ve el sistema central para un cliente que llega desde otra marca (identidad de AlojamientoPlus, o la de su marca dentro del dominio central) es un ajuste por marca; por defecto, identidad de AlojamientoPlus con la marca de origen indicada en el encabezado.
+- Cómo se ve el sistema central para un cliente que llega desde otra marca (identidad de NubeConecta, o la de su marca dentro del dominio central) es un ajuste por marca; por defecto, identidad de NubeConecta con la marca de origen indicada en el encabezado.
 - Cada dominio de marca apunta al mismo servidor; el sistema identifica el sitio por el dominio de la petición y emite su certificado SSL automáticamente.
 
 ### CMS (módulo nuevo)
@@ -1388,7 +1388,7 @@ Las webs de las marcas se construyen en WordPress y muestran, mediante un plugin
 | --- | --- |
 | Páginas y su diseño, menús, FAQ, blog, base de conocimientos, página 404, SEO y palabras clave (Rank Math o Yoast), aviso de cookies, píxeles de Google, Meta y TikTok, CSS personalizado | Catálogo y precios de todos los servicios, buscador de dominios, botones de contratar, formularios, teléfonos, correos y WhatsApp por marca, documentos legales con versión, Libro de Reclamaciones, asistente con IA, estado de los servicios |
 
-Cada marca es un sitio de **WordPress Multisite** con su propio dominio, tema, logo y colores, administrados desde un solo WordPress. El carrito, el pago y el portal del cliente siguen en el sistema central en alojamientoplus.com.
+Cada marca es un sitio de **WordPress Multisite** con su propio dominio, tema, logo y colores, administrados desde un solo WordPress. El carrito, el pago y el portal del cliente siguen en el sistema central en nubeconecta.com.
 
 ### Plugin "Hub Connector"
 

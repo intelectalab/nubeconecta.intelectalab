@@ -130,7 +130,7 @@ export interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 function initialTheme(): Theme {
-  const t = lsGet('ap.theme');
+  const t = lsGet('nc.theme');
   if (t === 'dark' || t === 'light') return t;
   try {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -145,7 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [role, setRoleS] = useState<RoleName>('Administrador');
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [explicitTheme, setExplicitTheme] = useState<boolean>(() => {
-    const t = lsGet('ap.theme');
+    const t = lsGet('nc.theme');
     return t === 'dark' || t === 'light';
   });
   const [loc, setLoc] = useState<{ route: RouteId; param: string | null; n: number }>(() => ({ ...(parseHash(location.hash) || { route: 'inicio' as RouteId, param: null }), n: 0 }));
@@ -185,7 +185,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toggleTheme = useCallback(() => {
     setTheme((t) => {
       const n: Theme = t === 'dark' ? 'light' : 'dark';
-      lsSet('ap.theme', n);
+      lsSet('nc.theme', n);
       return n;
     });
     setExplicitTheme(true);

@@ -1,3 +1,4 @@
+import isotipoColor from '../assets/brand/isotipo-nubeconecta.png';
 import { useEffect, useState } from 'react';
 import type { FC, FormEvent, ReactNode } from 'react';
 import { Icon } from '@hub/ui';
@@ -255,22 +256,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
   const logo = (
     <span className="auth-logo">
-      <svg viewBox="0 0 48 36" aria-hidden="true">
-        <path
-          d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z"
-          fill="none"
-          stroke="#5f9a32"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z"
-          fill="#f2b71a"
-          stroke="#f2b71a"
-          strokeWidth="1"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <img className="logo-mark" src={isotipoColor} alt="" aria-hidden="true" />
       <b>
         Nube<span>Conecta</span>
       </b>

@@ -174,7 +174,7 @@ de esquema que divergen.
 
 ## Módulos Catalog (M-CAT) y Orders (M-ORD) — franja MVP
 
-- **Catalog** (`/api/v1/admin/{product-categories,products,plans,plan-prices,product-listings}`, `catalog.*`): CRUD con versión y auditoría sobre las mismas tablas que lee `/public/wp/catalog`; precios PEN/USD con vigencias sin superposición; `PriceResolver` para otros módulos; `php artisan hub:demo:catalog` (catálogo del prototipo en AlojamientoPlus, idempotente, no corre en producción). Detalle y pendientes: `app/Modules/Catalog/README.md`.
+- **Catalog** (`/api/v1/admin/{product-categories,products,plans,plan-prices,product-listings}`, `catalog.*`): CRUD con versión y auditoría sobre las mismas tablas que lee `/public/wp/catalog`; precios PEN/USD con vigencias sin superposición; `PriceResolver` para otros módulos; `php artisan hub:demo:catalog` (catálogo del prototipo en NubeConecta, idempotente, no corre en producción). Detalle y pendientes: `app/Modules/Catalog/README.md`.
 - **Orders** (`/api/v1/admin/orders`, `orders.order.*`): pedido de un cliente existente con precio congelado, IGV de `tax_rates`, `draft → approved | cancelled` con Idempotency-Key y eventos `OrderCreated`, `OrderApproved`, `OrderCancelled`. Detalle y pendientes: `app/Modules/Orders/README.md`.
 - Ajustes: `sales` ya no tiene `customers.customer.delete` (M-CUS §7); mensajes de validación en español (`lang/es/validation.php`, `APP_LOCALE=es`; el idioma sigue `Accept-Language`).
 

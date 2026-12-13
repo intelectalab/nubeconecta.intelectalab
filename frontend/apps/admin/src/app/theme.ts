@@ -1,7 +1,7 @@
 /**
  * Color principal del panel interno aplicado en vivo (applyPanelColor del
  * prototipo, l.2022). Lo usa la vista Apariencia; App.tsx lo aplica al iniciar
- * si hay un color guardado en localStorage ('ap.panelColor').
+ * si hay un color guardado en localStorage ('nc.panelColor').
  */
 import { bestFg, contrast, hexOk, mix } from '../data/format';
 import { lsGet, lsSet } from './storage';
@@ -28,11 +28,11 @@ export function applyPanelColor(hex: string | null): void {
 
 /** Guarda (o borra con null) el color del panel y lo aplica. */
 export function savePanelColor(hex: string | null): void {
-  lsSet('ap.panelColor', hex || '');
+  lsSet('nc.panelColor', hex || '');
   applyPanelColor(hex);
 }
 export const storedPanelColor = (): string | null => {
-  const pc = lsGet('ap.panelColor');
+  const pc = lsGet('nc.panelColor');
   return pc && hexOk(pc) ? pc : null;
 };
 

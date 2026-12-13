@@ -124,11 +124,11 @@ function Shell() {
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
   const { route, param, navSeq, brand, setBrand, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
 
-  const [collapsed, setCollapsed] = useState(() => lsGet('ap.collapsed') === '1');
+  const [collapsed, setCollapsed] = useState(() => lsGet('nc.collapsed') === '1');
   const [drawer, setDrawer] = useState(false);
   const [navCol, setNavCol] = useState<Set<string>>(() => {
     try {
-      const x = JSON.parse(lsGet('ap.navcol') || '[]');
+      const x = JSON.parse(lsGet('nc.navcol') || '[]');
       return new Set(Array.isArray(x) ? (x as string[]) : []);
     } catch {
       return new Set();
@@ -151,7 +151,7 @@ function Shell() {
   }, []);
 
   /* Aplica la paleta publicada desde Apariencia para la superficie «panel». Un color
-     elegido localmente (ap.panelColor) tiene prioridad: no lo pisamos. */
+     elegido localmente (nc.panelColor) tiene prioridad: no lo pisamos. */
   useEffect(() => {
     if (storedPanelColor()) return;
     for (const b of brands) {
@@ -250,7 +250,7 @@ function Shell() {
     if (isMobile()) setDrawer((d) => !d);
     else
       setCollapsed((c) => {
-        lsSet('ap.collapsed', c ? '0' : '1');
+        lsSet('nc.collapsed', c ? '0' : '1');
         return !c;
       });
   };
@@ -260,7 +260,7 @@ function Shell() {
       const n = new Set(s);
       if (n.has(g)) n.delete(g);
       else n.add(g);
-      lsSet('ap.navcol', JSON.stringify([...n]));
+      lsSet('nc.navcol', JSON.stringify([...n]));
       return n;
     });
   };
@@ -310,10 +310,8 @@ function Shell() {
             <Icon name="menu" />
           </button>
           <a className="logo" href="#inicio" aria-label="NubeConecta, ir al inicio">
+            <LogoMark full />
             <LogoMark />
-            <b>
-              Nube<span>Conecta</span>
-            </b>
           </a>
           {DEMO_MODE ? (
             <span className="demo-badge" title="Toda la información mostrada es ficticia">

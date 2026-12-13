@@ -6,7 +6,7 @@
 export type Cur = 'PEN' | 'USD';
 /** Moneda de visualización: 'orig' muestra cada monto en su moneda original. */
 export type CurView = 'orig' | Cur;
-export type BrandId = 'ap' | 'sc' | 'ha' | 'ns';
+export type BrandId = 'nc' | 'sc' | 'ha' | 'ns';
 export type BrandFilter = 'all' | BrandId;
 export type RoleName = 'Administrador' | 'Ventas' | 'Finanzas' | 'Soporte';
 export type Sev = 'critica' | 'alta' | 'media' | 'baja';

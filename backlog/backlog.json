@@ -2467,7 +2467,7 @@
         "id": "316",
         "title": "Identidad del sistema central por marca",
         "priority": "High",
-        "description": "Como cliente, quiero ver en el sistema central la identidad que corresponde a la marca desde la que llegué, para no confundirme al pasar de la web al portal.\n\nCriterios de aceptación:\n- La identidad sale de `portal.central_identity` de la marca\n- Por defecto, AlojamientoPlus con la marca de origen en el encabezado\n- El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`"
+        "description": "Como cliente, quiero ver en el sistema central la identidad que corresponde a la marca desde la que llegué, para no confundirme al pasar de la web al portal.\n\nCriterios de aceptación:\n- La identidad sale de `portal.central_identity` de la marca\n- Por defecto, NubeConecta con la marca de origen en el encabezado\n- El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`"
       },
       {
         "id": "392",

@@ -13,10 +13,10 @@ const svcCount = (brand: BrandId, plan: string): number =>
 
 export const HPLANS: HostingPlan[] = (
   [
-    { id: 'HP1', brand: 'ap', name: 'Emprendedor', disk: 10, bw: 100, mails: 10, dbs: 2, sites: 1, whm: 'ap_emprendedor', node: 'VPS-AP-03', p: { PEN: { m: 19.9, a: 199 }, USD: { m: 5.9, a: 59 } }, online: true, feat: false, active: true },
-    { id: 'HP2', brand: 'ap', name: 'Pyme', disk: 30, bw: 0, mails: 50, dbs: 10, sites: 5, whm: 'ap_pyme', node: 'VPS-AP-03', p: { PEN: { m: 34.9, a: 349 }, USD: { m: 9.9, a: 99 } }, online: true, feat: true, active: true },
-    { id: 'HP3', brand: 'ap', name: 'Corporativo', disk: 80, bw: 0, mails: 200, dbs: 30, sites: 20, whm: 'ap_corporativo', node: 'VPS-AP-01', p: { PEN: { m: 69.9, a: 699 }, USD: { m: 18.9, a: 189 } }, online: true, feat: false, active: true },
-    { id: 'HP4', brand: 'ap', name: 'Reseller Inicial', disk: 100, bw: 0, mails: 0, dbs: 0, sites: 25, whm: 'ap_reseller25', node: 'VPS-AP-01', p: { PEN: { m: 99, a: 990 }, USD: { m: 27, a: 270 } }, online: false, feat: false, active: true },
+    { id: 'HP1', brand: 'nc', name: 'Emprendedor', disk: 10, bw: 100, mails: 10, dbs: 2, sites: 1, whm: 'ap_emprendedor', node: 'VPS-AP-03', p: { PEN: { m: 19.9, a: 199 }, USD: { m: 5.9, a: 59 } }, online: true, feat: false, active: true },
+    { id: 'HP2', brand: 'nc', name: 'Pyme', disk: 30, bw: 0, mails: 50, dbs: 10, sites: 5, whm: 'ap_pyme', node: 'VPS-AP-03', p: { PEN: { m: 34.9, a: 349 }, USD: { m: 9.9, a: 99 } }, online: true, feat: true, active: true },
+    { id: 'HP3', brand: 'nc', name: 'Corporativo', disk: 80, bw: 0, mails: 200, dbs: 30, sites: 20, whm: 'ap_corporativo', node: 'VPS-AP-01', p: { PEN: { m: 69.9, a: 699 }, USD: { m: 18.9, a: 189 } }, online: true, feat: false, active: true },
+    { id: 'HP4', brand: 'nc', name: 'Reseller Inicial', disk: 100, bw: 0, mails: 0, dbs: 0, sites: 25, whm: 'ap_reseller25', node: 'VPS-AP-01', p: { PEN: { m: 99, a: 990 }, USD: { m: 27, a: 270 } }, online: false, feat: false, active: true },
     { id: 'HP5', brand: 'sc', name: 'Emprendedor', disk: 15, bw: 150, mails: 15, dbs: 3, sites: 1, whm: 'sc_start', node: 'VPS-SC-01', p: { PEN: { m: 21.9, a: 219 }, USD: { m: 5.9, a: 59 } }, online: true, feat: false, active: true },
     { id: 'HP6', brand: 'sc', name: 'Pyme', disk: 40, bw: 0, mails: 60, dbs: 15, sites: 5, whm: 'sc_pro', node: 'VPS-SC-01', p: { PEN: { m: 36.9, a: 369 }, USD: { m: 9.9, a: 99 } }, online: true, feat: true, active: true },
     { id: 'HP7', brand: 'sc', name: 'Corporativo', disk: 100, bw: 0, mails: 250, dbs: 40, sites: 25, whm: 'sc_business', node: 'VPS-SC-01', p: { PEN: { m: 74.9, a: 749 }, USD: { m: 19.9, a: 199 } }, online: true, feat: false, active: true },
@@ -28,7 +28,7 @@ export const HPLANS: HostingPlan[] = (
 ).map((h) => ({ ...h, clients: svcCount(h.brand, h.name) }));
 (HPLANS.find((p) => p.id === 'HP4') as HostingPlan).cat = 'reseller';
 HPLANS.push(
-  { id: 'HP12', cat: 'reseller', brand: 'ap', name: 'Reseller Pro', disk: 250, bw: 0, mails: 0, dbs: 0, sites: 60, whm: 'ap_reseller60', node: 'VPS-AP-03', p: { PEN: { m: 189, a: 1890 }, USD: { m: 52, a: 520 } }, online: true, feat: true, active: true, clients: 4 },
+  { id: 'HP12', cat: 'reseller', brand: 'nc', name: 'Reseller Pro', disk: 250, bw: 0, mails: 0, dbs: 0, sites: 60, whm: 'ap_reseller60', node: 'VPS-AP-03', p: { PEN: { m: 189, a: 1890 }, USD: { m: 52, a: 520 } }, online: true, feat: true, active: true, clients: 4 },
   { id: 'HP13', cat: 'reseller', brand: 'sc', name: 'Reseller Agencia', disk: 150, bw: 0, mails: 0, dbs: 0, sites: 40, whm: 'sc_reseller40', node: 'VPS-SC-01', p: { PEN: { m: 149, a: 1490 }, USD: { m: 41, a: 410 } }, online: true, feat: false, active: true, clients: 2 },
 );
 
@@ -61,8 +61,8 @@ export const TLDS: TldPrice[] = [
 export const tldClients = (t: string): number =>
   domains.filter((d) => (t === '.pe' ? /^[^.]+\.pe$/.test(d.d) : d.d.endsWith(t) && (t !== '.com' || !d.d.endsWith('.com.pe')))).length;
 export const BUNDLES: Bundle[] = [
-  { id: 'BD1', brand: 'ap', name: 'Emprende Online', items: ['Hosting Emprendedor (anual)', 'Dominio .com.pe', 'SSL incluido'], list: 318, price: 259, online: true, active: true, clients: 37 },
-  { id: 'BD2', brand: 'ap', name: 'Pyme Profesional', items: ['Hosting Pyme (anual)', 'Dominio .pe', 'Google Workspace × 3 (anual)'], list: 1450, price: 1199, online: true, active: true, clients: 22 },
+  { id: 'BD1', brand: 'nc', name: 'Emprende Online', items: ['Hosting Emprendedor (anual)', 'Dominio .com.pe', 'SSL incluido'], list: 318, price: 259, online: true, active: true, clients: 37 },
+  { id: 'BD2', brand: 'nc', name: 'Pyme Profesional', items: ['Hosting Pyme (anual)', 'Dominio .pe', 'Google Workspace × 3 (anual)'], list: 1450, price: 1199, online: true, active: true, clients: 22 },
   { id: 'BD3', brand: 'sc', name: 'Tienda Lista', items: ['VPS Start (anual)', 'Dominio .com', 'WooCommerce instalado', 'CDN Bunny.net (anual)'], list: 1390, price: 1149, online: true, active: true, clients: 8 },
   { id: 'BD4', brand: 'ha', name: 'Andino Básico', items: ['Hosting Emprendedor (anual)', 'Dominio .pe'], list: 308, price: 269, online: false, active: true, clients: 5 },
   { id: 'BD5', brand: 'ns', name: 'Nube Corporativa', items: ['Hosting Corporativo (anual)', 'Microsoft 365 × 5 (anual)', 'Mailing 10k'], list: 2310, price: 1990, online: true, active: false, clients: 0 },

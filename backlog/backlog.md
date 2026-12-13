@@ -1709,7 +1709,7 @@ Como cliente, quiero ver en el sistema central la identidad que corresponde a la
 
 Criterios de aceptación:
 - La identidad sale de `portal.central_identity` de la marca
-- Por defecto, AlojamientoPlus con la marca de origen en el encabezado
+- Por defecto, NubeConecta con la marca de origen en el encabezado
 - El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`
 
 ### 392 · Sitios WordPress conectados por marca (Highest)

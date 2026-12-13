@@ -691,8 +691,8 @@ final class WebConnectorTest extends IdentityTestCase
         $this->artisan('hub:demo:catalog')->assertSuccessful();
         $this->artisan('hub:demo:web')->assertSuccessful();
         $this->artisan('hub:demo:web')->assertSuccessful();
-        $brand = (string) DB::table('brands')->where('code', 'alojamientoplus')->value('id');
-        ['token' => $token] = $this->activeSite($brand, 'www.alojamientoplus.test');
+        $brand = (string) DB::table('brands')->where('code', 'nubeconecta')->value('id');
+        ['token' => $token] = $this->activeSite($brand, 'www.nubeconecta.test');
         $this->assertSame(2, DB::table('web_forms')->where('brand_id', $brand)->where('status', 'active')->count());
         $this->assertSame(1, DB::table('legal_document_versions as v')->join('legal_documents as d', 'd.id', '=', 'v.legal_document_id')->where('d.slug', 'politica-de-privacidad')->count());
         $this->assertStringContainsString('[Texto pendiente de asesoría legal]', (string) $this->plugin('/api/v1/public/wp/legal-documents/politica-de-privacidad', $token)->assertOk()->json('data.body'));

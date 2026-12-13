@@ -69,9 +69,9 @@ final class PublicBrandThemeController
         $colors = $tokens['colors'] ?? null;
         $palette = is_array($colors) && is_array($colors[$mode] ?? null) ? $colors[$mode] : [];
         $dark = $mode === 'dark';
-        $primary = self::full((string) ($palette['primary'] ?? ''), '#0a3fc4');
-        $secondary = self::full((string) ($palette['secondary'] ?? ''), '#324c75');
-        $accent = self::full((string) ($palette['accent'] ?? ''), '#ef9c24');
+        $primary = self::full((string) ($palette['primary'] ?? ''), '#0056b2');
+        $secondary = self::full((string) ($palette['secondary'] ?? ''), '#052a51');
+        $accent = self::full((string) ($palette['accent'] ?? ''), '#377f01');
         $bg = self::full((string) ($palette['background'] ?? ''), $dark ? '#0f172a' : '#ffffff');
         $fg = self::full((string) ($palette['text'] ?? ''), self::bestFg($bg));
 

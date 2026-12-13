@@ -52,7 +52,7 @@
 | Aviso de invalidación | Webhook firmado que el sistema envía al plugin cuando cambia un precio, un plan, un contacto o un documento legal, para que renueve su caché | `wp_cache_invalidations` |
 | Constructor de formularios | Formularios armados en el panel (campos, consentimiento, captcha, destino y responsable) que la web muestra con `[hub_formulario]` | `web_forms`, `web_form_fields`, `web_form_submissions` |
 | Datos de contacto de la marca | Teléfonos, correos, WhatsApp, dirección y horario de cada marca, mostrados en sus webs | `brand_contact_points` |
-| Sistema central | Portal del cliente, carrito y pago, panel y API en alojamientoplus.com, al que llevan todas las webs de marca | `system.central_domains` |
+| Sistema central | Portal del cliente, carrito y pago, panel y API en nubeconecta.com, al que llevan todas las webs de marca | `system.central_domains` |
 | Marca de origen | Marca de la web desde la que llegó el cliente; queda en el prospecto, el cliente, el pedido y la factura | `customers.origin_brand_id` |
 | Tema de marca | Conjunto versionado de tokens de diseño (colores, tipografías, radios) de una marca para el portal, el panel y los correos, publicado con contraste verificado | `brand_themes`, `brand_theme_versions` |
 | Documento legal | Términos y condiciones, privacidad, reembolsos, SLA, uso aceptable o aviso legal de una marca, con versiones; la web lo muestra con `[hub_documento_legal]` (la política de cookies vive en WordPress) | `legal_documents`, `legal_document_versions` |

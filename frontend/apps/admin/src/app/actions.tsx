@@ -247,7 +247,7 @@ export function useActions() {
         { id: 'name', label: 'Razón social o nombre', req: true, full: true, ph: 'Ej. Inversiones Qori S.A.C.' },
         { id: 'doc', label: 'RUC / DNI', req: true, ph: '11 dígitos (RUC) u 8 (DNI)' },
         { id: 'country', label: 'País', type: 'select', options: COUNTRIES.map((c) => c[0]), value: 'Perú' },
-        { id: 'brand', label: 'Marca', type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'ap' : brand },
+        { id: 'brand', label: 'Marca', type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'nc' : brand },
         { id: 'cur', label: 'Moneda', type: 'select', options: [['PEN', 'Soles (S/)'], ['USD', 'Dólares (US$)']], value: 'PEN' },
         { id: 'contact', label: 'Contacto', ph: 'Nombre y apellido' },
         { id: 'email', label: 'Correo', type: 'email', ph: 'contacto@empresa.pe' },

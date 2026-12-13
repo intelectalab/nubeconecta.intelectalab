@@ -26,8 +26,8 @@
 | D-16 | Una factura por cliente y ciclo, con consolidación activada | Práctica | `billing.invoice_consolidation` | Baja |
 | D-17 | Mantener `hub` como nombre interno y decidir el comercial después de buscar disponibilidad en Indecopi | Indecopi (búsqueda de marca) | n/a | Baja |
 | D-18 | Elegir entre Niubiz, Izipay y Culqi con la tabla del `docs/00`; priorizar comisión, plazo de abono y API | Práctica | `billing.card_gateway.*` | Baja |
-| D-19 | `panel.`, `clientes.` y `api.` bajo alojamientoplus.com con certificado comodín | Práctica | `system.central_domains` | Baja |
-| D-20 | Identidad AlojamientoPlus con marca de origen en el encabezado (el valor ya cargado) | Decisión de producto | `portal.central_identity` | Baja |
+| D-19 | `panel.`, `clientes.` y `api.` bajo nubeconecta.com con certificado comodín | Práctica | `system.central_domains` | Baja |
+| D-20 | Identidad NubeConecta con marca de origen en el encabezado (el valor ya cargado) | Decisión de producto | `portal.central_identity` | Baja |
 | D-21 | JetBackup si la licencia ya existe en los servidores; confirmar su API | Práctica | `BackupToolConnector` | Baja |
 | D-22 | Usar el modelo intermedio de Claude, instrucciones por marca y tope mensual de tokens con aviso al 80 % | Decisión de costos | `assistant.model`, `.instructions`, `.monthly_token_limit` | Baja |
 | D-23 | Migrar solo las páginas con tráfico, mantener las URL y poner 301 para las que cambien | Práctica SEO | n/a | Baja |
@@ -54,7 +54,7 @@ Recuento de confianza: alta 1 (D-28, solo el plazo de respuesta), media 9 (D-01,
 ### D-01. OSE o PSE
 
 - **Propuesta.** Contratar un proveedor ya homologado por SUNAT. Comparar al menos tres por precio por comprobante, documentación de la API, tiempo de respuesta del soporte y manejo de notas de crédito, guías y comprobantes en moneda extranjera. Un OSE valida los comprobantes antes de que lleguen a SUNAT y devuelve el CDR; un PSE (proveedor de servicios electrónicos) ofrece solo el sistema de emisión. No se encontró en la búsqueda una descripción oficial del PSE: por verificar.
-- **Requisitos para ser OSE, según el resumen de SUNAT** (esto lo cumple el proveedor, no AlojamientoPlus): persona jurídica con RUC activo y habido, régimen general, ya emisor electrónico, certificado digital de uso exclusivo, carta fianza, controles de seguridad, pruebas con SUNAT y CDR inmediato. El patrimonio mínimo aparece como S/ 1 650 000 en una fuente de gob.pe y como 300 UIT en documentos antiguos: **no confirmado**.
+- **Requisitos para ser OSE, según el resumen de SUNAT** (esto lo cumple el proveedor, no NubeConecta): persona jurídica con RUC activo y habido, régimen general, ya emisor electrónico, certificado digital de uso exclusivo, carta fianza, controles de seguridad, pruebas con SUNAT y CDR inmediato. El patrimonio mínimo aparece como S/ 1 650 000 en una fuente de gob.pe y como 300 UIT en documentos antiguos: **no confirmado**.
 - **Fuentes.** [SUNAT, Operador de Servicio Electrónico](https://cpe.sunat.gob.pe/aliados/ose); [gob.pe, OSE](https://www.gob.pe/26777-operador-de-servicios-electronicos-ose); [RS 117-2017/SUNAT](https://www.sunat.gob.pe/legislacion/superin/2017/117-2017.pdf); [RS 133-2019/SUNAT](https://www.sunat.gob.pe/legislacion/superin/2019/133-2019.pdf).
 - **No verificado.** Lista actual de OSE y PSE autorizados, y su tarifa.
 
@@ -110,7 +110,7 @@ Recuento de confianza: alta 1 (D-28, solo el plazo de respuesta), media 9 (D-01,
 - **Plazo de respuesta.** La Ley 31435 (publicada el 22 de marzo de 2022) modificó el art. 24.1 del Código: reclamos y quejas se responden en un máximo de 15 días hábiles, sin prórroga. Antes eran 30 días calendario ampliables. Los plazos rigen desde el 21 de mayo de 2022. Esto coincide entre El Peruano, Garrigues y la copia de la norma en SBN. El DS 101-2022-PCM adecuó el Reglamento del Libro.
 - **Conservación.** Una revista académica (PUCP) indica 2 años desde el registro; **no se encontró el texto del DS 011-2011-PCM consolidado**. Por verificar.
 - **Sanción.** No responder a tiempo es infracción tipo B (según un resumen de BDO; por verificar).
-- **Reporte.** Los proveedores con ingresos de 3 000 UIT o más deben reportar a Indecopi; es probable que AlojamientoPlus no llegue a ese tope. Por verificar.
+- **Reporte.** Los proveedores con ingresos de 3 000 UIT o más deben reportar a Indecopi; es probable que NubeConecta no llegue a ese tope. Por verificar.
 - **Fuentes.** [El Peruano, nuevo perfil del Libro de Reclamaciones](https://www.elperuano.pe/noticia/197470-suplemento-juridica-nuevo-perfil-del-libro-de-reclamaciones); [Garrigues](https://www.garrigues.com/es_ES/noticia/peru-reduce-plazo-respuesta-reclamos-quejas-consumidores); [SBN, norma legal](https://sbn.gob.pe/Repositorio/Normas_Legales/NORMA_LEGAL_3103_e0c1.pdf); [gob.pe, Indecopi](https://www.gob.pe/institucion/indecopi/noticias/641594-modifican-); [DS 016-2024-JUS](https://www.smv.gob.pe/Uploads/DS016_2024_JUS.pdf).
 
 ### D-11. Firma electrónica
