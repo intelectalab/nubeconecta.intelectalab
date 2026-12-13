@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\WebConnector\Http\Controllers\LegalDocumentController;
 use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\PublicCheckoutController;
+use App\Modules\WebConnector\Http\Controllers\SiteTemplateController;
+use App\Modules\WebConnector\Http\Controllers\SiteTemplateInstallController;
 use App\Modules\WebConnector\Http\Controllers\WebFormController;
 use App\Modules\WebConnector\Http\Controllers\WebFormSubmissionController;
 use App\Modules\WebConnector\Http\Controllers\WpCacheInvalidationController;
@@ -70,6 +72,25 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
         Route::delete('versions/{vid}', [LegalDocumentController::class, 'destroyVersion'])->whereUuid('vid')->middleware('permission:web_connector.legal_document.delete')->name('versions.destroy');
         Route::post('versions/{vid}/publish', [LegalDocumentController::class, 'publishVersion'])->whereUuid('vid')->middleware('permission:web_connector.legal_document.approve')->name('versions.publish');
     });
+
+    // Plantillas de sitio WordPress por segmento (M-WCN §15): biblioteca, versiones e instalaciones.
+    Route::get('site-templates', [SiteTemplateController::class, 'index'])->middleware('permission:web_connector.site_template.view')->name('site-templates.index');
+    Route::post('site-templates', [SiteTemplateController::class, 'store'])->middleware(['permission:web_connector.site_template.create', 'idempotency:optional'])->name('site-templates.store');
+    Route::prefix('site-templates/{id}')->whereUuid('id')->name('site-templates.')->group(function (): void {
+        Route::get('/', [SiteTemplateController::class, 'show'])->middleware('permission:web_connector.site_template.view')->name('show');
+        Route::patch('/', [SiteTemplateController::class, 'update'])->middleware('permission:web_connector.site_template.update')->name('update');
+        Route::delete('/', [SiteTemplateController::class, 'destroy'])->middleware('permission:web_connector.site_template.update')->name('destroy');
+        Route::post('versions', [SiteTemplateController::class, 'storeVersion'])->middleware(['permission:web_connector.site_template_version.create', 'idempotency:optional'])->name('versions.store');
+        Route::patch('versions/{vid}', [SiteTemplateController::class, 'updateVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.create')->name('versions.update');
+        Route::delete('versions/{vid}', [SiteTemplateController::class, 'destroyVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.create')->name('versions.destroy');
+        Route::post('versions/{vid}/publish', [SiteTemplateController::class, 'publishVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.approve')->name('versions.publish');
+    });
+
+    Route::get('site-template-installs', [SiteTemplateInstallController::class, 'index'])->middleware('permission:web_connector.site_template_install.view')->name('site-template-installs.index');
+    Route::post('site-template-installs', [SiteTemplateInstallController::class, 'store'])->middleware(['permission:web_connector.site_template_install.create', 'idempotency:optional'])->name('site-template-installs.store');
+    Route::get('site-template-installs/{id}', [SiteTemplateInstallController::class, 'show'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.view')->name('site-template-installs.show');
+    Route::patch('site-template-installs/{id}', [SiteTemplateInstallController::class, 'update'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.update')->name('site-template-installs.update');
+    Route::post('site-template-installs/{id}/publish', [SiteTemplateInstallController::class, 'publish'])->whereUuid('id')->middleware(['permission:web_connector.site_template_install.approve', 'idempotency:optional'])->name('site-template-installs.publish');
 });
 
 // API de lectura del plugin: primero el token del sitio (fija marca y organización), luego el límite por token.

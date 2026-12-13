@@ -1781,13 +1781,30 @@
         "hero_title": "Tu infraestructura en la nube, dominios y finanzas bajo control",
         "hero_subtitle": "Portal seguro para clientes corporativos de NubeConecta. Supervisa tus servidores, renueva dominios, paga facturas con comprobantes SUNAT y contacta a la guardia técnica 24/7.",
         "bullets": [
-          { "icon": "shield", "title": "Doble factor (TOTP)", "text": "Recomendado: compatible con Google y Microsoft Authenticator." },
-          { "icon": "card", "title": "Pasarela de Pagos Cifrada", "text": "Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA." },
-          { "icon": "restore", "title": "Respaldos Diarios Automatizados", "text": "Historial de 14 a 30 días con restauración asistida sin recargo adicional." }
+          {
+            "icon": "shield",
+            "title": "Doble factor (TOTP)",
+            "text": "Recomendado: compatible con Google y Microsoft Authenticator."
+          },
+          {
+            "icon": "card",
+            "title": "Pasarela de Pagos Cifrada",
+            "text": "Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA."
+          },
+          {
+            "icon": "restore",
+            "title": "Respaldos Diarios Automatizados",
+            "text": "Historial de 14 a 30 días con restauración asistida sin recargo adicional."
+          }
         ],
         "footer_line1": "NubeConecta · GRUPO DE SOLUCIONES CREATIVAS · RUC 20607431117",
         "footer_line2": "Soporte NOC: guardia@nubeconecta.pe",
-        "colors": { "bg_from": null, "bg_mid": null, "bg_to": null, "accent": null }
+        "colors": {
+          "bg_from": null,
+          "bg_mid": null,
+          "bg_to": null,
+          "accent": null
+        }
       },
       "requires_definition": false,
       "levels": [
@@ -3139,8 +3156,13 @@
       "type": "integer",
       "default": 60,
       "requires_definition": false,
-      "levels": ["global", "brand"],
-      "edit_roles": ["admin"],
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
       "edit_permission": "settings.setting.update",
       "unit": "seconds"
     },
@@ -3151,8 +3173,12 @@
       "type": "integer",
       "default": 5,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["admin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
       "edit_permission": "settings.setting.update"
     },
     {
@@ -3162,8 +3188,12 @@
       "type": "integer",
       "default": 120,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["admin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
       "edit_permission": "settings.setting.update"
     },
     {
@@ -3968,14 +3998,87 @@
       "notes": "Definir con la política de privacidad (Ley 29733); solo guardan el HMAC de la IP."
     },
     {
+      "key": "web_connector.site_templates.enabled",
+      "group": "Conector web (WordPress)",
+      "description": "Habilita las plantillas de sitio para el inquilino; si está apagado, no se pueden instalar plantillas.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "notes": "Plantillas de sitio (modo manual)."
+    },
+    {
+      "key": "web_connector.site_templates.preview_hours",
+      "group": "Conector web (WordPress)",
+      "description": "Horas que se mantiene la vista previa de una instalación antes de caducar.",
+      "type": "integer",
+      "default": 72,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "notes": "Plantillas de sitio (modo manual).",
+      "unit": "hours"
+    },
+    {
+      "key": "web_connector.site_templates.max_attempts",
+      "group": "Conector web (WordPress)",
+      "description": "Reintentos máximos del aprovisionamiento de una instalación de plantilla.",
+      "type": "integer",
+      "default": 3,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "notes": "Plantillas de sitio (modo manual)."
+    },
+    {
+      "key": "web_connector.site_templates.network_url",
+      "group": "Conector web (WordPress)",
+      "description": "URL de la red WordPress Multisite donde se crean los sitios (conector externo, por definir D-39).",
+      "type": "string",
+      "default": "",
+      "requires_definition": true,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "notes": "Plantillas de sitio (modo manual)."
+    },
+    {
       "key": "tenancy.trial_days",
       "group": "SaaS (plataforma)",
       "description": "Días de prueba gratuita de una cuenta inquilina nueva antes de requerir pago.",
       "type": "integer",
       "default": 14,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28",
       "unit": "days"
@@ -3987,8 +4090,12 @@
       "type": "boolean",
       "default": true,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28"
     },
@@ -3999,8 +4106,12 @@
       "type": "integer",
       "default": 24,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28",
       "unit": "hours"
@@ -4012,8 +4123,12 @@
       "type": "string",
       "default": "https://www.nubeconecta.com/verificar",
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28"
     },
@@ -4022,10 +4137,25 @@
       "group": "SaaS (plataforma)",
       "description": "Subdominios que no puede tomar un inquilino (reservados de la plataforma).",
       "type": "list",
-      "default": ["www", "app", "api", "admin", "portal", "panel", "mail", "static", "cdn", "status"],
+      "default": [
+        "www",
+        "app",
+        "api",
+        "admin",
+        "portal",
+        "panel",
+        "mail",
+        "static",
+        "cdn",
+        "status"
+      ],
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28"
     },
@@ -4036,8 +4166,12 @@
       "type": "string",
       "default": "nubeconecta.com",
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28"
     },
@@ -4048,8 +4182,12 @@
       "type": "decimal",
       "default": 3.75,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28"
     },
@@ -4060,8 +4198,12 @@
       "type": "string",
       "default": "NUBE-SAAS",
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28 (D-37)"
     },
@@ -4072,8 +4214,12 @@
       "type": "boolean",
       "default": false,
       "requires_definition": false,
-      "levels": ["global"],
-      "edit_roles": ["superadmin"],
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
       "edit_permission": "settings.setting.update",
       "origin": "§28 (D-37)"
     }

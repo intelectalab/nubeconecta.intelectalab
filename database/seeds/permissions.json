@@ -6203,6 +6203,106 @@
       "operations": 1
     },
     {
+      "code": "web_connector.site_template.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "view",
+      "description": "Ver la biblioteca de plantillas de sitio WordPress y sus versiones.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "create",
+      "description": "Crear una plantilla de sitio en la biblioteca.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "update",
+      "description": "Editar una plantilla de sitio, publicarla o retirarla.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "web_connector.site_template_version.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "view",
+      "description": "Ver las versiones de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_version.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "create",
+      "description": "Crear o editar una versión en borrador de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "web_connector.site_template_version.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "approve",
+      "description": "Publicar una versión de plantilla de sitio (una sola vigente por plantilla).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "view",
+      "description": "Ver las instalaciones de plantillas de sitio por marca.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template_install.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "create",
+      "description": "Instalar una plantilla publicada para una marca.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "update",
+      "description": "Avanzar el estado de una instalación de plantilla de sitio.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "approve",
+      "description": "Publicar el sitio instalado con el dominio de la marca (crea el sitio y su token).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "work.change_request.approve",
       "module_key": "work",
       "module": "WRK",
