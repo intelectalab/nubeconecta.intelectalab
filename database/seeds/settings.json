@@ -1795,6 +1795,107 @@
       "notes": "Valores de tickets.channel salvo internal y monitoring. Por WhatsApp exige una plantilla aprobada por Meta."
     },
     {
+      "key": "helpdesk.assignment.mode",
+      "group": "Tickets",
+      "description": "Asignación automática de tickets nuevos a una persona del departamento: manual (nadie, se asigna a mano), por turnos o a quien tenga menos tickets abiertos.",
+      "type": "enum",
+      "enum_values": [
+        "manual",
+        "round_robin",
+        "least_loaded"
+      ],
+      "default": "least_loaded",
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23"
+    },
+    {
+      "key": "helpdesk.assignment.department_by_type",
+      "group": "Tickets",
+      "description": "Departamento al que entra un ticket según su tipo cuando llega sin departamento (correo, portal, WhatsApp, formulario web, asistente, panel del proveedor).",
+      "type": "json",
+      "default": {
+        "incident": "support",
+        "request": "support",
+        "question": "support",
+        "billing": "billing",
+        "complaint": "support",
+        "security": "support"
+      },
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23",
+      "notes": "Cada valor debe estar en helpdesk.departments."
+    },
+    {
+      "key": "helpdesk.critical_alert.enabled",
+      "group": "Tickets",
+      "description": "Avisar al instante cuando entra un ticket crítico o un ticket sube a prioridad crítica.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23"
+    },
+    {
+      "key": "helpdesk.critical_alert.extra_recipients",
+      "group": "Tickets",
+      "description": "Destinatarios adicionales del aviso de ticket crítico (roles o usuarios), además del responsable asignado y de las personas del departamento.",
+      "type": "list",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23"
+    },
+    {
+      "key": "helpdesk.critical_alert.channels",
+      "group": "Tickets",
+      "description": "Canales del aviso de ticket crítico al personal: correo y notificación dentro del panel (portal); WhatsApp exige plantilla aprobada por Meta y teléfono del usuario.",
+      "type": "list",
+      "default": [
+        "email",
+        "portal"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23",
+      "notes": "Valores de notification_deliveries.channel."
+    },
+    {
       "key": "service_map.metrics_frequency",
       "group": "Mapa de servicios",
       "description": "Frecuencia de lectura de consumo de los componentes.",

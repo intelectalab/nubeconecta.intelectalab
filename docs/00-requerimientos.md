@@ -1120,6 +1120,15 @@ Ajustes del SLA: horario de atención por día de la semana, calendario de feria
 - No se envía a tickets abiertos por el personal desde el panel, a los creados por monitoreo, ni a un correo que ya es una respuesta automática (prevención de bucles).
 - En la organización operadora de NubeConecta vale también para los tickets que abren los proveedores desde su panel; cada proveedor la configura por su lado para sus propios clientes.
 
+### Asignación por departamento y aviso de ticket crítico
+
+- Cada persona del personal tiene en su ficha los departamentos que atiende (soporte, facturación, ventas u otros de `helpdesk.departments`); puede atender varios.
+- Un ticket que llega sin departamento entra al que corresponde a su tipo según `helpdesk.assignment.department_by_type` (por defecto, facturación a facturación y todo lo demás a soporte). El personal puede cambiarlo a mano.
+- Según `helpdesk.assignment.mode`, el ticket nuevo se asigna solo a una persona activa del departamento: a quien tenga menos tickets abiertos (por defecto), por turnos, o a nadie (asignación manual). Si el departamento no tiene a nadie disponible, el ticket queda sin asignar en la bandeja y se avisa a los destinatarios de las alertas de SLA.
+- La asignación automática nunca quita un ticket a quien ya lo tiene; reasignar sigue siendo manual, y toda asignación queda en auditoría y avisa al responsable.
+- Cuando entra un ticket crítico, o un ticket sube a prioridad crítica, se avisa al instante al responsable, a las personas del departamento y a los destinatarios adicionales que se configuren, por correo y dentro del panel. Se activa o desactiva con `helpdesk.critical_alert.enabled`.
+- El aviso dice el número, el asunto, el cliente (o el proveedor de NubeConecta y si tiene soporte prioritario) y el vencimiento de la primera respuesta, con un enlace al ticket. Se envía una sola vez cada vez que el ticket pasa a crítico.
+
 ### Detracciones y recargo por mora
 
 - **Detracción:** se aplica solo a facturas nacionales, según la normativa peruana vigente. El porcentaje, el monto mínimo, los productos alcanzados y la cuenta del Banco de la Nación se administran en el panel; el comprobante incluye la leyenda y el monto de la detracción. El contador valida la configuración inicial. Fuera de Perú no se aplica detracción: los impuestos, retenciones y comisiones bancarias o de pago del país del cliente corren por cuenta del cliente. Así se indica en el contrato y en una nota fija del comprobante de exportación, y el monto facturado no se reduce por esos conceptos.
@@ -1499,7 +1508,7 @@ La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, s
 
 - El personal del proveedor pide ayuda a NubeConecta desde su propio panel ("Soporte de NubeConecta"), sin otra cuenta ni otro inicio de sesión: abre tickets, ve su estado y responde.
 - Cada ticket vive en la mesa de ayuda de la organización operadora, a nombre del cliente con que se le factura al proveedor y marcado con su cuenta (`tickets.tenant_account_id`). El equipo de NubeConecta lo atiende en su bandeja de siempre, con SLA, asignación, escalamiento y notas internas, y ve el nombre y el plan del proveedor.
-- El proveedor elige el tipo (incidente, solicitud, consulta o facturación) y la prioridad. Los tickets de facturación van al departamento de facturación y los demás a soporte. Los cambios de plan no se piden por ticket: se hacen en "Mi suscripción".
+- El proveedor elige el tipo (incidente, solicitud, consulta o facturación) y la prioridad. El departamento y la persona que lo atiende salen de las mismas reglas que cualquier ticket (sección 23, "Asignación por departamento y aviso de ticket crítico"): por defecto, facturación a facturación y lo demás a soporte. Los cambios de plan no se piden por ticket: se hacen en "Mi suscripción".
 - El proveedor ve solo los tickets de su propia cuenta y solo los mensajes públicos; nunca las notas internas del operador ni los tickets de otro proveedor.
 - Los planes con soporte prioritario usan los tiempos de `tenancy.support.priority_sla_targets`; los demás, los tiempos de siempre del operador (`helpdesk.sla.default_targets`). Ambos corren dentro del horario de atención; el soporte prioritario acorta los plazos, no agrega atención fuera de horario. Valores iniciales del soporte prioritario:
 

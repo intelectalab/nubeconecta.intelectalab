@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 418 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 419 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -3230,10 +3230,14 @@ Criterios de aceptación:
 
 ### 88 · Asignación automática y escalamiento (Medium)
 
-Como jefe de soporte, quiero repartir tickets por reglas, para equilibrar la carga.
+Como jefe de soporte, quiero que cada ticket entre al departamento correcto y se asigne solo, para equilibrar la carga y que nadie quede sin atender.
 
 Criterios de aceptación:
-- Reglas por departamento, categoría y marca
+- Cada usuario del personal tiene en su ficha los departamentos que atiende (users.helpdesk_departments), validados contra helpdesk.departments
+- Un ticket sin departamento recibe el de su tipo según helpdesk.assignment.department_by_type
+- Con helpdesk.assignment.mode en least_loaded se asigna a quien tiene menos tickets abiertos del departamento; en round_robin, por turnos; en manual, a nadie
+- Sin personas disponibles el ticket queda sin asignar y se avisa a helpdesk.sla.alert_recipients; nunca se reasigna un ticket que ya tiene responsable
+- La asignación automática queda en auditoría y avisa al responsable
 - Escalamiento entre niveles 1, 2 y 3
 
 ### 89 · Convertir ticket en tarea (High)
@@ -3387,6 +3391,16 @@ Como jefe de soporte, quiero recibir alertas al 75 % del tiempo y al incumplir, 
 
 Criterios de aceptación:
 - Destinatarios configurables
+
+### 519 · Aviso inmediato de ticket crítico (High)
+
+Como jefe de soporte, quiero enterarme en el momento en que entra un ticket crítico, para atenderlo antes de que se venza el SLA.
+
+Criterios de aceptación:
+- Con helpdesk.critical_alert.enabled activo, un ticket creado como crítico o que sube a crítico avisa al responsable, al departamento y a helpdesk.critical_alert.extra_recipients
+- El aviso va por helpdesk.critical_alert.channels (correo y panel por defecto) con número, asunto, cliente o proveedor, soporte prioritario y vencimiento de la primera respuesta, con enlace al ticket
+- Un aviso por cada paso a crítico; un reintento no lo duplica
+- Vale también para los tickets de los proveedores en la organización operadora
 
 ## Tareas y operaciones · `bloque-F Work`
 

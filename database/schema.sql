@@ -85,6 +85,7 @@ CREATE TABLE users (
     failed_login_count  smallint NOT NULL DEFAULT 0 CHECK (failed_login_count >= 0),
     locked_until        timestamptz NULL,         -- bloqueo por intentos (security.login_max_attempts, security.login_lockout_minutes)
     must_change_password boolean NOT NULL DEFAULT false,   -- contraseña vencida (security.password.expiry_days) o restablecida por el administrador
+    helpdesk_departments text[] NOT NULL DEFAULT '{}',   -- departamentos de helpdesk.departments que atiende (asignación automática, RN-HLP-014); solo personal
     locale              text NOT NULL DEFAULT 'es',
     timezone            text NOT NULL DEFAULT 'America/Lima',
     status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),

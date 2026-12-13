@@ -24,7 +24,8 @@ Registra como ticket todo pedido de cliente, llegue por portal, correo, WhatsApp
 - Respuestas de tickets, respuestas predefinidas y artículos de la base de conocimientos escritos con el editor de textos enriquecido común (AUT, docs/00 §27), con HTML saneado; los artículos guardan su historial en `rich_text_versions`. El correo saliente lleva el HTML saneado y su versión en texto plano.
 - Indicadores del grupo Soporte del panel de DSH (tickets abiertos, primera respuesta, solución, SLA, satisfacción, carga por técnico y reaperturas; docs/14).
 - SLA por prioridad, sobrescribible por producto o contrato; reloj en horario de atención con feriados de Perú, pausado en "esperando cliente" y "esperando proveedor"; alertas al 75 % y al incumplir con destinatarios configurables.
-- Asignación automática por reglas (departamento, categoría, marca) y escalamiento entre niveles 1, 2 y 3.
+- Asignación automática por departamento (RN-HLP-013 y RN-HLP-014): el ticket entra al departamento de su tipo y se asigna a quien tenga menos tickets abiertos o por turnos, entre el personal que atiende ese departamento (`users.helpdesk_departments`); escalamiento entre niveles 1, 2 y 3.
+- Aviso inmediato de ticket crítico al responsable, al departamento y a destinatarios adicionales, por correo y dentro del panel (RN-HLP-015).
 - Conversión de ticket en tarea(s) enlazadas; cerrar las tareas permite resolver el ticket.
 - Impacto: al abrir un ticket sobre un componente se muestran los componentes que dependen de él.
 - Cierre automático de tickets en "esperando cliente" tras N días con aviso previo al cliente.
@@ -175,6 +176,8 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - `helpdesk.sla.alert_recipients`
 - `helpdesk.ticket_types`, `helpdesk.departments`, `helpdesk.categories` (listas configurables)
 - `helpdesk.auto_reply.enabled` (activo) y `helpdesk.auto_reply.channels` (correo, portal, WhatsApp, formulario web y asistente)
+- `helpdesk.assignment.mode` (`least_loaded`), `helpdesk.assignment.department_by_type`
+- `helpdesk.critical_alert.enabled` (activo), `helpdesk.critical_alert.extra_recipients`, `helpdesk.critical_alert.channels` (correo y panel)
 - Horario de atención y feriados (CFG)
 
 ## 12. Historias del backlog
@@ -190,6 +193,7 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - Help desk mínimo para soporte
 - Cierre automático de tickets inactivos
 - SLA por prioridad, producto y contrato
+- Aviso inmediato de ticket crítico
 - Horario de atención y feriados
 - Alertas de SLA
 - Herramientas del asistente: plan, dominio, prospecto y ticket
@@ -224,6 +228,8 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 - Reasignar queda en auditoría y avisa al nuevo responsable.
 - El ticket de una hoja del Libro de Reclamaciones vence en la misma fecha que la hoja.
 - Una respuesta o un artículo con `<script>` o `onerror` se guardan saneados; una respuesta predefinida con una variable desconocida → 422.
+- Asignación: dos personas de soporte con 3 y 1 tickets abiertos → el nuevo va a la de 1; un usuario deshabilitado o sin el departamento nunca recibe; departamento sin personas → sin asignar y aviso a `helpdesk.sla.alert_recipients`; un ticket ya asignado no cambia de responsable.
+- Ticket crítico nuevo → aviso inmediato por correo y en el panel al responsable y al departamento, una sola vez; bajar a alta y volver a crítica → nuevo aviso.
 - Respuesta automática: ticket por portal con la opción activa → un mensaje público del sistema y un correo con número y vencimiento de la primera respuesta; `first_responded_at` sigue vacío; el reintento no la duplica; opción apagada para la marca, ticket creado por el personal o por monitoreo → ninguna.
 
 ## 14. Preguntas abiertas

@@ -59007,6 +59007,11 @@ components:
         must_change_password:
           type: boolean
           readOnly: true
+        helpdesk_departments:
+          type: array
+          description: Departamentos de soporte que atiende (valores de helpdesk.departments); la asignación automática reparte entre sus miembros (RN-HLP-014). Solo personal.
+          items:
+            type: string
     UserCollection:
       type: object
       required:
@@ -59039,6 +59044,11 @@ components:
           type: string
           format: date-time
           x-derived: Vencimiento de los roles asignados (user_roles.expires_at), usado por técnicos temporales.
+        helpdesk_departments:
+          type: array
+          description: Departamentos de soporte que atiende; cada valor debe estar en helpdesk.departments (422 si no). Solo para usuarios de tipo staff.
+          items:
+            type: string
       required:
       - name
       - email

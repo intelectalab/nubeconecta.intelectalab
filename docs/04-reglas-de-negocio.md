@@ -230,6 +230,9 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-HLP-010 | Asignar o reasignar un ticket queda en auditoría y avisa al asignado; un ticket solo se vincula con servicios, dominios, servidores o componentes del mismo cliente, y el vínculo se ve en la ficha del servicio. | §26 | I: vincular un servicio de otro cliente → 422; E: la ficha del servicio lista el ticket vinculado. |
 | RN-HLP-011 | Con `helpdesk.auto_reply.enabled` activo para la marca del ticket, al crearse un ticket por un canal de `helpdesk.auto_reply.channels` se agrega un mensaje público del sistema con la plantilla `ticket.received` (número, asunto, prioridad y vencimiento de la primera respuesta; aviso de fuera de horario si corresponde) y se envía por el canal de origen. Por WhatsApp solo con plantilla aprobada por Meta; sin ella no se envía y queda registrado. | §23 | I: ticket por portal con la opción activa → un mensaje del sistema y un correo; con la opción apagada → ninguno; ticket fuera de horario → el texto indica cuándo se atenderá. |
 | RN-HLP-012 | La respuesta automática no cuenta como primera respuesta (`first_responded_at` no cambia y el SLA sigue corriendo), se envía una sola vez por ticket y nunca a tickets creados por el personal desde el panel, por monitoreo, ni desde un correo con `Auto-Submitted` distinto de `no`. | §23 | U: tras la respuesta automática `first_responded_at` sigue vacío; reintento del job → no duplica; ticket de canal `monitoring` o creado por staff → sin respuesta automática. |
+| RN-HLP-013 | Un ticket que se crea sin departamento recibe el de su tipo en `helpdesk.assignment.department_by_type` (resuelto por marca); cada valor de ese ajuste y de `users.helpdesk_departments` debe existir en `helpdesk.departments` (422 si no). | §23 | U: ticket de tipo `billing` sin departamento → `billing`; guardar un usuario con un departamento inexistente → 422. |
+| RN-HLP-014 | Con `helpdesk.assignment.mode` distinto de `manual`, un ticket nuevo sin responsable se asigna a un usuario `staff` activo cuyo `users.helpdesk_departments` incluye el departamento del ticket: `least_loaded` elige al de menos tickets abiertos (sin `resolved` ni `closed`) y, en empate, al que lleva más tiempo sin recibir uno; `round_robin` sigue el turno del departamento. Sin candidatos, el ticket queda sin asignar y se avisa a `helpdesk.sla.alert_recipients`. También se aplica cuando el personal cambia el departamento de un ticket sin responsable. Nunca reasigna un ticket que ya tiene responsable; la asignación automática queda en auditoría con actor sistema y avisa al responsable (RN-HLP-010). | §23 | U: dos personas en soporte con 3 y 1 tickets abiertos → al de 1; usuario deshabilitado nunca recibe; departamento sin miembros → sin asignar y aviso; ticket ya asignado no cambia. |
+| RN-HLP-015 | Con `helpdesk.critical_alert.enabled` activo para la marca, al crearse un ticket con prioridad `critical` o al subir a `critical` se avisa en el momento al responsable, a los usuarios del departamento y a `helpdesk.critical_alert.extra_recipients`, por `helpdesk.critical_alert.channels`, con número, asunto, cliente o proveedor (y si tiene soporte prioritario), vencimiento de la primera respuesta y enlace. Un aviso por cada paso a crítico; un reintento no lo duplica. | §23 | I: ticket crítico nuevo → aviso por correo y en el panel a responsable y departamento; bajar a alta y volver a crítica → segundo aviso; reintento del job → sin duplicado. |
 
 ---
 
@@ -487,7 +490,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-TEN-016 | Cada cambio de `tenant_accounts.status` deja una fila en `tenant_lifecycle_events` (solo inserción) con estado anterior, nuevo, motivo y tipo de actor. | §28 | I: `UPDATE` o `DELETE` sobre `tenant_lifecycle_events` → rechazado. |
 | RN-TEN-017 | Un ticket que abre el personal de un proveedor se crea en la organización operadora con `tickets.tenant_account_id` de su cuenta y `customer_id` igual a `tenant_accounts.operator_customer_id`; un ticket con `tenant_account_id` y sin cliente se rechaza. En la bandeja del operador muestra el nombre del proveedor y su plan, y se puede filtrar por proveedor. | §28 | U: ticket con `tenant_account_id` y sin `customer_id` → rechazado (23514). I: el ticket abierto desde el panel del proveedor aparece en la bandeja del operador con su nombre y plan. |
 | RN-TEN-018 | `/admin/tenancy/my-support-tickets` solo devuelve los tickets cuyo `tenant_account_id` es la cuenta del usuario que consulta, y de cada ticket solo los mensajes con `is_internal = false`. Un usuario de la organización operadora recibe 404. | §19, §28 | I: el proveedor A pide un ticket del proveedor B → 404; una nota interna del operador no aparece en la respuesta. |
-| RN-TEN-019 | El proveedor elige tipo (incidente, solicitud, consulta o facturación) y prioridad. Facturación va al departamento `billing` y los otros tres tipos a `support`. El canal es `portal`, y los mensajes del proveedor se guardan como mensajes del cliente con el usuario del inquilino que los escribió (`ticket_messages.author_user_id`). | §28 | U: ticket de tipo facturación → departamento `billing`; tipo `complaint` o `security` → 422. |
+| RN-TEN-019 | El proveedor elige tipo (incidente, solicitud, consulta o facturación) y prioridad. El departamento y el responsable salen de RN-HLP-013 y RN-HLP-014 como en cualquier ticket (por defecto, facturación a `billing` y los otros tres tipos a `support`). El canal es `portal`, y los mensajes del proveedor se guardan como mensajes del cliente con el usuario del inquilino que los escribió (`ticket_messages.author_user_id`). | §28 | U: ticket de tipo facturación → departamento `billing`; tipo `complaint` o `security` → 422. |
 | RN-TEN-020 | Si el plan vigente del proveedor tiene la función `priority_support`, el SLA del ticket sale de `tenancy.support.priority_sla_targets`; si no, de `helpdesk.sla.default_targets` del operador. El SLA se fija al crear el ticket: un cambio de plan posterior no recalcula los tickets abiertos. | §23, §28 | U: plan con soporte prioritario y ticket crítico → vencimientos según el ajuste; plan sin la función → tiempos normales. |
 | RN-TEN-021 | Excepción a la solo lectura de RN-TEN-009: con la cuenta en prueba, activa, morosa o suspendida el proveedor abre y responde tickets. Con la cuenta cancelada solo ve y responde los que ya tenía abiertos (crear → 423). Al cerrarse la cuenta, sus tickets abiertos pasan a cerrados con un mensaje del sistema. | §28 | I: cuenta suspendida crea ticket → 201; cuenta cancelada crea ticket → 423 y responde uno abierto → 201; cierre de la cuenta → tickets abiertos cerrados. |
 
@@ -505,7 +508,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | SAL | 11 |
 | CUS | 2 |
 | VLT | 10 |
-| HLP | 12 |
+| HLP | 15 |
 | INV | 8 |
 | CLD | 8 |
 | CFG | 9 |
@@ -520,7 +523,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | DSH | 6 |
 | AUT | 5 |
 | TEN | 21 |
-| **Total** | **305** |
+| **Total** | **308** |
 
 ## Nombres usados fuera del contrato
 
