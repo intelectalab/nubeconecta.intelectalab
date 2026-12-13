@@ -41,7 +41,7 @@
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-stretch">
 <!-- 16:9 Video Player Viewport -->
-<div class="lg:col-span-7 rounded-2xl bg-on-secondary-fixed overflow-hidden shadow-xl relative aspect-video flex items-center justify-center group cursor-pointer">
+<div class="lg:col-span-7 min-w-0 rounded-2xl bg-on-secondary-fixed overflow-hidden shadow-xl relative aspect-video lg:aspect-auto flex items-center justify-center group cursor-pointer">
 <!-- Background Dashboard Preview Representation -->
 <div class="absolute inset-0 bg-gradient-to-tr from-on-secondary-fixed via-secondary/40 to-surface-variant/20 opacity-80 group-hover:scale-105 transition-transform duration-500"></div>
 <div class="absolute inset-0 p-6 flex flex-col justify-between opacity-40">
@@ -327,7 +327,7 @@
 </div>
 <!-- Text Right -->
 <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col items-start gap-4">
-<span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">EXPERIENCIA WHITE LABEL</span>
+<span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">EXPERIENCIA DE MARCA BLANCA</span>
 <h3 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
           Un portal con tu logo, tus colores y tu dominio
         </h3>
@@ -824,7 +824,7 @@
 </tr>
 <tr>
 <td class="p-4 font-medium text-on-secondary-fixed">Portal con tu marca completa</td>
-<td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ White label 100% en tu dominio</td>
+<td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Marca blanca 100% en tu dominio</td>
 <td class="p-4 text-on-surface-variant">Parcial / branding difícil de quitar</td>
 <td class="p-4 text-on-surface-variant">✗ No tiene</td>
 </tr>

@@ -10,7 +10,7 @@
                 <div class="lg:col-span-6 flex flex-col items-start gap-space-md">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-eyebrow text-eyebrow font-semibold">
                         <span class="w-2 h-2 rounded-full bg-primary-container animate-pulse-dot"></span>
-                        Plataforma white label para proveedores de hosting
+                        Plataforma de marca blanca para proveedores de hosting
                     </div>
                     <h1 class="font-display text-[clamp(32px,7vw,64px)] leading-[1.08] font-extrabold tracking-[-0.02em] text-on-secondary-fixed">
                         Vende hosting, dominios y cloud con tu propia marca.
