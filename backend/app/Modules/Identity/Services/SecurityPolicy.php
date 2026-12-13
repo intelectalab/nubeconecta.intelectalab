@@ -46,8 +46,9 @@ final class SecurityPolicy
     {
         $roles = $user->activeRoleCodes();
         if (in_array('superadmin', $roles, true)) {
-            // El superadmin (break-glass, acceso total) siempre lleva 2FA, sin opción de desactivarlo.
-            return true;
+            // El superadmin (break-glass, acceso total) ya NO lleva 2FA obligatorio.
+            // Queda configurable; por defecto NO se exige (reactivable con security.mfa.required_for_superadmin).
+            return $this->settings->bool('security.mfa.required_for_superadmin', false);
         }
         if (in_array('admin', $roles, true)) {
             // Por defecto el admin siempre lleva 2FA; el ajuste permite desactivarlo (baja la seguridad de todos los admin).
