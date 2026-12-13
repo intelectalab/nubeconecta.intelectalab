@@ -29,7 +29,7 @@ Se solicita construir a medida una plataforma interna que centralice los servici
 | Servicio | Proveedores actuales | Se mantiene |
 | --- | --- | --- |
 | Hosting compartido | 3 cuentas reseller en BanaHosting (WHM/cPanel) | Se migra de forma progresiva a VPS propios con WHM |
-| Servidores VPS y dedicados | Contabo, DigitalOcean | Sí |
+| Servidores VPS y dedicados | Contabo y DigitalOcean al inicio; como SaaS, cualquier proveedor: Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, AWS, Azure, Google Cloud, Proxmox VE propio y otros en modo manual (sección 29) | Sí |
 | Cloud | AWS (incluye Route 53), Microsoft Azure y Google Cloud, con servidores y arquitecturas de clientes | Sí |
 | Dominios | Namecheap, PoloDomains, NameSilo (más de 150 dominios) | Sí |
 | Correo corporativo | cPanel, Google Workspace, Microsoft 365 (Azure) | Sí |
@@ -323,6 +323,9 @@ La columna "Estado de la API" refleja lo conocido al redactar este kit. Cada fil
 | Google Workspace | Correo y licencias | API de administración; si se revende, API de revendedor | Usuarios, licencias, uso de almacenamiento | Registro manual |
 | Certificados SSL | Seguridad | Sin conector por proveedor: se lee el certificado publicado en cada dominio | Emisor, fecha de expiración, dominios cubiertos | Registro manual de certificados no publicados |
 | Google Cloud | Cloud | Cloud Asset Inventory y exportación de facturación | Inventario y costos en lectura, por proyecto | Registro manual |
+| Hivelocity, OVHcloud, Vultr, Hetzner, Akamai (Linode) | Servidores | API REST de cada proveedor (sección 29 y docs/08, fichas 41 a 45) | Inventario, planes, imágenes y regiones; venta de VPS y dedicados en cuentas de reventa | Tarea manual con el procedimiento del proveedor |
+| Proxmox VE propio | Servidores | API con token (docs/08, ficha 46) | Inventario y VPS por clon de plantilla | Tarea manual |
+| Almacenamiento de objetos (AWS S3, Backblaze B2, Wasabi, Cloudflare R2, DigitalOcean Spaces y otros compatibles con S3) | Almacenamiento | API compatible con S3 más la API propia de cada proveedor para claves y uso (docs/08, ficha 48) | Buckets, uso, claves limitadas a un bucket, destino de respaldos | Registro manual del componente |
 | Global66 | Pagos del extranjero | Por confirmar si ofrece API de cobros | Enlace de cobro y confirmación del pago, si existe API | Voucher del cliente y validación de finanzas |
 | Pasarela de tarjetas local | Pagos en Perú | Por elegir; API y webhooks a verificar con el proveedor elegido | Pago con formulario alojado, confirmación por webhook, reembolso, conciliación | Transferencia con voucher |
 
@@ -873,7 +876,7 @@ El porcentaje se define por contrato y admite mínimo mensual. Un reporte compar
 ### Reglas
 
 - **Etiquetado obligatorio.** Cada recurso cloud lleva etiquetas de cliente, proyecto y ambiente; el descubrimiento usa esas etiquetas para asignarlo. Un recurso sin etiquetas aparece como "sin cliente asignado".
-- **Solo lectura por defecto.** El sistema no crea ni borra recursos cloud; las acciones se hacen en el proveedor y el sistema las refleja al sincronizar.
+- **Solo lectura por defecto.** El sistema no crea ni borra recursos cloud; las acciones se hacen en el proveedor y el sistema las refleja al sincronizar. Única excepción: los servidores que la empresa revende desde cuentas propias de reventa (sección 29).
 - **Cuenta del cliente.** Cuando la cuenta es del cliente, se registra su autorización y el acceso de lectura puede revocarlo él en cualquier momento.
 - **Presupuesto por proyecto.** Alertas al 80 % y 100 % del presupuesto mensual.
 - **Ambientes.** Desarrollo, pruebas y producción se registran por separado y se pueden ocultar al cliente.
@@ -916,7 +919,7 @@ Con unos 400 clientes, un solo RUC, 4 marcas y cuatro usuarios internos, el sist
 | Proveedor visible al cliente | Oculto por defecto; solo se muestra si se indica | Ajuste por cliente y por servicio, apagado por defecto |
 | Cuentas cloud del cliente | Siempre con autorización expresa y documento que la sustente | No se registra la cuenta sin el documento adjunto |
 | Etiquetado cloud | Hoy no hay; los técnicos etiquetarán | Tarea de etiquetado por cuenta antes de la primera sincronización |
-| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica |
+| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica. Puede ser otro almacenamiento compatible con S3 con bloqueo de objetos, siempre en un proveedor distinto del que aloja el sistema (D-41) |
 | Avisos de vencimiento | 30, 15, 7 y 3 días antes, y el día del vencimiento | Secuencia por defecto, editable por producto, cliente o contrato |
 | Suspensión | Apenas termina el plazo | Suspensión el día siguiente al vencimiento, editable |
 
@@ -1572,3 +1575,77 @@ La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, s
 - Plazos legales de conservación de los datos de un proveedor cerrado (D-38).
 - Hosting y URL de la red WordPress Multisite de plantillas (D-39).
 - Política de seguridad de filas en PostgreSQL (T-45).
+
+## 29. Proveedores de servidores, almacenamiento de objetos y arquitecturas mixtas
+
+NubeConecta atiende a empresas que compran infraestructura a muchos proveedores. Ninguno es especial: Contabo, Hivelocity, OVHcloud, AWS, Azure, Google Cloud, DigitalOcean, Vultr, Hetzner, Akamai, Backblaze, Wasabi, Cloudflare o un clúster propio con Proxmox VE se registran igual, como datos (sección 20). Y un mismo servicio suele mezclarlos: el servidor en uno, los archivos en otro, la CDN y el DNS en un tercero y los respaldos fuera de todos ellos. Esta sección define cómo se venden servidores de cualquier proveedor, cómo entra el almacenamiento de objetos y cómo se diseñan, cotizan y registran las arquitecturas mixtas.
+
+### Proveedores de servidores y VPS
+
+- Cualquier proveedor de servidores puede ser origen de un plan VPS o dedicado. La ficha del plan guarda el proveedor, la cuenta desde la que se compra, el plan de origen, las equivalencias de ubicación y sistema operativo con los códigos del proveedor y cómo cobra el proveedor (por hora, mensual, anual o hardware propio).
+- La ficha se llena leyendo del proveedor sus planes, imágenes y regiones (`getProviderServerCatalog`), sin copiar códigos a mano.
+- Al validarse el pago se crea el servidor con el conector del proveedor (docs/08, "Conectores de servidores"). Si el proveedor no tiene conector, la cuenta no tiene la reventa habilitada o la creación automática está apagada (`inventory.vps.auto_provisioning.enabled`, por defecto no), se crea una tarea con el procedimiento y el pedido queda en revisión manual.
+- Crear un servidor es una compra real. Solo compran las cuentas propias de la empresa habilitadas para revender, con permiso de aprobación, auditoría y un tope mensual de compras; nunca una cuenta del cliente. En AWS, Azure y Google Cloud la reventa usa una credencial aparte que solo crea, apaga y elimina instancias en cuentas de reventa: es la única excepción a la regla de solo lectura de la sección 20.
+- Las credenciales de cada cuenta están en la bóveda. La primera versión del código, atada a Contabo y con credenciales en `.env`, se adapta a este contrato.
+- Con cobro por hora, apagar no detiene el costo: la suspensión apaga y el costo sigue contando en la rentabilidad; la baja aprobada destruye el servidor después del respaldo, y al día siguiente se comprueba que ya no existe.
+- OVHcloud no crea al instante: se pide con un carrito que cobra el medio de pago de la cuenta y se espera la entrega. Proxmox VE propio clona una plantilla y su costo es la amortización del hardware.
+- Cada semana se leen los planes y costos de cada proveedor; un plan de origen que desaparece o cuyo costo sube más que el umbral genera alerta de margen.
+
+### Almacenamiento de objetos
+
+El almacenamiento de objetos (`providers.type = storage`) entra de tres formas:
+
+| Uso | Qué hace el sistema |
+| --- | --- |
+| Inventario del cliente | Los buckets del cliente aparecen en su mapa de servicios con espacio y objetos, leídos por el conector o registrados a mano. |
+| Reventa | Un plan con cuota (`storage_plan_specs`) crea un bucket y una clave limitada a ese bucket en la cuenta de reventa; la clave se entrega por enlace de un solo uso. Al cruzar el umbral de la cuota se alerta para ampliar el plan o facturar el excedente. |
+| Destino de respaldos | Las políticas de respaldo de servidores y cuentas de hosting envían las copias a un bucket de cualquier proveedor, con bloqueo de objetos opcional contra borrado. |
+
+Lo que cambia el costo entre proveedores y se registra en la ficha del plan:
+
+| Aspecto | Por qué importa | Ejemplo |
+| --- | --- | --- |
+| Salida de datos | Descargar o servir archivos puede costar más que guardarlos | Backblaze B2 no cobra la salida hacia sus CDN y servidores asociados, y la incluye gratis hasta el triple de lo guardado; Cloudflare R2 no cobra salida |
+| Duración mínima | Lo borrado antes se cobra igual | Wasabi cobra cada objeto al menos 90 días en su modalidad de pago por uso: no conviene para respaldos que rotan antes |
+| Uso razonable | Una salida "gratis" puede tener límites | En Wasabi la salida gratuita vale mientras no supere lo guardado al mes |
+| Claves por bucket | Se entrega al cliente solo lo suyo | Backblaze B2 limita claves a un bucket; su clave maestra no sirve con la API compatible con S3 |
+| Bloqueo de objetos | Protege respaldos contra borrado y ransomware | Disponible en AWS S3, Backblaze B2 y otros; se verifica por proveedor |
+
+### Respaldos en otro proveedor
+
+- Una política de respaldo elige como destino una cuenta y un bucket de cualquier proveedor de almacenamiento. Si el destino es el mismo proveedor que el servidor respaldado, el panel lo advierte: un bloqueo o un problema de esa cuenta se llevaría servidor y copias a la vez (el mismo motivo de la sección 21 para los respaldos del sistema).
+- Con bloqueo de objetos, los días de bloqueo no superan la retención. Un destino con duración mínima de cobro mayor que la retención se advierte al guardar.
+- Los respaldos del propio sistema siguen en AWS S3 por defecto y pueden ir a otro almacenamiento compatible con S3 con bloqueo de objetos, siempre en un proveedor distinto del que aloja el sistema (D-41).
+
+### Arquitecturas mixtas
+
+Equivalencias entre proveedores (amplía la tabla de la sección 20):
+
+| Pieza | AWS | Azure | Google Cloud | Proveedores de VPS y especializados |
+| --- | --- | --- | --- | --- |
+| Servidor | EC2 | Máquina virtual | Compute Engine | Contabo, Hivelocity, OVHcloud, DigitalOcean, Vultr, Hetzner, Akamai, Proxmox VE propio |
+| Almacenamiento de objetos | S3 | Blob Storage | Cloud Storage | Backblaze B2, Wasabi, Cloudflare R2, DigitalOcean Spaces, Contabo, Hetzner, OVHcloud, Vultr y Akamai Object Storage, MinIO propio |
+| CDN | CloudFront | Front Door | Cloud CDN | Bunny.net, Cloudflare |
+| DNS | Route 53 | Azure DNS | Cloud DNS | Cloudflare, DNS del registrador o del panel de hosting |
+| Respaldos fuera del proveedor | Otro proveedor de almacenamiento | Otro proveedor de almacenamiento | Otro proveedor de almacenamiento | Backblaze B2, Wasabi, AWS S3 u otro distinto del servidor |
+
+**Arquitecturas de referencia.** Soporte y ventas guardan combinaciones probadas como plantillas (`architecture_templates`): caso de uso, componentes con su tipo, rol, proveedor y producto sugeridos, tamaño, costo mensual estimado, datos que salen al mes y a qué componente van. Con ellas:
+
+- Se estima el costo mensual por proveedor, incluida la salida de datos, convertido a una sola moneda con el tipo de cambio del día; los componentes sin costo cargado se señalan.
+- Se aplica una plantilla publicada a un cliente: se crea su proyecto en el mapa con un componente por pieza y sus dependencias. Desde ahí cada componente se vende con su producto o se registra como servicio administrado, como cualquier otro.
+- Los cambios posteriores a la plantilla no tocan los proyectos ya creados.
+
+Ejemplos que se cargan como borradores al crear la organización (historia 528), para que cada proveedor los ajuste:
+
+| Arquitectura | Componentes | Por qué se combina así |
+| --- | --- | --- |
+| Tienda WooCommerce | VPS (Hetzner, Contabo o Vultr), medios en Backblaze B2, CDN Bunny.net, DNS, respaldos en otro proveedor | La salida de B2 hacia Bunny.net no se cobra; el servidor queda libre de servir imágenes |
+| Plataforma Moodle | VPS con más memoria, datos de Moodle respaldados en B2 o S3, correo transaccional, CDN opcional | Los respaldos grandes viven fuera del servidor y fuera de su proveedor |
+| Webs en hosting cPanel | Cuentas en el nodo de hosting, respaldos inmutables en B2, DNS | Copias que un ataque al servidor no puede borrar |
+| Sistema en AWS | Servidores y bases en AWS, copia de los respaldos en B2 o Wasabi | Un bloqueo de la cuenta de AWS no se lleva las copias; Wasabi solo si la retención es de 90 días o más |
+| Laboratorio propio | VPS en Proxmox VE, respaldos en B2, DNS | Infraestructura propia sin depender de un solo proveedor para las copias |
+
+### Pendientes de este capítulo
+
+- Con qué proveedores de servidores y de almacenamiento se construyen primero los conectores (D-40).
+- Destino definitivo de los respaldos del sistema (D-41).

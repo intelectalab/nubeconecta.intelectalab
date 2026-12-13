@@ -1134,7 +1134,7 @@ Cada paso indica la máquina y la transición que mueve. Las pruebas de extremo 
 | 2 | Documentación / administrador | Contrato desde plantilla, revisión y aprobación | contracts: — → draft → in_review → approved → sent |
 | 3 | Ventas / finanzas | Pedido aprobado y pago validado | orders: draft → approved → payment_validated |
 | 4 | Cliente / documentación | Contrato firmado | contracts: sent → signed_active (habilita el aprovisionamiento) |
-| 5 | Sistema | Alta en Contabo o DigitalOcean si la API lo admite; si no, tarea | orders: payment_validated → provisioning → testing o → manual_review → testing |
+| 5 | Sistema | Alta con el conector del proveedor de origen del plan (Contabo, Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, DigitalOcean, AWS, Azure, Google Cloud o Proxmox VE propio) si la cuenta tiene reventa habilitada; si no, tarea (RN-INV-009) | orders: payment_validated → provisioning → testing o → manual_review → testing |
 | 6 | Soporte | Accesos en la bóveda, ficha del servidor, pruebas | orders: testing → active; services: pending → active; subscriptions: — → active |
 
 ### D. Incidente en Moodle

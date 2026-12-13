@@ -6,12 +6,12 @@ Esta guía acompaña a `api/openapi.yaml`, la especificación de la API REST de 
 
 | Prefijo | Para quién | Operaciones |
 | --- | --- | --- |
-| `/api/v1/admin/...` | Panel interno: 26 módulos más Dashboard | 1002 |
+| `/api/v1/admin/...` | Panel interno: 26 módulos más Dashboard | 1012 |
 | `/api/v1/portal/...` | Portal del cliente por marca | 73 |
 | `/api/v1/public/...` | Formularios de captación, enlaces con token, API pública con token bearer; API de lectura del plugin de WordPress (`/public/wp/...`, con el token del sitio); envío público de formularios del constructor; tema del portal, catálogo, carrito, disponibilidad de dominio, asistente, Libro de Reclamaciones con su hoja pública y solicitudes de datos personales; por docs/00 §27, servidores, búsqueda de dominio con WHOIS y formulario del Libro para el plugin; por docs/00 §28, la API pública de la web comercial | 60 |
 | `/api/v1/webhooks/<proveedor>` | Webhooks entrantes: paypal, card-gateway, whatsapp, meta-leads, elastic-email, einvoice | 8 |
 | `/api/v1/auth/...` | Inicio de sesión, MFA (TOTP y código al correo), dispositivos de confianza, contraseña y sesiones (compartido por panel y portal) | 19 |
-| **Total** | **787 rutas** | **1162 operaciones** |
+| **Total** | **793 rutas** | **1172 operaciones** |
 
 Cada operación tiene un `operationId` único (camelCase en inglés), un `summary` en español, un tag por módulo (por ejemplo `Billing (BIL)`) y estas extensiones:
 
@@ -211,10 +211,10 @@ Las rutas y operaciones se cuentan por `x-module`, incluidas las públicas y los
 | Brands | BRD | 18 | 34 | CRUD de marcas, entidad emisora, cuentas bancarias y series; temas por marca para el portal, el panel y los correos con contraste, vista previa, publicación y reversión (`publishBrandThemeVersion`, `revertBrandThemeVersion`); tema publicado público para el portal |
 | Customers | CUS | 19 | 29 | CRUD de clientes y contactos, ficha 360°, duplicados y `mergeCustomers`, invitación al portal, consentimientos (alta y cambio), exportación y anonimización de datos personales, baja pública |
 | Sales | SAL | 53 | 89 | Canales y formularios con clave; embudo con lista y Kanban (`getLeadBoard`, `moveLeadStage` con origen e historial `listLeadStageChanges`) y `convertLead`; seguimientos; reglas de asignación; bandeja de WhatsApp (enviar, crear prospecto o ticket); mailing con Elastic Email; cotizaciones con versiones, `sendQuote`, `acceptQuote`, `rejectQuote`, conversión a contrato o pedido; reporte por canal; formulario público; webhooks de WhatsApp, Meta y Elastic Email |
-| Catalog | CAT | 31 | 62 | Categorías del catálogo completo, productos, planes, precios, complementos, paquetes; ajuste masivo de precios con aviso; precios por extensión de dominio con alerta de margen; fichas por marca, fichas técnicas de hosting (`hosting-spec`) y VPS (`vps-spec`), extensiones de dominio con cambio de precio programado (`scheduleDomainPriceChange`); tipos de servicio personalizados con campos propios, activación, archivo y producto con planes (`createServiceTypeProduct`); catálogo público por marca y extensiones en venta en línea |
-| Providers | PRV | 10 | 19 | Proveedores y cuentas; `testProviderConnection`, `syncProviderAccount`, `setProviderWriteAccess` (habilitar escrituras) |
+| Catalog | CAT | 32 | 64 | Categorías del catálogo completo, productos, planes, precios, complementos, paquetes; ajuste masivo de precios con aviso; precios por extensión de dominio con alerta de margen; fichas por marca, fichas técnicas de hosting (`hosting-spec`) y VPS (`vps-spec`), extensiones de dominio con cambio de precio programado (`scheduleDomainPriceChange`); tipos de servicio personalizados con campos propios, activación, archivo y producto con planes (`createServiceTypeProduct`); catálogo público por marca y extensiones en venta en línea; ficha del plan de almacenamiento de objetos (`getStoragePlanSpec`, `putStoragePlanSpec`) |
+| Providers | PRV | 11 | 20 | Proveedores y cuentas; `testProviderConnection`, `syncProviderAccount`, `setProviderWriteAccess` (habilitar escrituras y, en proveedores de servidores, la compra para revender con tope mensual); `getProviderServerCatalog` (planes, imágenes y regiones del proveedor para la ficha del plan VPS) |
 | Services | SRV | 25 | 36 | CRUD de servicios; `suspendService`, `reactivateService`, `terminateService`, `cancelService`, `renewService`; historial de estados; vínculo con recursos; campos propios de servicios personalizados (`putServiceFieldValues`); detecciones; suscripciones (pausar, reanudar, cancelar); interruptores de acciones del cliente |
-| ServiceMap | MAP | 15 | 27 | Proyectos, componentes, dependencias, métricas, procedimientos; grafo e impacto; completitud; `generateHandoverDocument` (ficha de traspaso) |
+| ServiceMap | MAP | 19 | 34 | Proyectos, componentes, dependencias, métricas, procedimientos; grafo e impacto; completitud; `generateHandoverDocument` (ficha de traspaso); arquitecturas de referencia que combinan proveedores (`listArchitectureTemplates`, `createArchitectureTemplate`, `getArchitectureTemplate`, `updateArchitectureTemplate`, `deleteArchitectureTemplate`), su costo estimado por proveedor con salida de datos (`estimateArchitectureTemplate`) y `applyArchitectureTemplate` (crea el proyecto del cliente) |
 | Inventory | INV | 30 | 53 | Recursos y CMDB; nodos de hosting con sincronización; cuentas de hosting con acceso de soporte a cPanel (`createAdminCpanelSession`); servidores (`rebootServer`, `createServerSnapshot`); software; mantenimientos; lotes de migración (`validateMigrationCapacity`, `runMigrationBatch`, transición y reversión por cuenta, tablero de avance) |
 | Cloud | CLD | 11 | 21 | Cuentas cloud con modalidad y autorización, sincronización en solo lectura, revocación de acceso; proyectos, recursos sin asignar, presupuestos |
 | Domains | DOM | 24 | 34 | CRUD de dominios, sincronización, renovación, reporte de titularidad; contactos; operaciones (`requestDomainOperation`, `approveDomainOperation`, `rejectDomainOperation`, `completeDomainOperation`, `cancelDomainOperation`); confirmación pública por correo; reglas por extensión; regularización; disponibilidad pública de dominios para el carrito; búsqueda con WHOIS para `[hub_whois]` (`wpLookupDomain`, límite por visitante y captcha) y consultas de la web (`listWhoisLookups`) |
@@ -235,19 +235,19 @@ Las rutas y operaciones se cuentan por `x-module`, incluidas las públicas y los
 | Complaints | LRC | 21 | 25 | Libro de Reclamaciones (`publicCreateComplaint` con constancia, `createComplaint`, `startComplaint`, `respondComplaint`, `closeComplaint`, `exportComplaints`, consulta pública); hojas de prueba (`markComplaintTest`, `deleteComplaint`, `listComplaintDeletions`); solicitudes de datos personales (`verifyPrivacyRequestIdentity`, `answerPrivacyRequest`, `rejectPrivacyRequest`); por docs/00 §27, vista previa de la carta (`previewComplaintResponse`) y envío con `preview_sha256`, hoja de reclamación (`getComplaintSheet`, `publicGetComplaintSheet`), vista pública (`getComplaintPublicForm`) y formulario para el plugin (`wpGetComplaintForm`) |
 | Dashboard | DSH | 20 | 23 | Indicadores de resumen, vencimientos próximos, capacidad y búsqueda global; panel de indicadores (docs/14): catálogo (`listKpis`, `getKpi`, `updateKpi`), valores por grupo (`getKpiValuesCommercial` … `getKpiValuesWeb`), metas (`listKpiTargets`, `createKpiTarget`, `updateKpiTarget`, `deleteKpiTarget`), recálculo y exportación; tablero propio de cada indicador (`listKpiRecords`, `exportKpiRecords`) |
 | Portal | PRT | 66 | 73 | Mi cuenta y resumen; proyectos y servicios en modo consulta; `portalCreateCpanelSession`; `portalUpdateBillingProfile`; `portalSignContract`; `portalRequestServerReboot`; dominios y operaciones; comprobantes, opciones de pago con recargo, tarjeta (`portalCreateCardCheckout`, `portalGetCardCheckout`), PayPal y voucher; tickets y encuesta; contratos; cotizaciones; contactos y usuarios; notificaciones; mantenimientos; preferencias de comunicación; base de conocimientos; compra en línea (`portalCreateCheckoutSession`, pago con tarjeta, PayPal o voucher); asistente; informe de respaldos y restauraciones; términos por aceptar (`portalAcceptLegalDocument`) |
-| **Total** | | **787** | **1162** | |
+| **Total** | | **793** | **1172** | |
 
 ## 10. Cómo se validó
 
 1. `pip install --break-system-packages openapi-spec-validator pyyaml`.
 2. Validación estructural con `openapi_spec_validator.validate()` sobre `api/openapi.yaml`, que lo detecta como OpenAPI 3.0.3. Resultado: **válido, sin errores**.
 3. Script de verificación propio, que recorre todas las operaciones:
-   - `operationId` únicos: 1162 de 1162, sin duplicados.
+   - `operationId` únicos: 1172 de 1172, sin duplicados.
    - Todo esquema con `x-table` coincide con `database/schema.sql`: cada propiedad no derivada es una columna y cada enum está dentro del `CHECK` de su columna (`tools/verificar_coherencia.py`).
    - Toda ruta `/admin` (y `/portal`) declara `x-permission` con el formato `<clave>.<entidad>.<accion>` y una clave de módulo conocida: 0 faltantes.
    - Toda operación declara `x-module`.
    - Todos los `$ref` apuntan a componentes existentes: 0 referencias rotas.
-4. `database/seeds/permissions.json` se generó leyendo el OpenAPI ya validado (los `x-permission` más los `x-export-permissions`), así que no puede listar un permiso que la API no use. Resultado: 641 códigos. Se cruzó además con `database/seeds/roles.json` y `docs/05-permisos-y-roles.md`: todos los códigos concretos que usan los roles existen en la API.
+4. `database/seeds/permissions.json` se generó leyendo el OpenAPI ya validado (los `x-permission` más los `x-export-permissions`), así que no puede listar un permiso que la API no use. Resultado: 641 códigos en la primera versión; hoy son 700. Se cruzó además con `database/seeds/roles.json` y `docs/05-permisos-y-roles.md`: todos los códigos concretos que usan los roles existen en la API.
 
 Para revalidar después de cada cambio, el pipeline debe correr el validador y el script de verificación, y fallar si alguno no pasa.
 

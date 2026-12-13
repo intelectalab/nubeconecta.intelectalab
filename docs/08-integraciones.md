@@ -92,7 +92,7 @@ interface RegistrarConnector extends Connector
     public function suggest(string $name, array $tlds): iterable;
 }
 
-/* ---------- Nubes y servidores: AWS, Azure, Google Cloud, Contabo, DigitalOcean, Bunny.net ---------- */
+/* ---------- Nubes y servidores: AWS, Azure, Google Cloud, Contabo, Hivelocity, OVHcloud, DigitalOcean, Vultr, Hetzner, Akamai, Proxmox VE, Bunny.net ---------- */
 
 interface CloudConnector extends Connector, ProvidesMetrics
 {
@@ -116,6 +116,38 @@ interface ServerConnector extends CloudConnector
     public function listSnapshots(string $serverExternalId): iterable;
     /** Acción "Reiniciar servidor": construida pero apagada por interruptor (docs/00, sección 21). */
     public function restart(string $serverExternalId, string $idempotencyKey): void;
+}
+
+/**
+ * Venta de VPS y dedicados con cualquier proveedor que lo permita por API (docs/00 §29;
+ * RN-INV-009 a RN-INV-015). Lo implementa cada conector
+ * de servidores con la capacidad server.instances.create; reemplaza a la primera versión
+ * atada a Contabo (VpsGateway). Las credenciales llegan de la bóveda de la cuenta.
+ */
+interface ServerProvisioner extends ServerConnector
+{
+    /** instant: se crea al llamar; order: pedido de compra que el proveedor entrega después (OVHcloud); template: clon de plantilla en infraestructura propia (Proxmox VE). */
+    public function provisioningModel(): ProvisioningModel;
+    /** @return iterable<ProviderPlanData> ref, vCPU, RAM, disco, transferencia, forma de cobro (hourly, monthly, yearly, own_hardware), costo y regiones */
+    public function listPlans(): iterable;
+    /** @return iterable<ProviderImageData> ref, nombre y familia del sistema operativo */
+    public function listImages(): iterable;
+    /** @return iterable<ProviderRegionData> ref, nombre y país */
+    public function listRegions(): iterable;
+    /**
+     * COMPRA REAL. CreateServer lleva plan, región e imagen ya traducidos con la ficha del plan,
+     * hostname, llave SSH o clave root (SensitiveString), cloud-init si el proveedor lo admite y,
+     * en proveedores mensuales, el periodo. El servidor queda marcado con la clave de idempotencia.
+     */
+    public function createServer(CreateServer $cmd, string $idempotencyKey): ProvisionResult;
+    /** Busca el servidor (o el pedido, en OVHcloud) creado con esa clave; se llama antes de todo reintento (RN-INV-014). */
+    public function findByIdempotencyKey(string $idempotencyKey): ?ServerData;
+    /** Estado normalizado (pending, running, stopped, error, deleted) e IP públicas. */
+    public function getServer(string $serverExternalId): ServerData;
+    public function powerOff(string $serverExternalId, string $idempotencyKey): void;
+    public function powerOn(string $serverExternalId, string $idempotencyKey): void;
+    /** Baja definitiva: destruye (cobro por hora) o cancela la renovación (cobro mensual o anual). Solo desde la baja aprobada del servicio (RN-INV-013). */
+    public function destroyServer(string $serverExternalId, string $idempotencyKey): void;
 }
 
 /* ---------- Pagos ---------- */
@@ -213,7 +245,7 @@ interface MonitoringConnector extends Connector
     public function parseWebhook(InboundWebhook $request): NormalizedEvent;   // caída / recuperación
 }
 
-/* ---------- Almacenamiento de objetos: archivos del sistema y respaldos en AWS S3 ---------- */
+/* ---------- Almacenamiento de objetos: archivos del sistema y respaldos en AWS S3 u otro compatible con S3 (D-41) ---------- */
 
 interface StorageConnector extends Connector
 {
@@ -222,6 +254,27 @@ interface StorageConnector extends Connector
     public function head(string $key): ?StoredObject;
     /** Requiere credencial distinta (solo lectura), usada únicamente en restauración. */
     public function get(string $key): StreamInterface;
+}
+
+/**
+ * Almacenamiento de objetos de cualquier proveedor (docs/00 §29): inventario de buckets del
+ * cliente, reventa de planes con cuota (RN-INV-016, RN-INV-017) y destino de respaldos (RN-MON-012).
+ * Los datos se leen con la API compatible con S3; las claves y el uso, con la API propia de
+ * cada proveedor (B2 native API, API de Cloudflare, IAM de AWS o de Wasabi...).
+ */
+interface ObjectStorageConnector extends Connector, ProvidesMetrics
+{
+    /** @return iterable<BucketData> nombre, región, bloqueo de objetos, versionado */
+    public function listBuckets(): iterable;
+    /** Espacio en bytes y cantidad de objetos; alimenta component_metrics y la alerta de cuota. */
+    public function bucketUsage(string $bucket): BucketUsage;
+    /** Reventa: crea el bucket (con bloqueo de objetos si el plan lo pide). Marca el bucket con la clave de idempotencia. */
+    public function createBucket(CreateBucket $cmd, string $idempotencyKey): ProvisionResult;
+    /** Clave limitada a un bucket y a las acciones pedidas; el secreto vuelve como SensitiveString y va directo a la bóveda. */
+    public function createScopedKey(string $bucket, KeyPermissions $perms, string $idempotencyKey): ScopedKeyResult;
+    public function revokeKey(string $keyId, string $idempotencyKey): void;
+    /** Solo desde la baja aprobada del servicio y después de avisar la duración mínima de cobro. */
+    public function deleteBucket(string $bucket, string $idempotencyKey): void;
 }
 /* ---------- Alcance de docs/00 §25 y §26: asistente, respaldos y webs en WordPress ---------- */
 
@@ -264,6 +317,25 @@ Notas del contrato:
 - `CapabilitySet` contiene valores de un enum PHP `Capability` (por ejemplo `hosting.accounts.list`, `registrar.contacts.update`, `cloud.dns.write`). Se calcula en `testConnection()` y se guarda en `provider_accounts` para mostrar en el panel qué hace cada cuenta.
 - Las firmas exactas de los DTO se fijan en el código; aquí solo se nombran.
 - Un proveedor sin conector usa `ManualConnector` (capacidades vacías): todo pasa a tarea asistida (docs/00, sección 20).
+- Capacidades de almacenamiento: `storage.buckets.read`, `storage.usage.read`, `storage.buckets.create`, `storage.keys.create`, `storage.buckets.delete` y `storage.object_lock`. Las de escritura solo aparecen en cuentas con `resale_enabled`.
+- Capacidades de servidores: `server.inventory.read`, `server.catalog.read` (planes, imágenes y regiones), `server.instances.create`, `server.instances.destroy`, `server.power` y `server.snapshots.read`. Las tres de escritura solo aparecen en cuentas con `resale_enabled`.
+
+### Conectores de servidores
+
+Cualquier proveedor de servidores puede ser origen de un plan VPS o dedicado. El código de `providers.connector` elige la implementación; agregar un proveedor es una clase nueva que implementa `ServerProvisioner`, sin tocar ventas, facturación ni el portal.
+
+| `providers.connector` | Proveedor | Cómo crea | Cómo cobra el proveedor | Ficha |
+| --- | --- | --- | --- | --- |
+| `contabo` | Contabo | Al instante | Mensual por periodo (1, 12 o 24 meses según el código actual) | 4 |
+| `digitalocean` | DigitalOcean | Al instante | Por hora; apagado se sigue cobrando | 5 |
+| `hivelocity` | Hivelocity | Al instante (servidores instantáneos) | Por hora o mensual | 41 |
+| `ovhcloud` | OVHcloud | Pedido con carrito y pago | Mensual | 42 |
+| `vultr` | Vultr | Al instante | Por hora; apagado se sigue cobrando | 43 |
+| `hetzner` | Hetzner Cloud | Al instante | Por hora | 44 |
+| `akamai` | Akamai Cloud (Linode) | Al instante | Por hora | 45 |
+| `proxmox` | Proxmox VE propio | Clon de plantilla | Hardware propio | 46 |
+| `aws_ec2`, `azure_vm`, `gcp_compute` | AWS, Azure, Google Cloud | Al instante, solo en cuentas de reventa | Por segundo u hora | 47 |
+| `manual` o vacío | Cualquier otro (Oracle Cloud, Scaleway, UpCloud, Kamatera, proveedores locales) | Tarea con procedimiento | Lo que diga su factura | 10 |
 
 ## Fichas por conector
 
@@ -322,9 +394,9 @@ Notas del contrato:
 
 | Campo | Detalle |
 | --- | --- |
-| Propósito | VPS de clientes y el VPS donde corre el propio sistema: inventario, snapshots, estado. |
-| Interfaz | `ServerConnector`. |
-| Capacidades previstas | Inventario, snapshots, estado (docs/00, sección 6). Reinicio solo con el interruptor "Reiniciar servidor" activado (docs/00, sección 21). |
+| Propósito | VPS de clientes y el VPS donde corre el propio sistema: inventario, snapshots, estado; venta de VPS como un origen más. |
+| Interfaz | `ServerConnector`; para vender, `ServerProvisioner`. El código actual (`VpsGateway`, `ContaboConnector`, `VpsProvisioner`) es la primera versión atada a Contabo y con credenciales en `.env`: se adapta al contrato común (historia 522). |
+| Capacidades previstas | Inventario, snapshots, estado (docs/00, sección 6). Reinicio solo con el interruptor "Reiniciar servidor" activado (docs/00, sección 21). Venta: crear instancia con clave root como secreto de la API de Secrets de Contabo (según el código actual). |
 | Autenticación | **Verificado:** OAuth2 con *password grant*; requiere ClientId, ClientSecret, API User (correo de acceso) y API Password, obtenidos del panel del cliente; token en `https://auth.contabo.com/auth/realms/contabo/protocol/openid-connect/token`; se envía como `Authorization: Bearer`. Base `https://api.contabo.com/v1/`. |
 | Dónde vive la credencial | Los cuatro valores en un solo `secrets` `kind = cloud` (JSON cifrado). El token de acceso vive solo en memoria/Redis cifrado hasta su vencimiento. |
 | Permisos mínimos | **Verificado:** la API ofrece gestión de usuarios y roles con permisos por API o por recurso. Se crea un usuario de API propio del sistema con rol de lectura; la escritura (reinicio) en un rol aparte que se habilita por cuenta. |
@@ -339,9 +411,9 @@ Notas del contrato:
 
 | Campo | Detalle |
 | --- | --- |
-| Propósito | Servidores y recursos cloud de clientes. |
-| Interfaz | `ServerConnector`. |
-| Capacidades previstas | Inventario, snapshots, facturación (docs/00, sección 6). |
+| Propósito | Servidores y recursos cloud de clientes; venta de Droplets como un origen más. |
+| Interfaz | `ServerConnector`; para vender, `ServerProvisioner`. |
+| Capacidades previstas | Inventario, snapshots, facturación (docs/00, sección 6). Venta: crear y destruir Droplets. **Verificado:** el cobro va desde la creación hasta la destrucción; un Droplet apagado se sigue cobrando porque sus recursos quedan reservados (RN-INV-013). |
 | Autenticación | API v2 con token personal con alcance (según kit). |
 | Dónde vive la credencial | `secrets` `kind = api_token`. |
 | Permisos mínimos | Token de solo lectura mientras la cuenta esté en lectura. |
@@ -897,6 +969,150 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Alternativa manual | Paquete CSV con la plantilla de NubeConecta. |
 | Qué verificar antes de construir | **NO VERIFICADO:** estructura de la base y de la API de cada versión de WHMCS, Blesta, BoxBilling, HostBill y Clientexec; se recomienda empezar por WHMCS 8 y CSV. |
 
+### 41. Hivelocity
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Servidores dedicados instantáneos (bare metal) y VPS para revender; inventario y estado. |
+| Interfaz | `ServerProvisioner` (conector `hivelocity`). |
+| Capacidades previstas | Productos por ubicación, crear, consultar y cancelar servidores; cloud-init. |
+| Autenticación | **Verificado:** clave de API en la cabecera `X-API-KEY`; base `https://core.hivelocity.net/api/v2/`. Se despliega con `POST /bare-metal-devices/` indicando `period` (por ejemplo `hourly`), `productId`, `hostname`, `locationName` y `osName`; `DELETE /bare-metal-devices/{deviceId}` cancela. La creación genera cargos y exige la cuenta verificada. |
+| Dónde vive la credencial | `secrets` `kind = api_token`. |
+| Permisos mínimos | **Verificado:** existen cuentas de cliente controladas (`controlledClientId`) con clave propia. La reventa usa una cuenta controlada propia para que la clave no toque otros servidores. Permisos por clave: NO VERIFICADO. |
+| Webhooks | No encontrados. |
+| Sincronización | `SyncServers` diario y `SyncServerCatalogs` (ajuste). |
+| Límites y reintentos | **Verificado:** 3600 peticiones por hora por IP autenticada; cabeceras `X-RateLimit-Limit`, `X-RateLimit-Remaining` y `X-RateLimit-Reset`. |
+| Errores | Reglas comunes. |
+| Alternativa manual | Tarea con el procedimiento del panel de Hivelocity. |
+| Qué verificar antes de construir | Valores de `period` además de `hourly` y cómo se prorratea el mensual; tiempo de entrega; si un servidor por hora apagado se sigue cobrando. NO VERIFICADO. |
+
+### 42. OVHcloud
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | VPS y dedicados de OVHcloud para revender; inventario; proyectos de Public Cloud de clientes en `cloud_accounts` (`platform = ovhcloud`). |
+| Interfaz | `ServerProvisioner` (conector `ovhcloud`) con `provisioningModel() = order`; `CloudConnector` para Public Cloud. |
+| Capacidades previstas | Pedido de VPS; inventario de VPS y dedicados; estado; cancelación de la renovación. |
+| Autenticación | **Verificado:** dos formas. Clave de aplicación, secreto de aplicación y *consumer key* (AK, AS y CK) con la firma `"$1$" + SHA1_HEX(AS+"+"+CK+"+"+METHOD+"+"+QUERY+"+"+BODY+"+"+TSTAMP)` en cada petición; u OAuth2 con cuentas de servicio compatibles con el IAM de OVHcloud. Hay un punto de entrada por región (Europa, Canadá y EE. UU.): se guarda con la cuenta. |
+| Dónde vive la credencial | `secrets` `kind = cloud`: punto de entrada y claves, o client id y secret. |
+| Permisos mínimos | **Verificado:** la *consumer key* puede limitarse a una parte de la API. Se crea una para la reventa con `/order/*` y `/vps/*`, y otra de solo lectura para inventario. |
+| Webhooks | No encontrados. |
+| Sincronización | `SyncServers` diario; un pedido se sondea hasta que el VPS aparece entregado. |
+| Límites y reintentos | Tasa: NO VERIFICADO. Pagar un carrito no es idempotente: el id del carrito y del pedido se guarda en `provisioning_runs` y se consulta antes de reintentar. |
+| Errores | Rechazo al pagar el carrito por falta de permiso de la clave o de medio de pago: `credentials` y `manual_review`. |
+| Alternativa manual | Tarea para pedirlo en el panel de OVHcloud. |
+| Qué verificar antes de construir | **Verificado:** el VPS se pide con un carrito (`POST /order/cart`), se agrega el plan (`planCode`, `duration` como `P1M`, `pricingMode`), se configuran `vps_datacenter` y `vps_os` y se paga con `autoPayWithPreferredPaymentMethod`; la cuenta necesita un medio de pago predeterminado. Pendiente: cómo se obtiene el servicio entregado a partir del pedido y el tiempo de entrega (por eso `inventory.vps.ready_timeout_minutes` se triplica en OVHcloud). |
+
+### 43. Vultr
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | VPS, cómputo optimizado y bare metal de Vultr para revender; inventario y costos. |
+| Interfaz | `ServerProvisioner` (conector `vultr`); `CloudConnector` si un cliente trae su cuenta (`platform = vultr`). |
+| Capacidades previstas | Planes, regiones e imágenes; crear, consultar, apagar y destruir instancias. |
+| Autenticación | **Verificado:** API v2 en `https://api.vultr.com/v2` con `Authorization: Bearer`. Una sola clave de API por cuenta; para separar entornos se usan subcuentas. |
+| Dónde vive la credencial | `secrets` `kind = api_token`. |
+| Permisos mínimos | **Verificado:** la clave no se limita por producto; se limita por IP con la lista de control de acceso. En organizaciones, un usuario con API habilitada pero sin IP permitidas no puede usar su clave. La reventa usa una subcuenta propia con la IP del sistema como única permitida. |
+| Webhooks | No previstos. |
+| Sincronización | `SyncServers` diario y `SyncServerCatalogs` (ajuste). |
+| Límites y reintentos | **Verificado:** más de 30 peticiones por segundo desde una IP puede devolver 429. |
+| Errores | Reglas comunes. |
+| Alternativa manual | Tarea con el procedimiento del panel de Vultr. |
+| Qué verificar antes de construir | **Verificado:** una instancia detenida, también bare metal, se sigue cobrando hasta destruirla (RN-INV-013). Pendiente: etiquetas disponibles para la clave de idempotencia. |
+
+### 44. Hetzner Cloud
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Servidores cloud de Hetzner para revender; inventario. |
+| Interfaz | `ServerProvisioner` (conector `hetzner`); `CloudConnector` si un cliente trae su proyecto (`platform = hetzner`). |
+| Capacidades previstas | Tipos de servidor, ubicaciones e imágenes; crear, consultar, apagar, eliminar y crear snapshots. |
+| Autenticación | **Verificado:** token por proyecto en `Authorization: Bearer`; base `https://api.hetzner.cloud/v1`; se crea con `POST /servers` y las operaciones largas se siguen en `/actions/{id}`. |
+| Dónde vive la credencial | `secrets` `kind = api_token`. |
+| Permisos mínimos | Un token vale para un solo proyecto: la reventa usa un proyecto exclusivo. Tokens de solo lectura para inventario: NO VERIFICADO. |
+| Webhooks | No previstos. |
+| Sincronización | `SyncServers` diario y `SyncServerCatalogs` (ajuste). |
+| Límites y reintentos | **Verificado:** 3600 peticiones por hora por proyecto, que se recuperan de a una por segundo; cabeceras `RateLimit-Limit` y `RateLimit-Remaining`. `423 protected` indica un recurso protegido contra borrado. |
+| Errores | Reglas comunes. |
+| Alternativa manual | Tarea con el procedimiento de Hetzner Console. |
+| Qué verificar antes de construir | Si un servidor apagado se sigue cobrando (NO VERIFICADO; se trata como cobro por hora). Los servidores dedicados de Hetzner usan otra API y quedan en modo manual. |
+
+### 45. Akamai Cloud (Linode)
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Instancias de Akamai Cloud (antes Linode) para revender; inventario y facturas. |
+| Interfaz | `ServerProvisioner` (conector `akamai`); `CloudConnector` si un cliente trae su cuenta (`platform = akamai`). |
+| Capacidades previstas | Tipos, regiones e imágenes; crear, consultar, apagar y eliminar instancias; facturas de la cuenta. |
+| Autenticación | **Verificado:** token personal con alcances y fecha de vencimiento, en `Authorization: Bearer`; base `https://api.linode.com/v4`; se crea con `POST /linode/instances` indicando región, tipo e imagen. |
+| Dónde vive la credencial | `secrets` `kind = api_token`. Se registra la fecha de vencimiento del token para avisar antes. |
+| Permisos mínimos | **Verificado:** los alcances se eligen por token (por ejemplo `linodes:read_only`). Uno de lectura para inventario y otro con escritura de instancias solo en la cuenta de reventa. |
+| Webhooks | No previstos. |
+| Sincronización | `SyncServers` diario y `SyncServerCatalogs` (ajuste). |
+| Límites y reintentos | **Verificado:** por usuario, 200 peticiones por minuto en listados paginados y 1600 por minuto en el resto, salvo operaciones con límite propio. |
+| Errores | Token vencido: `credentials` y aviso. |
+| Alternativa manual | Tarea con el procedimiento de Cloud Manager. |
+| Qué verificar antes de construir | Si una instancia apagada se sigue cobrando (NO VERIFICADO; se trata como cobro por hora). |
+
+### 46. Proxmox VE (infraestructura propia)
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | VPS en servidores propios del proveedor con Proxmox VE (un laboratorio que luego pasa a producción), vendidos como cualquier otro plan. |
+| Interfaz | `ServerProvisioner` (conector `proxmox`) con `provisioningModel() = template`; planes con `provider_billing = own_hardware`. |
+| Capacidades previstas | Clonar una plantilla con cloud-init (usuario, llave SSH y red), encender, apagar, eliminar y snapshots; inventario de nodos y máquinas. En la ficha del plan, `provider_plan_ref` es la plantilla, `region_refs` traduce ubicación a nodo o clúster y `image_refs` traduce sistema operativo a plantilla. |
+| Autenticación | **Verificado:** token de API en la cabecera `Authorization: PVEAPIToken=USUARIO@REALM!TOKENID=UUID`; API en `https://<host>:8006/api2/json`. |
+| Dónde vive la credencial | `secrets` `kind = api_token`, con la URL del clúster y la huella del certificado si no es de una autoridad pública (nunca se desactiva la verificación TLS). |
+| Permisos mínimos | **Verificado:** con separación de privilegios el token puede tener menos permisos que su usuario, nunca más. Usuario propio del sistema con permisos solo sobre el grupo de máquinas de clientes. Privilegios exactos del rol: NO VERIFICADO. |
+| Webhooks | No. |
+| Sincronización | `SyncServers` diario; uso de nodos para la capacidad (RN-INV-007). |
+| Límites y reintentos | Sin límite publicado: limitador conservador. Antes de clonar se valida capacidad libre del nodo. |
+| Errores | Reglas comunes; nodo sin capacidad: `manual_review`. |
+| Alternativa manual | Tarea para crear la máquina desde la interfaz web de Proxmox. |
+| Qué verificar antes de construir | Cómo se asigna la IP pública (lista de IP de la cuenta o DHCP), por definir con infraestructura. El costo es la amortización del hardware, que se carga a mano en `plans.cost_minor`. |
+
+### 47. Venta de servidores en AWS, Azure y Google Cloud
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Revender instancias (EC2, máquinas virtuales de Azure y Compute Engine) desde cuentas propias de reventa, separadas de las cuentas de clientes que el módulo Cloud solo lee. |
+| Interfaz | `ServerProvisioner` (conectores `aws_ec2`, `azure_vm` y `gcp_compute`), aparte de `CloudConnector`. Es la única excepción a RN-CLD-004 (RN-INV-010). |
+| Capacidades previstas | Tipos de instancia, regiones e imágenes; crear, consultar, apagar y eliminar instancias con las etiquetas del sistema. |
+| Autenticación | Según documentación pública conocida, no reabierta: AWS, rol IAM de reventa con permisos solo para lanzar, consultar, detener, iniciar, terminar y etiquetar instancias; Azure, entidad de servicio con rol limitado a un grupo de recursos de reventa; Google Cloud, cuenta de servicio con rol de administración de instancias en un proyecto de reventa. |
+| Dónde vive la credencial | `secrets` `kind = cloud`, separada de la credencial de lectura de la misma plataforma. |
+| Permisos mínimos | Solo cuentas propias con `resale_enabled`; nunca la cuenta de un cliente. La política limita la eliminación a instancias con la etiqueta del sistema. |
+| Webhooks | No previstos. |
+| Sincronización | `SyncServers` diario y `SyncServerCatalogs` (ajuste). |
+| Límites y reintentos | Reintentos del SDK más las reglas comunes; AWS admite un token de cliente para no lanzar dos veces. |
+| Errores | Cuota de instancias agotada en la región: `validation` y `manual_review`. |
+| Alternativa manual | Tarea con el procedimiento de la consola. |
+| Qué verificar antes de construir | Políticas exactas; cuotas por región; costo de transferencia saliente y de discos e IP fijas que siguen cobrándose con la instancia detenida (el plan necesita tope de transferencia y el excedente se toma de `provider_bills`). NO VERIFICADO. |
+
+### 48. Almacenamiento de objetos compatible con S3
+
+| Campo | Detalle |
+| --- | --- |
+| Propósito | Buckets del cliente en el mapa; reventa de planes de almacenamiento con cuota; destino de respaldos de servidores, cuentas de hosting y, si se decide (D-41), del propio sistema. |
+| Interfaz | `ObjectStorageConnector` por proveedor (conectores `aws_s3`, `backblaze_b2`, `wasabi`, `cloudflare_r2`, `digitalocean_spaces`, `minio` y los que se agreguen); la ficha 7 sigue para los respaldos del sistema. |
+| Capacidades previstas | Listar buckets y su uso; crear bucket con bloqueo de objetos; crear y revocar claves limitadas a un bucket; borrar bucket en la baja. |
+| Autenticación | Datos: firma de la API compatible con S3 con clave de acceso y secreto. Claves y uso: la API propia de cada proveedor. **Verificado (Backblaze B2):** el id y el valor de una clave de aplicación equivalen a la clave de acceso y al secreto de S3, con punto de entrada `https://s3.<región>.backblazeb2.com`; la clave maestra no funciona con la API compatible con S3. |
+| Dónde vive la credencial | `secrets` `kind = cloud` por cuenta del proveedor; las claves entregadas a clientes, en la bóveda del servicio. |
+| Permisos mínimos | **Verificado (Backblaze B2):** una clave puede limitarse a un bucket, a un grupo de buckets o a un prefijo de nombres; una clave limitada a un bucket no puede borrar buckets. **Verificado (Cloudflare R2):** admite tokens limitados a un bucket. La cuenta de reventa usa una clave que crea buckets y claves; nunca se entrega la clave de la cuenta. |
+| Webhooks | No previstos. |
+| Sincronización | `SyncStorageUsage` con la frecuencia de `service_map.metrics_frequency`; `SyncServerCatalogs` no aplica. |
+| Límites y reintentos | Reglas comunes; crear un bucket con un nombre ya usado es error de validación, no se reintenta. |
+| Errores | Reglas comunes. |
+| Alternativa manual | Registro manual del componente y tarea para crear bucket y clave en el panel del proveedor. |
+| Qué verificar antes de construir | Diferencias por proveedor en la tabla siguiente; precio por GB y por operación vigente de cada uno; disponibilidad de bloqueo de objetos en las regiones elegidas. |
+
+| Proveedor | Salida de datos | Duración mínima | Claves por bucket | Bloqueo de objetos | Estado |
+| --- | --- | --- | --- | --- | --- |
+| Backblaze B2 | **Verificado:** gratis hasta el triple de lo guardado y sin límite hacia CDN y servidores asociados (entre ellos Cloudflare, Bunny.net, Fastly y Vultr) | Ninguna según su propia comparación (NO VERIFICADO en sus términos) | **Verificado** | **Verificado** | Las reglas de ciclo de vida solo están en su API nativa, no en la compatible con S3 (**verificado**) |
+| Wasabi | **Verificado:** gratis mientras la salida del mes no supere lo guardado; si se excede con frecuencia puede limitar o suspender el servicio | **Verificado:** 90 días en pago por uso | NO VERIFICADO | NO VERIFICADO | Usar solo con retención de 90 días o más (RN-MON-012) |
+| Cloudflare R2 | **Verificado:** sin cobro de salida | NO VERIFICADO | **Verificado** | NO VERIFICADO | API compatible con S3 (**verificado**) |
+| AWS S3 | Se cobra por GB de salida (documentación pública conocida, no reabierta) | Según la clase de almacenamiento | Con políticas de IAM | Sí (ficha 7) | — |
+| DigitalOcean Spaces, Contabo, Hetzner, OVHcloud, Vultr y Akamai Object Storage, MinIO propio | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | Se confirman al construir cada conector (D-40) |
+
 ## Resumen de verificación
 
 | Proveedor | Estado | Qué quedó confirmado |
@@ -904,6 +1120,17 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Namecheap | Verificado parcial | API con `ApiUser`/`ApiKey`/`UserName`/`ClientIp`; lista blanca IPv4 obligatoria; sandbox. Requisitos de cuenta y tasa: NO VERIFICADO. |
 | NameSilo | Verificado parcial | Clave `key` en la URL, GET, versión 1, XML/JSON, sandbox a pedido. Operaciones, IP y tasa: NO VERIFICADO. |
 | Contabo | Verificado | OAuth2 *password grant* con ClientId, ClientSecret, usuario y contraseña de API; `x-request-id` obligatorio; 429; usuarios y roles. Tasa numérica: NO VERIFICADO. |
+| Hivelocity | Verificado parcial (13 de diciembre de 2026) | `X-API-KEY`; `POST`/`DELETE /bare-metal-devices`; periodo por hora; cuentas controladas; 3600 por hora por IP. Valores de periodo y cobro apagado: NO VERIFICADO. |
+| OVHcloud | Verificado parcial (13 de diciembre de 2026) | AK, AS y CK con firma, u OAuth2; CK con alcance; pedido de VPS por carrito con pago automático. Entrega del servicio y tasa: NO VERIFICADO. |
+| Vultr | Verificado (13 de diciembre de 2026) | Bearer en API v2; una clave por cuenta; ACL por IP; 429 sobre 30 por segundo; detenida se cobra. |
+| Hetzner Cloud | Verificado parcial (13 de diciembre de 2026) | Bearer por proyecto; 3600 por hora por proyecto; `/actions`. Cobro apagado y tokens de lectura: NO VERIFICADO. |
+| Akamai Cloud (Linode) | Verificado parcial (13 de diciembre de 2026) | Token personal con alcances y vencimiento; 200 y 1600 por minuto. Cobro apagado: NO VERIFICADO. |
+| Proxmox VE | Verificado parcial (13 de diciembre de 2026) | `PVEAPIToken` en `Authorization`; puerto 8006; separación de privilegios. Privilegios del rol e IP pública: NO VERIFICADO. |
+| DigitalOcean (venta) | Verificado (13 de diciembre de 2026) | Un Droplet apagado se sigue cobrando hasta destruirlo. |
+| AWS, Azure y Google Cloud (venta) | No reabierto | Políticas, cuotas y costos de transferencia: NO VERIFICADO. |
+| Backblaze B2 | Verificado parcial (13 de diciembre de 2026) | API compatible con S3; claves limitadas a bucket o prefijo; la clave maestra no sirve con S3; bloqueo de objetos; ciclo de vida solo en la API nativa; salida gratis hasta 3 veces lo guardado y sin límite hacia socios. Duración mínima y precios: NO VERIFICADO. |
+| Wasabi | Verificado parcial (13 de diciembre de 2026) | 90 días de duración mínima en pago por uso; salida gratuita hasta lo guardado, con posible límite o suspensión. Claves y bloqueo: NO VERIFICADO. |
+| Cloudflare R2 | Verificado parcial (13 de diciembre de 2026) | Sin cobro de salida; API compatible con S3; tokens limitados a bucket. Bloqueo de objetos: NO VERIFICADO. |
 | Bunny.net | Verificado parcial | Cabecera `AccessKey` con clave de cuenta; zonas, estadísticas, facturación. Alcances y tasa: NO VERIFICADO. |
 | Elastic Email | Verificado parcial | API v4 con clave; niveles de acceso por clave; restricción por IP; listas, supresiones, webhooks; 20 conexiones, 600 s. Cabecera exacta y firma de webhooks: NO VERIFICADO. |
 | PoloDomains | NO VERIFICADO | Sin documentación pública encontrada. |
@@ -925,6 +1152,19 @@ URLs abiertas o consultadas durante la preparación (7 de octubre de 2026):
 - Namecheap — introducción a la API: https://www.namecheap.com/support/api/intro/
 - NameSilo — referencia de API: https://www.namesilo.com/api-reference
 - Contabo — documentación de la API: https://api.contabo.com/
+
+Consultadas el 13 de diciembre de 2026 para los proveedores de servidores:
+
+- Hivelocity — referencia y despliegue: https://developers.hivelocity.net/reference , https://developers.hivelocity.net/docs/deploy-a-server-via-api , https://developers.hivelocity.net/docs/api-integration , https://developers.hivelocity.net/docs/api-rate-limiting
+- OVHcloud — primeros pasos con la API: https://docs.ovhcloud.com/en/guides/manage-and-operate/api/first-steps ; pedido de VPS: https://support.us.ovhcloud.com/hc/en-us/articles/39499067423379-How-to-order-a-VPS ; cliente Go (OAuth2 y alcance de la CK): https://pkg.go.dev/github.com/ovh/go-ovh@v1.10.0
+- Vultr — API v2: https://www.vultr.com/api/ ; control de acceso: https://docs.vultr.com/platform/other/api/manage-api-access-control ; cobro de instancias detenidas: https://docs.vultr.com/support/platform/billing/are-stopped-instances-still-billed-on-vultr
+- Hetzner Cloud — referencia: https://docs.hetzner.cloud/reference/cloud
+- Akamai Cloud (Linode) — primeros pasos y límites: https://techdocs.akamai.com/linode-api/reference/get-started , https://techdocs.akamai.com/linode-api/reference/rate-limits
+- Proxmox VE — API: https://pve.proxmox.com/wiki/Proxmox_VE_API
+- DigitalOcean — precios y cobro de Droplets: https://docs.digitalocean.com/products/droplets/details/pricing/
+- Backblaze B2 — claves compatibles con S3: https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys ; claves de aplicación: https://www.backblaze.com/docs/cloud-storage-application-keys ; claves e IAM: https://www.backblaze.com/docs/cloud-storage-map-iam-policies-and-s3-acls-to-backblaze-b2-access-controls ; salida gratuita: https://www.backblaze.com/cloud-storage-rclonead ; API compatible con S3: https://www.backblaze.com/b2/docs/s3_compatible_api.html
+- Wasabi — duración mínima: https://docs.wasabi.com/docs/how-does-wasabis-minimum-storage-duration-policy-work ; salida gratuita: https://wasabi.com/cloud%20storage%20pricing/pricing%20faqs/
+- Cloudflare R2 — producto: https://www.cloudflare.com/products/r2.md ; tokens por bucket: https://developers.cloudflare.com/r2/api/tokens/
 - Bunny.net — API principal: https://docs.bunny.net/reference/bunnynet-api-overview (redirige a https://bunny.net/docs/api-reference/core.md)
 - Elastic Email — API REST v4: https://elasticemail.com/developers/api-documentation/rest-api
 - PoloDomains — búsqueda web "PoloDomains API reseller documentation": ningún resultado de PoloDomains (los resultados correspondían a otros proveedores, por ejemplo https://crazydomains.co.nz/resellers/api/).

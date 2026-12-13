@@ -1520,6 +1520,115 @@
       "unit": "percent"
     },
     {
+      "key": "inventory.vps.auto_provisioning.enabled",
+      "group": "Capacidad",
+      "description": "Crear por API el VPS o dedicado vendido cuando el plan tiene proveedor con conector y cuenta de reventa; si es false, cada venta crea una tarea manual con el procedimiento.",
+      "type": "boolean",
+      "default": false,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§6, §10, §29"
+    },
+    {
+      "key": "inventory.vps.ready_timeout_minutes",
+      "group": "Capacidad",
+      "description": "Minutos que se espera a que un servidor recién comprado tenga IP y esté encendido; al vencer, el pedido pasa a revisión manual con alerta (los pedidos de OVHcloud usan el triple).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§10, §29",
+      "unit": "minutes"
+    },
+    {
+      "key": "inventory.vps.catalog_sync_frequency",
+      "group": "Capacidad",
+      "description": "Frecuencia con que se leen de cada proveedor los planes, imágenes, regiones y costos de los servidores que se venden.",
+      "type": "enum",
+      "default": "weekly",
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§6, §29",
+      "enum_values": [
+        "daily",
+        "weekly"
+      ]
+    },
+    {
+      "key": "inventory.vps.cost_change_alert_percent",
+      "group": "Capacidad",
+      "description": "Variación del costo de un plan en el proveedor que genera alerta de margen sobre los planes vendidos con ese origen.",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§20, §29",
+      "unit": "percent"
+    },
+    {
+      "key": "inventory.vps.destroy_check_hours",
+      "group": "Capacidad",
+      "description": "Horas después de la baja de un servicio en que se comprueba que su servidor ya no existe en el proveedor; si sigue, alerta (un servidor por hora apagado se sigue cobrando).",
+      "type": "integer",
+      "default": 24,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§21, §29",
+      "unit": "hours"
+    },
+    {
+      "key": "inventory.storage.quota_alert_percent",
+      "group": "Capacidad",
+      "description": "Porcentaje de la cuota de un plan de almacenamiento de objetos que genera alerta y una tarea para ampliar el plan o facturar el excedente.",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product",
+        "customer"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§20, §29",
+      "unit": "percent"
+    },
+    {
       "key": "cloud.budget_thresholds",
       "group": "Cloud",
       "description": "Umbrales del presupuesto mensual por proyecto cloud que generan alerta.",

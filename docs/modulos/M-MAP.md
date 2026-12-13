@@ -82,6 +82,13 @@ Dos vistas, una sola fuente: la vista del cliente usa `public_label` y solo mét
 - **Acciones:** Crear proyecto → `service_map.client_project.create`; Exportar → `service_map.client_project.export`.
 - **Vacío / error:** vacío con botón crear y enlace al reporte de mapas incompletos; error de carga con reintento.
 
+### P-MAP-07 · Arquitecturas de referencia
+- **Propósito:** diseñar combinaciones probadas de proveedores (servidor, almacenamiento de objetos, CDN, DNS, respaldos), estimar su costo mensual y aplicarlas a un cliente (docs/00 §29).
+- **Rol principal:** support (ventas en lectura para cotizar)
+- **Campos:** código, nombre, caso de uso, estado, moneda de estimación; componentes con clave, tipo, rol, proveedor y producto sugeridos, tamaño, costo mensual y salida de datos estimados, a qué componentes envía datos; diagrama por proveedor; estimación por proveedor (con `finance.cost.view`).
+- **Acciones:** Crear → `service_map.architecture_template.create`; Editar y publicar → `service_map.architecture_template.update`; Aplicar a un cliente → `service_map.client_project.create`; Eliminar → `service_map.architecture_template.delete`.
+- **Vacío / error:** sin plantillas, las de ejemplo en borrador; 422 si `connects_to` nombra una clave inexistente; 409 al aplicar una plantilla no publicada.
+
 ### P-MAP-02 · Mapa del proyecto (vista de soporte)
 - **Propósito:** ver el proyecto completo con datos técnicos, diagrama, consumo e impacto.
 - **Rol principal:** support
@@ -130,7 +137,7 @@ Dos vistas, una sola fuente: la vista del cliente usa `public_label` y solo mét
 
 ## 10. Integraciones y conectores
 
-- Lee métricas a través de los conectores de INV (WHM, Contabo, DigitalOcean), CLD (AWS, Azure, Google Cloud), MAI (Google Workspace, Microsoft 365), Bunny.net, Elastic Email y Moodle; sin conector, el componente es manual.
+- Lee métricas a través de los conectores de INV (WHM y los proveedores de servidores y de almacenamiento de objetos de docs/08, fichas 4, 5 y 41 a 48), CLD (AWS, Azure, Google Cloud), MAI (Google Workspace, Microsoft 365), Bunny.net, Elastic Email y Moodle; sin conector, el componente es manual.
 
 ## 11. Ajustes administrables
 
@@ -149,6 +156,7 @@ Dos vistas, una sola fuente: la vista del cliente usa `public_label` y solo mét
 - Ficha de traspaso
 - Reporte de mapas incompletos
 - Procedimientos por proyecto del cliente
+- Arquitecturas de referencia que combinan proveedores (528)
 
 ## 13. Criterios de terminado y pruebas obligatorias
 
@@ -158,6 +166,7 @@ Dos vistas, una sola fuente: la vista del cliente usa `public_label` y solo mét
 - Consulta de impacto: en el ejemplo del sitio de turismo, caer el DNS lista sitio WordPress, sistema a medida y correo.
 - La ficha de traspaso no contiene ningún valor de `secrets` (prueba que busca valores sembrados en el PDF generado) y queda en auditoría.
 - Métrica leída hoy se muestra con su fecha; componente manual muestra "sin sincronización" y última revisión.
+- Aplicar una plantilla publicada de 4 componentes crea 4 componentes y sus dependencias; cambiar la plantilla después no modifica el proyecto; la estimación convierte cada moneda con el tipo de cambio del día y lista los componentes sin costo.
 
 ## 14. Preguntas abiertas
 

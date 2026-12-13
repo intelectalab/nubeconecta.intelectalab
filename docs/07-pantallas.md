@@ -40,7 +40,7 @@ Aplican a todas las pantallas del panel y del portal. Son criterio de aceptació
 Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `support`, `documentation`, `external_accountant`, `temp_technician`, `customer_admin`, `customer_user`); "público" para páginas sin sesión y "todo el personal" para pantallas comunes del panel. El permiso de cada acción está en la especificación del módulo.
 
 
-### Panel interno (215 pantallas)
+### Panel interno (216 pantallas)
 
 | Código | Pantalla | Módulo | Rol principal | Acciones clave |
 |---|---|---|---|---|
@@ -87,7 +87,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-CAT-04 | Ajuste masivo de precios | CAT · Catalog | finance | Vista previa; Confirmar y programar avisos |
 | P-PRV-01 | Proveedores | PRV · Providers | admin | Crear proveedor; Exportar |
 | P-PRV-02 | Ficha de proveedor | PRV · Providers | admin | Editar; Agregar cuenta; Agregar contacto; Cargar factura del proveedor |
-| P-PRV-03 | Detalle de cuenta de proveedor | PRV · Providers | admin | Probar conexión; Habilitar escritura por operación (con confirmación); Sincronizar ahora; Vincular credencial; Desactivar |
+| P-PRV-03 | Detalle de cuenta de proveedor | PRV · Providers | admin | Probar conexión; Habilitar escritura por operación (con confirmación); Habilitar reventa con tope mensual (proveedores de servidores y de almacenamiento); Ver planes, imágenes y regiones del proveedor; Sincronizar ahora; Vincular credencial; Desactivar |
 | P-PRV-04 | Renovaciones de proveedores | PRV · Providers | finance | Marcar renovada (nueva fecha); Crear tarea de pago; Exportar |
 | P-SRV-01 | Servicios | SRV · Services | support | Crear servicio; Exportar |
 | P-SRV-02 | Detalle de servicio | SRV · Services | support | Editar; Cambiar plan (prorrateo); Suspender; Reactivar; Cancelar |
@@ -101,6 +101,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MAP-04 | Procedimientos del proyecto | MAP · ServiceMap | support | Crear procedimiento; Editar (nueva versión); Ver versión anterior |
 | P-MAP-05 | Ficha de traspaso | MAP · ServiceMap | support | Generar ficha; Descargar; Enviar accesos por enlace de un solo uso |
 | P-MAP-06 | Reporte de mapas incompletos | MAP · ServiceMap | support | Crear proyecto; Crear tarea de documentación; Exportar |
+| P-MAP-07 | Arquitecturas de referencia | MAP · ServiceMap | support | Crear; Editar componentes y conexiones; Ver costo estimado por proveedor; Publicar; Aplicar a un cliente; Eliminar |
 | P-INV-01 | Nodos de hosting | INV · Inventory | support | Registrar nodo; Recomendar nodo para cliente nuevo; Sincronizar ahora; Exportar |
 | P-INV-02 | Detalle de nodo de hosting | INV · Inventory | support | Editar; Ajustar umbrales del nodo; Crear tareas desde plantilla; Iniciar lote de migración desde este nodo |
 | P-INV-03 | Cuentas de hosting | INV · Inventory | support | Enlazar a servicio; Entrar a cPanel; Crear cuenta en el proveedor; Suspender o reactivar; Exportar |
@@ -193,7 +194,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MON-03 | Incidentes | MON · Monitoring | support | Abrir incidente |
 | P-MON-04 | Detalle de incidente | MON · Monitoring | support | Cambiar estado; Recalcular afectados; Notificar a clientes afectados; Vincular a problema |
 | P-MON-05 | Mantenimientos programados | MON · Monitoring | support | Programar; Editar; Cancelar |
-| P-MON-06 | Backups | MON · Monitoring | support | Crear política; Editar; Registrar ejecución manual |
+| P-MON-06 | Backups | MON · Monitoring | support | Crear política (destino en el almacenamiento de objetos de cualquier proveedor, con bloqueo opcional y aviso si es el mismo proveedor del servidor); Editar; Registrar ejecución manual |
 | P-MON-07 | Pruebas de restauración | MON · Monitoring | support | Registrar prueba |
 | P-MON-08 | Alertas | MON · Monitoring | support | Reconocer; Crear tarea; Resolver |
 | P-AUT-01 | Reglas de automatización | AUT · Automation | admin | Crear regla; Activar/desactivar; Duplicar |
@@ -217,7 +218,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-DSH-05 | Detalle de indicador | DSH · Dashboard | admin | Filtrar registros; Ordenar; Filtrar desde el desglose; Abrir cliente o documento; Ver fórmula; Editar meta; Exportar registros; Ir al módulo dueño |
 | P-DSH-06 | Metas de indicadores | DSH · Dashboard | admin | Crear meta; Editar; Eliminar; Abrir meta por defecto en el centro de configuración |
 | P-CAT-05 | Fichas por marca | CAT · Catalog | sales | Crear ficha; Editar; Reordenar; Dar de baja |
-| P-CAT-06 | Ficha técnica de hosting o VPS | CAT · Catalog | sales | Guardar ficha de hosting; Guardar ficha VPS |
+| P-CAT-06 | Ficha técnica de hosting, VPS o almacenamiento | CAT · Catalog | sales | Guardar ficha de hosting; Guardar ficha VPS (proveedor, cuenta, plan, regiones e imágenes leídos del proveedor); Guardar ficha de almacenamiento de objetos |
 | P-CAT-07 | Extensiones de dominio | CAT · Catalog | sales | Crear extensión; Editar; Programar cambio de precios con aviso; Dar de baja |
 | P-CAT-08 | Tipos de servicio personalizados | CAT · Catalog | admin | Crear tipo; Editar; Activar; Archivar; Copiar shortcode |
 | P-CAT-09 | Editor de tipo de servicio | CAT · Catalog | admin | Guardar; Guardar campos; Crear producto con planes y precios; Activar |
@@ -304,4 +305,4 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
 
 
-**Total: 252 pantallas** (215 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta, y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).
+**Total: 253 pantallas** (216 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta y "Arquitecturas de referencia", y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

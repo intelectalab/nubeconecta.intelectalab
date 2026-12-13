@@ -57,10 +57,10 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - BRD: brands, legal_entities, bank_accounts, document_series, brand_themes, brand_theme_versions
 - CUS: customers, contacts, communication_consents, customer_notes
 - SAL: lead_channels, lead_forms, pipeline_stages, leads, lead_stage_changes, lead_activities, assignment_rules, referral_links, whatsapp_numbers, whatsapp_conversations, whatsapp_messages, mailing_lists, mailing_list_members, quotes, quote_versions, quote_items
-- CAT: product_categories, products, plans, plan_prices, product_addons, bundle_items, domain_tld_prices, domain_extensions, product_listings, hosting_package_specs, vps_plan_specs, service_types, service_type_fields
+- CAT: product_categories, products, plans, plan_prices, product_addons, bundle_items, domain_tld_prices, domain_extensions, product_listings, hosting_package_specs, vps_plan_specs, storage_plan_specs, service_types, service_type_fields
 - PRV: providers, provider_accounts, provider_contacts
 - SRV: service_modalities, services, service_resources, subscriptions, service_status_history, customer_action_flags, service_field_values
-- MAP: client_projects, project_components, component_dependencies, component_metrics, project_procedures, handover_documents
+- MAP: client_projects, project_components, component_dependencies, component_metrics, project_procedures, handover_documents, architecture_templates, architecture_template_components
 - INV: resources, hosting_nodes, hosting_accounts, servers, server_software, maintenances, migration_batches, migration_items, resource_dependencies
 - CLD: cloud_accounts, cloud_projects, cloud_resources, cloud_budgets
 - DOM: domains, domain_contacts, domain_operations, tld_rules, domain_regularizations, whois_lookups
@@ -141,6 +141,8 @@ Las tablas de LRC, AIA, el carrito y el checkout de ORD, las de restauración y 
 | `complaint_responses.body_html`, `template_id`, `previewed_at`, `preview_sha256` | Carta de respuesta escrita con el editor enriquecido a partir de una plantilla; se envía exactamente lo que se previsualizó (CHECK del hash) y queda con responsable (`responded_by`) y fecha (`sent_at`). `body` guarda el texto plano para la exportación. |
 | `complaints.sheet_token_hash` | Hash del token del enlace a la hoja de reclamación pública (constancia); el token no se guarda. |
 | `vps_plan_specs.location`, `cpu_model`, `disk_type` | Ubicación, procesador y tipo de disco de VPS y servidores dedicados para `[hub_servidores]`. |
+| `vps_plan_specs.provider_account_id`, `region_refs`, `image_refs`, `provider_billing` | Cuenta del proveedor desde la que se compra, equivalencias de ubicación y sistema operativo con los códigos del proveedor, y forma de cobro del proveedor (docs/00 §29). |
+| `provider_accounts.resale_enabled`, `purchase_limit_minor` | Cuenta propia habilitada para comprar servidores por API y revenderlos, con tope mensual de compras automáticas (RN-INV-010 y RN-INV-011). |
 | `whois_lookups.visitor_hash` | HMAC de la IP del visitante: base del límite `web_connector.whois.limit_per_visitor_per_hour` y del captcha; la IP no se guarda. |
 | `kpi_definitions.target_setting_key`, `kpi_targets.target_value`, `kpi_targets.target_minor` | Meta por defecto del indicador (`dashboard.targets.*`) y meta por marca y periodo, en la unidad del indicador o en dinero con moneda. |
 | `rich_text_versions.sanitizer_profile`, `html_sha256` | Huella de la lista de etiquetas y atributos aplicada (`editor.html.*`) y hash del HTML saneado de cada versión. |
@@ -220,10 +222,14 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `service_type_fields.field_type`: `text`, `number`, `select`, `date`, `file`, `checkbox`
 - `service_type_fields.filled_by`: `customer`, `staff`
 - `vps_plan_specs.disk_type`: `ssd`, `nvme`, `hdd`
+- `vps_plan_specs.provider_billing`: `hourly`, `monthly`, `yearly`, `own_hardware`
+- `storage_plan_specs.egress_policy`: `free`, `free_to_partners`, `free_up_to_storage`, `metered`
+- `architecture_templates.status`: `draft`, `published`, `archived`
+- `architecture_template_components.kind`: `server`, `hosting`, `domain`, `dns`, `cdn`, `email`, `bulk_email`, `ssl_certificate`, `database`, `storage`, `wordpress_site`, `custom_system`, `moodle_platform`, `license`, `other`
 
 ### PRV
 
-- `providers.type`: `hosting`, `server`, `cloud`, `registrar`, `email`, `ssl`, `cdn`, `bulk_email`, `payment`, `einvoice`, `saas`, `dns`, `ai`, `other`
+- `providers.type`: `hosting`, `server`, `cloud`, `storage`, `registrar`, `email`, `ssl`, `cdn`, `bulk_email`, `payment`, `einvoice`, `saas`, `dns`, `ai`, `other`
 - `providers.origin`: `company`, `customer`
 - `providers.status`: `active`, `inactive`
 - `provider_accounts.owner`: `company`, `customer`
@@ -274,7 +280,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 
 ### CLD
 
-- `cloud_accounts.platform`: `aws`, `azure`, `gcp`, `digitalocean`, `other`
+- `cloud_accounts.platform`: `aws`, `azure`, `gcp`, `digitalocean`, `ovhcloud`, `hetzner`, `vultr`, `akamai`, `oracle`, `other`
 - `cloud_accounts.owner`: `company`, `customer`
 - `cloud_accounts.modality`: `dedicated_company_account`, `managed_customer_account`, `shared_saas`, `managed_new_account_handover`
 - `cloud_accounts.tagging_status`: `pending`, `in_progress`, `done`

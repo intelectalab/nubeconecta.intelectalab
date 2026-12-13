@@ -209,7 +209,8 @@ erDiagram
 | `domain_extensions` | Ficha comercial de la extensión: registrador por defecto, margen mínimo con alerta, venta en línea, orden y destacado | `providers`; 1:N `domain_tld_prices`; reglas en `tld_rules` (DOM) |
 | `product_listings` | Ficha de un producto en una marca: nombre por marca, venta en línea, orden, destacado y vigencia en la web | `products`, `brands` |
 | `hosting_package_specs` | Ficha técnica de un paquete de hosting: recursos, paquete de WHM y nodo preferido | `products` (1:1), `hosting_nodes` |
-| `vps_plan_specs` | Ficha técnica de un plan VPS: CPU, RAM, disco, transferencia, sistemas operativos, administrado, proveedor y plan de origen | `products` (1:1), `providers` |
+| `vps_plan_specs` | Ficha técnica de un plan VPS o dedicado: CPU, RAM, disco, transferencia, sistemas operativos, administrado; proveedor, cuenta, plan, regiones e imágenes de origen y forma de cobro del proveedor (docs/00 §29) | `products` (1:1), `providers`, `provider_accounts` |
+| `storage_plan_specs` | Ficha de un plan de almacenamiento de objetos que se revende: proveedor, cuenta, región, cuota, bloqueo de objetos, duración mínima y política de salida de datos (docs/00 §29) | `products` (1:1), `providers`, `provider_accounts` |
 | `service_types` | Tipo de servicio personalizado creado sin programar: identidad, categoría, marcas, tareas de entrega, contrato, componente del mapa, datos del portal y modo de venta | `product_categories`, `providers`; 1:N `service_type_fields`, `products` |
 | `service_type_fields` | Campos propios del tipo (texto, número, lista, fecha, archivo, casilla) | `service_types`; 1:N `service_field_values` |
 
@@ -243,6 +244,8 @@ erDiagram
 | `component_metrics` | Consumo leído por API o manual, marcado público o interno | `project_components` |
 | `project_procedures` | Procedimientos por proyecto | `client_projects` |
 | `handover_documents` | Ficha de traspaso generada (instantánea y PDF) | `customers`, `client_projects`, `files` |
+| `architecture_templates` | Arquitectura de referencia que combina componentes de varios proveedores para cotizar y aplicar a un proyecto del cliente (docs/00 §29) | `client_projects.architecture_template_id` |
+| `architecture_template_components` | Componente de una arquitectura: tipo, rol, proveedor y producto sugeridos, tamaño, costo estimado, salida de datos y conexiones | `architecture_templates`, `providers`, `products` |
 
 ### Inventory (INV)
 

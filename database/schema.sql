@@ -910,7 +910,7 @@ CREATE TABLE providers (
     organization_id uuid NOT NULL REFERENCES organizations(id),
     code            text NOT NULL,
     name            text NOT NULL,
-    type            text NOT NULL CHECK (type IN ('hosting','server','cloud','registrar','email','ssl','cdn','bulk_email','payment','einvoice','saas','dns','ai','other')),
+    type            text NOT NULL CHECK (type IN ('hosting','server','cloud','storage','registrar','email','ssl','cdn','bulk_email','payment','einvoice','saas','dns','ai','other')),  -- storage: almacenamiento de objetos (AWS S3, Backblaze B2, Wasabi, Cloudflare R2...)
     origin          text NOT NULL DEFAULT 'company' CHECK (origin IN ('company','customer')),  -- propio o aportado por el cliente
     portal_url      text NULL,
     cost_currency   char(3) NOT NULL DEFAULT 'USD' CHECK (cost_currency ~ '^[A-Z]{3}$'),
@@ -939,6 +939,8 @@ CREATE TABLE provider_accounts (
     connector         text NULL,
     connector_enabled boolean NOT NULL DEFAULT false,
     write_enabled     boolean NOT NULL DEFAULT false,   -- solo lectura primero; escritura por cuenta y con permiso
+    resale_enabled    boolean NOT NULL DEFAULT false,   -- compra servidores por API para revenderlos (RN-INV-010); solo cuentas propias
+    purchase_limit_minor bigint NULL CHECK (purchase_limit_minor >= 0),   -- tope mensual de compras automáticas, en cost_currency (RN-INV-011)
     capabilities      jsonb NOT NULL DEFAULT '{}',      -- resultado de capabilities()
     renewal_date      date NULL,
     cost_minor        bigint NULL CHECK (cost_minor >= 0),
@@ -954,7 +956,9 @@ CREATE TABLE provider_accounts (
     created_by uuid NULL, updated_by uuid NULL,
     deleted_at timestamptz NULL,
     CHECK (owner = 'company' OR customer_id IS NOT NULL),
-    CHECK ((cost_minor IS NULL) = (cost_currency IS NULL))
+    CHECK ((cost_minor IS NULL) = (cost_currency IS NULL)),
+    CHECK (NOT resale_enabled OR (owner = 'company' AND write_enabled)),
+    CHECK (purchase_limit_minor IS NULL OR cost_currency IS NOT NULL)
 );
 CREATE INDEX ON provider_accounts (organization_id, provider_id);
 CREATE INDEX ON provider_accounts (organization_id, renewal_date) WHERE deleted_at IS NULL;
@@ -1288,7 +1292,7 @@ CREATE TABLE servers (
 );
 CREATE INDEX ON servers (organization_id, hostname);
 CREATE INDEX ON servers (organization_id, public_ip);
-COMMENT ON TABLE servers IS 'Ficha técnica de VPS y dedicados (Contabo, DigitalOcean, nubes): SO, IP, CPU, memoria, disco y región.';
+COMMENT ON TABLE servers IS 'Ficha técnica de VPS y dedicados de cualquier proveedor (Contabo, Hivelocity, OVHcloud, DigitalOcean, Vultr, Hetzner, Akamai, AWS, Azure, Google Cloud, Proxmox VE propio u otros): SO, IP, CPU, memoria, disco y región.';
 
 CREATE TABLE hosting_nodes (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1435,7 +1439,7 @@ CREATE TABLE cloud_accounts (
     id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id       uuid NOT NULL REFERENCES organizations(id),
     provider_account_id   uuid NOT NULL UNIQUE REFERENCES provider_accounts(id),
-    platform              text NOT NULL CHECK (platform IN ('aws','azure','gcp','digitalocean','other')),
+    platform              text NOT NULL CHECK (platform IN ('aws','azure','gcp','digitalocean','ovhcloud','hetzner','vultr','akamai','oracle','other')),
     external_account_id   text NOT NULL,          -- cuenta AWS, suscripción Azure, cuenta de facturación GCP
     owner                 text NOT NULL CHECK (owner IN ('company','customer')),
     modality              text NOT NULL CHECK (modality IN ('dedicated_company_account','managed_customer_account','shared_saas','managed_new_account_handover')),
@@ -1457,7 +1461,7 @@ CREATE TABLE cloud_accounts (
     UNIQUE (organization_id, platform, external_account_id)
 );
 CREATE INDEX ON cloud_accounts (organization_id, customer_id);
-COMMENT ON TABLE cloud_accounts IS 'Cuentas AWS/Azure/GCP con titular y modalidad. Una cuenta del cliente no se registra sin su autorización adjunta.';
+COMMENT ON TABLE cloud_accounts IS 'Cuentas de nube pública (AWS, Azure, GCP, DigitalOcean, OVHcloud, Hetzner, Vultr, Akamai, Oracle u otra) con titular y modalidad. Una cuenta del cliente no se registra sin su autorización adjunta.';
 
 CREATE TABLE cloud_projects (
     id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -3454,15 +3458,21 @@ CREATE TABLE backup_policies (
     rpo_minutes     integer NULL CHECK (rpo_minutes > 0),
     rto_minutes     integer NULL CHECK (rto_minutes > 0),
     encrypted       boolean NOT NULL DEFAULT true,
-    destination     text NULL,
+    destination     text NULL,                     -- descripción libre del destino (respaldo del proveedor, disco externo...)
+    destination_provider_account_id uuid NULL REFERENCES provider_accounts(id),  -- almacenamiento de objetos de cualquier proveedor (RN-MON-012)
+    destination_bucket text NULL,
+    immutable_days  integer NULL CHECK (immutable_days > 0),   -- bloqueo de objetos contra borrado (ransomware)
     is_active       boolean NOT NULL DEFAULT true,
     responsible_user_id uuid NULL REFERENCES users(id),
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
-    created_by uuid NULL, updated_by uuid NULL
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK ((destination_bucket IS NULL) = (destination_provider_account_id IS NULL)),
+    CHECK (immutable_days IS NULL OR (destination_bucket IS NOT NULL AND immutable_days <= retention_days))
 );
 CREATE INDEX ON backup_policies (organization_id, resource_id);
-COMMENT ON TABLE backup_policies IS 'Política de respaldo por recurso: frecuencia, retención, RPO, RTO, cifrado y responsable.';
+CREATE INDEX ON backup_policies (organization_id, destination_provider_account_id) WHERE destination_provider_account_id IS NOT NULL;
+COMMENT ON TABLE backup_policies IS 'Política de respaldo por recurso: frecuencia, retención, RPO, RTO, cifrado, responsable y destino en el almacenamiento de objetos de cualquier proveedor.';
 
 CREATE TABLE backup_runs (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -4689,15 +4699,86 @@ CREATE TABLE vps_plan_specs (
     location          text NULL,                                 -- ubicación del centro de datos que ve el visitante ([hub_servidores], docs/00 §27)
     cpu_model         text NULL,                                 -- procesador (servidores dedicados)
     disk_type         text NULL CHECK (disk_type IN ('ssd','nvme','hdd')),
-    provider_id       uuid NOT NULL REFERENCES providers(id),    -- proveedor de origen (Contabo, DigitalOcean...)
+    provider_id       uuid NOT NULL REFERENCES providers(id),    -- proveedor de origen: cualquiera (Contabo, Hivelocity, OVHcloud, Vultr, AWS, Proxmox VE propio...)
     provider_plan_ref text NOT NULL,                             -- plan de origen en el proveedor; su costo por ciclo va en plans.cost_minor
+    provider_account_id uuid NULL REFERENCES provider_accounts(id), -- cuenta desde la que se compra; NULL: la cuenta de reventa predeterminada del proveedor
+    region_refs       jsonb NOT NULL DEFAULT '{}',               -- ubicación ofrecida → región del proveedor, p. ej. {"Miami": "mia"}
+    image_refs        jsonb NOT NULL DEFAULT '{}',               -- sistema operativo ofrecido (os_options) → imagen del proveedor, p. ej. {"ubuntu-24.04": "ubuntu-24.04"}
+    provider_billing  text NOT NULL DEFAULT 'monthly' CHECK (provider_billing IN ('hourly','monthly','yearly','own_hardware')),  -- cómo cobra el proveedor este plan (RN-INV-013)
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
-    CHECK (provider_plan_ref <> '')
+    CHECK (provider_plan_ref <> ''),
+    CHECK (jsonb_typeof(region_refs) = 'object' AND jsonb_typeof(image_refs) = 'object')
 );
 CREATE INDEX ON vps_plan_specs (organization_id, provider_id);
-COMMENT ON TABLE vps_plan_specs IS 'Ficha técnica de un plan VPS: CPU, RAM, disco, transferencia, sistemas operativos, administrado o no, proveedor y plan de origen.';
+COMMENT ON TABLE vps_plan_specs IS 'Ficha técnica de un plan VPS o dedicado: CPU, RAM, disco, transferencia, sistemas operativos, administrado o no; proveedor, cuenta, plan, regiones e imágenes de origen y forma de cobro del proveedor (docs/00 §29).';
+
+CREATE TABLE storage_plan_specs (
+    id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id   uuid NOT NULL REFERENCES organizations(id),
+    product_id        uuid NOT NULL UNIQUE REFERENCES products(id),
+    provider_id       uuid NOT NULL REFERENCES providers(id),    -- AWS S3, Backblaze B2, Wasabi, Cloudflare R2, DigitalOcean Spaces, MinIO propio...
+    provider_account_id uuid NULL REFERENCES provider_accounts(id), -- cuenta donde se crea el bucket; NULL: la cuenta de reventa predeterminada
+    region_ref        text NULL,                                 -- región o punto de entrada del proveedor
+    storage_class     text NULL,                                 -- clase del proveedor (estándar, acceso poco frecuente...)
+    quota_gb          integer NOT NULL CHECK (quota_gb > 0),     -- espacio del plan; el excedente alerta (RN-INV-017)
+    object_lock_days  integer NULL CHECK (object_lock_days > 0), -- bloqueo de objetos por defecto, si el plan lo ofrece
+    min_storage_days  integer NULL CHECK (min_storage_days > 0), -- duración mínima que cobra el proveedor (p. ej. 90 días en Wasabi)
+    egress_policy     text NOT NULL DEFAULT 'metered' CHECK (egress_policy IN ('free','free_to_partners','free_up_to_storage','metered')),
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON storage_plan_specs (organization_id, provider_id);
+COMMENT ON TABLE storage_plan_specs IS 'Ficha de un plan de almacenamiento de objetos que se revende: proveedor, cuenta, región, cuota, bloqueo de objetos, duración mínima y política de salida de datos del proveedor (docs/00 §29).';
+
+-- ===== Módulo ServiceMap (MAP, continuación: arquitecturas de referencia que mezclan proveedores; requiere products y providers) =====
+
+CREATE TABLE architecture_templates (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id uuid NOT NULL REFERENCES organizations(id),
+    code            text NOT NULL,
+    name            text NOT NULL,
+    use_case        text NOT NULL,                   -- p. ej. "Tienda WooCommerce con medios en almacenamiento de objetos"
+    description     text NULL,
+    status          text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
+    estimate_currency char(3) NOT NULL DEFAULT 'USD' CHECK (estimate_currency ~ '^[A-Z]{3}$'),
+    notes_internal  text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    deleted_at timestamptz NULL,
+    UNIQUE (organization_id, code)
+);
+COMMENT ON TABLE architecture_templates IS 'Arquitectura de referencia que combina componentes de varios proveedores (servidor, almacenamiento de objetos, CDN, DNS, respaldos) para cotizar y aplicar a un proyecto del cliente (docs/00 §29).';
+
+CREATE TABLE architecture_template_components (
+    id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id          uuid NOT NULL REFERENCES organizations(id),
+    architecture_template_id uuid NOT NULL REFERENCES architecture_templates(id) ON DELETE CASCADE,
+    key                      text NOT NULL CHECK (key ~ '^[a-z][a-z0-9_]{0,39}$'),   -- identificador dentro de la plantilla: web, medios, cdn
+    kind                     text NOT NULL CHECK (kind IN ('server','hosting','domain','dns','cdn','email','bulk_email','ssl_certificate','database','storage','wordpress_site','custom_system','moodle_platform','license','other')),
+    role                     text NOT NULL,          -- lo que hace en la arquitectura; se copia como public_label del componente
+    provider_id              uuid NULL REFERENCES providers(id),   -- proveedor sugerido; NULL: a elegir al aplicar
+    product_id               uuid NULL REFERENCES products(id),    -- producto del catálogo con que se vende, si existe
+    sizing                   jsonb NOT NULL DEFAULT '{}',          -- tamaño orientativo: vCPU, RAM, GB, tráfico
+    est_cost_minor           bigint NULL CHECK (est_cost_minor >= 0),   -- costo mensual estimado del proveedor
+    est_cost_currency        char(3) NULL CHECK (est_cost_currency ~ '^[A-Z]{3}$'),
+    est_egress_gb            integer NULL CHECK (est_egress_gb >= 0),   -- datos que salen al mes hacia otros componentes o internet
+    est_egress_cost_minor    bigint NULL CHECK (est_egress_cost_minor >= 0),   -- costo mensual estimado de esa salida (0 si el par es gratuito)
+    connects_to              text[] NOT NULL DEFAULT '{}',          -- keys de los componentes a los que envía datos
+    sort_order               integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (architecture_template_id, key),
+    CHECK ((est_cost_minor IS NULL) = (est_cost_currency IS NULL)),
+    CHECK (est_egress_cost_minor IS NULL OR est_cost_currency IS NOT NULL)
+);
+CREATE INDEX ON architecture_template_components (organization_id, architecture_template_id);
+COMMENT ON TABLE architecture_template_components IS 'Componente de una arquitectura de referencia: tipo, rol, proveedor y producto sugeridos, tamaño, costo estimado, salida de datos y conexiones con los demás componentes.';
+
+ALTER TABLE client_projects ADD COLUMN architecture_template_id uuid NULL REFERENCES architecture_templates(id);   -- plantilla con que se creó, si se aplicó una
 
 -- ===== Módulo Catalog (CAT, continuación: servicios personalizados; requiere providers, brands y files) =====
 -- Tipos de servicio que el administrador crea sin programar (docs/00 §26): identidad, campos propios,

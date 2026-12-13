@@ -18,6 +18,11 @@
 | Ficha de traspaso | PDF con todos los servicios del cliente para entregarlos si se muda; sin accesos | `handover_documents` |
 | Nodo de hosting | Cuenta reseller (BanaHosting) o VPS propio con WHM | `hosting_nodes` |
 | Proveedor / cuenta de proveedor | Empresa externa (Contabo, AWS, Namecheap…) y cada cuenta que se tiene en ella | `providers`, `provider_accounts` |
+| Cuenta de reventa | Cuenta propia de la empresa en un proveedor de servidores o de almacenamiento, habilitada para comprar por API lo que se vende, con tope mensual | `provider_accounts.resale_enabled`, `purchase_limit_minor` |
+| Proveedor de origen | Proveedor del que sale un plan VPS, dedicado o de almacenamiento que se revende | `vps_plan_specs.provider_id`, `storage_plan_specs.provider_id` |
+| Almacenamiento de objetos | Buckets compatibles con S3 (AWS S3, Backblaze B2, Wasabi, Cloudflare R2 y otros) | `providers.type = storage` |
+| Salida de datos | Tráfico que sale de un proveedor hacia internet u otro proveedor; algunos lo cobran por GB y otros no | `architecture_template_components.est_egress_gb` |
+| Arquitectura de referencia | Combinación probada de componentes de varios proveedores que se estima y se aplica a un cliente | `architecture_templates`, `architecture_template_components` |
 | Conector | Clase que habla con la API de un proveedor y declara qué operaciones soporta | `app/Modules/*/Infrastructure/Connectors` |
 | Modo manual asistido | Cuando un proveedor no tiene API para algo, el sistema crea una tarea con los pasos | `tasks` |
 | Fecha real / fecha comercial | Expiración en el registrador vs. vencimiento pactado con el cliente | `domains.registry_expires_at`, `services.commercial_due_date` |

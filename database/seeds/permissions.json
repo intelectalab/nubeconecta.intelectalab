@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 694,
+  "count": 700,
   "permissions": [
     {
       "code": "assistant.conversation.update",
@@ -540,7 +540,7 @@
       "action": "create",
       "description": "Crear comprobantes",
       "scope": "staff",
-      "operations": 5
+      "operations": 6
     },
     {
       "code": "billing.invoice.delete",
@@ -590,7 +590,7 @@
       "action": "view",
       "description": "Ver comprobantes",
       "scope": "staff",
-      "operations": 5
+      "operations": 6
     },
     {
       "code": "billing.invoice.void",
@@ -1471,6 +1471,26 @@
       "description": "Ver los tipos de servicio personalizados y sus campos propios.",
       "scope": "staff",
       "operations": 3
+    },
+    {
+      "code": "catalog.storage_plan_spec.update",
+      "module_key": "catalog",
+      "module": "CAT",
+      "entity": "storage_plan_spec",
+      "action": "update",
+      "description": "Crear o editar la ficha de un plan de almacenamiento de objetos.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "catalog.storage_plan_spec.view",
+      "module_key": "catalog",
+      "module": "CAT",
+      "entity": "storage_plan_spec",
+      "action": "view",
+      "description": "Ver la ficha de un plan de almacenamiento de objetos (proveedor, cuenta, región, cuota y políticas del proveedor).",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "catalog.vps_plan_spec.update",
@@ -4690,7 +4710,7 @@
       "action": "view",
       "description": "Ver cuentas de proveedor",
       "scope": "staff",
-      "operations": 2
+      "operations": 3
     },
     {
       "code": "providers.provider_contact.create",
@@ -5303,6 +5323,46 @@
       "operations": 2
     },
     {
+      "code": "service_map.architecture_template.create",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "create",
+      "description": "Crear arquitecturas de referencia que combinan proveedores.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.delete",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "delete",
+      "description": "Eliminar arquitecturas de referencia.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.update",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "update",
+      "description": "Editar arquitecturas de referencia y sus componentes.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.view",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "view",
+      "description": "Ver arquitecturas de referencia y su costo estimado (el costo exige además finance.cost.view).",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
       "code": "service_map.client_project.create",
       "module_key": "service_map",
       "module": "MAP",
@@ -5310,7 +5370,7 @@
       "action": "create",
       "description": "Crear proyectos del cliente",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "service_map.client_project.delete",

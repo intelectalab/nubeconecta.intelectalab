@@ -18129,6 +18129,42 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/provider-accounts/{id}/server-catalog:
+    get:
+      tags:
+      - Providers (PRV)
+      operationId: getProviderServerCatalog
+      summary: Leer planes, imágenes y regiones de servidores del proveedor
+      description: Lee del conector de la cuenta (`listPlans`, `listImages`, `listRegions`) lo que se puede vender; sirve para llenar la ficha del plan VPS sin copiar códigos a mano. Proveedor sin la capacidad `server.catalog.read` → 409.
+      x-permission: providers.provider_account.view
+      x-module: PRV
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProviderServerCatalog'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/provider-accounts/{id}/write-access:
     put:
       tags:
@@ -22145,6 +22181,247 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JobResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-map/architecture-templates:
+    get:
+      tags:
+      - ServiceMap (MAP)
+      operationId: listArchitectureTemplates
+      summary: Listar arquitecturas de referencia
+      x-permission: service_map.architecture_template.view
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/Filter'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/PageCursor'
+      - $ref: '#/components/parameters/Include'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchitectureTemplateCollection'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - ServiceMap (MAP)
+      operationId: createArchitectureTemplate
+      summary: Crear arquitectura de referencia con sus componentes
+      description: 'Los componentes van en el mismo cuerpo; `connects_to` solo admite claves de la misma plantilla (RN-MAP-012).'
+      x-permission: service_map.architecture_template.create
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchitectureTemplateInput'
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchitectureTemplateResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-map/architecture-templates/{id}:
+    get:
+      tags:
+      - ServiceMap (MAP)
+      operationId: getArchitectureTemplate
+      summary: Ver arquitectura de referencia con componentes
+      x-permission: service_map.architecture_template.view
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchitectureTemplateResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    patch:
+      tags:
+      - ServiceMap (MAP)
+      operationId: updateArchitectureTemplate
+      summary: Editar arquitectura de referencia (reemplaza la lista de componentes si se envía)
+      x-permission: service_map.architecture_template.update
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchitectureTemplateInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchitectureTemplateResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    delete:
+      tags:
+      - ServiceMap (MAP)
+      operationId: deleteArchitectureTemplate
+      summary: Eliminar arquitectura de referencia (los proyectos creados con ella no cambian)
+      x-permission: service_map.architecture_template.delete
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Eliminado.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-map/architecture-templates/{id}/estimate:
+    get:
+      tags:
+      - ServiceMap (MAP)
+      operationId: estimateArchitectureTemplate
+      summary: Costo mensual estimado por proveedor, con salida de datos
+      description: 'Suma costo y salida de datos de cada componente convertidos a `estimate_currency` con el tipo de cambio vigente (RN-MAP-011). Visible con `finance.cost.view`; sin ese permiso responde 403.'
+      x-permission: service_map.architecture_template.view
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchitectureEstimateResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-map/architecture-templates/{id}/apply:
+    post:
+      tags:
+      - ServiceMap (MAP)
+      operationId: applyArchitectureTemplate
+      summary: Crear el proyecto del cliente a partir de la arquitectura
+      description: 'Solo plantillas publicadas. Crea el proyecto, un componente por cada uno de la plantilla y sus dependencias según `connects_to` (RN-MAP-010).'
+      x-permission: service_map.client_project.create
+      x-module: MAP
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArchitectureApplyInput'
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientProjectResource'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -32929,6 +33206,76 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/products/{id}/storage-spec:
+    get:
+      tags:
+      - Catalog (CAT)
+      operationId: getStoragePlanSpec
+      summary: Ficha del plan de almacenamiento de objetos
+      x-permission: catalog.storage_plan_spec.view
+      x-module: CAT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoragePlanSpecResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    put:
+      tags:
+      - Catalog (CAT)
+      operationId: putStoragePlanSpec
+      summary: Guardar ficha del plan de almacenamiento de objetos
+      description: 'Crea o reemplaza la ficha. El proveedor debe ser de tipo `storage` y la cuenta, si se indica, de ese proveedor; el costo por ciclo va en `plans`.'
+      x-permission: catalog.storage_plan_spec.update
+      x-module: CAT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoragePlanSpecInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoragePlanSpecResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/domain-extensions:
     get:
       tags:
@@ -42956,6 +43303,19 @@ components:
           type: boolean
         destination: &id067
           type: string
+        destination_provider_account_id: &idbk1
+          type: string
+          format: uuid
+          nullable: true
+          description: Cuenta de almacenamiento de objetos de cualquier proveedor que recibe las copias (RN-MON-012).
+        destination_bucket: &idbk2
+          type: string
+          nullable: true
+        immutable_days: &idbk3
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Días de bloqueo de objetos contra borrado; no mayor que `retention_days`.
         is_active: &id068
           type: boolean
     BackupPolicyCollection:
@@ -42987,6 +43347,9 @@ components:
         rto_minutes: *id065
         encrypted: *id066
         destination: *id067
+        destination_provider_account_id: *idbk1
+        destination_bucket: *idbk2
+        immutable_days: *idbk3
         is_active: *id068
       required:
       - resource_id
@@ -43891,6 +44254,12 @@ components:
         technical_owner_id: &id123
           type: string
           format: uuid
+        architecture_template_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          description: Arquitectura de referencia con que se creó el proyecto (`applyArchitectureTemplate`).
         deleted_at:
           type: string
           format: date-time
@@ -43971,6 +44340,11 @@ components:
           - azure
           - gcp
           - digitalocean
+          - ovhcloud
+          - hetzner
+          - vultr
+          - akamai
+          - oracle
           - other
         external_account_id: &id126
           type: string
@@ -54241,6 +54615,7 @@ components:
           - hosting
           - server
           - cloud
+          - storage
           - registrar
           - email
           - ssl
@@ -54350,6 +54725,16 @@ components:
         write_enabled:
           type: boolean
           readOnly: true
+        resale_enabled:
+          type: boolean
+          readOnly: true
+          description: Cuenta habilitada para comprar servidores por API y revenderlos (RN-INV-010). Se cambia con `setProviderWriteAccess`.
+        purchase_limit:
+          allOf:
+          - $ref: '#/components/schemas/ProviderMoney'
+          readOnly: true
+          nullable: true
+          description: Tope mensual de compras automáticas en esta cuenta (RN-INV-011).
         secret_id:
           type: string
           format: uuid
@@ -59937,6 +60322,73 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/WorkProject'
+    ProviderServerCatalog:
+      type: object
+      description: Planes, imágenes y regiones que ofrece el proveedor de servidores de una cuenta, leídos por su conector.
+      properties:
+        provisioning_model:
+          type: string
+          enum:
+          - instant
+          - order
+          - template
+          description: instant, se crea al llamar; order, pedido que el proveedor entrega después (OVHcloud); template, clon de plantilla en infraestructura propia (Proxmox VE).
+        plans:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+              name:
+                type: string
+              vcpu:
+                type: integer
+              ram_mb:
+                type: integer
+              disk_gb:
+                type: integer
+              transfer_gb:
+                type: integer
+                nullable: true
+              billing:
+                type: string
+                enum:
+                - hourly
+                - monthly
+                - yearly
+                - own_hardware
+              cost:
+                $ref: '#/components/schemas/ProviderMoney'
+              regions:
+                type: array
+                items:
+                  type: string
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+              name:
+                type: string
+              family:
+                type: string
+        regions:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+              name:
+                type: string
+              country:
+                type: string
+        read_at:
+          type: string
+          format: date-time
     WriteEnableInput:
       type: object
       description: Habilitar acciones de escritura por cuenta.
@@ -59947,6 +60399,11 @@ components:
           type: array
           items:
             type: string
+        resale_enabled:
+          type: boolean
+          description: Comprar servidores por API para revenderlos (operaciones `server.instances.create`, `server.instances.destroy` y `server.power`). Solo cuentas propias de la empresa (RN-INV-010).
+        purchase_limit:
+          $ref: '#/components/schemas/ProviderMoney'
         reason:
           type: string
       required:
@@ -62615,6 +63072,29 @@ components:
           - ssd
           - nvme
           - hdd
+        provider_account_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Cuenta del proveedor desde la que se compra; nula, la cuenta de reventa predeterminada del proveedor.
+        region_refs:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Ubicación ofrecida → región del proveedor, por ejemplo {"Miami": "mia"}.'
+        image_refs:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Sistema operativo ofrecido (os_options) → imagen del proveedor, por ejemplo {"ubuntu-24.04": "ubuntu-24.04"}.'
+        provider_billing:
+          type: string
+          enum:
+          - hourly
+          - monthly
+          - yearly
+          - own_hardware
+          description: Cómo cobra el proveedor este plan. Con `hourly` apagar no detiene el costo; la baja destruye el servidor (RN-INV-013).
     VpsPlanSpecInput:
       type: object
       description: 'Datos de escritura de ficha técnica de un plan VPS: CPU, RAM, disco, transferencia, sistemas operativos, administrado, proveedor y plan de origen.'
@@ -62653,12 +63133,476 @@ components:
           - ssd
           - nvme
           - hdd
+        provider_account_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Cuenta del proveedor desde la que se compra; nula, la cuenta de reventa predeterminada del proveedor.
+        region_refs:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Ubicación ofrecida → región del proveedor, por ejemplo {"Miami": "mia"}.'
+        image_refs:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Sistema operativo ofrecido (os_options) → imagen del proveedor, por ejemplo {"ubuntu-24.04": "ubuntu-24.04"}.'
+        provider_billing:
+          type: string
+          enum:
+          - hourly
+          - monthly
+          - yearly
+          - own_hardware
+          description: Cómo cobra el proveedor este plan. Con `hourly` apagar no detiene el costo; la baja destruye el servidor (RN-INV-013).
       required:
       - vcpu
       - ram_mb
       - disk_gb
       - provider_id
       - provider_plan_ref
+    StoragePlanSpec:
+      type: object
+      description: Ficha de un plan de almacenamiento de objetos que se revende (proveedor, cuenta, región, cuota y políticas del proveedor).
+      x-table: storage_plan_specs
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        product_id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider_id:
+          type: string
+          format: uuid
+        provider_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        region_ref:
+          type: string
+          nullable: true
+        storage_class:
+          type: string
+          nullable: true
+        quota_gb:
+          type: integer
+          minimum: 1
+        object_lock_days:
+          type: integer
+          minimum: 1
+          nullable: true
+        min_storage_days:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Duración mínima que cobra el proveedor, por ejemplo 90 días en Wasabi (RN-INV-017).
+        egress_policy:
+          type: string
+          enum:
+          - free
+          - free_to_partners
+          - free_up_to_storage
+          - metered
+    StoragePlanSpecInput:
+      type: object
+      description: Datos de escritura de la ficha de un plan de almacenamiento de objetos.
+      properties:
+        provider_id:
+          type: string
+          format: uuid
+        provider_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        region_ref:
+          type: string
+          nullable: true
+        storage_class:
+          type: string
+          nullable: true
+        quota_gb:
+          type: integer
+          minimum: 1
+        object_lock_days:
+          type: integer
+          minimum: 1
+          nullable: true
+        min_storage_days:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Duración mínima que cobra el proveedor, por ejemplo 90 días en Wasabi (RN-INV-017).
+        egress_policy:
+          type: string
+          enum:
+          - free
+          - free_to_partners
+          - free_up_to_storage
+          - metered
+      required:
+      - provider_id
+      - quota_gb
+    StoragePlanSpecResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/StoragePlanSpec'
+    ArchitectureTemplateComponent:
+      type: object
+      description: Componente de una arquitectura de referencia.
+      x-table: architecture_template_components
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        architecture_template_id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,39}$
+        kind:
+          type: string
+          enum:
+          - server
+          - hosting
+          - domain
+          - dns
+          - cdn
+          - email
+          - bulk_email
+          - ssl_certificate
+          - database
+          - storage
+          - wordpress_site
+          - custom_system
+          - moodle_platform
+          - license
+          - other
+        role:
+          type: string
+        provider_id:
+          type: string
+          format: uuid
+          nullable: true
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        sizing:
+          type: object
+          additionalProperties: true
+        est_cost:
+          allOf:
+          - $ref: '#/components/schemas/ProviderMoney'
+          nullable: true
+        est_egress_gb:
+          type: integer
+          minimum: 0
+          nullable: true
+        est_egress_cost_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: En la moneda de `est_cost`; 0 si el par de proveedores no cobra la salida.
+        connects_to:
+          type: array
+          items:
+            type: string
+        sort_order:
+          type: integer
+    ArchitectureTemplateComponentInput:
+      type: object
+      description: Datos de escritura de un componente de arquitectura de referencia.
+      properties:
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,39}$
+        kind:
+          type: string
+          enum:
+          - server
+          - hosting
+          - domain
+          - dns
+          - cdn
+          - email
+          - bulk_email
+          - ssl_certificate
+          - database
+          - storage
+          - wordpress_site
+          - custom_system
+          - moodle_platform
+          - license
+          - other
+        role:
+          type: string
+        provider_id:
+          type: string
+          format: uuid
+          nullable: true
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        sizing:
+          type: object
+          additionalProperties: true
+        est_cost:
+          allOf:
+          - $ref: '#/components/schemas/ProviderMoney'
+          nullable: true
+        est_egress_gb:
+          type: integer
+          minimum: 0
+          nullable: true
+        est_egress_cost_minor:
+          type: integer
+          format: int64
+          minimum: 0
+          nullable: true
+          description: En la moneda de `est_cost`; 0 si el par de proveedores no cobra la salida.
+        connects_to:
+          type: array
+          items:
+            type: string
+        sort_order:
+          type: integer
+      required:
+      - key
+      - kind
+      - role
+    ArchitectureTemplate:
+      type: object
+      description: Arquitectura de referencia que combina componentes de varios proveedores.
+      x-table: architecture_templates
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+        name:
+          type: string
+        use_case:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+        estimate_currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        notes_internal:
+          type: string
+          nullable: true
+        components:
+          type: array
+          readOnly: true
+          x-derived: Filas de architecture_template_components de esta plantilla, por sort_order.
+          items:
+            $ref: '#/components/schemas/ArchitectureTemplateComponent'
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+    ArchitectureTemplateInput:
+      type: object
+      description: Datos de escritura de una arquitectura de referencia con sus componentes.
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        use_case:
+          type: string
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+        estimate_currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        notes_internal:
+          type: string
+          nullable: true
+        components:
+          type: array
+          x-derived: Reemplaza las filas de architecture_template_components de la plantilla.
+          items:
+            $ref: '#/components/schemas/ArchitectureTemplateComponentInput'
+      required:
+      - code
+      - name
+      - use_case
+    ArchitectureTemplateCollection:
+      type: object
+      required:
+      - data
+      - meta
+      - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArchitectureTemplate'
+        meta:
+          $ref: '#/components/schemas/CursorMeta'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ArchitectureTemplateResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ArchitectureTemplate'
+    ArchitectureApplyInput:
+      type: object
+      description: Aplicar una arquitectura publicada a un cliente.
+      properties:
+        customer_id:
+          type: string
+          format: uuid
+        project_name:
+          type: string
+        environment:
+          type: string
+          enum:
+          - production
+          - staging
+          - testing
+          - development
+        providers:
+          type: object
+          additionalProperties:
+            type: string
+            format: uuid
+          description: Clave del componente → proveedor elegido, para los componentes sin proveedor sugerido o para cambiarlo.
+      required:
+      - customer_id
+      - project_name
+    ArchitectureEstimateResource:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            currency:
+              type: string
+            total_minor:
+              type: integer
+              format: int64
+            exchange_rate_date:
+              type: string
+              format: date
+            by_provider:
+              type: array
+              items:
+                type: object
+                properties:
+                  provider_id:
+                    type: string
+                    format: uuid
+                    nullable: true
+                  cost_minor:
+                    type: integer
+                    format: int64
+                  egress_cost_minor:
+                    type: integer
+                    format: int64
+            missing_cost_keys:
+              type: array
+              items:
+                type: string
+              description: Componentes sin costo cargado; el total no los incluye.
     VpsPlanSpecCollection:
       type: object
       required:

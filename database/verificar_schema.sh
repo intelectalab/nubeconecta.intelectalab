@@ -987,6 +987,70 @@ expect_fail "ficha de servidor con un tipo de disco fuera de lista" "23514" "
 UPDATE vps_plan_specs SET disk_type='tape' WHERE product_id='00000000-0000-0000-0000-000000027302';"
 
 log ""
+log "== Proveedores de servidores y VPS: cualquier proveedor como origen (docs/00 §29)"
+expect_ok "cuenta Hetzner de reventa con tope mensual y plan por hora con regiones e imágenes del proveedor" "
+INSERT INTO providers (id, organization_id, code, name, type, connector) VALUES
+ ('00000000-0000-0000-0000-000000029001','$ORG','hetzner','Hetzner','server','hetzner');
+INSERT INTO provider_accounts (id, organization_id, provider_id, label, owner, connector, connector_enabled, write_enabled, resale_enabled, purchase_limit_minor, cost_currency, cost_minor)
+VALUES ('00000000-0000-0000-0000-000000029002','$ORG','00000000-0000-0000-0000-000000029001','Proyecto reventa','company','hetzner',true,true,true,150000,'EUR',0);
+INSERT INTO products (id, organization_id, code, category_id, name, billing_type)
+VALUES ('00000000-0000-0000-0000-000000029003','$ORG','vps-hz-2','00000000-0000-0000-0000-000000000101','VPS HZ 2','recurring');
+INSERT INTO vps_plan_specs (organization_id, product_id, vcpu, ram_mb, disk_gb, os_options, provider_id, provider_plan_ref, provider_account_id, region_refs, image_refs, provider_billing)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029003',2,4096,80,'{ubuntu-24.04}','00000000-0000-0000-0000-000000029001','cx32',
+        '00000000-0000-0000-0000-000000029002','{\"Ashburn\": \"ash\"}','{\"ubuntu-24.04\": \"ubuntu-24.04\"}','hourly');"
+expect_fail "cuenta del cliente habilitada para comprar servidores de reventa" "23514" "
+INSERT INTO provider_accounts (organization_id, provider_id, label, owner, customer_id, write_enabled, resale_enabled)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029001','Cuenta del cliente','customer','00000000-0000-0000-0000-0000000000f1',true,true);"
+expect_fail "reventa habilitada sin escritura habilitada" "23514" "
+INSERT INTO provider_accounts (organization_id, provider_id, label, owner, resale_enabled)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029001','Sin escritura','company',true);"
+expect_fail "imágenes del proveedor como lista en lugar de tabla de equivalencias" "23514" "
+UPDATE vps_plan_specs SET image_refs='[\"ubuntu-24.04\"]' WHERE product_id='00000000-0000-0000-0000-000000029003';"
+expect_fail "forma de cobro del proveedor fuera de lista" "23514" "
+UPDATE vps_plan_specs SET provider_billing='weekly' WHERE product_id='00000000-0000-0000-0000-000000029003';"
+
+log ""
+log "== Almacenamiento de objetos, respaldos en otro proveedor y arquitecturas mixtas (docs/00 §29)"
+expect_ok "Backblaze B2 como proveedor de almacenamiento, plan de 250 GB y respaldo inmutable del cPanel en B2" "
+INSERT INTO providers (id, organization_id, code, name, type, connector) VALUES
+ ('00000000-0000-0000-0000-000000029101','$ORG','backblaze-b2','Backblaze B2','storage','backblaze_b2'),
+ ('00000000-0000-0000-0000-000000029105','$ORG','bunny','Bunny.net','cdn',NULL);
+INSERT INTO provider_accounts (id, organization_id, provider_id, label, owner, cost_currency, cost_minor)
+VALUES ('00000000-0000-0000-0000-000000029102','$ORG','00000000-0000-0000-0000-000000029101','B2 reventa','company','USD',0);
+INSERT INTO products (id, organization_id, code, category_id, name, billing_type)
+VALUES ('00000000-0000-0000-0000-000000029103','$ORG','obj-250','00000000-0000-0000-0000-000000000101','Objetos 250 GB','recurring');
+INSERT INTO storage_plan_specs (organization_id, product_id, provider_id, provider_account_id, region_ref, quota_gb, object_lock_days, egress_policy)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029103','00000000-0000-0000-0000-000000029101','00000000-0000-0000-0000-000000029102','us-west-004',250,30,'free_to_partners');
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_provider_account_id, destination_bucket, immutable_days)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','cPanel turismo a B2','daily',35,'00000000-0000-0000-0000-000000029102','nc-respaldos-turismo',14);"
+expect_fail "respaldo con bucket pero sin cuenta del proveedor" "23514" "
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_bucket)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','Sin cuenta','daily',35,'otro-bucket');"
+expect_fail "bloqueo de objetos más largo que la retención" "23514" "
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_provider_account_id, destination_bucket, immutable_days)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','Bloqueo largo','daily',7,'00000000-0000-0000-0000-000000029102','b',30);"
+expect_fail "plan de almacenamiento con política de salida fuera de lista" "23514" "
+UPDATE storage_plan_specs SET egress_policy='unlimited' WHERE product_id='00000000-0000-0000-0000-000000029103';"
+expect_ok "arquitectura publicada: VPS en Hetzner, medios en B2 y CDN Bunny, aplicada a un proyecto del cliente" "
+INSERT INTO architecture_templates (id, organization_id, code, name, use_case, status, estimate_currency)
+VALUES ('00000000-0000-0000-0000-000000029201','$ORG','woo-mixta','WooCommerce mixta','Tienda WooCommerce con medios en almacenamiento de objetos','published','USD');
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role, provider_id, est_cost_minor, est_cost_currency, est_egress_gb, est_egress_cost_minor, connects_to, sort_order) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000029201','web','server','Servidor de la tienda','00000000-0000-0000-0000-000000029001',1200,'EUR',50,0,'{medios}',1),
+ ('$ORG','00000000-0000-0000-0000-000000029201','medios','storage','Imágenes y respaldos','00000000-0000-0000-0000-000000029101',150,'USD',300,0,'{cdn}',2),
+ ('$ORG','00000000-0000-0000-0000-000000029201','cdn','cdn','Entrega de imágenes','00000000-0000-0000-0000-000000029105',300,'USD',NULL,NULL,'{}',3);
+INSERT INTO client_projects (organization_id, customer_id, name, architecture_template_id)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000f1','Tienda en línea','00000000-0000-0000-0000-000000029201');"
+expect_fail "dos componentes con la misma clave en una arquitectura" "23505" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','web','server','Otro servidor');"
+expect_fail "componente con clave inválida" "23514" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','Web Server','server','Servidor');"
+expect_fail "costo de salida sin moneda" "23514" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role, est_egress_cost_minor)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','dns','dns','DNS',100);"
+
+log ""
 log "== NubeConecta como SaaS: operadora, inquilinos, registros y dominios (docs/00 §28)"
 TPL=00000000-0000-0000-0000-000000028001
 TAC=00000000-0000-0000-0000-000000028002

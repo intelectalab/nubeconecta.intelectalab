@@ -33,7 +33,7 @@ Trata AWS, Azure y Google Cloud con un mismo modelo (cuenta del proveedor, proye
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `cloud_accounts` | provider_account_id, platform (`aws`/`azure`/`gcp`/`digitalocean`/`other`), external_account_id, owner, modality, customer_id, period_start, period_end, authorization_file_id, access_revoked_at, access_reference | `owner`: `company`/`customer`; `modality`: 4 valores del contrato |
+| `cloud_accounts` | provider_account_id, platform (`aws`/`azure`/`gcp`/`digitalocean`/`ovhcloud`/`hetzner`/`vultr`/`akamai`/`oracle`/`other`), external_account_id, owner, modality, customer_id, period_start, period_end, authorization_file_id, access_revoked_at, access_reference | `owner`: `company`/`customer`; `modality`: 4 valores del contrato |
 | `cloud_projects` | cloud_account_id, customer_id, name, external_id (cuenta, grupo de recursos o proyecto), environment (`production`/`staging`/`testing`/`development`), region, visible_to_customer, is_shared | |
 | `cloud_resources` | resource_id, cloud_project_id, parent_id, kind (normalizado: `server`/`database`/`storage`/`dns`/`network`/`load_balancer`/`other`), resource_type, region, tags (jsonb), monthly_cost_minor, cost_currency, is_shared, assignment_status | Árbol por `parent_id` |
 | `cloud_budgets` | cloud_project_id, period_month (mes), amount_minor, cost_currency, last_alerted_pct | |

@@ -101,6 +101,8 @@ Tampoco existe el soporte de NubeConecta al proveedor (v1.8, `CAMBIOS-v1.8.md`):
 
 La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia 518), la asignación por departamento (RN-HLP-013 y RN-HLP-014, historia 88) y el aviso de ticket crítico (RN-HLP-015, historia 519) tampoco existen todavía, pero no dependen de Tenancy: van en el módulo Support actual. Lo mismo la fecha única de facturación (RN-BIL-066 a RN-BIL-069, historia 520, módulo Billing) y la renovación interna de dominios (RN-DOM-018, historia 521, módulo Domains); ojo: la 521 cambia RN-DOM-012, que hoy exige factura pagada para renovar.
 
+Proveedores de servidores, almacenamiento y arquitecturas mixtas (docs/00 §29, historias 522 a 528). La venta de VPS de hoy (`VpsGateway`, `ContaboConnector`, `VpsProvisioner`, `config/hub.php` y `CONTABO_*` en `.env`) es una primera versión atada a Contabo que contradice dos reglas del kit: las credenciales salen de la bóveda de la cuenta del proveedor, nunca de `.env`, y ningún proveedor es especial. La historia 522 la adapta al contrato `ServerProvisioner` de docs/08 sin romper lo que ya funciona: Contabo pasa a ser un conector más (`providers.connector = contabo`). Los demás conectores (523 a 525) y el almacenamiento de objetos (526) se construyen sobre ese contrato; no agregues `if ($provider === ...)` en ventas, facturación ni el portal. Crear un servidor o un bucket es una compra real: en desarrollo y pruebas, solo conectores simulados o sandbox.
+
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
 `backend/app/Modules/Tenancy` implementa una «Multitenancy Fase 1» con un diseño propio que **choca con el del kit**:
@@ -125,7 +127,7 @@ Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 787 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 793 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |

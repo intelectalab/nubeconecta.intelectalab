@@ -196,6 +196,12 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `mail.dns_checks.frequency` | Frecuencia de verificación de MX, SPF, DKIM y DMARC y lectura de certificados publicados. | `daily` | global | admin |
 | `providers.account_renewal_notice_days` | Días antes de la renovación de cada cuenta de proveedor en que se avisa internamente. | `[30,7]` | global | admin |
 | `inventory.capacity_thresholds` | Umbrales de uso de nodos y planes que generan alerta. | `[70,85,95]` | global, product | admin |
+| `inventory.vps.auto_provisioning.enabled` | Crear por API el VPS o dedicado vendido cuando el plan tiene proveedor con conector y cuenta de reventa; si es false, cada venta crea una tarea manual con el procedimiento. | `false` | global, product | admin |
+| `inventory.vps.ready_timeout_minutes` | Minutos que se espera a que un servidor recién comprado tenga IP y esté encendido; al vencer, el pedido pasa a revisión manual con alerta (los pedidos de OVHcloud usan el triple). | `30` | global, product | admin |
+| `inventory.vps.catalog_sync_frequency` | Frecuencia con que se leen de cada proveedor los planes, imágenes, regiones y costos de los servidores que se venden. | `weekly` | global | admin |
+| `inventory.vps.cost_change_alert_percent` | Variación del costo de un plan en el proveedor que genera alerta de margen sobre los planes vendidos con ese origen. | `5` | global, product | admin |
+| `inventory.vps.destroy_check_hours` | Horas después de la baja de un servicio en que se comprueba que su servidor ya no existe en el proveedor; si sigue, alerta (un servidor por hora apagado se sigue cobrando). | `24` | global | admin |
+| `inventory.storage.quota_alert_percent` | Porcentaje de la cuota de un plan de almacenamiento de objetos que genera alerta y una tarea para ampliar el plan o facturar el excedente. | `90` | global, product, customer | admin |
 | `cloud.budget_thresholds` | Umbrales del presupuesto mensual por proyecto cloud que generan alerta. | `[80,100]` | global, customer, contract | admin |
 | `cloud.tagging.required_keys` | Etiquetas obligatorias para asignar un recurso cloud. | `["customer","project","environment"]` | global | admin |
 | `saas.limit_alert_percent` | Porcentaje de uso del límite de un plan SaaS (usuarios, almacenamiento) que genera alerta. | null | global, product | admin |
