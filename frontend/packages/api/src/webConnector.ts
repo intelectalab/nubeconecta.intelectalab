@@ -222,9 +222,74 @@ export interface PortalLegalDoc {
   accepted: boolean;
 }
 
+export type SiteTemplateSegment = 'smb_b2b' | 'cloud_vps' | 'entrepreneurs' | 'education' | 'agency' | 'enterprise';
+export type SiteTemplateStatus = 'draft' | 'published' | 'retired';
+export type SiteTemplateVersionStatus = 'draft' | 'published' | 'superseded';
+export type SiteTemplateInstallStatus = 'queued' | 'provisioning' | 'preview_ready' | 'published' | 'failed' | 'cancelled';
+
+export interface SiteTemplateVersion {
+  id: string;
+  version_label: string;
+  manifest: Record<string, unknown>;
+  package_file_id: string | null;
+  changelog: string | null;
+  status: SiteTemplateVersionStatus;
+  published_at: string | null;
+  version: number;
+}
+
+export interface SiteTemplate {
+  id: string;
+  code: string;
+  name: string;
+  segment: SiteTemplateSegment;
+  description: string | null;
+  preview_file_id: string | null;
+  status: SiteTemplateStatus;
+  sort_order: number;
+  versions_count?: number;
+  versions?: SiteTemplateVersion[];
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SiteTemplateInput { code: string; name: string; segment: SiteTemplateSegment; description?: string | null; sort_order?: number }
+export interface SiteTemplateChange { name?: string; segment?: SiteTemplateSegment; description?: string | null; sort_order?: number; status?: 'published' | 'retired' }
+export interface SiteTemplateVersionInput { version_label: string; manifest?: Record<string, unknown>; package_file_id?: string | null; changelog?: string | null }
+export interface SiteTemplateFilters { segment?: SiteTemplateSegment; status?: SiteTemplateStatus }
+
+export interface SiteTemplateInstall {
+  id: string;
+  brand_id: string;
+  brand_name?: string | null;
+  site_template_version_id: string;
+  template_name?: string | null;
+  version_label?: string | null;
+  wp_site_id: string | null;
+  brand_theme_version_id: string | null;
+  status: SiteTemplateInstallStatus;
+  preview_url: string | null;
+  steps: unknown[];
+  attempts: number;
+  error_message: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  published_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SiteTemplateInstallFilters { brand_id?: string; status?: SiteTemplateInstallStatus }
+export interface SiteTemplateInstallChange { status: 'provisioning' | 'preview_ready' | 'failed' | 'cancelled'; preview_url?: string | null; steps?: unknown[]; error_message?: string | null }
+export interface SiteTemplatePublishResult { install: SiteTemplateInstall; wp_site_id: string; token: string }
+
 export function createWebConnectorApi(http: HttpClient) {
   const base = '/api/v1/admin/web-connector/form-submissions';
   const sitesBase = '/api/v1/admin/web-connector/sites';
+  const tplBase = '/api/v1/admin/web-connector/site-templates';
+  const instBase = '/api/v1/admin/web-connector/site-template-installs';
   const cacheBase = '/api/v1/admin/web-connector/cache-invalidations';
   const unwrap = <T>(r: Envelope<T>) => r.data;
   return {
@@ -273,6 +338,27 @@ export function createWebConnectorApi(http: HttpClient) {
       updateVersion: (id: string, vid: string, version: number, input: Partial<LegalVersionInput> & { legal_reviewed_by?: string | null }) => http.patch<Envelope<LegalDocument>>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}/versions/${enc(vid)}`, { ...input, version }).then(unwrap),
       removeVersion: (id: string, vid: string) => http.delete<void>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}/versions/${enc(vid)}`),
       publishVersion: (id: string, vid: string, version: number, input: { legal_reviewed_by: string; effective_at: string }) => http.post<Envelope<LegalDocument>>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}/versions/${enc(vid)}/publish`, { ...input, version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+    },
+    siteTemplates: {
+      list: (params: ListParams & { filter?: SiteTemplateFilters } = {}) => http.get<CursorPage<SiteTemplate>>(`${tplBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+      get: (id: string) => http.get<Envelope<SiteTemplate>>(`${tplBase}/${enc(id)}`).then(unwrap),
+      create: (input: SiteTemplateInput) => http.post<Envelope<SiteTemplate>>(tplBase, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      update: (id: string, version: number, input: SiteTemplateChange) => http.patch<Envelope<SiteTemplate>>(`${tplBase}/${enc(id)}`, { ...input, version }).then(unwrap),
+      remove: (id: string) => http.delete<void>(`${tplBase}/${enc(id)}`),
+      createVersion: (id: string, input: SiteTemplateVersionInput) => http.post<Envelope<SiteTemplate> & { meta: { version_id: string } }>(`${tplBase}/${enc(id)}/versions`, input, { idempotencyKey: newIdempotencyKey() }),
+      updateVersion: (id: string, vid: string, version: number, input: Partial<SiteTemplateVersionInput>) => http.patch<Envelope<SiteTemplate>>(`${tplBase}/${enc(id)}/versions/${enc(vid)}`, { ...input, version }).then(unwrap),
+      removeVersion: (id: string, vid: string) => http.delete<void>(`${tplBase}/${enc(id)}/versions/${enc(vid)}`),
+      publishVersion: (id: string, vid: string, version: number) => http.post<Envelope<SiteTemplate>>(`${tplBase}/${enc(id)}/versions/${enc(vid)}/publish`, { version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+    },
+    siteTemplateInstalls: {
+      list: (params: ListParams & { filter?: SiteTemplateInstallFilters } = {}) => http.get<CursorPage<SiteTemplateInstall>>(`${instBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+      get: (id: string) => http.get<Envelope<SiteTemplateInstall>>(`${instBase}/${enc(id)}`).then(unwrap),
+      create: (input: { brand_id: string; site_template_version_id: string }, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<SiteTemplateInstall>>(instBase, { ...input, idempotency_key: idempotencyKey }, { idempotencyKey }).then(unwrap),
+      update: (id: string, version: number, input: SiteTemplateInstallChange) => http.patch<Envelope<SiteTemplateInstall>>(`${instBase}/${enc(id)}`, { ...input, version }).then(unwrap),
+      /** Crea el sitio y devuelve el token de lectura UNA sola vez. */
+      publish: (id: string, version: number, input: { base_url: string; site_name: string }): Promise<SiteTemplatePublishResult> =>
+        http.post<Envelope<SiteTemplateInstall> & { meta: { wp_site_id: string; token: string } }>(`${instBase}/${enc(id)}/publish`, { ...input, version }, { idempotencyKey: newIdempotencyKey() })
+          .then((r) => ({ install: r.data, wp_site_id: r.meta.wp_site_id, token: r.meta.token })),
     },
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {

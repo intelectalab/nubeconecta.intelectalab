@@ -11,14 +11,16 @@ import { PageHead, Tabs } from '../../components/ui';
 import { SCDEF, type BrandId } from '../../data';
 import WpSitios from './web-config/WpSitios';
 import WpGenerador from './web-config/WpGenerador';
+import WpPlantillas from './web-config/WpPlantillas';
+import WpInstalaciones from './web-config/WpInstalaciones';
 import WpWidget from './web-config/WpWidget';
 import WpFormularios from './web-config/WpFormularios';
 import { WpContacto, WpLegales } from './web-config/WpContactoLegales';
 import type { ScVals } from './web-config/wpData';
 
-type Tab = 'sitios' | 'generador' | 'widget' | 'formularios' | 'contacto' | 'legales';
-const TABS: Tab[] = ['sitios', 'generador', 'widget', 'formularios', 'contacto', 'legales'];
-const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Sitios conectados', generador: 'Generador de bloques', formularios: 'Formularios', contacto: 'Contacto por marca', legales: 'Documentos legales' };
+type Tab = 'sitios' | 'plantillas' | 'instalaciones' | 'generador' | 'widget' | 'formularios' | 'contacto' | 'legales';
+const TABS: Tab[] = ['sitios', 'plantillas', 'instalaciones', 'generador', 'widget', 'formularios', 'contacto', 'legales'];
+const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Sitios conectados', plantillas: 'Plantillas de sitio', instalaciones: 'Instalar plantilla', generador: 'Generador de bloques', formularios: 'Formularios', contacto: 'Contacto por marca', legales: 'Documentos legales' };
 
 export default function WpView({ param }: ViewProps) {
   const { brand } = useApp();
@@ -60,6 +62,8 @@ export default function WpView({ param }: ViewProps) {
           onChange={setTab}
           tabs={[
             { id: 'sitios', label: 'Sitios conectados', count: nSites ?? undefined },
+            { id: 'plantillas', label: 'Plantillas de sitio' },
+            { id: 'instalaciones', label: 'Instalar plantilla' },
             { id: 'generador', label: 'Generador de bloques', count: Object.keys(SCDEF).length },
             { id: 'widget', label: 'Widget embebible' },
             { id: 'formularios', label: 'Formularios' },
@@ -69,6 +73,8 @@ export default function WpView({ param }: ViewProps) {
         />
         <div role="tabpanel" aria-label={TAB_LABEL[tab]}>
           {tab === 'sitios' ? <WpSitios onCount={setNSites} /> : null}
+          {tab === 'plantillas' ? <WpPlantillas /> : null}
+          {tab === 'instalaciones' ? <WpInstalaciones /> : null}
           {tab === 'generador' ? <WpGenerador name={scName} setName={setScName} vals={scVals} setVals={setScVals} brand={scBrand} setBrand={setScBrand} /> : null}
           {tab === 'widget' ? <WpWidget /> : null}
           {tab === 'formularios' ? <WpFormularios /> : null}
