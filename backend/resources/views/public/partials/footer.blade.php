@@ -47,11 +47,11 @@
             <div class="flex flex-col gap-space-sm">
                 <h4 class="font-eyebrow text-eyebrow uppercase text-surface-variant font-semibold tracking-wider">Legal &amp; Empresa</h4>
                 <ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant mb-space-sm">
-                    <li class="hover:text-on-primary transition-colors"><a href="#">Sobre NubeConecta</a></li>
+                    <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.home') }}#que-puedes-vender">Sobre NubeConecta</a></li>
                     <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.terminos') }}">Términos del servicio</a></li>
                     <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.privacidad') }}">Privacidad de datos</a></li>
                     <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.reembolsos') }}">Reembolsos y cancelaciones</a></li>
-                    <li class="hover:text-on-primary transition-colors"><a href="#">Acuerdos SLA 99.9%</a></li>
+                    <li class="hover:text-on-primary transition-colors"><a href="{{ route('landing.precios') }}#comparativa">Acuerdos SLA 99.9%</a></li>
                 </ul>
                 <a class="p-3 border border-surface-variant/40 rounded-xl bg-secondary/20 hover:bg-secondary/40 transition-colors flex items-center gap-space-sm" href="{{ route('landing.libro') }}">
                     <span class="material-symbols-outlined text-surface-variant text-[24px]">menu_book</span>
@@ -66,7 +66,7 @@
             <div class="text-center md:text-left"><span>© {{ date('Y') }} NubeConecta · Grupo de Soluciones Creativas S.A.C. · RUC 20607431117</span></div>
             <div class="flex items-center gap-space-md">
                 <a aria-label="LinkedIn" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">share</span></a>
-                <a aria-label="Canal de soporte" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">forum</span></a>
+                <a aria-label="Canal de soporte" class="text-surface-variant hover:text-on-primary transition-colors" href="{{ route('landing.ayuda') }}"><span class="material-symbols-outlined text-[18px]">forum</span></a>
                 <a aria-label="Estado de servicios" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">rss_feed</span></a>
             </div>
         </div>

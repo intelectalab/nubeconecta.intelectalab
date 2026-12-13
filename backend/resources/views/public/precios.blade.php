@@ -173,7 +173,7 @@
 </section>
 
 {{-- 2. COMPARATIVA DETALLADA --}}
-<section class="w-full max-w-[1280px] mx-auto px-margin py-16">
+<section id="comparativa" class="w-full max-w-[1280px] mx-auto px-margin py-16 scroll-mt-24">
     <div class="flex flex-col items-center text-center max-w-3xl mx-auto mb-12">
         <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-wider mb-2">COMPARATIVA DETALLADA</span>
         <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed tracking-tight mb-3">Compara todas las características punto por punto</h2>
