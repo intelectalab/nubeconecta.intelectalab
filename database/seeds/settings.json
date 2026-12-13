@@ -4306,6 +4306,23 @@
       "unit": "minutes"
     },
     {
+      "key": "tenancy.support.priority_sla_targets",
+      "group": "SaaS (NubeConecta)",
+      "description": "SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador.",
+      "type": "json",
+      "default": null,
+      "requires_definition": true,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "notes": "Mismo formato que helpdesk.sla.default_targets (critical, high, medium, low con first_response y resolution). Se fija al crear el ticket (RN-TEN-020)."
+    },
+    {
       "key": "automation.external_migration.max_file_mb",
       "group": "Migración desde otros sistemas",
       "description": "Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema.",

@@ -25,6 +25,7 @@ El módulo cubre el ciclo completo: planes y complementos, registro desde la web
 - Ciclo de vida con historial inalterable (`tenant_lifecycle_events`): prueba, activo, moroso, suspendido (panel en solo lectura, portal de sus clientes con aviso, sus cobros a clientes siguen), cancelado (exportación generada) y cerrado (purga tras `tenancy.offboarding.purge_after_days`).
 - Dominios: subdominio `<subdominio>.` + `tenancy.platform_domain` para el panel y el portal, y hasta `tenancy.domains.max_custom_domains` dominios propios verificados por TXT y CNAME (`CheckTenantDomains`, cada `tenancy.domains.dns_check_minutes` minutos) con certificado ACME (docs/08, ficha 28).
 - Autoservicio del inquilino (`/admin/tenancy/my-subscription`): ver plan, consumo, próxima factura; cambiar plan, ciclo y complementos; cancelar al final del periodo; exportar sus datos.
+- Soporte de NubeConecta al proveedor (`/admin/tenancy/my-support-tickets`): el personal del inquilino abre, ve y responde tickets desde su propio panel, sin otro inicio de sesión. Los tickets viven en la mesa de ayuda (HLP) de la organización operadora, a nombre de `tenant_accounts.operator_customer_id` y con `tickets.tenant_account_id`; el SLA depende de la función `priority_support` del plan.
 - Consola del operador: planes, complementos, registros, cuentas, dominios, consumo, eventos y acciones de ciclo de vida.
 - API pública para la web comercial: planes públicos, verificación de subdominio, registro, verificación de correo, tipo de cambio vigente y estado de la plataforma.
 
@@ -59,10 +60,11 @@ El módulo cubre el ciclo completo: planes y complementos, registro desde la web
 7. **Dominio propio** (inquilino): agrega `clientes.sumarca.pe`; el sistema muestra el TXT y el CNAME; `CheckTenantDomains` verifica, pide el certificado y lo activa; si falla tras `tenancy.domains.verification_max_hours`, `failed` con motivo.
 8. **Cancelar y cerrar**: el inquilino cancela al final del periodo o el operador cancela con motivo; se genera la exportación (`tenant_accounts.data_export_file_id`, enlace de un solo uso por `tenancy.offboarding.export_retention_days` días); `CloseCancelledTenants` cierra y fija `data_purge_after`; `PurgeClosedTenants` borra los datos del inquilino después de esa fecha, salvo los que la ley obliga a conservar (comprobantes electrónicos y Libro de Reclamaciones, que se exportan y se conservan cifrados).
 9. **Migrar desde otro sistema**: el operador o el inquilino usa la migración de AUT (`external_migrations`) para traer clientes, servicios, dominios, facturas y tickets desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV.
+10. **Pedir soporte a NubeConecta** (inquilino): en P-TEN-06 el personal del proveedor abre un ticket con asunto, tipo (incidente, solicitud, consulta o facturación), prioridad y descripción. El sistema lo crea en la organización operadora a nombre del cliente del proveedor, con el departamento según el tipo y el SLA según el plan, y avisa al equipo de soporte. El proveedor recibe por correo las respuestas públicas del operador y responde desde su panel. Funciona con la cuenta en prueba, activa, morosa o suspendida; cancelada, solo para responder tickets ya abiertos.
 
 ## 5. Reglas de negocio clave
 
-RN-TEN-001 a RN-TEN-016 (`docs/04`). Las tablas de TEN solo existen en la organización operadora; un inquilino nunca ve datos de otro ni del operador. Un inquilino `suspended` o `cancelled` no puede escribir (salvo pagar, exportar y ver su suscripción). Los límites se miden cada día y su exceso nunca borra ni bloquea datos. La contraseña del registro nunca se guarda en claro ni en la web comercial. El registro es idempotente y exige correo verificado, subdominio libre y aceptación de las versiones vigentes de términos y privacidad. Solo un plan destacado activo. Bajar de plan exige que el consumo quepa. Todo cambio de estado queda en `tenant_lifecycle_events`.
+RN-TEN-001 a RN-TEN-021 (`docs/04`). Las tablas de TEN solo existen en la organización operadora; un inquilino nunca ve datos de otro ni del operador. Un inquilino `suspended` o `cancelled` no puede escribir (salvo pagar, exportar, ver su suscripción y pedir soporte a NubeConecta, RN-TEN-021). Los límites se miden cada día y su exceso nunca borra ni bloquea datos. La contraseña del registro nunca se guarda en claro ni en la web comercial. El registro es idempotente y exige correo verificado, subdominio libre y aceptación de las versiones vigentes de términos y privacidad. Solo un plan destacado activo. Bajar de plan exige que el consumo quepa. Todo cambio de estado queda en `tenant_lifecycle_events`.
 
 ## 6. Estados
 
@@ -86,6 +88,7 @@ RN-TEN-001 a RN-TEN-016 (`docs/04`). Las tablas de TEN solo existen en la organi
 | `tenancy.tenant_domain.view` / `create` / `update` / `delete` | admin |
 | `tenancy.tenant_usage_snapshot.view`, `tenancy.tenant_lifecycle_event.view` | admin, finance |
 | `tenancy.tenant_subscription.view` / `update` / `export` | admin del inquilino |
+| `tenancy.tenant_support_ticket.view` / `create` | admin del inquilino (puede darlos a otros roles de su organización) |
 
 La API pública para la web comercial no usa permisos: `/public/saas/subdomain-availability` y `/public/saas/signups` exigen el token de servicio de la web (esquema `bearerToken`, habilidad `saas:signup`); `/public/saas/plans`, `/public/saas/signups/verify-email`, `/public/exchange-rates/latest` y `/public/platform-status` son abiertas con límite por IP.
 
@@ -124,6 +127,15 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - **Acciones:** Cambiar plan o ciclo, Sumar bloques, Cancelar al final del periodo → `tenancy.tenant_subscription.update`; Exportar mis datos → `tenancy.tenant_subscription.export`.
 - **Vacío / error:** aviso fijo en todo el panel cuando la cuenta está en prueba, morosa o suspendida, con botón "Pagar ahora".
 
+### P-TEN-06 · Soporte de NubeConecta (panel del inquilino)
+- **Propósito:** que el proveedor pida ayuda a NubeConecta sin salir de su panel ni tener otra cuenta.
+- **Rol principal:** admin del inquilino
+- **Columnas:** número, asunto, tipo, prioridad, estado, vence primera respuesta, vence solución, última actualización.
+- **Campos del ticket nuevo:** asunto, tipo (incidente, solicitud, consulta o facturación), prioridad, descripción y adjuntos. Un aviso recuerda que los cambios de plan se hacen en "Mi suscripción".
+- **Detalle:** conversación en orden con los mensajes públicos; nunca las notas internas del operador. Si el plan tiene soporte prioritario, se indica junto a los vencimientos.
+- **Acciones:** Abrir ticket y Responder → `tenancy.tenant_support_ticket.create`; Ver → `tenancy.tenant_support_ticket.view`.
+- **Vacío / error:** "Todavía no abriste tickets con NubeConecta"; con la cuenta cancelada se oculta "Abrir ticket" y crear responde 423.
+
 ## 9. Eventos y jobs
 
 - **Emite:** `TenantSignupReceived`, `TenantSignupEmailVerified`, `TenantSignupApproved`, `TenantSignupRejected`, `TenantProvisioned`, `TenantActivated`, `TenantMarkedPastDue`, `TenantSuspended`, `TenantCancelled`, `TenantClosed`, `TenantPlanChanged`, `TenantUsageOverLimit`, `TenantDomainActivated`, `TenantDomainFailed`.
@@ -145,6 +157,7 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - Salida: `tenancy.offboarding.export_retention_days`, `tenancy.offboarding.purge_after_days`.
 - Facturación: `tenancy.billing.operator_product_code` (por definir).
 - API pública: `tenancy.public.cache_minutes`.
+- Soporte al proveedor: `tenancy.support.priority_sla_targets` (por definir; sin valor, los planes con soporte prioritario usan los tiempos normales).
 
 ## 12. Historias del backlog
 
@@ -153,7 +166,7 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - **SaaS: organizaciones inquilinas y aislamiento:** Organización operadora e inquilinas; Política de seguridad de filas por organización; Funciones habilitadas por plan.
 - **SaaS: planes, complementos y facturación al proveedor:** Planes y complementos de NubeConecta; Facturación del plan al proveedor; Cambio de plan, ciclo y complementos.
 - **SaaS: registro desde la web y aprovisionamiento:** Verificación de subdominio para la web; Registro de prueba gratuita desde la web; Verificación del correo del registro; Aprovisionamiento automático del proveedor; Revisión de registros por ventas.
-- **SaaS: ciclo de vida, consumo y salida:** Prueba gratuita y fin de prueba; Morosidad, suspensión y reactivación del proveedor; Consumo diario contra límites del plan; Cancelación, exportación y cierre del proveedor; Mi suscripción en el panel del proveedor; Consola de proveedores del operador.
+- **SaaS: ciclo de vida, consumo y salida:** Prueba gratuita y fin de prueba; Morosidad, suspensión y reactivación del proveedor; Consumo diario contra límites del plan; Cancelación, exportación y cierre del proveedor; Mi suscripción en el panel del proveedor; Consola de proveedores del operador; Soporte de NubeConecta desde el panel del proveedor.
 - **SaaS: dominios del proveedor:** Subdominio de NubeConecta por proveedor; Dominio propio verificado por DNS.
 - **SaaS: API pública para la web comercial:** Planes públicos para la web comercial; Tipo de cambio público; Estado público de la plataforma; Token de servicio de la web comercial.
 
@@ -168,6 +181,9 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 - Bajar a un plan cuyo límite de clientes es menor que el consumo → 422.
 - Un dominio propio solo pasa a `active` con TXT y CNAME correctos y certificado emitido; dos inquilinos no pueden tener el mismo dominio vivo.
 - El cierre no borra comprobantes electrónicos ni hojas del Libro de Reclamaciones sin exportarlas antes.
+- Un ticket abierto desde el panel del proveedor se crea en la organización operadora con su `tenant_account_id` y el cliente del proveedor; el proveedor A pide un ticket del proveedor B → 404; las notas internas del operador nunca aparecen en `/admin/tenancy/my-support-tickets`.
+- Cuenta suspendida: abrir y responder tickets → 201. Cuenta cancelada: abrir → 423, responder uno abierto → 201.
+- Plan con `priority_support`: el SLA sale de `tenancy.support.priority_sla_targets`; un cambio de plan no recalcula los tickets abiertos.
 
 ## 14. Preguntas abiertas
 
@@ -179,4 +195,5 @@ La API pública para la web comercial no usa permisos: `/public/saas/subdomain-a
 
 - Clave de permiso `tenancy` y código TEN (docs/00 §28); columna `organizations.kind`.
 - Tablas `saas_plans`, `saas_addons`, `tenant_accounts`, `tenant_addons`, `tenant_signups`, `tenant_domains`, `tenant_usage_snapshots` y `tenant_lifecycle_events` (solo inserción).
-- Endpoints `/admin/tenancy/*`, `/public/saas/plans`, `/public/saas/subdomain-availability`, `/public/saas/signups`, `/public/saas/signups/verify-email`, `/public/exchange-rates/latest` y `/public/platform-status`; habilidad de token `saas:signup`.
+- Columna `tickets.tenant_account_id` (soporte de NubeConecta al proveedor).
+- Endpoints `/admin/tenancy/*` (incluido `/admin/tenancy/my-support-tickets`), `/public/saas/plans`, `/public/saas/subdomain-availability`, `/public/saas/signups`, `/public/saas/signups/verify-email`, `/public/exchange-rates/latest` y `/public/platform-status`; habilidad de token `saas:signup`.

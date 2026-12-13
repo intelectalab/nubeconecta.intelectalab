@@ -39879,6 +39879,151 @@ paths:
       - Tenancy (TEN)
       x-module: TEN
       x-permission: tenancy.tenant_subscription.export
+  /admin/tenancy/my-support-tickets:
+    get:
+      description: 'Para el personal del inquilino: tickets que su cuenta abrió a NubeConecta, con estado, prioridad y vencimientos del SLA. Solo los de su propia cuenta (RN-TEN-018).'
+      operationId: listMyTenantSupportTickets
+      parameters:
+      - $ref: '#/components/parameters/Filter'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/PageCursor'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSupportTicketCollection'
+          description: Operación exitosa.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Mis tickets con NubeConecta
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_support_ticket.view
+    post:
+      description: Abre un ticket en la mesa de ayuda de la organización operadora a nombre del cliente con que se factura al proveedor (RN-TEN-017). Departamento según el tipo (RN-TEN-019) y SLA según el plan (RN-TEN-020). Con la cuenta cancelada responde 423 (RN-TEN-021).
+      operationId: createMyTenantSupportTicket
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantSupportTicketInput'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSupportTicketResource'
+          description: Recurso creado.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Abrir un ticket a NubeConecta
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_support_ticket.create
+  /admin/tenancy/my-support-tickets/{id}:
+    get:
+      description: Detalle del ticket con sus mensajes públicos; nunca las notas internas del operador. Un ticket de otra cuenta responde 404 (RN-TEN-018).
+      operationId: getMyTenantSupportTicket
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantSupportTicketResource'
+          description: Operación exitosa.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Ver un ticket con NubeConecta
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_support_ticket.view
+  /admin/tenancy/my-support-tickets/{id}/messages:
+    post:
+      description: Responde el ticket como mensaje del cliente, con el usuario del inquilino que lo escribe (RN-TEN-019). Permitido también con la cuenta suspendida o cancelada mientras el ticket siga abierto (RN-TEN-021).
+      operationId: replyMyTenantSupportTicket
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalMessageInput'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketMessageResource'
+          description: Recurso creado.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Responder un ticket con NubeConecta
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_support_ticket.create
   /admin/tenancy/saas-addons:
     get:
       operationId: listSaasAddons
@@ -58261,6 +58406,11 @@ components:
           type: object
           additionalProperties: true
           description: Campos personalizados (custom jsonb).
+        tenant_account_id:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Proveedor de NubeConecta que abrió el ticket desde su panel (solo en la organización operadora; RN-TEN-017).
     TicketCollection:
       type: object
       required:
@@ -68717,6 +68867,143 @@ components:
       required:
       - data
       type: object
+    TenantSupportTicket:
+      description: Ticket que el personal de un proveedor abrió a NubeConecta, en la vista del proveedor (sin notas internas ni datos de asignación del operador).
+      x-table: tickets
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        tenant_account_id:
+          type: string
+          format: uuid
+          readOnly: true
+        subject:
+          type: string
+        type:
+          type: string
+          enum:
+          - incident
+          - request
+          - question
+          - billing
+        department:
+          type: string
+          readOnly: true
+        priority:
+          type: string
+          enum:
+          - critical
+          - high
+          - medium
+          - low
+        status:
+          type: string
+          enum:
+          - new
+          - open
+          - in_progress
+          - waiting_customer
+          - waiting_provider
+          - escalated
+          - resolved
+          - closed
+          - reopened
+          readOnly: true
+        first_response_due_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolution_due_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        messages:
+          type: array
+          readOnly: true
+          x-derived: true
+          description: Solo los mensajes públicos (is_internal = false), en orden; vacío en el listado.
+          items:
+            $ref: '#/components/schemas/TicketMessage'
+    TenantSupportTicketCollection:
+      type: object
+      required:
+      - data
+      - meta
+      - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantSupportTicket'
+        meta:
+          $ref: '#/components/schemas/CursorMeta'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    TenantSupportTicketInput:
+      description: Ticket nuevo del proveedor a NubeConecta. Los cambios de plan no se piden por ticket, sino en Mi suscripción.
+      type: object
+      required:
+      - subject
+      - type
+      - body
+      properties:
+        subject:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          enum:
+          - incident
+          - request
+          - question
+          - billing
+        priority:
+          type: string
+          enum:
+          - critical
+          - high
+          - medium
+          - low
+          default: medium
+        body:
+          type: string
+          x-derived: true
+          description: Primer mensaje del ticket; se guarda en ticket_messages.
+        attachment_file_ids:
+          type: array
+          x-derived: true
+          items:
+            type: string
+            format: uuid
+    TenantSupportTicketResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/TenantSupportTicket'
     TenantUsageSnapshot:
       description: Foto diaria del consumo de cada inquilino frente a los límites de su plan (job ComputeTenantUsage). Base de los avisos de límite y de la facturación de bloques adicionales.
       properties:

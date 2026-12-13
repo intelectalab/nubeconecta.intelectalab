@@ -3153,6 +3153,12 @@
         "title": "Consola de proveedores del operador",
         "priority": "High",
         "description": "Como administrador del operador, quiero ver y operar todos los proveedores, para atender su ciclo de vida desde un solo lugar.\n\nCriterios de aceptación:\n- P-TEN-01 con filtros por estado, plan, prueba por vencer, sobre el límite y morosos\n- P-TEN-02 con datos, plan, consumo de 30 días, dominios, facturas, eventos y migraciones\n- Suspender, cerrar y exportar exigen MFA reciente"
+      },
+      {
+        "id": "517",
+        "title": "Soporte de NubeConecta desde el panel del proveedor",
+        "priority": "High",
+        "description": "Como proveedor, quiero pedir ayuda a NubeConecta desde mi panel, para resolver problemas sin otra cuenta ni depender del correo.\n\nCriterios de aceptación:\n- P-TEN-06 abre, lista y muestra tickets con /admin/tenancy/my-support-tickets y los permisos tenancy.tenant_support_ticket.view y tenancy.tenant_support_ticket.create\n- El ticket se crea en la organización operadora a nombre de tenant_accounts.operator_customer_id con tickets.tenant_account_id; facturación va al departamento billing y lo demás a support\n- El proveedor solo ve sus propios tickets y nunca las notas internas; el ticket de otro proveedor responde 404\n- Plan con priority_support usa tenancy.support.priority_sla_targets; los demás, helpdesk.sla.default_targets\n- Con la cuenta suspendida abre y responde; cancelada solo responde los abiertos (crear → 423); al cerrarse la cuenta sus tickets abiertos se cierran\n- La bandeja del operador muestra el proveedor y su plan y filtra por proveedor"
       }
     ]
   },

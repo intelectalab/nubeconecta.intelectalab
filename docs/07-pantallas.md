@@ -40,7 +40,7 @@ Aplican a todas las pantallas del panel y del portal. Son criterio de aceptació
 Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `support`, `documentation`, `external_accountant`, `temp_technician`, `customer_admin`, `customer_user`); "público" para páginas sin sesión y "todo el personal" para pantallas comunes del panel. El permiso de cada acción está en la especificación del módulo.
 
 
-### Panel interno (214 pantallas)
+### Panel interno (215 pantallas)
 
 | Código | Pantalla | Módulo | Rol principal | Acciones clave |
 |---|---|---|---|---|
@@ -258,6 +258,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-TEN-03 | Registros desde la web | TEN · Tenancy | sales | Aprobar; Rechazar |
 | P-TEN-04 | Planes y complementos de NubeConecta | TEN · Tenancy | admin | Crear plan; Editar; Destacar; Retirar; Crear complemento |
 | P-TEN-05 | Mi suscripción (panel del proveedor) | TEN · Tenancy | admin del inquilino | Cambiar plan o ciclo; Sumar bloques; Cancelar al final del periodo; Exportar mis datos; Pagar ahora |
+| P-TEN-06 | Soporte de NubeConecta (panel del proveedor) | TEN · Tenancy | admin del inquilino | Abrir ticket; Ver ticket; Responder |
 
 
 ### Portal del cliente y páginas públicas (37 pantallas)
@@ -303,4 +304,4 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
 
 
-**Total: 251 pantallas** (214 del panel interno, incluida "Mi suscripción" del panel de cada proveedor de NubeConecta, y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).
+**Total: 252 pantallas** (215 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta, y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

@@ -1030,6 +1030,12 @@ INSERT INTO tenant_lifecycle_events (organization_id, tenant_account_id, from_st
 VALUES ('$ORG','$TAC',NULL,'trial','system');"
 expect_fail "UPDATE de un evento del ciclo de vida" "42501" "
 UPDATE tenant_lifecycle_events SET reason='x' WHERE tenant_account_id='$TAC';"
+expect_ok "ticket de soporte de un proveedor a nombre de su cliente en la operadora" "
+INSERT INTO tickets (organization_id, number, customer_id, channel, type, department, subject, tenant_account_id)
+VALUES ('$ORG','TCK-TEN-1','00000000-0000-0000-0000-0000000000f1','portal','incident','support','No carga el panel','$TAC');"
+expect_fail "ticket de un proveedor sin cliente en la operadora" "23514" "
+INSERT INTO tickets (organization_id, number, channel, subject, tenant_account_id)
+VALUES ('$ORG','TCK-TEN-2','portal','Sin cliente','$TAC');"
 
 log ""
 log "== Migración desde otros sistemas y plantillas de sitio (docs/00 §28)"

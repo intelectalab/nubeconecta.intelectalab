@@ -97,6 +97,8 @@ No hay módulo de backend para: mapa de servicios (MAP), plataformas SaaS gestio
 
 Del alcance de la v1.7 no existe nada salvo el widget: ni el módulo TEN completo, ni la migración desde otros sistemas, ni las plantillas de sitio.
 
+Tampoco existe el soporte de NubeConecta al proveedor (v1.8, `CAMBIOS-v1.8.md`): está en el contrato (RN-TEN-017 a RN-TEN-021, P-TEN-06, `/admin/tenancy/my-support-tickets`, columna `tickets.tenant_account_id`) y es la historia 517 del backlog. Depende de `tenant_accounts`, así que no se puede programar antes de resolver el conflicto de Tenancy de la sección siguiente. Al implementarlo, reutiliza el módulo Support (tickets, mensajes, SLA, avisos): no crees una mesa de ayuda paralela dentro de Tenancy.
+
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
 `backend/app/Modules/Tenancy` implementa una «Multitenancy Fase 1» con un diseño propio que **choca con el del kit**:
@@ -121,7 +123,7 @@ Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 782 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 785 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |

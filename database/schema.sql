@@ -3051,11 +3051,13 @@ CREATE TABLE tickets (
     department      text NULL,                      -- valor de helpdesk.departments
     category        text NULL,
     level           smallint NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 3),  -- nivel de soporte (escalamiento)
+    tenant_account_id uuid NULL,                     -- proveedor de NubeConecta que abrió el ticket desde su panel (docs/00 §28); FK diferida a tenant_accounts
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     deleted_at timestamptz NULL,
     CHECK (status NOT IN ('resolved','closed') OR resolved_at IS NOT NULL),
+    CHECK (tenant_account_id IS NULL OR customer_id IS NOT NULL),   -- RN-TEN-017: el ticket de un proveedor va a nombre de su cliente en la operadora
     UNIQUE (organization_id, number)
 );
 CREATE INDEX ON tickets (organization_id, status, priority) WHERE deleted_at IS NULL;
@@ -5353,6 +5355,11 @@ END;
 $$;
 CREATE TRIGGER tenant_accounts_guard BEFORE INSERT OR UPDATE OF organization_id, tenant_organization_id ON tenant_accounts
     FOR EACH ROW EXECUTE FUNCTION hub_tenant_accounts_guard();
+
+-- Soporte de NubeConecta al proveedor (RN-TEN-017): tickets abiertos desde el panel del inquilino.
+ALTER TABLE tickets ADD CONSTRAINT tickets_tenant_account_fk
+    FOREIGN KEY (tenant_account_id) REFERENCES tenant_accounts(id);
+CREATE INDEX ON tickets (organization_id, tenant_account_id) WHERE tenant_account_id IS NOT NULL;
 
 -- =====================================================================
 -- Tablas solo de inserción: bloqueo por trigger (también para el dueño)

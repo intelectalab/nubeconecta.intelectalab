@@ -1481,10 +1481,19 @@ La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, s
 ### Ciclo de vida, consumo y salida
 
 - Estados: prueba, activo, moroso, suspendido, cancelado y cerrado, con historial inalterable.
-- Al vencer la prueba sin pago la cuenta pasa a morosa; tras `tenancy.past_due_grace_days` días se suspende (panel en solo lectura, salvo pagar, exportar y ver la suscripción); un pago validado la reactiva; tras `tenancy.suspended_to_cancel_days` días suspendida se cancela.
+- Al vencer la prueba sin pago la cuenta pasa a morosa; tras `tenancy.past_due_grace_days` días se suspende (panel en solo lectura, salvo pagar, exportar, ver la suscripción y pedir soporte a NubeConecta); un pago validado la reactiva; tras `tenancy.suspended_to_cancel_days` días suspendida se cancela.
 - El consumo se mide cada día contra los límites del plan y complementos; se avisa al acercarse y, al superarlo, se da un plazo para subir de plan; nunca se borran ni se ocultan datos por exceso.
 - Al cancelar se genera la exportación completa de los datos; al cerrar se fija la fecha de purga, que respeta los plazos legales de conservación (D-38).
 - El proveedor ve y cambia su propia suscripción desde su panel ("Mi suscripción").
+
+### Soporte de NubeConecta al proveedor
+
+- El personal del proveedor pide ayuda a NubeConecta desde su propio panel ("Soporte de NubeConecta"), sin otra cuenta ni otro inicio de sesión: abre tickets, ve su estado y responde.
+- Cada ticket vive en la mesa de ayuda de la organización operadora, a nombre del cliente con que se le factura al proveedor y marcado con su cuenta (`tickets.tenant_account_id`). El equipo de NubeConecta lo atiende en su bandeja de siempre, con SLA, asignación, escalamiento y notas internas, y ve el nombre y el plan del proveedor.
+- El proveedor elige el tipo (incidente, solicitud, consulta o facturación) y la prioridad. Los tickets de facturación van al departamento de facturación y los demás a soporte. Los cambios de plan no se piden por ticket: se hacen en "Mi suscripción".
+- El proveedor ve solo los tickets de su propia cuenta y solo los mensajes públicos; nunca las notas internas del operador ni los tickets de otro proveedor.
+- Los planes con soporte prioritario usan los tiempos de `tenancy.support.priority_sla_targets`; los demás, los tiempos de siempre del operador (`helpdesk.sla.default_targets`).
+- El soporte sigue abierto con la cuenta en prueba, morosa o suspendida, porque un proveedor suspendido necesita pedir ayuda para regularizarse. Con la cuenta cancelada solo ve y responde los tickets que ya tenía abiertos; al cerrarse la cuenta, sus tickets abiertos se cierran.
 
 ### Dominios del proveedor
 

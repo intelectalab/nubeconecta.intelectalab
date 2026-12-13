@@ -6,12 +6,12 @@ Esta guía acompaña a `api/openapi.yaml`, la especificación de la API REST de 
 
 | Prefijo | Para quién | Operaciones |
 | --- | --- | --- |
-| `/api/v1/admin/...` | Panel interno: 26 módulos más Dashboard | 936 |
+| `/api/v1/admin/...` | Panel interno: 26 módulos más Dashboard | 1000 |
 | `/api/v1/portal/...` | Portal del cliente por marca | 73 |
-| `/api/v1/public/...` | Formularios de captación, enlaces con token, API pública con token bearer; API de lectura del plugin de WordPress (`/public/wp/...`, con el token del sitio); envío público de formularios del constructor; tema del portal, catálogo, carrito, disponibilidad de dominio, asistente, Libro de Reclamaciones con su hoja pública y solicitudes de datos personales; por docs/00 §27, servidores, búsqueda de dominio con WHOIS y formulario del Libro para el plugin | 54 |
+| `/api/v1/public/...` | Formularios de captación, enlaces con token, API pública con token bearer; API de lectura del plugin de WordPress (`/public/wp/...`, con el token del sitio); envío público de formularios del constructor; tema del portal, catálogo, carrito, disponibilidad de dominio, asistente, Libro de Reclamaciones con su hoja pública y solicitudes de datos personales; por docs/00 §27, servidores, búsqueda de dominio con WHOIS y formulario del Libro para el plugin; por docs/00 §28, la API pública de la web comercial | 60 |
 | `/api/v1/webhooks/<proveedor>` | Webhooks entrantes: paypal, card-gateway, whatsapp, meta-leads, elastic-email, einvoice | 8 |
 | `/api/v1/auth/...` | Inicio de sesión, MFA (TOTP y código al correo), dispositivos de confianza, contraseña y sesiones (compartido por panel y portal) | 19 |
-| **Total** | **733 rutas** | **1090 operaciones** |
+| **Total** | **785 rutas** | **1160 operaciones** |
 
 Cada operación tiene un `operationId` único (camelCase en inglés), un `summary` en español, un tag por módulo (por ejemplo `Billing (BIL)`) y estas extensiones:
 
@@ -198,7 +198,7 @@ La web comercial `nubeconecta.com` usa seis endpoints públicos (módulo TEN):
 | `publicLatestExchangeRate` | `GET /public/exchange-rates/latest` | Abierta | Tipo de cambio vigente de BIL con fecha y fuente |
 | `publicPlatformStatus` | `GET /public/platform-status` | Abierta | Estado general y por componente desde MON |
 
-El token de servicio de la web es un token de API (`personal_access_tokens`) de la organización operadora con la habilidad `saas:signup`; se guarda solo en el servidor de la web, nunca en el navegador. El panel del inquilino usa `/admin/tenancy/my-subscription` para ver y cambiar su suscripción.
+El token de servicio de la web es un token de API (`personal_access_tokens`) de la organización operadora con la habilidad `saas:signup`; se guarda solo en el servidor de la web, nunca en el navegador. El panel del inquilino usa `/admin/tenancy/my-subscription` para ver y cambiar su suscripción, y `/admin/tenancy/my-support-tickets` para abrir, ver y responder sus tickets con NubeConecta (los tickets viven en la mesa de ayuda de la operadora, RN-TEN-017 a RN-TEN-021).
 
 ## 9. Resumen por módulo
 
@@ -230,19 +230,19 @@ Las rutas y operaciones se cuentan por `x-module`, incluidas las públicas y los
 | Monitoring | MON | 36 | 57 | Monitores y resultados; incidentes con afectados y aviso; ventanas de mantenimiento; políticas, ejecuciones y pruebas de restauración de backups; alertas; portal de estado público; solicitudes de restauración (`approveRestoreRequest`, `startRestoreRequest`, completar o fallar con evidencia), herramientas de respaldos por nodo con sincronización, pruebas del plan de recuperación |
 | Automation | AUT | 45 | 59 | Reglas con prueba en seco y ejecuciones; plantillas con envío de prueba y vista previa; entregas con reenvío; webhooks salientes; eventos entrantes con reproceso; sincronizaciones; importaciones con vista previa y confirmación; exportaciones; exportaciones del Libro de Reclamaciones y de aceptaciones legales; editor de textos enriquecido (`sanitizeRichText`, `previewRichText`, `listRichTextVariables`, `uploadRichTextImage`) e historial de versiones (`listRichTextVersions`, `restoreRichTextVersion`); plantillas por categoría y formato |
 | WebConnector | WCN | 53 | 73 | Sitios WordPress conectados (`activateWpSite`, `disableWpSite`, `rotateWpSiteWebhookSecret`, `testWpSiteWebhook`); tokens de solo lectura (`createWpSiteToken`, `revokeWpSiteToken`); avisos de invalidación con reintento; generador de shortcodes (`listShortcodes`, `buildShortcode`); formularios con campos, activación y envíos (reintento, spam); datos de contacto por marca; documentos legales con versiones y publicación; aceptaciones; API de lectura del plugin (`/public/wp/...`: sitio, categorías, planes, plan, comparador, paquete, precios de dominios, promoción, contacto, documento legal, formulario, estado de servicios y, por docs/00 §27, servidores VPS y dedicados con complementos `wpListServerPlans`) y envío público de formularios |
-| Tenancy | TEN | 32 | 43 | Planes y complementos de NubeConecta; proveedores con `activateTenantAccount`, `suspendTenantAccount`, `cancelTenantAccount`, `closeTenantAccount`, exportación y consumo (`getTenantUsage`); registros con `approveTenantSignup` y `rejectTenantSignup`; dominios con `verifyTenantDomain`; historial del ciclo de vida; `getMyTenantSubscription`, `updateMyTenantSubscription`, `cancelMyTenantSubscription`, `exportMyTenantData`; API pública de la web comercial |
+| Tenancy | TEN | 35 | 47 | Planes y complementos de NubeConecta; proveedores con `activateTenantAccount`, `suspendTenantAccount`, `cancelTenantAccount`, `closeTenantAccount`, exportación y consumo (`getTenantUsage`); registros con `approveTenantSignup` y `rejectTenantSignup`; dominios con `verifyTenantDomain`; historial del ciclo de vida; `getMyTenantSubscription`, `updateMyTenantSubscription`, `cancelMyTenantSubscription`, `exportMyTenantData`; soporte de NubeConecta al proveedor (`listMyTenantSupportTickets`, `createMyTenantSupportTicket`, `getMyTenantSupportTicket`, `replyMyTenantSupportTicket`); API pública de la web comercial |
 | Assistant | AIA | 12 | 14 | Perfiles por marca y canal con prueba en seco; conversaciones con enlace y cierre; consumo; conversación pública en la web |
 | Complaints | LRC | 21 | 25 | Libro de Reclamaciones (`publicCreateComplaint` con constancia, `createComplaint`, `startComplaint`, `respondComplaint`, `closeComplaint`, `exportComplaints`, consulta pública); hojas de prueba (`markComplaintTest`, `deleteComplaint`, `listComplaintDeletions`); solicitudes de datos personales (`verifyPrivacyRequestIdentity`, `answerPrivacyRequest`, `rejectPrivacyRequest`); por docs/00 §27, vista previa de la carta (`previewComplaintResponse`) y envío con `preview_sha256`, hoja de reclamación (`getComplaintSheet`, `publicGetComplaintSheet`), vista pública (`getComplaintPublicForm`) y formulario para el plugin (`wpGetComplaintForm`) |
 | Dashboard | DSH | 20 | 23 | Indicadores de resumen, vencimientos próximos, capacidad y búsqueda global; panel de indicadores (docs/14): catálogo (`listKpis`, `getKpi`, `updateKpi`), valores por grupo (`getKpiValuesCommercial` … `getKpiValuesWeb`), metas (`listKpiTargets`, `createKpiTarget`, `updateKpiTarget`, `deleteKpiTarget`), recálculo y exportación; tablero propio de cada indicador (`listKpiRecords`, `exportKpiRecords`) |
 | Portal | PRT | 66 | 73 | Mi cuenta y resumen; proyectos y servicios en modo consulta; `portalCreateCpanelSession`; `portalUpdateBillingProfile`; `portalSignContract`; `portalRequestServerReboot`; dominios y operaciones; comprobantes, opciones de pago con recargo, tarjeta (`portalCreateCardCheckout`, `portalGetCardCheckout`), PayPal y voucher; tickets y encuesta; contratos; cotizaciones; contactos y usuarios; notificaciones; mantenimientos; preferencias de comunicación; base de conocimientos; compra en línea (`portalCreateCheckoutSession`, pago con tarjeta, PayPal o voucher); asistente; informe de respaldos y restauraciones; términos por aceptar (`portalAcceptLegalDocument`) |
-| **Total** | | **733** | **1090** | |
+| **Total** | | **785** | **1160** | |
 
 ## 10. Cómo se validó
 
 1. `pip install --break-system-packages openapi-spec-validator pyyaml`.
 2. Validación estructural con `openapi_spec_validator.validate()` sobre `api/openapi.yaml`, que lo detecta como OpenAPI 3.0.3. Resultado: **válido, sin errores**.
 3. Script de verificación propio, que recorre todas las operaciones:
-   - `operationId` únicos: 1156 de 1156, sin duplicados.
+   - `operationId` únicos: 1160 de 1160, sin duplicados.
    - Todo esquema con `x-table` coincide con `database/schema.sql`: cada propiedad no derivada es una columna y cada enum está dentro del `CHECK` de su columna (`tools/verificar_coherencia.py`).
    - Toda ruta `/admin` (y `/portal`) declara `x-permission` con el formato `<clave>.<entidad>.<accion>` y una clave de módulo conocida: 0 faltantes.
    - Toda operación declara `x-module`.

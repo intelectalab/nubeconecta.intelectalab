@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 692,
+  "count": 694,
   "permissions": [
     {
       "code": "assistant.conversation.update",
@@ -6131,6 +6131,26 @@
       "description": "Ver la propia suscripción del proveedor: plan, consumo contra límites, próxima factura y dominios.",
       "scope": "staff",
       "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "create",
+      "description": "Abrir y responder tickets a NubeConecta desde el panel del proveedor (Soporte de NubeConecta).",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "view",
+      "description": "Ver los tickets que la propia cuenta del proveedor abrió a NubeConecta, con sus mensajes públicos.",
+      "scope": "staff",
+      "operations": 2
     },
     {
       "code": "tenancy.tenant_usage_snapshot.view",

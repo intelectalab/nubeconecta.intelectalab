@@ -344,6 +344,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | null (por definir) | global | admin |
 | `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
 | `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
+| `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | null (por definir) | global | admin |
 | `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
 | `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
 | `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |

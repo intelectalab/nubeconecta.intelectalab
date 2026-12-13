@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 416 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 417 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -3102,6 +3102,18 @@ Criterios de aceptación:
 - P-TEN-01 con filtros por estado, plan, prueba por vencer, sobre el límite y morosos
 - P-TEN-02 con datos, plan, consumo de 30 días, dominios, facturas, eventos y migraciones
 - Suspender, cerrar y exportar exigen MFA reciente
+
+### 517 · Soporte de NubeConecta desde el panel del proveedor (High)
+
+Como proveedor, quiero pedir ayuda a NubeConecta desde mi panel, para resolver problemas sin otra cuenta ni depender del correo.
+
+Criterios de aceptación:
+- P-TEN-06 abre, lista y muestra tickets con /admin/tenancy/my-support-tickets y los permisos tenancy.tenant_support_ticket.view y tenancy.tenant_support_ticket.create
+- El ticket se crea en la organización operadora a nombre de tenant_accounts.operator_customer_id con tickets.tenant_account_id; facturación va al departamento billing y lo demás a support
+- El proveedor solo ve sus propios tickets y nunca las notas internas; el ticket de otro proveedor responde 404
+- Plan con priority_support usa tenancy.support.priority_sla_targets; los demás, helpdesk.sla.default_targets
+- Con la cuenta suspendida abre y responde; cancelada solo responde los abiertos (crear → 423); al cerrarse la cuenta sus tickets abiertos se cierran
+- La bandeja del operador muestra el proveedor y su plan y filtra por proveedor
 
 ## SaaS: planes, complementos y facturación al proveedor · `bloque-E Tenancy`
 

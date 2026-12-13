@@ -18,6 +18,7 @@ Registra como ticket todo pedido de cliente, llegue por portal, correo, WhatsApp
 - Alta rápida (help desk mínimo): cliente, servicio, canal de origen, prioridad.
 - Tickets por correo: un correo entrante crea o actualiza el ticket; adjuntos guardados; prevención de bucles de respuestas automáticas.
 - Tickets desde WhatsApp (bandeja compartida de SAL) y desde el portal.
+- En la organización operadora de NubeConecta, tickets de los proveedores abiertos desde su panel ("Soporte de NubeConecta", M-TEN, RN-TEN-017 a RN-TEN-021): llevan `tickets.tenant_account_id` y se atienden en la misma bandeja.
 - Notas internas que nunca llegan al portal ni al correo; respuestas predefinidas (plantillas de AUT con `notification_templates.category = canned_reply`); adjuntos con retención administrable.
 - Respuestas de tickets, respuestas predefinidas y artículos de la base de conocimientos escritos con el editor de textos enriquecido común (AUT, docs/00 §27), con HTML saneado; los artículos guardan su historial en `rich_text_versions`. El correo saliente lleva el HTML saneado y su versión en texto plano.
 - Indicadores del grupo Soporte del panel de DSH (tickets abiertos, primera respuesta, solución, SLA, satisfacción, carga por técnico y reaperturas; docs/14).
@@ -99,8 +100,8 @@ Todo pedido de cliente se registra como ticket aunque llegue por WhatsApp. Las n
 ### P-HLP-01 · Bandeja de tickets
 - **Propósito:** atender y priorizar tickets con su SLA.
 - **Rol principal:** support
-- **Columnas:** número, asunto, cliente, tipo, prioridad, estado, canal, departamento, nivel, responsable, vence primera respuesta, vence solución, tiempo restante, % SLA consumido, servicios vinculados, último mensaje.
-- **Filtros:** estado, prioridad, responsable (mis tickets / sin asignar), departamento, canal, tipo, cliente, marca, en riesgo de SLA, incumplidos; filtros guardados.
+- **Columnas:** número, asunto, cliente, tipo, prioridad, estado, canal, departamento, nivel, responsable, vence primera respuesta, vence solución, tiempo restante, % SLA consumido, servicios vinculados, último mensaje. En la organización operadora, los tickets de proveedores muestran además el nombre del proveedor, su plan y un distintivo si tiene soporte prioritario.
+- **Filtros:** estado, prioridad, responsable (mis tickets / sin asignar), departamento, canal, tipo, cliente, marca, en riesgo de SLA, incumplidos; en la organización operadora, proveedor y solo tickets de proveedores; filtros guardados.
 - **Acciones:** Nuevo ticket → `helpdesk.ticket.create`; Asignar o reasignar → `helpdesk.ticket.update`; Cambiar estado → `helpdesk.ticket.update`; Exportar → `helpdesk.ticket.export`.
 - **Vacío / error:** "No hay tickets en esta vista"; error de carga con reintento.
 

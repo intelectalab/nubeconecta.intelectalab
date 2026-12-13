@@ -105,7 +105,7 @@ Lista exacta de patrones y exclusiones por rol: `database/seeds/roles.json`.
 
 - `tenancy.*` solo tiene efecto en la organización operadora: administrar planes, complementos, cuentas de proveedores y sus dominios es de `admin`; `sales` ve planes y cuentas y revisa, aprueba o rechaza registros (`tenancy.tenant_signup.*`); `finance` ve planes, cuentas, consumo e historial del ciclo de vida; `support` ve cuentas y dominios.
 - Suspender, cerrar y exportar un proveedor (`tenancy.tenant_account.suspend`, `tenancy.tenant_account.terminate`, `tenancy.tenant_account.export`) exigen MFA reciente.
-- En la organización de cada inquilino, su `admin` (comodín `*`) usa `tenancy.tenant_subscription.view`, `tenancy.tenant_subscription.update` y `tenancy.tenant_subscription.export` para su propia suscripción; ningún otro permiso `tenancy.*` tiene efecto ahí.
+- En la organización de cada inquilino, su `admin` (comodín `*`) usa `tenancy.tenant_subscription.view`, `tenancy.tenant_subscription.update` y `tenancy.tenant_subscription.export` para su propia suscripción, y `tenancy.tenant_support_ticket.view` y `tenancy.tenant_support_ticket.create` para pedir soporte a NubeConecta (puede darlos a otros roles de su organización); ningún otro permiso `tenancy.*` tiene efecto ahí.
 - Las migraciones desde otros sistemas (`automation.external_migration.*`) son de `admin`; `support` las ve.
 - Las plantillas de sitio: `admin` crea plantillas, sube y publica versiones y publica sitios instalados; `sales` instala, reintenta y cancela instalaciones (`web_connector.site_template_install.create`, `web_connector.site_template_install.update`) pero recibe 403 al publicar.
 
@@ -198,7 +198,7 @@ Una prueba de serialización por recurso del portal verifica que estos campos no
 - `finance` recibe 403 en `/admin/kpi-values/commercial` y `sales` en `/admin/kpi-values/finance`; `support` ve Soporte, Operación y Reclamos; la exportación de indicadores solo incluye los grupos del rol; solo `admin` crea o cambia metas (`/admin/kpi-targets`).
 - `sales` usa el editor y ve el historial pero recibe 403 al restaurar una versión; `documentation` restaura una versión de una cláusula; nadie restaura una versión de un registro que no puede editar.
 - `GET /public/wp/whois` no acepta tokens de otra marca ni funciona sin token de sitio; `/admin/whois-lookups` lo ven `admin`, `support` y `documentation` (lectura); `sales` y `finance` reciben 403.
-- Un usuario de un inquilino recibe 403 en `/admin/tenancy/tenants` y en todo `/admin/tenancy/*` salvo `/admin/tenancy/my-subscription`; `sales` aprueba un registro pero recibe 403 al suspender o cerrar un proveedor; suspender sin MFA reciente → 403 `mfa_required`.
+- Un usuario de un inquilino recibe 403 en `/admin/tenancy/tenants` y en todo `/admin/tenancy/*` salvo `/admin/tenancy/my-subscription` y `/admin/tenancy/my-support-tickets`; un usuario de la operadora recibe 404 en `/admin/tenancy/my-support-tickets`; `sales` aprueba un registro pero recibe 403 al suspender o cerrar un proveedor; suspender sin MFA reciente → 403 `mfa_required`.
 - `sales` instala una plantilla de sitio pero recibe 403 al publicar el sitio o una versión; `support` ve una migración pero recibe 403 al ejecutarla.
 
 ## Nombres usados fuera del contrato
