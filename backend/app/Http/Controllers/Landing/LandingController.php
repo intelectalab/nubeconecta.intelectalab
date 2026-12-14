@@ -32,14 +32,42 @@ use Illuminate\View\View;
  */
 final class LandingController
 {
-    /** El host del panel no muestra la landing: va al SPA de administración. */
+    /**
+     * El host del panel y los subdominios de inquilino no muestran la landing
+     * comercial: van al panel de administración (su login resuelve la marca del
+     * inquilino por host). La landing solo se sirve en el dominio comercial.
+     */
     public function home(Request $request): View|\Illuminate\Http\RedirectResponse
     {
-        if (str_starts_with($request->getHost(), 'panel.')) {
+        $host = strtolower($request->getHost());
+
+        if (str_starts_with($host, 'panel.') || $this->isTenantHost($host)) {
             return redirect('/admin/');
         }
 
         return view('public.inicio', ['plans' => $this->activePlans()]);
+    }
+
+    /**
+     * ¿El host es el subdominio de un inquilino activo? (`<label>.<base>`, con
+     * `label` válido y distinto de www/panel). Misma regla que ResolveTenantFromHost
+     * y /internal/tls-check. Desactivado si no hay dominio base configurado.
+     */
+    private function isTenantHost(string $host): bool
+    {
+        $base = strtolower(trim((string) config('hub.tenancy.base_domain', '')));
+        if ($base === '' || $host === $base || ! str_ends_with($host, '.'.$base)) {
+            return false;
+        }
+
+        $label = substr($host, 0, -(strlen($base) + 1));
+        if ($label === '' || in_array($label, ['www', 'panel'], true) || str_contains($label, '.')
+            || preg_match('/^[a-z0-9][a-z0-9-]{0,40}$/', $label) !== 1) {
+            return false;
+        }
+
+        return Organization::query()->where('subdomain', $label)
+            ->whereNull('deleted_at')->where('status', 'active')->exists();
     }
 
     public function pricing(): View
