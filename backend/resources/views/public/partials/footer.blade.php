@@ -7,8 +7,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-space-xl pb-space-xl border-b border-secondary/40">
             <div class="lg:col-span-2 flex flex-col items-start gap-space-md">
                 <div class="flex items-center gap-space-sm">
-                    <div class="w-8 h-8 rounded-xl bg-primary-container text-on-primary flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">hub</span></div>
-                    <span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-primary">nube<span class="text-primary-fixed-dim">conecta</span></span>
+                    <img src="/img/logo-nubeconecta-claro.png" alt="NubeConecta" width="882" height="160" class="h-7 w-auto">
                 </div>
                 <p class="font-body-md text-body-md text-surface-variant max-w-sm">Tu negocio de hosting, con tu marca. Infraestructura soberana y automatización cloud para agencias y MSPs en Perú y la región andina.</p>
                 <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-tertiary/60 border border-tertiary-fixed/30 text-tertiary-fixed font-code-sm text-code-sm">

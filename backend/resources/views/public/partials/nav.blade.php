@@ -21,8 +21,7 @@
         <div class="max-w-[1280px] h-full mx-auto px-margin flex items-center justify-between">
             <div class="flex items-center gap-space-xl">
                 <a class="flex items-center gap-space-sm group" href="{{ $home }}">
-                    <div class="w-9 h-9 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shadow-[0_2px_8px_rgba(0,86,178,0.25)]"><span class="material-symbols-outlined text-[20px]">hub</span></div>
-                    <span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-secondary-fixed">nube<span class="text-primary-container">conecta</span></span>
+                    <img src="/img/logo-nubeconecta.png" alt="NubeConecta" width="882" height="160" class="h-8 w-auto">
                 </a>
                 <div class="hidden xl:flex items-center gap-space-md">
                     <div class="relative group">
