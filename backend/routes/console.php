@@ -3,6 +3,7 @@
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\RunDunningSequence;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
+use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
 use Illuminate\Foundation\Inspiring;
@@ -36,3 +37,6 @@ Schedule::job(new CheckSlaBreaches, 'default')->everyFifteenMinutes()->onOneServ
 
 // Privacidad (Ley 29733): alerta a los responsables cuando una solicitud ARCO está por vencer o venció.
 Schedule::job(new CheckPrivacyRequestDeadlines, 'default')->dailyAt('07:30')->onOneServer()->withoutOverlapping();
+
+// Monitoreo: sondea cada minuto los monitores vencidos y actualiza su estado (heartbeat es push, no se sondea).
+Schedule::job(new RunMonitorChecks, 'default')->everyMinute()->onOneServer()->withoutOverlapping();
