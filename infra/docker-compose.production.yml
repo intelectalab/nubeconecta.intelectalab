@@ -136,6 +136,9 @@ services:
       # real (sandbox=false). Las credenciales por cuenta viven en la Bóveda, no aquí.
       NAMECHEAP_SANDBOX: ${NAMECHEAP_SANDBOX:-true}
       NAMESILO_SANDBOX: ${NAMESILO_SANDBOX:-true}
+      # Nameservers del hosting por defecto para "Apuntar DNS1/DNS2" (nombres de servidor, no secretos).
+      REGISTRAR_DEFAULT_NS1: ${REGISTRAR_DEFAULT_NS1:-}
+      REGISTRAR_DEFAULT_NS2: ${REGISTRAR_DEFAULT_NS2:-}
       # Multitenancy: dominio base para subdominios por inquilino (<sub>.<base>).
       # Vacío = resolución por host desactivada. Requiere DNS wildcard + Caddy on-demand.
       HUB_TENANT_BASE_DOMAIN: ${HUB_TENANT_BASE_DOMAIN:-}
