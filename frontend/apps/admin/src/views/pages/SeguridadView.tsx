@@ -259,13 +259,13 @@ export default function SeguridadView() {
           {messageFor(settings.error)} <button className="btn sm" type="button" onClick={settings.reload}>Reintentar</button>
         </Note>
       ) : (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', alignItems: 'start' }}>
+        <div style={{ columnWidth: '360px', columnGap: '16px' }}>
           {SECTIONS.map((section) => {
             const rows = section.keys
               .map((key) => definitions.find((definition) => definition.key === key))
               .filter((definition): definition is SettingDefinition => !!definition);
             return (
-              <section className="card" key={section.title} aria-label={section.title}>
+              <section className="card" key={section.title} aria-label={section.title} style={{ breakInside: 'avoid', marginBottom: '16px' }}>
                 <div className="card-h">
                   <h2 className="sec"><Icon name={section.icon} size="sm" />{section.title}</h2>
                   {section.desc ? <p className="sub" style={{ margin: '2px 0 0' }}>{section.desc}</p> : null}
