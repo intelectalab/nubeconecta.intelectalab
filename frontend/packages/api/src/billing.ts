@@ -93,6 +93,8 @@ export type CardCheckoutStatus = 'created' | 'pending' | 'approved' | 'declined'
 export interface CardCheckout {
   id: string;
   invoice_id: string | null;
+  /** Todos los comprobantes del intento (uno en el pago individual). */
+  invoice_ids?: string[];
   status: CardCheckoutStatus;
   provider: 'mercadopago';
   amount_minor: number;
@@ -493,6 +495,9 @@ function createPaymentsApi(http: HttpClient) {
     /** Crea el intento y devuelve redirect_url (Mercado Pago). */
     portalStartCardPayment: (invoiceId: string, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<CardCheckout>>(`/api/v1/portal/invoices/${enc(invoiceId)}/card-payment`, {}, { idempotencyKey }).then(unwrap),
+    /** Un solo intento para varias facturas (misma moneda); devuelve redirect_url (Mercado Pago). */
+    portalStartCardPaymentBatch: (invoiceIds: string[], idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<CardCheckout>>('/api/v1/portal/card-payments', { invoice_ids: invoiceIds }, { idempotencyKey }).then(unwrap),
     portalCardPayment: (checkoutId: string) => http.get<Envelope<CardCheckout>>(`/api/v1/portal/card-payments/${enc(checkoutId)}`).then(unwrap),
     /** Retorno desde Mercado Pago: el backend consulta el pago a MP (no confía en la URL). */
     portalConfirmCardPayment: (checkoutId: string, paymentId?: string | null) =>

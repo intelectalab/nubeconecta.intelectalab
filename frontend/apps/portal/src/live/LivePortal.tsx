@@ -205,7 +205,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'estado') return <StatusPage />;
   if (route === 'sesiones') return <SessionsPage />;
   if (route === 'respaldos') return <RestoresPage canCreate={can('portal.restore_request.create')} />;
-  return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} />;
+  return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} canPay={can('portal.payment.create')} />;
 }
 
 /* ---------- Centro de ayuda ---------- */
@@ -1216,12 +1216,33 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
   );
 }
 
-function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void }) {
+function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; canPay: boolean }) {
   const [filter, setFilter] = useState<'pend' | 'all'>('pend');
   const [cursor, setCursor] = useState<string | null>(null);
   const res = useLoad(() => hub.billing.portalList({ filter: filter === 'pend' ? { has_balance: 'true' } : {}, sort: '-issue_date', cursor, size: 25 }), [filter, cursor]);
   const rows: Invoice[] = res.data?.data ?? [];
   const meta = res.data?.meta;
+  const [sel, setSel] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [payMsg, setPayMsg] = useState<string | null>(null);
+  const isPayable = (i: Invoice) => ['issued', 'partially_paid', 'overdue'].includes(i.status) && i.balance_minor > 0;
+  const chosen = rows.filter((i) => sel.includes(i.id) && isPayable(i));
+  const currencies = new Set(chosen.map((i) => i.currency));
+  const sameCurrency = currencies.size <= 1;
+  const total = chosen.reduce((n, i) => n + i.balance_minor, 0);
+  const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const payBatch = async () => {
+    setBusy(true);
+    setPayMsg(null);
+    try {
+      const c = await hub.billing.portalStartCardPaymentBatch(chosen.map((i) => i.id), newIdempotencyKey());
+      if (!c.redirect_url) throw new Error('Mercado Pago no devolvió el enlace de pago.');
+      window.location.assign(c.redirect_url);
+    } catch (e) {
+      setPayMsg(errorText(e));
+      setBusy(false);
+    }
+  };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead
@@ -1260,9 +1281,14 @@ function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; 
             {filter === 'pend' ? 'No tiene comprobantes pendientes.' : 'No tiene comprobantes.'}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Comprobante' }, { label: 'Emisión' }, { label: 'Vence' }, { label: 'Total', right: true }, { label: 'Saldo', right: true }, { label: 'Estado' }, { label: 'Acción', right: true }]}>
+          <Table cols={[...(canPay ? [{ label: '' }] : []), { label: 'Comprobante' }, { label: 'Emisión' }, { label: 'Vence' }, { label: 'Total', right: true }, { label: 'Saldo', right: true }, { label: 'Estado' }, { label: 'Acción', right: true }]}>
             {rows.map((i) => (
               <tr key={i.id}>
+                {canPay ? (
+                  <td>
+                    {isPayable(i) ? <input type="checkbox" aria-label={`Seleccionar ${i.number ?? 'comprobante'}`} checked={sel.includes(i.id)} onChange={() => toggle(i.id)} /> : null}
+                  </td>
+                ) : null}
                 <td className="nw">
                   <span className="mono" style={{ fontWeight: 700 }}>
                     {i.number}
@@ -1287,6 +1313,21 @@ function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; 
             ))}
           </Table>
         )}
+        {canPay && chosen.length > 0 ? (
+          <CardBody style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span>
+                <b>{chosen.length} {chosen.length === 1 ? 'factura' : 'facturas'}</b>
+                {sameCurrency ? <> · total <b>{money(total, chosen[0].currency)}</b></> : null}
+              </span>
+              <button type="button" className="btn primary" disabled={busy || !sameCurrency} onClick={() => void payBatch()}>
+                <Icon name="card" className="sm" /> {busy ? 'Redirigiendo a Mercado Pago…' : 'Pagar seleccionadas'}
+              </button>
+            </div>
+            {!sameCurrency ? <Alert tone="warn" title="Solo puedes pagar juntas facturas de la misma moneda." /> : null}
+            {payMsg ? <Alert tone="warn" role="alert" title={payMsg} /> : null}
+          </CardBody>
+        ) : null}
         <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
       </Card>
     </div>
