@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Domains\Http\Controllers\DomainContactController;
 use App\Modules\Domains\Http\Controllers\DomainController;
+use App\Modules\Domains\Http\Controllers\DomainImportController;
 use App\Modules\Domains\Http\Controllers\Portal\PortalDomainController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::delete('domains/{id}', [DomainController::class, 'destroy'])->whereUuid('id')->middleware('permission:domains.domain.delete')->name('domains.destroy');
     Route::post('domains/{id}/renew', [DomainController::class, 'renew'])->whereUuid('id')->middleware('permission:domains.domain.update')->name('domains.renew');
     Route::post('domains/{id}/nameservers', [DomainController::class, 'nameservers'])->whereUuid('id')->middleware(['permission:domains.domain.update', 'idempotency:optional'])->name('domains.nameservers');
+
+    Route::post('provider-accounts/{id}/import-domains', [DomainImportController::class, 'store'])->whereUuid('id')->middleware(['permission:domains.domain.create', 'idempotency:optional'])->name('provider-accounts.import-domains');
 
     Route::get('domains/{id}/contacts', [DomainContactController::class, 'index'])->whereUuid('id')->middleware('permission:domains.domain_contact.view')->name('domains.contacts.index');
     Route::post('domains/{id}/contacts', [DomainContactController::class, 'store'])->whereUuid('id')->middleware(['permission:domains.domain_contact.update', 'idempotency:optional'])->name('domains.contacts.store');

@@ -130,6 +130,69 @@ final class RegistrarSyncService
     }
 
     /**
+     * Importa del registrador los dominios que aún no existen localmente (solo LECTURA
+     * contra el registrador). Replica el patrón de DomainService::create: `name` es el
+     * FQDN en minúsculas y `tld` lo que sigue a la primera etiqueta ('foo.com.pe' → 'com.pe').
+     * Los nuevos quedan sin cliente (titular empresa) para que el operador los asigne.
+     * Idempotente: un dominio ya existente en la organización se omite.
+     *
+     * @return array{ok: bool, total?: int, created?: int, skipped?: int, failed?: int, error?: string}
+     */
+    public function importDomains(ProviderAccount $account): array
+    {
+        $connector = $this->connectorFor($account);
+        if (! $connector->isConfigured()) {
+            return ['ok' => false, 'error' => 'Faltan credenciales del conector o el proveedor no tiene conector por API.'];
+        }
+        $result = $connector->listDomains();
+        if (! ($result['ok'] ?? false)) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'No se pudo listar los dominios del registrador.'];
+        }
+
+        $list = (array) ($result['domains'] ?? []);
+        $created = $skipped = $failed = 0;
+        foreach ($list as $item) {
+            $name = strtolower(trim((string) ($item['name'] ?? '')));
+            if ($name === '' || ! str_contains($name, '.')) {
+                $failed++;
+
+                continue;
+            }
+            try {
+                if (Domain::query()->where('name', $name)->exists()) {
+                    $skipped++;
+
+                    continue;
+                }
+                $attrs = [
+                    'name' => $name, 'tld' => substr($name, (int) strpos($name, '.') + 1),
+                    'provider_account_id' => $account->id, 'customer_id' => null, 'holder' => 'company', 'status' => 'active',
+                ];
+                if (! empty($item['expires_at'])) {
+                    $attrs['registry_expires_at'] = $item['expires_at'];
+                }
+                if (array_key_exists('locked', $item) && $item['locked'] !== null) {
+                    $attrs['lock'] = (bool) $item['locked'];
+                }
+                $domain = new Domain($attrs);
+                $domain->sync_mode = 'api';
+                $domain->last_synced_at = now();
+                $domain->save();
+                $created++;
+            } catch (\Throwable) {
+                $failed++;
+            }
+        }
+
+        DB::table('provider_accounts')->where('id', $account->id)->update(['last_synced_at' => now()]);
+        $this->audit->record('domain.imported', 'provider_account', (string) $account->id, null, null, [
+            'total' => count($list), 'created' => $created, 'skipped' => $skipped, 'failed' => $failed,
+        ]);
+
+        return ['ok' => true, 'total' => count($list), 'created' => $created, 'skipped' => $skipped, 'failed' => $failed];
+    }
+
+    /**
      * Sincroniza los dominios locales de la cuenta con el registrador (solo lectura).
      *
      * @return array{ok: bool, domains?: int, updated?: int, failed?: int, error?: string}

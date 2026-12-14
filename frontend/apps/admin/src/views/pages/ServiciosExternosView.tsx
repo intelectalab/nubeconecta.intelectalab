@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { Chip, EmptyState, Note, PageHead, Select, Skeleton, Switch } from '../../components/ui';
 import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { providersApi } from './proveedores/shared';
+import { domainsApi } from './dominios/shared';
 
 const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo' };
 const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API' };
@@ -36,13 +37,13 @@ function ProviderBlock({ provider }: { provider: Provider }) {
 }
 
 function IntegrationCard({ account }: { account: ProviderAccount }) {
-  const { toast } = useApp(); const can = useCan(); const canEdit = can('providers.provider_account.update');
+  const { toast } = useApp(); const can = useCan(); const canEdit = can('providers.provider_account.update'); const canImport = can('domains.domain.create');
   const [reload, setReload] = useState(0);
   const res = useLoad(() => providersApi.getIntegration(account.id), [account.id, reload]);
   const [info, setInfo] = useState<ProviderAccountIntegration | null>(null);
   const [connector, setConnector] = useState(''); const [enabled, setEnabled] = useState(false);
   const [creds, setCreds] = useState<Record<string, string>>({}); const [replacing, setReplacing] = useState(false);
-  const [busy, setBusy] = useState<'' | 'save' | 'test' | 'sync'>(''); const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState<'' | 'save' | 'test' | 'sync' | 'import'>(''); const [msg, setMsg] = useState('');
   const [test, setTest] = useState<ProviderConnectionTest | null>(null); const [sync, setSync] = useState<ProviderSyncResult | null>(null);
   const apply = (r: ProviderAccountIntegration) => { setInfo(r); setConnector(r.data.connector ?? ''); setEnabled(r.data.connector_enabled); setCreds({}); setReplacing(false); };
   useEffect(() => { if (res.data) apply(res.data); }, [res.data]);
@@ -73,6 +74,15 @@ function IntegrationCard({ account }: { account: ProviderAccount }) {
     } catch (e) { setMsg(errorText(e)); } finally { setBusy(''); }
   };
 
+  const importDomains = async () => {
+    setBusy('import'); setMsg('');
+    try {
+      const r = await domainsApi.importFromRegistrar(a.id);
+      toast('Dominios importados', `${r.created} nuevos, ${r.skipped} ya existían${r.failed ? `, ${r.failed} con error` : ''}.`);
+      setReload(x => x + 1);
+    } catch (e) { setMsg(errorText(e)); } finally { setBusy(''); }
+  };
+
   return <div className="card-b"><h4 className="sec">{a.label}</h4>
     {!canEdit ? <Note>Solo puede consultar esta integración; no tiene permiso para modificarla.</Note> : null}
     <div className="form-grid">
@@ -92,6 +102,7 @@ function IntegrationCard({ account }: { account: ProviderAccount }) {
       {canEdit ? <button className="btn primary" disabled={!!busy || !dirty || (showFields && Object.values(creds).some(v => v !== '') && !filled)} onClick={() => void save()}>{busy === 'save' ? 'Guardando…' : 'Guardar'}</button> : null}
       <button className="btn" disabled={!!busy || !a.connector || dirty} onClick={() => void run('test')}><Icon name="activity" size="sm"/> {busy === 'test' ? 'Probando…' : 'Probar conexión'}</button>
       {canEdit ? <button className="btn" disabled={!!busy || !a.connector || !a.connector_enabled || dirty} onClick={() => void run('sync')}>{busy === 'sync' ? 'Sincronizando…' : 'Sincronizar'}</button> : null}
+      {canImport ? <button className="btn" disabled={!!busy || !a.connector || !a.connector_enabled || dirty} onClick={() => void importDomains()}>{busy === 'import' ? 'Importando…' : 'Importar dominios del registrador'}</button> : null}
     </div>
   </div>;
 }

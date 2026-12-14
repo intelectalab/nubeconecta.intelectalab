@@ -132,6 +132,8 @@ export interface PortalDomain {
   service: { code: string; label: string; status: string } | null;
 }
 
+export interface DomainImportResult { total: number; created: number; skipped: number; failed: number }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -153,6 +155,10 @@ export function createDomainsApi(http: HttpClient) {
     updateContact: (id: string, contactId: string, version: number, input: DomainContactUpdateInput) =>
       http.patch<Envelope<DomainContact>>(`${base}/${enc(id)}/contacts/${enc(contactId)}`, { ...input, version }).then(unwrap),
     removeContact: (id: string, contactId: string) => http.delete<void>(`${base}/${enc(id)}/contacts/${enc(contactId)}`),
+
+    /** Importa los dominios de una cuenta de registrador que aún no están en el sistema (quedan sin cliente). */
+    importFromRegistrar: (accountId: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainImportResult>>(`/api/v1/admin/provider-accounts/${enc(accountId)}/import-domains`, {}, { idempotencyKey }).then(unwrap),
 
     /** Portal del cliente: sus propios dominios (solo lectura). */
     portalList: (p: { size?: number; cursor?: string | null; sort?: string } = {}) =>
