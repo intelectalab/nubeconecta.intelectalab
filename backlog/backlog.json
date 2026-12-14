@@ -665,6 +665,12 @@
         "title": "Aprobaciones",
         "priority": "Medium",
         "description": "Como gerencia, quiero aprobar tareas sensibles antes de ejecutarlas, para controlar cambios de riesgo.\n\nCriterios de aceptación:\n- La tarea no avanza sin aprobación\n- Queda registrado quién aprobó"
+      },
+      {
+        "id": "533",
+        "title": "Hitos del proyecto a medida con acta y factura por fase",
+        "priority": "High",
+        "description": "Como soporte y finanzas, quiero que cada fase aceptada sea un hito con su acta y su factura, para cobrar solo lo entregado y saber hasta cuándo corre el soporte.\n\nCriterios de aceptación:\n- Aceptar la propuesta crea el proyecto de trabajo con un hito por fase; un reintento no crea otro (RN-SAL-014)\n- Fases condicionadas u opcionales se activan o descartan con motivo (RN-WRK-001)\n- Aceptar exige el acta firmada y emite la factura de la fase una sola vez (RN-WRK-002 y RN-WRK-003)\n- Soporte por fase y tras la salida en vivo; los tickets del cliente se marcan dentro o fuera de soporte (RN-WRK-004)"
       }
     ]
   },
@@ -700,6 +706,24 @@
         "title": "Registro de aceptación de términos",
         "priority": "Low",
         "description": "Como administrador, quiero guardar quién aceptó y cuándo, para tener evidencia.\n\nCriterios de aceptación:\n- Guarda usuario, fecha, IP y versión del documento"
+      },
+      {
+        "id": "530",
+        "title": "Propuesta de proyecto por fases con escenarios",
+        "priority": "High",
+        "description": "Como ventas o soporte, quiero armar la propuesta de un proyecto a medida con fases, alcance detallado y escenarios, para documentarla y enviarla sin hojas de cálculo aparte.\n\nCriterios de aceptación:\n- Cotización kind = project sin productos del catálogo, nunca publicada en la web, el carrito ni los shortcodes (RN-SAL-012)\n- Fases con semanas mínimas y máximas, horas, monto y activación siempre, por condición u opcional; alcance por componente con actividades y horas\n- Escenarios con precio del servicio y consumo del proveedor marcado como lo factura el proveedor, sin sumar al total; uno recomendado\n- Soporte posterior por fase y tras la salida en vivo con los valores de sales.project_quotes.*\n- Versiones, envío y PDF como cualquier cotización; aceptar exige el escenario elegido (RN-SAL-014)"
+      },
+      {
+        "id": "531",
+        "title": "Biblioteca de condiciones para propuestas",
+        "priority": "Medium",
+        "description": "Como ventas, quiero reutilizar lo que incluye, lo que no incluye, los supuestos y las aclaraciones de propuestas anteriores, para no reescribirlos en cada proyecto.\n\nCriterios de aceptación:\n- Condiciones por tipo con etiquetas, activables y desactivables\n- Al agregarlas a una propuesta se copia el texto; editar la biblioteca no cambia propuestas creadas (RN-SAL-015)\n- Biblioteca inicial con database/seeds/proposal_clauses.json al activar la función"
+      },
+      {
+        "id": "532",
+        "title": "Plano de arquitectura en la propuesta",
+        "priority": "Medium",
+        "description": "Como ventas, quiero que la propuesta lleve el plano de la arquitectura, para que el cliente vea qué se construye en cada fase.\n\nCriterios de aceptación:\n- generateQuoteDiagram dibuja desde la arquitectura por zonas, servicios, conexiones y color por fase (RN-MAP-013), o toma un plano subido\n- El plano se congela en la versión al enviarla y el PDF lo incluye (RN-SAL-013)\n- Enviar sin plano muestra una advertencia, no lo impide"
       }
     ]
   },
@@ -3131,6 +3155,12 @@
         "title": "Cambio de plan, ciclo y complementos",
         "priority": "Medium",
         "description": "Como proveedor, quiero subir o bajar de plan y sumar bloques, para pagar solo lo que uso.\n\nCriterios de aceptación:\n- Subir aplica al instante con prorrateo\n- Bajar se programa al fin del periodo y se rechaza con 422 si el consumo no cabe\n- Cada cambio deja el plan anterior en el historial"
+      },
+      {
+        "id": "529",
+        "title": "Proyectos a medida como función que el operador concede",
+        "priority": "High",
+        "description": "Como operador de NubeConecta, quiero conceder el módulo de proyectos a medida a un proveedor concreto, con precio o sin costo, para habilitarlo solo a quienes hacen consultoría e implementación sin cambiar su plan.\n\nCriterios de aceptación:\n- Función custom_projects en saas_plans.features y complemento saas_addons.kind = feature con feature_code\n- Funciones vigentes del proveedor = plan + complementos activos (RN-TEN-022); sin la función, el panel oculta el módulo y la API responde 403 feature_not_in_plan\n- Al terminar el complemento, lo creado queda en solo lectura y exportable\n- La concesión y el retiro quedan en la consola de proveedores y en auditoría"
       }
     ]
   },

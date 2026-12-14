@@ -85,7 +85,7 @@ Dos vistas, una sola fuente: la vista del cliente usa `public_label` y solo mét
 ### P-MAP-07 · Arquitecturas de referencia
 - **Propósito:** diseñar combinaciones probadas de proveedores (servidor, almacenamiento de objetos, CDN, DNS, respaldos), estimar su costo mensual y aplicarlas a un cliente (docs/00 §29).
 - **Rol principal:** support (ventas en lectura para cotizar)
-- **Campos:** código, nombre, caso de uso, estado, moneda de estimación; componentes con clave, tipo, rol, proveedor y producto sugeridos, tamaño, costo mensual y salida de datos estimados, a qué componentes envía datos; diagrama por proveedor; estimación por proveedor (con `finance.cost.view`).
+- **Campos:** código, nombre, caso de uso, estado, moneda de estimación; componentes con clave, tipo, rol, proveedor y producto sugeridos, servicio concreto (`service_label`), zona en el plano (`zone`, por ejemplo "VPC > Zona a > Subred pública") y fase en que se implementa (`phase`), tamaño, costo mensual y salida de datos estimados, a qué componentes envía datos; vista del plano (RN-MAP-013); diagrama por proveedor; estimación por proveedor (con `finance.cost.view`).
 - **Acciones:** Crear → `service_map.architecture_template.create`; Editar y publicar → `service_map.architecture_template.update`; Aplicar a un cliente → `service_map.client_project.create`; Eliminar → `service_map.architecture_template.delete`.
 - **Vacío / error:** sin plantillas, las de ejemplo en borrador; 422 si `connects_to` nombra una clave inexistente; 409 al aplicar una plantilla no publicada.
 

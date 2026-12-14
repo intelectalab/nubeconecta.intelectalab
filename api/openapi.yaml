@@ -18828,6 +18828,144 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/proposal-clauses:
+    get:
+      tags:
+      - Sales (SAL)
+      operationId: listProposalClauses
+      summary: Listar la biblioteca de condiciones de propuestas
+      description: 'Requiere la función custom_projects (RN-TEN-022).'
+      x-permission: sales.proposal_clause.view
+      x-module: SAL
+      parameters:
+      - $ref: '#/components/parameters/Filter'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/PageCursor'
+      - $ref: '#/components/parameters/Include'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalClauseCollection'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - Sales (SAL)
+      operationId: createProposalClause
+      summary: Crear condición en la biblioteca
+      x-permission: sales.proposal_clause.create
+      x-module: SAL
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalClauseInput'
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalClauseResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/proposal-clauses/{id}:
+    patch:
+      tags:
+      - Sales (SAL)
+      operationId: updateProposalClause
+      summary: Editar condición de la biblioteca (no cambia propuestas ya creadas)
+      x-permission: sales.proposal_clause.update
+      x-module: SAL
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalClauseInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalClauseResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    delete:
+      tags:
+      - Sales (SAL)
+      operationId: deleteProposalClause
+      summary: Eliminar condición de la biblioteca
+      x-permission: sales.proposal_clause.delete
+      x-module: SAL
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Eliminado.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/quotes:
     get:
       tags:
@@ -19044,11 +19182,18 @@ paths:
       - Sales (SAL)
       operationId: acceptQuote
       summary: Registrar aceptación de la cotización
+      description: 'En una cotización kind = project, guarda el escenario elegido (obligatorio si la versión tiene escenarios) y crea el proyecto de trabajo con un hito por fase (RN-SAL-014).'
       x-permission: sales.quote.update
       x-module: SAL
       parameters:
       - $ref: '#/components/parameters/PathId'
       - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteAcceptInput'
       responses:
         '200':
           description: Operación exitosa.
@@ -19121,6 +19266,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/quotes/{id}/diagram:
+    post:
+      tags:
+      - Sales (SAL)
+      operationId: generateQuoteDiagram
+      summary: Generar el plano de la arquitectura para la versión vigente
+      description: 'Dibuja la arquitectura de la versión (zonas, componentes, conexiones y color por fase) y la congela en quote_versions.diagram_file_id; también acepta un plano subido. El PDF de la propuesta lo incluye (RN-SAL-013).'
+      x-permission: sales.quote.update
+      x-module: SAL
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteDiagramInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileResource'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -28252,6 +28436,185 @@ paths:
       responses:
         '204':
           description: Sin contenido.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/work-milestones/{id}/accept:
+    post:
+      tags:
+      - Work (WRK)
+      operationId: acceptWorkMilestone
+      summary: Registrar la aceptación del hito con su acta y facturarlo
+      description: 'Exige el acta firmada; emite la factura del hito por su monto y fija el fin del soporte de la fase (RN-WRK-012).'
+      x-permission: work.work_milestone.accept
+      x-module: WRK
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkMilestoneAcceptInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkMilestoneResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/work-milestones/{id}/activate:
+    post:
+      tags:
+      - Work (WRK)
+      operationId: activateWorkMilestone
+      summary: Activar un hito (las fases condicionadas exigen motivo)
+      x-permission: work.work_milestone.update
+      x-module: WRK
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkMilestoneReasonInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkMilestoneResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/work-milestones/{id}/deliver:
+    post:
+      tags:
+      - Work (WRK)
+      operationId: deliverWorkMilestone
+      summary: Marcar el hito como entregado al cliente
+      x-permission: work.work_milestone.update
+      x-module: WRK
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkMilestoneResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/work-milestones/{id}/skip:
+    post:
+      tags:
+      - Work (WRK)
+      operationId: skipWorkMilestone
+      summary: Descartar una fase que no se ejecutará
+      x-permission: work.work_milestone.update
+      x-module: WRK
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkMilestoneReasonInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkMilestoneResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/work-projects/{id}/milestones:
+    get:
+      tags:
+      - Work (WRK)
+      operationId: listWorkMilestones
+      summary: Hitos del proyecto
+      x-permission: work.work_milestone.view
+      x-module: WRK
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkMilestoneCollection'
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -55264,10 +55627,475 @@ components:
         notes:
           type: string
           x-derived: Términos de la versión vigente (quote_versions.terms).
+        kind:
+          type: string
+          enum:
+          - standard
+          - project
+          description: project = propuesta de proyecto a medida (función custom_projects, RN-SAL-012). No usa productos del catálogo.
+        phases:
+          type: array
+          x-derived: Fases de la versión vigente (quote_phases) con su alcance (quote_phase_items). Solo kind = project.
+          items:
+            $ref: '#/components/schemas/QuotePhase'
+        scenarios:
+          type: array
+          x-derived: Escenarios de la versión vigente (quote_scenarios).
+          items:
+            $ref: '#/components/schemas/QuoteScenario'
+        clauses:
+          type: array
+          x-derived: Condiciones de la versión vigente (quote_clauses).
+          items:
+            $ref: '#/components/schemas/QuoteClause'
+        architecture_template_id:
+          type: string
+          format: uuid
+          nullable: true
+          x-derived: quote_versions.architecture_template_id de la versión vigente; de ella sale el plano.
+        support_days_per_phase:
+          type: integer
+          nullable: true
+          x-derived: quote_versions.support_days_per_phase de la versión vigente.
+        golive_support_months:
+          type: integer
+          nullable: true
+          x-derived: quote_versions.golive_support_months de la versión vigente.
+        diagram_file_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          x-derived: quote_versions.diagram_file_id de la versión vigente (plano que va en el PDF).
+        accepted_scenario_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
         deleted_at:
           type: string
           format: date-time
           readOnly: true
+    QuotePhase:
+      type: object
+      description: Fase de una propuesta de proyecto.
+      x-table: quote_phases
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        quote_version_id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        min_weeks:
+          type: integer
+          nullable: true
+        max_weeks:
+          type: integer
+          nullable: true
+        hours:
+          type: number
+          nullable: true
+        amount:
+          $ref: '#/components/schemas/Money'
+        activation:
+          type: string
+          enum:
+          - always
+          - on_trigger
+          - optional
+        trigger_description:
+          type: string
+          nullable: true
+        sort_order:
+          type: integer
+        items:
+          type: array
+          x-derived: Alcance detallado (quote_phase_items).
+          items:
+            $ref: '#/components/schemas/QuotePhaseItem'
+    QuotePhaseItem:
+      type: object
+      description: Componente y actividades de una fase.
+      x-table: quote_phase_items
+      properties:
+        component:
+          type: string
+        activities:
+          type: string
+        hours:
+          type: number
+          nullable: true
+        sort_order:
+          type: integer
+      required:
+      - component
+      - activities
+    QuoteScenario:
+      type: object
+      description: Escenario a elegir; el consumo del proveedor se muestra aparte y no suma al total.
+      x-table: quote_scenarios
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        mechanism:
+          type: string
+          nullable: true
+        service_amount:
+          $ref: '#/components/schemas/Money'
+        provider_estimate_min:
+          allOf:
+          - $ref: '#/components/schemas/ProviderMoney'
+          nullable: true
+        provider_estimate_max:
+          allOf:
+          - $ref: '#/components/schemas/ProviderMoney'
+          nullable: true
+        provider_period:
+          type: string
+          enum:
+          - monthly
+          - one_time
+        note:
+          type: string
+          nullable: true
+        is_recommended:
+          type: boolean
+        sort_order:
+          type: integer
+      required:
+      - name
+      - service_amount
+    QuoteClause:
+      type: object
+      description: Condición de una versión de cotización.
+      x-table: quote_clauses
+      properties:
+        proposal_clause_id:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          type: string
+          enum:
+          - includes
+          - excludes
+          - assumption
+          - clarification
+          - condition
+        body:
+          type: string
+        sort_order:
+          type: integer
+      required:
+      - kind
+      - body
+    QuoteAcceptInput:
+      type: object
+      description: Aceptación de la cotización.
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+          description: Escenario elegido por el cliente (obligatorio si la versión tiene escenarios).
+    QuoteDiagramInput:
+      type: object
+      description: Origen del plano de la versión vigente.
+      properties:
+        source:
+          type: string
+          enum:
+          - architecture
+          - upload
+        file_id:
+          type: string
+          format: uuid
+          description: Con source = upload, plano ya subido (PNG, SVG o PDF).
+      required:
+      - source
+    ProposalClause:
+      type: object
+      description: Condición reutilizable de la biblioteca.
+      x-table: proposal_clauses
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        kind:
+          type: string
+          enum:
+          - includes
+          - excludes
+          - assumption
+          - clarification
+          - condition
+        title:
+          type: string
+          nullable: true
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+    ProposalClauseInput:
+      type: object
+      description: Datos de escritura de una condición de la biblioteca.
+      properties:
+        kind:
+          type: string
+          enum:
+          - includes
+          - excludes
+          - assumption
+          - clarification
+          - condition
+        title:
+          type: string
+          nullable: true
+        body:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        is_active:
+          type: boolean
+      required:
+      - kind
+      - body
+    ProposalClauseCollection:
+      type: object
+      required:
+      - data
+      - meta
+      - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposalClause'
+        meta:
+          $ref: '#/components/schemas/CursorMeta'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ProposalClauseResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ProposalClause'
+    WorkMilestone:
+      type: object
+      description: Hito de un proyecto a medida (una fase de la propuesta).
+      x-table: work_milestones
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+        updated_by:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        work_project_id:
+          type: string
+          format: uuid
+          readOnly: true
+        quote_phase_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        name:
+          type: string
+        sort_order:
+          type: integer
+        activation:
+          type: string
+          enum:
+          - always
+          - on_trigger
+          - optional
+        status:
+          type: string
+          readOnly: true
+          enum:
+          - pending
+          - active
+          - delivered
+          - accepted
+          - skipped
+        hours_budget:
+          type: number
+          nullable: true
+        amount:
+          allOf:
+          - $ref: '#/components/schemas/Money'
+          nullable: true
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        activation_reason:
+          type: string
+          nullable: true
+          readOnly: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        acceptance_file_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        invoice_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        support_until:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+        skipped_reason:
+          type: string
+          nullable: true
+          readOnly: true
+    WorkMilestoneCollection:
+      type: object
+      required:
+      - data
+      - meta
+      - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkMilestone'
+        meta:
+          $ref: '#/components/schemas/CursorMeta'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    WorkMilestoneResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/WorkMilestone'
+    WorkMilestoneReasonInput:
+      type: object
+      description: Motivo de activar o descartar un hito.
+      properties:
+        reason:
+          type: string
+    WorkMilestoneAcceptInput:
+      type: object
+      description: Aceptación del hito por el cliente.
+      properties:
+        acceptance_file_id:
+          type: string
+          format: uuid
+          description: Acta de aceptación firmada, ya subida.
+        accepted_at:
+          type: string
+          format: date-time
+      required:
+      - acceptance_file_id
     QuoteCollection:
       type: object
       required:
@@ -55303,6 +56131,40 @@ components:
         notes:
           type: string
           x-derived: Términos de la versión vigente (quote_versions.terms).
+        kind:
+          type: string
+          enum:
+          - standard
+          - project
+          description: project = propuesta de proyecto a medida (función custom_projects, RN-SAL-012). No usa productos del catálogo.
+        phases:
+          type: array
+          x-derived: Fases de la versión vigente (quote_phases) con su alcance (quote_phase_items). Solo kind = project.
+          items:
+            $ref: '#/components/schemas/QuotePhase'
+        scenarios:
+          type: array
+          x-derived: Escenarios de la versión vigente (quote_scenarios).
+          items:
+            $ref: '#/components/schemas/QuoteScenario'
+        clauses:
+          type: array
+          x-derived: Condiciones de la versión vigente (quote_clauses).
+          items:
+            $ref: '#/components/schemas/QuoteClause'
+        architecture_template_id:
+          type: string
+          format: uuid
+          nullable: true
+          x-derived: quote_versions.architecture_template_id de la versión vigente; de ella sale el plano.
+        support_days_per_phase:
+          type: integer
+          nullable: true
+          x-derived: quote_versions.support_days_per_phase de la versión vigente.
+        golive_support_months:
+          type: integer
+          nullable: true
+          x-derived: quote_versions.golive_support_months de la versión vigente.
       required:
       - brand_id
       - currency
@@ -55431,6 +56293,24 @@ components:
         pdf_file_id:
           type: string
           format: uuid
+          readOnly: true
+        architecture_template_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        diagram_file_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        support_days_per_phase:
+          type: integer
+          nullable: true
+          readOnly: true
+        golive_support_months:
+          type: integer
+          nullable: true
           readOnly: true
     QuoteVersionCollection:
       type: object
@@ -60286,6 +61166,17 @@ components:
           format: date
         hours_budget: &id882
           type: number
+        quote_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          description: Propuesta de proyecto que lo originó (applyQuote al aceptar una cotización kind = project).
+        golive_support_until:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
     WorkProjectCollection:
       type: object
       required:
@@ -68594,7 +69485,24 @@ components:
           - extra_brand
           - extra_staff_user
           - assisted_migration
+          - feature
           - other
+        feature_code:
+          type: string
+          nullable: true
+          enum:
+          - wordpress_connector
+          - site_templates
+          - ai_assistant
+          - service_map
+          - vault
+          - api_access
+          - outbound_webhooks
+          - kpi_dashboard
+          - priority_support
+          - custom_portal_domain
+          - custom_projects
+          description: Con kind = feature, función que el complemento concede al proveedor aunque su plan no la tenga (RN-TEN-022).
         max_quantity:
           type: integer
         name:
@@ -68663,7 +69571,24 @@ components:
           - extra_brand
           - extra_staff_user
           - assisted_migration
+          - feature
           - other
+        feature_code:
+          type: string
+          nullable: true
+          enum:
+          - wordpress_connector
+          - site_templates
+          - ai_assistant
+          - service_map
+          - vault
+          - api_access
+          - outbound_webhooks
+          - kpi_dashboard
+          - priority_support
+          - custom_portal_domain
+          - custom_projects
+          description: Con kind = feature, función que el complemento concede al proveedor aunque su plan no la tenga (RN-TEN-022).
         max_quantity:
           type: integer
         name:
@@ -68732,6 +69657,7 @@ components:
             - kpi_dashboard
             - priority_support
             - custom_portal_domain
+            - custom_projects
           description: Funciones habilitadas por el plan.
         id:
           type: string
@@ -68823,6 +69749,7 @@ components:
             - kpi_dashboard
             - priority_support
             - custom_portal_domain
+            - custom_projects
           description: Funciones habilitadas por el plan.
         is_featured:
           type: boolean

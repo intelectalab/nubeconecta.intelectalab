@@ -40,7 +40,7 @@ Aplican a todas las pantallas del panel y del portal. Son criterio de aceptació
 Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `support`, `documentation`, `external_accountant`, `temp_technician`, `customer_admin`, `customer_user`); "público" para páginas sin sesión y "todo el personal" para pantallas comunes del panel. El permiso de cada acción está en la especificación del módulo.
 
 
-### Panel interno (216 pantallas)
+### Panel interno (217 pantallas)
 
 | Código | Pantalla | Módulo | Rol principal | Acciones clave |
 |---|---|---|---|---|
@@ -73,11 +73,12 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-SAL-02 | Prospectos | SAL · Sales | sales | Nuevo prospecto; Cambiar etapa; Reasignar; Ver historial de etapas; Cambiar a Kanban |
 | P-SAL-03 | Detalle de prospecto | SAL · Sales | sales | Registrar actividad; Crear cotización; Convertir a cliente y pedido; Marcar perdido; Vincular a cliente existente |
 | P-SAL-04 | Bandeja compartida de WhatsApp | SAL · Sales | sales | Responder; Crear prospecto; Crear ticket; Vincular a cliente; Asignar |
-| P-SAL-05 | Cotizaciones | SAL · Sales | sales | Nueva cotización; Duplicar; Exportar |
-| P-SAL-06 | Editor de cotización | SAL · Sales | sales | Guardar nueva versión; Vista previa PDF; Enviar por correo; Registrar aceptación o rechazo; Convertir a contrato |
+| P-SAL-05 | Cotizaciones | SAL · Sales | sales | Nueva cotización; Duplicar; Exportar; Nueva propuesta de proyecto (con la función `custom_projects`); filtro por tipo |
+| P-SAL-06 | Editor de cotización | SAL · Sales | sales | Guardar nueva versión; Vista previa PDF; Enviar por correo; Registrar aceptación o rechazo; Convertir a contrato; En propuestas de proyecto: fases con alcance, escenarios, condiciones desde la biblioteca, generar o subir plano y soporte posterior |
 | P-SAL-07 | Canales y formularios de captación | SAL · Sales | admin | Crear canal; Crear formulario; Copiar código de inserción; Rotar clave; Desactivar |
 | P-SAL-08 | Etapas del embudo y reglas de asignación | SAL · Sales | admin | Editar etapas; Crear regla; Editar regla; Borrar regla |
 | P-SAL-09 | Listas de mailing | SAL · Sales | sales | Crear lista; Editar criterio; Sincronizar ahora |
+| P-SAL-13 | Biblioteca de condiciones de propuestas | SAL · Sales | sales | Crear condición; Editar; Desactivar; Filtrar por tipo y etiqueta |
 | P-SAL-10 | Referidos y comisiones | SAL · Sales | sales | Crear enlace; Editar regla; Liquidar periodo (registra costo en FIN); Exportar |
 | P-SAL-11 | Reporte por canal | SAL · Sales | admin | Exportar; Abrir detalle de prospectos |
 | P-SAL-12 | Oportunidades sobre clientes actuales | SAL · Sales | sales | Convertir en oportunidad; Descartar |
@@ -180,7 +181,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-WRK-01 | Tablero de tareas | WRK · Work | support | Nueva tarea; Mover de estado; Aprobar; Exportar |
 | P-WRK-02 | Detalle de tarea | WRK · Work | support | Editar; Marcar ítem; Registrar horas; Aprobar; Completar |
 | P-WRK-03 | Plantillas y tareas recurrentes | WRK · Work | support | Crear plantilla; Editar; Programar recurrencia |
-| P-WRK-04 | Proyectos internos | WRK · Work | support | Crear proyecto; Editar |
+| P-WRK-04 | Proyectos internos | WRK · Work | support | Crear proyecto; Editar; Ver hitos del proyecto a medida: activar con motivo, entregar, aceptar con acta (emite la factura), descartar |
 | P-WRK-05 | Registro de horas y bolsas | WRK · Work | support | Registrar horas; Editar; Aprobar horas; Exportar |
 | P-WRK-06 | Cambios | WRK · Work | support | Solicitar cambio; Aprobar o rechazar; Registrar implementación; Registrar reversión; Anunciar mantenimiento |
 | P-WRK-07 | Problemas | WRK · Work | support | Crear problema; Enlazar tickets e incidentes; Registrar causa raíz |
@@ -255,7 +256,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-LRC-08 | Vista pública del Libro de Reclamaciones | LRC · Complaints | documentation | Cambiar de marca; Copiar shortcode |
 | P-LRC-09 | Responder hoja de reclamación | LRC · Complaints | documentation | Elegir plantilla; Vista previa de la carta; Enviar al consumidor; Subir imagen |
 | P-TEN-01 | Proveedores (inquilinos) | TEN · Tenancy | admin | Abrir; Suspender; Cancelar; Exportar |
-| P-TEN-02 | Detalle del proveedor | TEN · Tenancy | admin | Cambiar plan; Activar; Suspender; Cancelar; Cerrar; Exportar datos |
+| P-TEN-02 | Detalle del proveedor | TEN · Tenancy | admin | Cambiar plan; Activar; Suspender; Cancelar; Cerrar; Exportar datos; Conceder o retirar funciones por complemento (por ejemplo, proyectos a medida) |
 | P-TEN-03 | Registros desde la web | TEN · Tenancy | sales | Aprobar; Rechazar |
 | P-TEN-04 | Planes y complementos de NubeConecta | TEN · Tenancy | admin | Crear plan; Editar; Destacar; Retirar; Crear complemento |
 | P-TEN-05 | Mi suscripción (panel del proveedor) | TEN · Tenancy | admin del inquilino | Cambiar plan o ciclo; Sumar bloques; Cancelar al final del periodo; Exportar mis datos; Pagar ahora |
@@ -305,4 +306,4 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
 
 
-**Total: 253 pantallas** (216 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta y "Arquitecturas de referencia", y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).
+**Total: 254 pantallas** (217 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta, "Arquitecturas de referencia" y "Biblioteca de condiciones de propuestas", y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

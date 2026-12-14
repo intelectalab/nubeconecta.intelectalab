@@ -137,6 +137,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-MAP-010 | Una arquitectura de referencia (`architecture_templates`) combina componentes de cualquier proveedor; solo una plantilla `published` se aplica. Aplicarla crea el proyecto del cliente con un componente por cada uno de la plantilla (rol como `public_label`, proveedor y dependencias según `connects_to`) y guarda la plantilla de origen; los cambios posteriores a la plantilla no tocan proyectos ya creados. | §15, §29 | I: aplicar una plantilla de 4 componentes crea 4 `project_components` y sus `component_dependencies`. |
 | RN-MAP-011 | La estimación de una arquitectura suma por proveedor el costo mensual y el de salida de datos de cada componente, convertidos a `estimate_currency` con el tipo de cambio vigente de BIL, y marca los componentes sin costo cargado. La salida entre dos proveedores que no la cobran (por ejemplo Backblaze B2 hacia sus CDN asociadas) se carga en 0 y se explica en el componente. | §20, §29 | U: dos componentes en USD y uno en EUR → total en USD con el tipo de cambio del día. |
 | RN-MAP-012 | Un `connects_to` que nombre una clave inexistente en la plantilla, o que forme un componente conectado consigo mismo, se rechaza al guardar. | §29 | U: `connects_to = {cdn}` sin componente `cdn` → 422. |
+| RN-MAP-013 | El plano de una arquitectura agrupa los componentes por `zone` (de lo general a lo particular, separada por ">": región o red, zona, subred), rotula cada uno con `service_label` o su rol, colorea por `phase` con leyenda y dibuja una flecha por cada `connects_to`. Componentes sin zona se dibujan fuera de los grupos. | §29, §30 | U: dos componentes con zona "VPC > Zona a" quedan dentro del mismo grupo. |
 
 ---
 
@@ -195,6 +196,19 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-SAL-009 | Desde una conversación de WhatsApp se crea prospecto, ticket o se vincula a un cliente. | §24 | E: las tres acciones desde la bandeja. |
 | RN-SAL-010 | El CRM tiene vista de lista y vista Kanban sobre los mismos prospectos, filtros y permisos; las columnas del Kanban son las `pipeline_stages` activas en su orden, con el valor estimado por moneda. | §26 | E: un filtro por vendedor da los mismos prospectos en lista y Kanban; P: `sales` con alcance propio no ve tarjetas ajenas. |
 | RN-SAL-011 | Arrastrar una tarjeta a otra columna cambia la etapa con `POST /admin/leads/{id}/move-stage` (`source = board_drag`) y lo registra en `lead_stage_changes` (solo inserción) con usuario y fecha; soltarla en una etapa ganada o perdida abre la conversión o pide el motivo y, si se cancela, la tarjeta vuelve a su columna; una versión vieja responde 409 y la tarjeta vuelve. | §26 | I: arrastre crea la fila del historial; `UPDATE` del historial → 42501; E: soltar en "Perdido" sin motivo deja la tarjeta en su columna. |
+| RN-SAL-012 | Una cotización `kind = project` (propuesta de proyecto a medida) exige la función `custom_projects`. Es un documento: no usa productos del catálogo, no se publica en la web, en el carrito ni en los shortcodes y no crea suscripciones. Su total suma todas las fases y marca aparte las condicionadas y opcionales; solo se factura lo que se acepta hito a hito (RN-WRK-003). | §30 | I: cotización de proyecto con un producto del catálogo → 422; sin la función → 403. |
+| RN-SAL-013 | El plano de la propuesta se genera desde su arquitectura (zonas, componentes, conexiones y color por fase, RN-MAP-013) o se sube; al enviar la versión queda congelado en `quote_versions.diagram_file_id` y el PDF lo incluye junto con fases, alcance, escenarios y condiciones. Enviar una propuesta sin plano se permite con advertencia. Los escenarios muestran el consumo estimado del proveedor como "lo factura el proveedor": nunca suma al total. | §30 | I: PDF de una versión enviada usa el mismo plano aunque la arquitectura cambie después. |
+| RN-SAL-014 | Aceptar una propuesta con escenarios exige el escenario elegido (`accepted_scenario_id`; sin él → 422) y crea un proyecto de trabajo (`work_projects.quote_id`) con un hito por fase: la primera fase "siempre" queda activa y las demás pendientes. Un reintento no crea otro proyecto. | §10, §30 | I: aceptar dos veces la misma propuesta deja un solo proyecto. |
+| RN-SAL-015 | Las condiciones de la biblioteca (`proposal_clauses`) se copian al agregarlas a una versión (`quote_clauses`); editar la biblioteca no cambia propuestas ya creadas. Cambiar una propuesta enviada crea una versión nueva, como cualquier cotización. | §24, §30 | U: editar una condición no altera la versión 1 enviada. |
+
+## WRK — Work (proyectos a medida)
+
+| ID | Regla | Origen | Cómo se prueba |
+|---|---|---|---|
+| RN-WRK-001 | Una fase condicionada (`on_trigger`) u opcional solo se activa con motivo escrito (la condición que se cumplió o la decisión del cliente) y queda en auditoría; una fase que no se ejecutará se descarta con motivo. | §30 | E: activar sin motivo → 422 (CHECK). |
+| RN-WRK-002 | Un hito pasa a `delivered` al entregarse al cliente y a `accepted` solo con el acta de aceptación firmada adjunta. | §30 | E: aceptar sin acta → 422 (CHECK). |
+| RN-WRK-003 | Al aceptarse un hito con monto, se emite su factura (cargo único, "Fase N: nombre") y se guarda en el hito; un reintento no emite otra. Las fases pendientes o descartadas nunca se facturan. | §7, §10, §30 | I: aceptar dos veces el mismo hito → una sola factura. |
+| RN-WRK-004 | Al aceptarse un hito, su soporte posterior corre hasta `accepted_at` + `support_days_per_phase` de la propuesta; cuando todos los hitos están aceptados o descartados, el proyecto se completa y su soporte de salida en vivo corre `golive_support_months`. Un ticket del cliente dentro de esos plazos se marca "soporte incluido"; fuera de ellos, "fuera de soporte" para cotizarlo aparte. | §30 | U: fase aceptada el 1 con 7 días → soporte hasta el 8. |
 
 ## CUS — Customers (consentimiento)
 
@@ -502,7 +516,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-TEN-010 | Al cancelar se genera la exportación completa (`tenant_accounts.data_export_file_id`, enlace de un solo uso por `tenancy.offboarding.export_retention_days` días); al cerrar se fija `data_purge_after`; `PurgeClosedTenants` borra después de esa fecha, salvo comprobantes electrónicos y hojas del Libro de Reclamaciones, que se conservan exportados por el plazo legal (D-38). | §28 | I: cierre sin exportación → rechazado; purga no borra comprobantes. |
 | RN-TEN-011 | `ComputeTenantUsage` mide cada día clientes activos, marcas, usuarios del personal y almacenamiento contra el plan más los complementos; avisa al llegar a `tenancy.usage.warning_percent` y, al superarlo, da `tenancy.usage.over_limit_grace_days` días para subir de plan o sumar bloques. Pasado el plazo solo se impide crear clientes, marcas o usuarios nuevos por encima del límite (422 `plan_limit_reached`); nunca se borran, ocultan ni bloquean datos existentes. | §28 | U: 91 % → aviso; I: plazo vencido → 422 al crear el cliente 101; ver y editar siguen. |
 | RN-TEN-012 | El precio anual es `monthly_price_minor` × (12 − `annual_free_months`). Subir de plan aplica al instante con prorrateo de BIL; bajar se programa al fin del periodo y se rechaza (422) si el consumo actual no cabe en el plan nuevo. Un plan `retired` no se ofrece, pero sus cuentas lo conservan hasta cambiar. | §28 | U: precio anual; I: bajar con exceso → 422. |
-| RN-TEN-013 | Cada función del sistema marcada en `saas_plans.features` solo está disponible para los inquilinos cuyo plan la incluye: sin ella la API responde 403 `feature_not_in_plan` y el panel oculta la opción. La organización operadora tiene todas. | §28 | I: inquilino sin `vault` → 403 en `/admin/vault`. |
+| RN-TEN-013 | Cada función del sistema marcada en `saas_plans.features` solo está disponible para los inquilinos cuyo plan la incluye o que tienen un complemento activo que la concede (RN-TEN-022): sin ella la API responde 403 `feature_not_in_plan` y el panel oculta la opción. La organización operadora tiene todas. | §28 | I: inquilino sin `vault` → 403 en `/admin/vault`. |
 | RN-TEN-014 | Un dominio propio solo pasa a `active` con el TXT de `verification_token` y el CNAME a `dns_target` correctos y el certificado emitido; hasta `tenancy.domains.max_custom_domains` por cuenta y solo con la función `custom_portal_domain`; sin verificar en `tenancy.domains.verification_max_hours` horas → `failed` con motivo. Dos cuentas no pueden tener el mismo dominio vivo. | §28 | I: CNAME incorrecto → sigue `verifying`; mismo dominio en otra cuenta → 409. |
 | RN-TEN-015 | La API pública de la web comercial no expone datos de ningún inquilino: `/public/saas/plans` devuelve solo planes `active` con `is_public`; `/public/exchange-rates/latest` devuelve el tipo de cambio ya registrado en BIL con fecha y fuente; `/public/platform-status` resume los incidentes de MON sin datos internos. Las tres usan caché de `tenancy.public.cache_minutes` minutos. | §28 | I: plan `draft` no aparece; respuesta de estado sin nombres de servidores. |
 | RN-TEN-016 | Cada cambio de `tenant_accounts.status` deja una fila en `tenant_lifecycle_events` (solo inserción) con estado anterior, nuevo, motivo y tipo de actor. | §28 | I: `UPDATE` o `DELETE` sobre `tenant_lifecycle_events` → rechazado. |
@@ -511,6 +525,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | RN-TEN-019 | El proveedor elige tipo (incidente, solicitud, consulta o facturación) y prioridad. El departamento y el responsable salen de RN-HLP-013 y RN-HLP-014 como en cualquier ticket (por defecto, facturación a `billing` y los otros tres tipos a `support`). El canal es `portal`, y los mensajes del proveedor se guardan como mensajes del cliente con el usuario del inquilino que los escribió (`ticket_messages.author_user_id`). | §28 | U: ticket de tipo facturación → departamento `billing`; tipo `complaint` o `security` → 422. |
 | RN-TEN-020 | Si el plan vigente del proveedor tiene la función `priority_support`, el SLA del ticket sale de `tenancy.support.priority_sla_targets`; si no, de `helpdesk.sla.default_targets` del operador. El SLA se fija al crear el ticket: un cambio de plan posterior no recalcula los tickets abiertos. | §23, §28 | U: plan con soporte prioritario y ticket crítico → vencimientos según el ajuste; plan sin la función → tiempos normales. |
 | RN-TEN-021 | Excepción a la solo lectura de RN-TEN-009: con la cuenta en prueba, activa, morosa o suspendida el proveedor abre y responde tickets. Con la cuenta cancelada solo ve y responde los que ya tenía abiertos (crear → 423). Al cerrarse la cuenta, sus tickets abiertos pasan a cerrados con un mensaje del sistema. | §28 | I: cuenta suspendida crea ticket → 201; cuenta cancelada crea ticket → 423 y responde uno abierto → 201; cierre de la cuenta → tickets abiertos cerrados. |
+| RN-TEN-022 | El operador concede una función a un proveedor concreto con un complemento `saas_addons.kind = feature` (con precio o sin costo) en `tenant_addons`, sin cambiar su plan. Las funciones vigentes del proveedor son las de su plan más las de sus complementos activos. Al terminar el complemento la función se apaga: lo ya creado queda en solo lectura y exportable, nunca se borra. Proyectos a medida (`custom_projects`) se concede así. | §28, §30 | I: proveedor sin la función en su plan y con el complemento activo → 200 en `/admin/proposal-clauses`; complemento terminado → 403 `feature_not_in_plan` al crear y 200 al leer. |
 
 ---
 
@@ -518,16 +533,17 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 
 | Módulo | Reglas |
 |---|---|
-| BIL (facturación 31, cobranza 11, pagos 16) | 58 |
-| SRV (servicios 13, portal 7) | 20 |
-| MAP | 9 |
+| BIL (facturación, cobranza y pagos) | 58 |
+| SRV (servicios y portal) | 20 |
+| MAP | 13 |
 | DOM | 18 |
 | CTR | 8 |
-| SAL | 11 |
+| SAL | 15 |
+| WRK | 4 |
 | CUS | 2 |
 | VLT | 10 |
 | HLP | 15 |
-| INV | 8 |
+| INV | 17 |
 | CLD | 8 |
 | CFG | 9 |
 | WCN | 24 |
@@ -536,12 +552,12 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | CAT | 13 |
 | ORD | 16 |
 | AIA | 11 |
-| MON | 11 |
+| MON | 12 |
 | LRC | 16 |
 | DSH | 6 |
 | AUT | 5 |
-| TEN | 21 |
-| **Total** | **313** |
+| TEN | 22 |
+| **Total** | **336** |
 
 ## Nombres usados fuera del contrato
 
@@ -553,3 +569,4 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 - Reglas RN-WCN, RN-BRD, RN-IDN, RN-CAT-006 a RN-CAT-012, RN-SAL-010, RN-SAL-011, RN-HLP-008 a RN-HLP-010 y RN-LRC-011 y RN-LRC-012 del alcance de docs/00 §26, sobre las tablas `wp_sites`, `wp_site_tokens`, `wp_cache_invalidations`, `web_forms`, `web_form_fields`, `web_form_submissions`, `brand_contact_points`, `service_types`, `service_type_fields`, `service_field_values`, `email_login_codes`, `trusted_devices`, `password_histories`, `lead_stage_changes` y `complaint_deletions`. Reglas RN-DSH, RN-AUT, RN-DOM-015 a RN-DOM-017, RN-WCN-017 a RN-WCN-020, RN-CAT-013 y RN-LRC-013 a RN-LRC-016 del alcance de docs/00 §27, sobre las tablas `kpi_definitions`, `kpi_targets`, `kpi_snapshots`, `rich_text_versions` y `whois_lookups` y las columnas nuevas de `notification_templates`, `complaints`, `complaint_responses` y `vps_plan_specs`. Las reglas RN-WEB-001 a RN-WEB-030 del antiguo CMS se retiraron; las que siguen vigentes pasaron a RN-WCN (sitios, precios, enlaces al sistema central, formularios, documentos legales y aceptación) y RN-BRD (temas).
 - Reglas RN-TEN-001 a RN-TEN-021, RN-AUT-021, RN-WCN-021 y RN-WCN-022 del alcance de docs/00 §28, sobre `organizations.kind` y las tablas de TEN, `external_migrations`, `external_migration_items`, `site_templates`, `site_template_versions` y `site_template_installs`.
 - Reglas RN-WCN-023 y RN-WCN-024 del widget embebible (docs/15), sobre `wp_sites.kind` y el alcance `embed` de `wp_site_tokens`.
+- Reglas RN-SAL-012 a RN-SAL-015, RN-WRK-001 a RN-WRK-004, RN-MAP-013 y RN-TEN-022 de proyectos a medida (docs/00 §30), sobre `quotes.kind` y las tablas `quote_phases`, `quote_phase_items`, `quote_scenarios`, `quote_clauses`, `proposal_clauses` y `work_milestones`.

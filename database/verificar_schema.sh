@@ -1051,6 +1051,53 @@ INSERT INTO architecture_template_components (organization_id, architecture_temp
 VALUES ('$ORG','00000000-0000-0000-0000-000000029201','dns','dns','DNS',100);"
 
 log ""
+log "== Proyectos a medida: propuesta por fases, escenarios, condiciones, plano e hitos (docs/00 §30)"
+expect_ok "función custom_projects concedida por complemento sin cambiar el plan" "
+INSERT INTO saas_addons (organization_id, code, name, kind, feature_code, price_minor, billing_period)
+VALUES ('$ORG','proyectos-a-medida','Proyectos a medida','feature','custom_projects',0,'monthly');"
+expect_fail "complemento de función sin indicar cuál" "23514" "
+INSERT INTO saas_addons (organization_id, code, name, kind, price_minor, billing_period)
+VALUES ('$ORG','funcion-vacia','Función','feature',0,'monthly');"
+expect_ok "propuesta de proyecto con tres fases, alcance, escenarios, condiciones y plano" "
+INSERT INTO quotes (id, organization_id, number, brand_id, customer_id, currency, kind)
+VALUES ('00000000-0000-0000-0000-000000030001','$ORG','C-PRJ-1','00000000-0000-0000-0000-0000000000d1','00000000-0000-0000-0000-0000000000f1','PEN','project');
+INSERT INTO quote_versions (id, organization_id, quote_id, version_number, currency, one_time_total_minor, architecture_template_id, support_days_per_phase, golive_support_months)
+VALUES ('00000000-0000-0000-0000-000000030002','$ORG','00000000-0000-0000-0000-000000030001',1,'PEN',600000,'00000000-0000-0000-0000-000000029201',7,3);
+INSERT INTO quote_phases (id, organization_id, quote_version_id, code, name, min_weeks, max_weeks, hours, amount_minor, currency, activation, trigger_description) VALUES
+ ('00000000-0000-0000-0000-000000030003','$ORG','00000000-0000-0000-0000-000000030002',1,'Implementación base',3,4,40,300000,'PEN','always',NULL),
+ ('00000000-0000-0000-0000-000000030004','$ORG','00000000-0000-0000-0000-000000030002',2,'Protección de borde',1,2,12,150000,'PEN','on_trigger','Tráfico sostenido sobre el umbral del informe técnico'),
+ ('00000000-0000-0000-0000-000000030005','$ORG','00000000-0000-0000-0000-000000030002',3,'Alta disponibilidad',1,2,14,150000,'PEN','on_trigger','Exigencia de recuperación inmediata');
+INSERT INTO quote_phase_items (organization_id, quote_phase_id, component, activities, hours)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030003','Red','Red privada con 6 subredes en 2 zonas',3);
+INSERT INTO quote_scenarios (organization_id, quote_version_id, name, service_amount_minor, currency, provider_estimate_min_minor, provider_estimate_max_minor, provider_currency, is_recommended)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','Hasta 2 horas de pérdida',330000,'PEN',19500,NULL,'USD',true),
+       ('$ORG','00000000-0000-0000-0000-000000030002','Recuperación inmediata',460000,'PEN',29500,33000,'USD',false);
+INSERT INTO proposal_clauses (id, organization_id, kind, body, tags)
+VALUES ('00000000-0000-0000-0000-000000030006','$ORG','excludes','Consumo de servicios del proveedor de nube, que el proveedor factura directamente al cliente.','{cloud}');
+INSERT INTO quote_clauses (organization_id, quote_version_id, proposal_clause_id, kind, body)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','00000000-0000-0000-0000-000000030006','excludes','Consumo de servicios del proveedor de nube, que el proveedor factura directamente al cliente.');"
+expect_fail "fase condicionada sin la condición que la activa" "23514" "
+INSERT INTO quote_phases (organization_id, quote_version_id, code, name, amount_minor, currency, activation)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002',4,'Fase sin condición',100000,'PEN','on_trigger');"
+expect_fail "dos escenarios recomendados en la misma versión" "23505" "
+INSERT INTO quote_scenarios (organization_id, quote_version_id, name, service_amount_minor, currency, is_recommended)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','Otro recomendado',100,'PEN',true);"
+expect_fail "condición de un tipo fuera de lista" "23514" "
+INSERT INTO proposal_clauses (organization_id, kind, body) VALUES ('$ORG','warranty','Garantía');"
+expect_ok "proyecto de trabajo con hitos desde las fases; fase 2 activada con motivo" "
+INSERT INTO work_projects (id, organization_id, code, name, customer_id, quote_id, status)
+VALUES ('00000000-0000-0000-0000-000000030007','$ORG','PRJ-AWS-1','Implementación AWS','00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000030001','active');
+INSERT INTO work_milestones (organization_id, work_project_id, quote_phase_id, name, activation, status, hours_budget, amount_minor, currency, activated_at) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000030007','00000000-0000-0000-0000-000000030003','Implementación base','always','active',40,300000,'PEN',now());
+INSERT INTO work_milestones (organization_id, work_project_id, quote_phase_id, name, activation, status, amount_minor, currency, activated_at, activation_reason) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000030007','00000000-0000-0000-0000-000000030004','Protección de borde','on_trigger','active',150000,'PEN',now(),'Tráfico sobre el umbral dos semanas seguidas');"
+expect_fail "hito aceptado sin acta" "23514" "
+UPDATE work_milestones SET status='accepted', accepted_at=now() WHERE name='Implementación base';"
+expect_fail "fase condicionada activada sin motivo" "23514" "
+INSERT INTO work_milestones (organization_id, work_project_id, name, activation, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030007','Alta disponibilidad','on_trigger','active');"
+
+log ""
 log "== NubeConecta como SaaS: operadora, inquilinos, registros y dominios (docs/00 §28)"
 TPL=00000000-0000-0000-0000-000000028001
 TAC=00000000-0000-0000-0000-000000028002

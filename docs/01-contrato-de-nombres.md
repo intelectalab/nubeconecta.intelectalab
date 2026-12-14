@@ -56,7 +56,7 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - CFG: settings (key, scope_type: global|brand|product|customer|contract, scope_id, value jsonb), setting_changes, holidays, business_hours
 - BRD: brands, legal_entities, bank_accounts, document_series, brand_themes, brand_theme_versions
 - CUS: customers, contacts, communication_consents, customer_notes
-- SAL: lead_channels, lead_forms, pipeline_stages, leads, lead_stage_changes, lead_activities, assignment_rules, referral_links, whatsapp_numbers, whatsapp_conversations, whatsapp_messages, mailing_lists, mailing_list_members, quotes, quote_versions, quote_items
+- SAL: lead_channels, lead_forms, pipeline_stages, leads, lead_stage_changes, lead_activities, assignment_rules, referral_links, whatsapp_numbers, whatsapp_conversations, whatsapp_messages, mailing_lists, mailing_list_members, quotes, quote_versions, quote_items, quote_phases, quote_phase_items, quote_scenarios, quote_clauses, proposal_clauses
 - CAT: product_categories, products, plans, plan_prices, product_addons, bundle_items, domain_tld_prices, domain_extensions, product_listings, hosting_package_specs, vps_plan_specs, storage_plan_specs, service_types, service_type_fields
 - PRV: providers, provider_accounts, provider_contacts
 - SRV: service_modalities, services, service_resources, subscriptions, service_status_history, customer_action_flags, service_field_values
@@ -71,7 +71,7 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - BIL: invoices, invoice_items, einvoice_submissions, payment_methods, payments, payment_allocations, payment_promises, credit_balances, coupons, tax_rates, exchange_rates, provider_bills, dunning_sequences, dunning_stages, dunning_events
 - FIN: costs, cost_allocations
 - HLP: sla_policies, sla_targets, tickets, ticket_messages, ticket_links, kb_categories, kb_articles, satisfaction_surveys
-- WRK: work_projects, tasks, task_checklist_items, task_dependencies, time_entries, change_requests, problems
+- WRK: work_projects, work_milestones, tasks, task_checklist_items, task_dependencies, time_entries, change_requests, problems
 - VLT: secrets, secret_grants, secret_access_logs, one_time_links
 - MON: monitors, monitor_results, incidents, incident_affected, maintenance_windows, backup_policies, backup_runs, restore_tests, alerts, backup_tool_accounts, restore_requests, dr_tests
 - AUT: automation_rules, automation_runs, notification_templates, notification_deliveries, webhook_endpoints, webhook_events, outbound_webhook_deliveries, sync_runs, imports, exports, rich_text_versions, external_migrations, external_migration_items
@@ -516,9 +516,17 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 ### TEN
 
 - `saas_plans.currency`: `PEN`, `USD`
-- `saas_plans.features`: `wordpress_connector`, `site_templates`, `ai_assistant`, `service_map`, `vault`, `api_access`, `outbound_webhooks`, `kpi_dashboard`, `priority_support`, `custom_portal_domain`
+- `saas_plans.features`: `wordpress_connector`, `site_templates`, `ai_assistant`, `service_map`, `vault`, `api_access`, `outbound_webhooks`, `kpi_dashboard`, `priority_support`, `custom_portal_domain`, `custom_projects`
 - `saas_plans.status`: `draft`, `active`, `retired`
-- `saas_addons.kind`: `extra_customers_block`, `extra_brand`, `extra_staff_user`, `assisted_migration`, `other`
+- `saas_addons.kind`: `extra_customers_block`, `extra_brand`, `extra_staff_user`, `assisted_migration`, `feature`, `other`
+- `saas_addons.feature_code`: los mismos valores de `saas_plans.features`
+- `quotes.kind`: `standard`, `project`
+- `quote_phases.activation`: `always`, `on_trigger`, `optional`
+- `quote_scenarios.provider_period`: `monthly`, `one_time`
+- `proposal_clauses.kind`: `includes`, `excludes`, `assumption`, `clarification`, `condition`
+- `quote_clauses.kind`: `includes`, `excludes`, `assumption`, `clarification`, `condition`
+- `work_milestones.activation`: `always`, `on_trigger`, `optional`
+- `work_milestones.status`: `pending`, `active`, `delivered`, `accepted`, `skipped`
 - `saas_addons.currency`: `PEN`, `USD`
 - `saas_addons.billing_period`: `monthly`, `one_time`
 - `saas_addons.status`: `active`, `retired`

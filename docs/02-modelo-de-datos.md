@@ -194,6 +194,11 @@ erDiagram
 | `quotes` | Cotización con número, estado y versión vigente | `customers` o `leads`; genera `contracts` u `orders` |
 | `quote_versions` | Historial de versiones con totales únicos y recurrentes | `quotes` |
 | `quote_items` | Líneas únicas o recurrentes | `quote_versions`, `plans` |
+| `quote_phases` | Fases de una propuesta de proyecto (`quotes.kind = project`): duración, horas, monto y activación (siempre, por condición u opcional) (docs/00 §30) | `quote_versions` |
+| `quote_phase_items` | Alcance detallado de una fase: componente, actividades y horas | `quote_phases` |
+| `quote_scenarios` | Escenarios a elegir con precio del servicio y consumo estimado del proveedor, que no suma al total | `quote_versions`, `quotes.accepted_scenario_id` |
+| `quote_clauses` | Condiciones de una versión (incluye, no incluye, supuestos, aclaraciones), copiadas de la biblioteca | `quote_versions`, `proposal_clauses` |
+| `proposal_clauses` | Biblioteca de condiciones reutilizables para propuestas | — |
 
 ### Catalog (CAT)
 
@@ -369,7 +374,8 @@ erDiagram
 
 | Tabla | Para qué sirve | Relaciones clave |
 | --- | --- | --- |
-| `work_projects` | Proyectos internos | `customers`, `client_projects` |
+| `work_projects` | Proyectos internos; los de una propuesta aceptada guardan `quote_id` y el fin del soporte posterior | `customers`, `client_projects`, `quotes` |
+| `work_milestones` | Hitos de un proyecto a medida, uno por fase: activación, entrega, acta, factura y fin del soporte de la fase (docs/00 §30) | `work_projects`, `quote_phases`, `files`, `invoices` |
 | `tasks` | Tareas con origen (ticket, alerta, renovación, conector sin API…) | `work_projects`, `customers`, `services` |
 | `task_checklist_items` | Pasos de la tarea | `tasks` |
 | `task_dependencies` | Dependencias entre tareas | `tasks` |
@@ -472,7 +478,7 @@ erDiagram
 | Tabla | Para qué sirve | Relaciones clave |
 | --- | --- | --- |
 | `saas_plans` | Planes comerciales de NubeConecta: precio, meses gratis en pago anual, límites de clientes, marcas y usuarios, funciones habilitadas; uno solo destacado | 1:N `tenant_accounts`, `tenant_signups` |
-| `saas_addons` | Complementos del plan: bloques de clientes, marcas y usuarios adicionales, migración asistida | 1:N `tenant_addons` |
+| `saas_addons` | Complementos del plan: bloques de clientes, marcas y usuarios adicionales, migración asistida y funciones concedidas a un proveedor (`kind = feature`) | 1:N `tenant_addons` |
 | `tenant_accounts` | Proveedor que usa NubeConecta (inquilino): organización propia, subdominio, plan, ciclo, estado del ciclo de vida, cliente y servicio del operador con que se le factura, exportación y purga | `organizations` (operador e inquilino), `saas_plans`, `customers`, `services`, `files` |
 | `tenant_addons` | Complementos contratados con cantidad y vigencia | `tenant_accounts`, `saas_addons` |
 | `tenant_signups` | Registros de prueba desde la web comercial o cargados por ventas, con verificación de correo, aceptación legal, UTM y HMAC de la IP | `saas_plans`, `tenant_accounts` |

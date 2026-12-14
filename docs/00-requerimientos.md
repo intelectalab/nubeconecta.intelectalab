@@ -1508,7 +1508,7 @@ La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, s
 ### Planes, complementos y cobro al proveedor
 
 - Planes (`saas_plans`) con precio mensual, meses gratis en pago anual, límites de clientes activos, marcas y usuarios del personal, y funciones habilitadas (conector WordPress, plantillas de sitio, asistente con IA, mapa de servicios, bóveda, API, webhooks salientes, panel de indicadores, soporte prioritario, dominio propio del portal). Uno solo puede estar destacado.
-- Complementos (`saas_addons`): bloques de 100 clientes, marca adicional, usuario adicional y migración asistida.
+- Complementos (`saas_addons`): bloques de 100 clientes, marca adicional, usuario adicional, migración asistida y funciones que el operador concede a un proveedor concreto aunque su plan no las tenga, con precio o sin costo (por ejemplo, proyectos a medida, sección 30).
 - Al proveedor se le factura desde la organización operadora con lo que ya existe: es un cliente (CUS) con un servicio y suscripción (SRV) del producto de NubeConecta (CAT), con facturas, cobro con tarjeta y cobranza de BIL. Ciclo mensual o anual; el anual cuesta 12 meses menos los meses gratis del plan.
 
 ### Registro desde la web y prueba gratuita
@@ -1649,3 +1649,45 @@ Ejemplos que se cargan como borradores al crear la organización (historia 528),
 
 - Con qué proveedores de servidores y de almacenamiento se construyen primero los conectores (D-40).
 - Destino definitivo de los respaldos del sistema (D-41).
+
+## 30. Proyectos a medida (módulo opcional)
+
+Algunos proveedores, además de vender hosting, servidores y dominios, hacen consultoría e implementación: montar una arquitectura en AWS, migrar un sistema, darle alta disponibilidad. Cada proyecto es distinto, pero la forma de cotizarlo y ejecutarlo se repite: una propuesta por fases con alcance detallado, escenarios entre los que elige el cliente, condiciones claras y un plano de la arquitectura; luego, fases que se entregan, se aceptan con acta y se cobran una por una. Ejemplo de referencia: una implementación en AWS en tres fases (base, protección de borde y alta disponibilidad) con escenarios de recuperación de datos.
+
+### Activación por proveedor
+
+- Es la función `custom_projects`. El operador la incluye en un plan o la concede a un proveedor concreto desde la consola de proveedores, como complemento con precio o sin costo, sin cambiarle el plan.
+- Sin la función, el proveedor no ve el módulo y la API responde 403. Si se la retiran, sus propuestas y proyectos quedan en solo lectura y exportables; nunca se borran.
+
+### La propuesta es un documento, no un producto
+
+Una propuesta de proyecto es una cotización de tipo proyecto. No usa productos del catálogo, no se publica en la web, el carrito ni los shortcodes y no crea suscripciones: sirve para armar, versionar, enviar y documentar lo que se acordó con el cliente.
+
+| Parte | Qué contiene |
+| --- | --- |
+| Datos del cliente y del proyecto | Cliente, servicio, modalidad, moneda, vigencia, fechas de emisión y revisión |
+| Fases | Por fase: nombre, semanas mínimas y máximas, horas, monto y si se ejecuta siempre, al cumplirse una condición o a elección del cliente. El total suma todas y marca aparte las condicionadas |
+| Alcance detallado | Por fase: componente, actividades incluidas y horas |
+| Escenarios | Opciones entre las que elige el cliente (por ejemplo, cuánta pérdida de datos tolera): precio del servicio y consumo estimado del proveedor de nube, que factura el proveedor y no suma al total; uno recomendado |
+| Condiciones | Qué incluye, qué no incluye, supuestos, aclaraciones y condiciones, tomadas de una biblioteca reutilizable y editables en cada propuesta |
+| Plano | La arquitectura dibujada por zonas, con flechas entre componentes y color por fase |
+| Soporte posterior | Días de soporte por correo después de cada fase y meses de soporte tras la salida en vivo |
+| Empresa | Datos de la marca y cuentas bancarias, como en cualquier comprobante |
+
+Versiones, vista previa, PDF, envío y aceptación funcionan igual que en cualquier cotización.
+
+### El plano
+
+- Se genera desde una arquitectura de referencia (sección 29). Cada componente indica dónde va (por ejemplo, "AWS us-east-1 > VPC 10.0.0.0/16 > Zona a > Subred pública"), el servicio concreto ("ALB + WAF", "RDS MySQL") y en qué fase se implementa.
+- También se puede subir un plano hecho en otra herramienta.
+- Al enviar la propuesta, el plano queda congelado en esa versión: si la arquitectura cambia después, la propuesta enviada no cambia.
+
+### Del sí del cliente al cobro
+
+1. El cliente acepta la propuesta y elige un escenario.
+2. Se crea el proyecto de trabajo con un hito por fase y la bolsa de horas de cada una.
+3. Las fases condicionadas se activan cuando se cumple su condición, con el motivo escrito; si no se ejecutarán, se descartan con motivo.
+4. Cada fase se entrega, el cliente firma el acta y, al registrarla, se emite la factura de esa fase. Lo que no se acepta no se cobra.
+5. El soporte corre por fase y tras la salida en vivo; los tickets del cliente se marcan dentro o fuera de soporte para cotizar aparte lo que no está incluido.
+
+El consumo de la nube lo paga el cliente al proveedor (modalidad "arquitectura administrada en cuenta del cliente", sección 20) o se refactura con porcentaje si así se pacta.

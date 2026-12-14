@@ -23,6 +23,10 @@
 | Almacenamiento de objetos | Buckets compatibles con S3 (AWS S3, Backblaze B2, Wasabi, Cloudflare R2 y otros) | `providers.type = storage` |
 | Salida de datos | Tráfico que sale de un proveedor hacia internet u otro proveedor; algunos lo cobran por GB y otros no | `architecture_template_components.est_egress_gb` |
 | Arquitectura de referencia | Combinación probada de componentes de varios proveedores que se estima y se aplica a un cliente | `architecture_templates`, `architecture_template_components` |
+| Proyecto a medida | Servicio de consultoría o implementación que se cotiza por fases y se ejecuta por hitos; módulo opcional que el operador concede a cada proveedor | `quotes.kind = project`, `work_milestones`, función `custom_projects` |
+| Propuesta de proyecto | Documento de la cotización de un proyecto a medida: fases, alcance, escenarios, condiciones y plano | `quotes`, `quote_phases`, `quote_scenarios`, `quote_clauses` |
+| Plano | Dibujo de la arquitectura de una propuesta, por zonas y coloreado por fase; se congela al enviar | `quote_versions.diagram_file_id` |
+| Hito | Fase de un proyecto a medida que se activa, entrega, acepta con acta y factura | `work_milestones` |
 | Conector | Clase que habla con la API de un proveedor y declara qué operaciones soporta | `app/Modules/*/Infrastructure/Connectors` |
 | Modo manual asistido | Cuando un proveedor no tiene API para algo, el sistema crea una tarea con los pasos | `tasks` |
 | Fecha real / fecha comercial | Expiración en el registrador vs. vencimiento pactado con el cliente | `domains.registry_expires_at`, `services.commercial_due_date` |

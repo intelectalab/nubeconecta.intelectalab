@@ -103,6 +103,8 @@ La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia
 
 Proveedores de servidores, almacenamiento y arquitecturas mixtas (docs/00 §29, historias 522 a 528). La venta de VPS de hoy (`VpsGateway`, `ContaboConnector`, `VpsProvisioner`, `config/hub.php` y `CONTABO_*` en `.env`) es una primera versión atada a Contabo que contradice dos reglas del kit: las credenciales salen de la bóveda de la cuenta del proveedor, nunca de `.env`, y ningún proveedor es especial. La historia 522 la adapta al contrato `ServerProvisioner` de docs/08 sin romper lo que ya funciona: Contabo pasa a ser un conector más (`providers.connector = contabo`). Los demás conectores (523 a 525) y el almacenamiento de objetos (526) se construyen sobre ese contrato; no agregues `if ($provider === ...)` en ventas, facturación ni el portal. Crear un servidor o un bucket es una compra real: en desarrollo y pruebas, solo conectores simulados o sandbox.
 
+Proyectos a medida (docs/00 §30, historias 529 a 533) es un módulo opcional: la función `custom_projects`, que el operador concede a cada proveedor por plan o por complemento (`saas_addons.kind = feature`, RN-TEN-022). Todo endpoint del módulo pasa por la misma verificación de funciones que el resto (`feature_not_in_plan`). La propuesta de proyecto es una cotización con `kind = project`: reutiliza versiones, PDF, envío y aceptación de Sales; no la conviertas en producto del catálogo ni la publiques en la web. Las fases se vuelven hitos de un proyecto de Work (`work_milestones`) y cada hito se factura con Billing al aceptarse con acta; no dupliques facturación dentro de Work.
+
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
 `backend/app/Modules/Tenancy` implementa una «Multitenancy Fase 1» con un diseño propio que **choca con el del kit**:
@@ -127,7 +129,7 @@ Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 793 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 801 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |

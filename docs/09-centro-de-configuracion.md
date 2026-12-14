@@ -232,6 +232,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `portal.actions.server_reboot.enabled` | Acción del cliente: solicitar reinicio de servidor (soporte aprueba, el sistema ejecuta). | `false` | global, customer | admin |
 | `sales.lead.followup_alert_days` | Días sin seguimiento tras los cuales un prospecto abierto genera alerta. | null (por definir) | global, brand | admin |
 | `sales.quote.validity_days` | Vigencia por defecto de una cotización. | null (por definir) | global, brand, product | admin |
+| `sales.project_quotes.support_days_per_phase` | Días de soporte por correo después de entregar cada fase de un proyecto a medida; cada propuesta puede cambiarlo. | `7` | global, brand | admin |
+| `sales.project_quotes.golive_support_months` | Meses de soporte después de la salida en vivo de un proyecto a medida; cada propuesta puede cambiarlo. | `3` | global, brand | admin |
 | `sales.referral_commission_percent` | Comisión por defecto para enlaces de referido (se copia a referral_links.commission_rate al crear el enlace). | null (por definir) | global, product | admin |
 | `contracts.expiry_notice_days` | Días antes del fin del contrato en que se avisa. | null (por definir) | global, brand, product, contract | admin, documentation |
 | `contracts.account_handover.notice_days` | Días antes del fin del periodo de una cuenta administrada en que se avisa y se programa la entrega. | null (por definir) | global, contract | admin, documentation |

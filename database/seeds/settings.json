@@ -2278,6 +2278,42 @@
       "unit": "days"
     },
     {
+      "key": "sales.project_quotes.support_days_per_phase",
+      "group": "Ventas",
+      "description": "Días de soporte por correo después de entregar cada fase de un proyecto a medida; cada propuesta puede cambiarlo.",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§30",
+      "unit": "days"
+    },
+    {
+      "key": "sales.project_quotes.golive_support_months",
+      "group": "Ventas",
+      "description": "Meses de soporte después de la salida en vivo de un proyecto a medida; cada propuesta puede cambiarlo.",
+      "type": "integer",
+      "default": 3,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§30",
+      "unit": "months"
+    },
+    {
       "key": "sales.referral_commission_percent",
       "group": "Ventas",
       "description": "Comisión por defecto para enlaces de referido (se copia a referral_links.commission_rate al crear el enlace).",

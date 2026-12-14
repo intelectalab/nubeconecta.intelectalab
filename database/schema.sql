@@ -2195,6 +2195,7 @@ CREATE TABLE quotes (
     lead_id         uuid NULL REFERENCES leads(id),
     owner_id        uuid NULL REFERENCES users(id),
     status          text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','sent','accepted','rejected','expired')),
+    kind            text NOT NULL DEFAULT 'standard' CHECK (kind IN ('standard','project')),   -- project: propuesta de proyecto a medida (función custom_projects, RN-SAL-012)
     current_version integer NOT NULL DEFAULT 1 CHECK (current_version >= 1),
     currency        char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
     valid_until     date NULL,
@@ -4779,6 +4780,147 @@ CREATE INDEX ON architecture_template_components (organization_id, architecture_
 COMMENT ON TABLE architecture_template_components IS 'Componente de una arquitectura de referencia: tipo, rol, proveedor y producto sugeridos, tamaño, costo estimado, salida de datos y conexiones con los demás componentes.';
 
 ALTER TABLE client_projects ADD COLUMN architecture_template_id uuid NULL REFERENCES architecture_templates(id);   -- plantilla con que se creó, si se aplicó una
+ALTER TABLE architecture_template_components ADD COLUMN zone text NULL;          -- ubicación en el plano, de lo general a lo particular: "VPC 10.0.0.0/16 > Zona a > Subred pública"
+ALTER TABLE architecture_template_components ADD COLUMN service_label text NULL; -- servicio concreto del proveedor que se dibuja: "ALB + WAF", "NAT gateway", "RDS MySQL"
+ALTER TABLE architecture_template_components ADD COLUMN phase smallint NULL CHECK (phase BETWEEN 1 AND 20);   -- fase del proyecto en que se implementa; colorea el plano
+
+-- ===== Módulos Sales y Work (SAL y WRK, continuación: proyectos a medida, función custom_projects; docs/00 §30) =====
+-- Una cotización de proyecto es el documento de la propuesta: fases con alcance y horas, escenarios,
+-- condiciones y plano. No usa productos del catálogo ni se publica en la web; al aceptarse, sus fases
+-- se vuelven hitos de un proyecto de trabajo que se facturan al aceptarse cada uno.
+
+
+CREATE TABLE quote_phases (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    code             smallint NOT NULL CHECK (code BETWEEN 1 AND 20),   -- número de fase: 1, 2, 3
+    name             text NOT NULL,
+    summary          text NULL,                    -- resumen visible en la tabla de fases
+    min_weeks        smallint NULL CHECK (min_weeks > 0),
+    max_weeks        smallint NULL CHECK (max_weeks > 0),
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    amount_minor     bigint NOT NULL CHECK (amount_minor >= 0),
+    currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    activation       text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),   -- on_trigger: se activa solo si se cumple la condición
+    trigger_description text NULL,                 -- condición operativa que activa la fase
+    sort_order       integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (quote_version_id, code),
+    CHECK (max_weeks IS NULL OR min_weeks IS NULL OR max_weeks >= min_weeks),
+    CHECK (activation <> 'on_trigger' OR trigger_description IS NOT NULL)
+);
+CREATE INDEX ON quote_phases (organization_id, quote_version_id);
+COMMENT ON TABLE quote_phases IS 'Fases de una cotización de proyecto: duración, horas, monto y si se ejecutan siempre, al cumplirse una condición o a elección del cliente.';
+
+CREATE TABLE quote_phase_items (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_phase_id   uuid NOT NULL REFERENCES quote_phases(id) ON DELETE CASCADE,
+    component        text NOT NULL,                -- "Networking (VPC)", "Base de datos"
+    activities       text NOT NULL,                -- actividades incluidas
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    sort_order       integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_phase_items (organization_id, quote_phase_id);
+COMMENT ON TABLE quote_phase_items IS 'Alcance detallado de una fase: componente, actividades incluidas y horas.';
+
+CREATE TABLE quote_scenarios (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    name             text NOT NULL,                -- "Hasta 2 horas de pérdida"
+    mechanism        text NULL,                    -- cómo se logra
+    service_amount_minor bigint NOT NULL CHECK (service_amount_minor >= 0),   -- precio del servicio en la moneda de la cotización
+    currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    provider_estimate_min_minor bigint NULL CHECK (provider_estimate_min_minor >= 0),   -- consumo estimado del proveedor, que factura el proveedor y no suma al total
+    provider_estimate_max_minor bigint NULL CHECK (provider_estimate_max_minor >= 0),
+    provider_currency char(3) NULL CHECK (provider_currency ~ '^[A-Z]{3}$'),
+    provider_period  text NOT NULL DEFAULT 'monthly' CHECK (provider_period IN ('monthly','one_time')),
+    note             text NULL,
+    is_recommended   boolean NOT NULL DEFAULT false,
+    sort_order       integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK ((provider_estimate_min_minor IS NULL) = (provider_currency IS NULL)),
+    CHECK (provider_estimate_max_minor IS NULL OR (provider_estimate_min_minor IS NOT NULL AND provider_estimate_max_minor >= provider_estimate_min_minor))
+);
+CREATE UNIQUE INDEX quote_scenarios_one_recommended ON quote_scenarios (quote_version_id) WHERE is_recommended;
+COMMENT ON TABLE quote_scenarios IS 'Escenarios entre los que elige el cliente (por ejemplo, objetivos de recuperación): precio del servicio y consumo estimado del proveedor, que se muestra aparte y no suma al total.';
+
+ALTER TABLE quotes ADD COLUMN accepted_scenario_id uuid NULL REFERENCES quote_scenarios(id);   -- escenario elegido al aceptar
+
+CREATE TABLE proposal_clauses (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id uuid NOT NULL REFERENCES organizations(id),
+    kind            text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    title           text NULL,
+    body            text NOT NULL,
+    tags            text[] NOT NULL DEFAULT '{}',  -- p. ej. aws, migracion, soporte
+    is_active       boolean NOT NULL DEFAULT true,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    deleted_at timestamptz NULL
+);
+CREATE INDEX ON proposal_clauses (organization_id, kind) WHERE deleted_at IS NULL;
+COMMENT ON TABLE proposal_clauses IS 'Biblioteca de condiciones reutilizables para propuestas de proyecto: qué incluye, qué no incluye, supuestos, aclaraciones y condiciones.';
+
+CREATE TABLE quote_clauses (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id   uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    proposal_clause_id uuid NULL REFERENCES proposal_clauses(id),   -- de qué condición de la biblioteca salió
+    kind               text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    body               text NOT NULL,                 -- copia del texto: cambiar la biblioteca no altera propuestas enviadas
+    sort_order         integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_clauses (organization_id, quote_version_id);
+COMMENT ON TABLE quote_clauses IS 'Condiciones de una versión de cotización, copiadas de la biblioteca o escritas para ese caso.';
+
+ALTER TABLE quote_versions ADD COLUMN architecture_template_id uuid NULL REFERENCES architecture_templates(id);   -- arquitectura de la que se genera el plano
+ALTER TABLE quote_versions ADD COLUMN diagram_file_id uuid NULL REFERENCES files(id);     -- plano congelado de esta versión (generado o subido); va en el PDF
+ALTER TABLE quote_versions ADD COLUMN support_days_per_phase integer NULL CHECK (support_days_per_phase >= 0);   -- soporte por correo después de entregar cada fase
+ALTER TABLE quote_versions ADD COLUMN golive_support_months integer NULL CHECK (golive_support_months >= 0);     -- soporte después de la salida en vivo
+
+ALTER TABLE work_projects ADD COLUMN quote_id uuid NULL REFERENCES quotes(id);            -- propuesta de proyecto que lo originó
+ALTER TABLE work_projects ADD COLUMN golive_support_until date NULL;                      -- fin del soporte posterior a la salida en vivo
+
+CREATE TABLE work_milestones (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    work_project_id    uuid NOT NULL REFERENCES work_projects(id),
+    quote_phase_id     uuid NULL REFERENCES quote_phases(id),
+    name               text NOT NULL,
+    sort_order         integer NOT NULL DEFAULT 0,
+    activation         text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),
+    status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','delivered','accepted','skipped')),
+    hours_budget       numeric(8,2) NULL CHECK (hours_budget >= 0),
+    amount_minor       bigint NULL CHECK (amount_minor >= 0),
+    currency           char(3) NULL CHECK (currency IN ('PEN','USD')),
+    activated_at       timestamptz NULL,
+    activation_reason  text NULL,                    -- por qué se activó una fase condicionada
+    delivered_at       timestamptz NULL,
+    accepted_at        timestamptz NULL,
+    acceptance_file_id uuid NULL REFERENCES files(id),   -- acta de aceptación firmada
+    invoice_id         uuid NULL REFERENCES invoices(id),
+    support_until      date NULL,                    -- fin del soporte por correo de esta fase
+    skipped_reason     text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK ((amount_minor IS NULL) = (currency IS NULL)),
+    CHECK (status <> 'accepted' OR (accepted_at IS NOT NULL AND acceptance_file_id IS NOT NULL)),
+    CHECK (status <> 'skipped' OR skipped_reason IS NOT NULL),
+    CHECK (activation = 'always' OR status = 'pending' OR status = 'skipped' OR activation_reason IS NOT NULL)
+);
+CREATE INDEX ON work_milestones (organization_id, work_project_id);
+COMMENT ON TABLE work_milestones IS 'Hitos de un proyecto a medida, uno por fase de la propuesta: activación, entrega, acta de aceptación, factura y fin del soporte de la fase.';
 
 -- ===== Módulo Catalog (CAT, continuación: servicios personalizados; requiere providers, brands y files) =====
 -- Tipos de servicio que el administrador crea sin programar (docs/00 §26): identidad, campos propios,
@@ -5135,7 +5277,7 @@ CREATE TABLE saas_plans (
     max_customers              integer NULL CHECK (max_customers > 0),   -- Clientes activos incluidos; NULL = sin tope.
     max_brands                 integer NULL CHECK (max_brands > 0),   -- Marcas incluidas; NULL = sin tope.
     max_staff_users            integer NULL CHECK (max_staff_users > 0),   -- Usuarios del personal incluidos; NULL = sin tope.
-    features                   text[] NOT NULL DEFAULT '{}' CHECK (features <@ ARRAY['wordpress_connector','site_templates','ai_assistant','service_map','vault','api_access','outbound_webhooks','kpi_dashboard','priority_support','custom_portal_domain']::text[]),   -- Funciones habilitadas por el plan.
+    features                   text[] NOT NULL DEFAULT '{}' CHECK (features <@ ARRAY['wordpress_connector','site_templates','ai_assistant','service_map','vault','api_access','outbound_webhooks','kpi_dashboard','priority_support','custom_portal_domain','custom_projects']::text[]),   -- Funciones habilitadas por el plan; custom_projects también se concede por complemento (saas_addons.kind = feature).
     is_public                  boolean NOT NULL DEFAULT true,   -- Se muestra en la web comercial.
     is_featured                boolean NOT NULL DEFAULT false,   -- Plan destacado ("Más elegido"); uno solo activo.
     sort_order                 integer NOT NULL DEFAULT 0,
@@ -5153,7 +5295,8 @@ CREATE TABLE saas_addons (
     organization_id            uuid NOT NULL REFERENCES organizations(id),
     code                       text NOT NULL CHECK (code ~ '^[a-z][a-z0-9_-]{1,40}$'),
     name                       text NOT NULL,
-    kind                       text NOT NULL CHECK (kind IN ('extra_customers_block','extra_brand','extra_staff_user','assisted_migration','other')),
+    kind                       text NOT NULL CHECK (kind IN ('extra_customers_block','extra_brand','extra_staff_user','assisted_migration','feature','other')),
+    feature_code               text NULL CHECK (feature_code IN ('wordpress_connector','site_templates','ai_assistant','service_map','vault','api_access','outbound_webhooks','kpi_dashboard','priority_support','custom_portal_domain','custom_projects')),   -- kind = feature: función que concede el complemento aunque el plan no la tenga (RN-TEN-022).
     unit_size                  integer NULL CHECK (unit_size > 0),   -- Unidades por bloque (100 clientes por bloque).
     price_minor                bigint NOT NULL CHECK (price_minor >= 0),
     currency                   char(3) NOT NULL DEFAULT 'USD' CHECK (currency IN ('PEN','USD')),
@@ -5165,9 +5308,10 @@ CREATE TABLE saas_addons (
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     UNIQUE (organization_id, code),
-    CHECK (kind <> 'extra_customers_block' OR unit_size IS NOT NULL)
+    CHECK (kind <> 'extra_customers_block' OR unit_size IS NOT NULL),
+    CHECK ((kind = 'feature') = (feature_code IS NOT NULL))
 );
-COMMENT ON TABLE saas_addons IS 'Complementos que el proveedor suma a su plan: bloques de clientes adicionales, marcas adicionales y migración asistida.';
+COMMENT ON TABLE saas_addons IS 'Complementos que el proveedor suma a su plan: bloques de clientes adicionales, marcas adicionales, migración asistida y funciones que el operador concede a un proveedor concreto (por ejemplo, proyectos a medida), con precio o sin costo.';
 
 CREATE TABLE tenant_accounts (
     id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
