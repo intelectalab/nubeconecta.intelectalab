@@ -8,7 +8,7 @@ export type RouteId =
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'reportes'
   | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
-  | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
+  | 'infra' | 'monitoreo' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp'
   | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
@@ -56,6 +56,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   infra: { t: 'Inventario', g: 'Infraestructura', ic: 'server' },
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },
+  'servicios-externos': { t: 'Servicios externos', g: 'Infraestructura', ic: 'link' },
   cloud: { t: 'Nube', g: 'Infraestructura', ic: 'cloud' },
   correo: { t: 'Correo y SSL', g: 'Infraestructura', ic: 'mail' },
   boveda: { t: 'Bóveda', g: 'Infraestructura', ic: 'key' },
