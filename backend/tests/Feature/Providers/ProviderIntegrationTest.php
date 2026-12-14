@@ -81,6 +81,75 @@ final class ProviderIntegrationTest extends IdentityTestCase
         $this->assertDatabaseHas('secret_access_logs', ['action' => 'connector_use']);
     }
 
+    public function test_hosting_account_connects_whm_and_tests_connection(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'WHM', 'name' => 'cPanel/WHM', 'type' => 'hosting'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Servidor principal'])->assertCreated()->json('data');
+
+        // El catálogo ofrece el conector whm para un proveedor de hosting.
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")
+            ->assertOk()->assertJsonPath('meta.supported.whm', ['host', 'username', 'token']);
+
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'whm',
+            'connector_enabled' => true,
+            'credentials' => ['host' => 'whm.example.com', 'username' => 'root', 'token' => 'WHM-TOKEN-XYZ'],
+        ])->assertOk()->assertJsonPath('data.connector', 'whm');
+
+        // Credencial en la Bóveda con kind 'whm', sin filtrar el token.
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'whm',
+        ]);
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('WHM-TOKEN-XYZ', json_encode($shown));
+
+        // Probar conexión (solo lectura: WHM version).
+        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['version' => '11.126']])]);
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
+            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.version', '11.126');
+    }
+
+    public function test_cloud_account_connects_contabo_and_tests_connection(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'CTB', 'name' => 'Contabo', 'type' => 'cloud'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Cuenta Contabo'])->assertCreated()->json('data');
+
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'contabo',
+            'connector_enabled' => true,
+            'credentials' => ['client_id' => 'cid', 'client_secret' => 'csecret', 'api_user' => 'u@x.com', 'api_password' => 'CTB-PASS'],
+        ])->assertOk()->assertJsonPath('data.connector', 'contabo');
+
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'cloud',
+        ]);
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('CTB-PASS', json_encode($shown));
+
+        // Probar conexión (solo lectura: autenticar + listar instancias).
+        Http::fake([
+            '*openid-connect/token' => Http::response(['access_token' => 'TOKEN-123']),
+            'api.contabo.com/v1/compute/instances*' => Http::response(['data' => [['instanceId' => 1]]]),
+        ]);
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
+            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.count', 1);
+    }
+
+    public function test_connector_must_match_provider_type(): void
+    {
+        $account = $this->registrarAccount();
+        // whm no aplica a un proveedor registrador.
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'whm',
+            'credentials' => ['host' => 'h', 'username' => 'u', 'token' => 't'],
+        ])->assertUnprocessable();
+    }
+
     public function test_credentials_require_all_connector_fields(): void
     {
         $account = $this->registrarAccount();

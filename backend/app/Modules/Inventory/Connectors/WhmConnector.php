@@ -32,6 +32,27 @@ final class WhmConnector implements WhmGateway
         return $this->str('host') !== '' && $this->str('username') !== '' && $this->str('token') !== '';
     }
 
+    /**
+     * Prueba de conexión de solo lectura: pide la versión de WHM (confirma host,
+     * usuario y token válidos sin tocar ninguna cuenta).
+     *
+     * @return array{ok: bool, capabilities?: list<string>, version?: ?string, error?: string}
+     */
+    public function testConnection(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'Faltan credenciales del conector (host, usuario o token).'];
+        }
+        $result = $this->call('version', []);
+
+        return [
+            'ok' => $result['ok'],
+            'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary'],
+            'version' => $result['ok'] ? (string) data_get($result['raw'] ?? [], 'data.version', '') : null,
+            'error' => $result['ok'] ? null : ($result['error'] ?? null),
+        ];
+    }
+
     public function createAccount(array $params): array
     {
         $query = [
