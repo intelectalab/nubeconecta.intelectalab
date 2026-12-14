@@ -86,6 +86,8 @@ services:
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-AlojamientoPlus}
       # Redirección global de correo (modo pruebas): si tiene valor, TODOS los correos van solo a esa dirección.
       MAIL_ALWAYS_TO: ${MAIL_ALWAYS_TO:-}
+      # Buzón de la empresa: recibe por correo las entradas de clientes (quejas y tickets). Vacío = no se envían.
+      HUB_COMPANY_INBOX: ${HUB_COMPANY_INBOX:-}
       HUB_PORTAL_URL: ${HUB_PORTAL_URL:?Set HUB_PORTAL_URL}
       # Mercado Pago (pasarela de tarjeta): las llaves solo viven en el entorno, nunca en logs ni auditoría.
       HUB_CARD_GATEWAY_DRIVER: ${HUB_CARD_GATEWAY_DRIVER:-mercadopago}

@@ -6,10 +6,12 @@ namespace Tests\Feature\Support;
 
 use App\Models\User;
 use App\Modules\Customers\Models\Contact;
+use App\Modules\Notifications\Mail\CompanyInboxMail;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
@@ -128,6 +130,45 @@ final class PortalTicketTest extends IdentityTestCase
         $this->assertArrayNotHasKey('visibility', $show->json('data.attachments.0'));
         $this->assertArrayNotHasKey('scan_status', $show->json('data.attachments.0'));
         $this->assertArrayNotHasKey('path', $show->json('data.attachments.0'));
+    }
+
+    public function test_new_ticket_and_customer_reply_notify_the_company_inbox(): void
+    {
+        Mail::fake();
+        config(['hub.support.company_inbox' => 'empresa@nube.test']);
+
+        $customer = $this->createCustomer('Cliente Aviso SAC', '20100070970');
+        $contact = $this->createPortalContact($customer['id'], 'Contacto Aviso', 'aviso@cliente.test');
+
+        $this->actAs($contact['user']);
+        $ticket = $this->postJson('/api/v1/portal/tickets', ['subject' => 'Mi servicio está caído', 'body' => 'Urgente por favor.'])
+            ->assertCreated()->json('data.id');
+
+        // El alta del ticket avisa a la empresa, con reply-to al correo del cliente.
+        Mail::assertQueued(CompanyInboxMail::class, fn (CompanyInboxMail $m): bool => $m->hasTo('empresa@nube.test')
+            && $m->replyToAddress === 'aviso@cliente.test'
+            && str_contains($m->subjectLine, 'Nuevo ticket'));
+
+        // La respuesta del cliente también avisa a la empresa.
+        $this->postJson('/api/v1/portal/tickets/'.$ticket.'/messages', ['body' => '¿Alguna novedad?'])->assertCreated();
+        Mail::assertQueued(CompanyInboxMail::class, fn (CompanyInboxMail $m): bool => $m->hasTo('empresa@nube.test')
+            && str_contains($m->subjectLine, 'Nueva respuesta del cliente'));
+
+        $this->assertSame(2, Mail::queued(CompanyInboxMail::class)->count());
+    }
+
+    public function test_no_company_inbox_configured_sends_nothing(): void
+    {
+        Mail::fake();
+        config(['hub.support.company_inbox' => null]);
+
+        $customer = $this->createCustomer('Cliente Sin Buzón SAC', '20100070988');
+        $contact = $this->createPortalContact($customer['id'], 'Contacto Sin Buzón', 'sinbuzon@cliente.test');
+
+        $this->actAs($contact['user']);
+        $this->postJson('/api/v1/portal/tickets', ['subject' => 'Consulta', 'body' => 'Hola.'])->assertCreated();
+
+        Mail::assertNotQueued(CompanyInboxMail::class);
     }
 
     /** @return array<string, mixed> */

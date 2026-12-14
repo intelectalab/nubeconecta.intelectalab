@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Support\Services;
 
+use App\Modules\Notifications\Services\CompanyInboxNotifier;
 use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Settings\Services\BusinessCalendar;
 use App\Modules\Support\Models\Complaint;
@@ -76,6 +77,7 @@ final class ComplaintRegistrar
         });
 
         $this->notify($complaint);
+        $this->notifyCompany($complaint);
 
         return $complaint->load('responses');
     }
@@ -92,6 +94,22 @@ final class ComplaintRegistrar
         } catch (\RuntimeException) {
             return $from->copy()->addDays($days);
         }
+    }
+
+    /** Aviso interno a la empresa (si hay buzón configurado): entró una queja de un cliente. */
+    private function notifyCompany(Complaint $complaint): void
+    {
+        app(CompanyInboxNotifier::class)->notify(
+            'Nueva queja '.$complaint->code.' — '.\Illuminate\Support\Str::limit((string) $complaint->complaint_type, 60),
+            [
+                'Código: '.$complaint->code.' (N.° '.$complaint->number.')',
+                'Consumidor: '.$complaint->consumer_name.' <'.$complaint->consumer_email.'>',
+                'Tipo: '.$complaint->complaint_type,
+                'Detalle: '.\Illuminate\Support\Str::limit((string) $complaint->detail, 500),
+                'Vence (plazo legal): '.(optional($complaint->due_at)->format('Y-m-d') ?? '—'),
+            ],
+            $complaint->consumer_email,
+        );
     }
 
     private function notify(Complaint $complaint): void

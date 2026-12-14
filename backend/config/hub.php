@@ -89,6 +89,14 @@ return [
         'pen_usd_rate' => (float) env('COMMERCIAL_PEN_USD_RATE', 3.70),
     ],
 
+    // Soporte: buzón de la empresa que recibe POR CORREO las entradas de clientes
+    // (quejas, tickets nuevos y respuestas del cliente). Vacío = no se envían esos
+    // avisos internos (el staff igual los ve en el feed del panel). "Por el momento"
+    // es un único buzón global; a futuro podría resolverse por marca/inquilino.
+    'support' => [
+        'company_inbox' => env('HUB_COMPANY_INBOX'),
+    ],
+
     'files' => [
         'disk' => env('FILES_DISK', 'local'),
         'max_bytes' => 10485760,
