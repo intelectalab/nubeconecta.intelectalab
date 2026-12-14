@@ -699,9 +699,78 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
 const DOMAIN_TONE: Record<PortalDomain['status'], Tone> = { active: 'ok', expired: 'danger', redemption: 'danger', pending_transfer: 'warn', transferred_out: '', not_found: '' };
 const DOMAIN_LABEL: Record<PortalDomain['status'], string> = { active: 'Activo', expired: 'Vencido', redemption: 'En redención', pending_transfer: 'Transferencia pendiente', transferred_out: 'Transferido', not_found: 'No encontrado' };
 
+/** Cambio guiado de servidores DNS: DNS del hosting (un clic) o personalizados (2 a 4). */
+function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: () => void }) {
+  const [mode, setMode] = useState<'hosting' | 'custom'>(domain.hosting_nameservers.length ? 'hosting' : 'custom');
+  const [custom, setCustom] = useState<string[]>(domain.nameservers.length >= 2 ? domain.nameservers.slice(0, 4) : ['', '']);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+
+  const setAt = (i: number, v: string) => setCustom((c) => c.map((x, j) => (j === i ? v : x)));
+  const filled = custom.map((s) => s.trim()).filter(Boolean);
+  const valid = mode === 'hosting' ? domain.hosting_nameservers.length >= 2 : filled.length >= 2;
+
+  const save = async () => {
+    if (!window.confirm('Vas a cambiar a dónde apunta tu dominio. Esto puede afectar tu sitio web y tu correo. ¿Continuar?')) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await hub.domains.portalSetNameservers(domain.id, mode === 'hosting' ? { mode } : { mode, nameservers: filled });
+      setMsg({ tone: 'ok', text: 'Listo, actualizamos los servidores DNS. Puede tardar unas horas en verse en todo internet.' });
+      onSaved();
+    } catch (err) {
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cambiar los servidores DNS.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const current = domain.nameservers.length ? domain.nameservers.map((n) => <div key={n} className="mono">{n}</div>) : <span style={{ color: 'var(--muted)' }}>Sin datos</span>;
+
+  return (
+    <div style={{ display: 'grid', gap: 12, padding: '4px 0' }}>
+      <div>
+        <b style={{ fontSize: 13 }}>Servidores DNS actuales</b>
+        <div style={{ fontSize: 13 }}>{current}</div>
+      </div>
+      {!domain.can_manage_dns ? (
+        <small className="sub">Para cambiar los servidores DNS de este dominio, contacta a soporte.</small>
+      ) : (
+        <>
+          {msg ? <Alert tone={msg.tone === 'ok' ? 'ok' : 'danger'} text={msg.text} /> : null}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+            <input type="radio" name={`ns-${domain.id}`} checked={mode === 'hosting'} disabled={!domain.hosting_nameservers.length} onChange={() => setMode('hosting')} />
+            <span>
+              <b>Usar los DNS de mi hosting</b>
+              {domain.hosting_nameservers.length ? <span className="mono" style={{ display: 'block', fontSize: 12.5 }}>{domain.hosting_nameservers.join(' · ')}</span> : null}
+            </span>
+          </label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+            <input type="radio" name={`ns-${domain.id}`} checked={mode === 'custom'} onChange={() => setMode('custom')} />
+            <b>Personalizado</b>
+          </label>
+          {mode === 'custom' ? (
+            <div style={{ display: 'grid', gap: 8, maxWidth: 360 }}>
+              {custom.map((v, i) => (
+                <input key={i} className="input" value={v} placeholder={`ns${i + 1}.tuproveedor.com`} onChange={(e) => setAt(i, e.target.value)} aria-label={`Servidor DNS ${i + 1}`} />
+              ))}
+              {custom.length < 4 ? <button type="button" className="btn sm" onClick={() => setCustom((c) => [...c, ''])}>Agregar otro servidor</button> : null}
+              <small className="sub">Escribe al menos dos servidores DNS.</small>
+            </div>
+          ) : null}
+          <div>
+            <button type="button" className="btn primary" disabled={busy || !valid} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar DNS'}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function DomainsPage() {
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
@@ -715,8 +784,8 @@ function DomainsPage() {
             Aún no hay dominios en tu cuenta.
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }]}>
-            {rows.map((d) => (
+          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }, { label: 'DNS' }]}>
+            {rows.flatMap((d) => [
               <tr key={d.id}>
                 <td>
                   <b style={{ display: 'block', fontSize: 13.5 }}>{d.name}</b>
@@ -728,8 +797,20 @@ function DomainsPage() {
                 <td className="num">{fDate(d.registry_expires_at)}</td>
                 <td className="num">{d.days_remaining === null ? '—' : `${d.days_remaining} d`}</td>
                 <td>{d.auto_renew ? 'Automática' : 'Manual'}</td>
-              </tr>
-            ))}
+                <td>
+                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? 'Cerrar' : 'Servidores DNS'}</button>
+                </td>
+              </tr>,
+              ...(openId === d.id
+                ? [
+                    <tr key={`${d.id}-dns`}>
+                      <td colSpan={6}>
+                        <NameserversPanel domain={d} onSaved={res.reload} />
+                      </td>
+                    </tr>,
+                  ]
+                : []),
+            ])}
           </Table>
         )}
       </Card>

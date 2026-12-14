@@ -129,8 +129,14 @@ export interface PortalDomain {
   days_remaining: number | null;
   auto_renew: boolean;
   nameservers: string[];
+  /** true si el cliente puede cambiar los DNS desde el portal. */
+  can_manage_dns: boolean;
+  /** DNS del hosting (opción "Usar los DNS de mi hosting"). */
+  hosting_nameservers: string[];
   service: { code: string; label: string; status: string } | null;
 }
+
+export interface PortalNameserversInput { mode: 'hosting' | 'custom'; nameservers?: string[] }
 
 export interface DomainImportResult { total: number; created: number; skipped: number; failed: number }
 
@@ -163,6 +169,8 @@ export function createDomainsApi(http: HttpClient) {
     /** Portal del cliente: sus propios dominios (solo lectura). */
     portalList: (p: { size?: number; cursor?: string | null; sort?: string } = {}) =>
       http.get<CursorPage<PortalDomain>>(`/api/v1/portal/domains${toQuery({ sort: p.sort, page: { size: p.size, cursor: p.cursor ?? undefined } })}`),
+    portalSetNameservers: (id: string, input: PortalNameserversInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<{ nameservers: string[] }>>(`/api/v1/portal/domains/${enc(id)}/nameservers`, input, { idempotencyKey }).then(unwrap),
     portalGet: (id: string) => http.get<Envelope<PortalDomain>>(`/api/v1/portal/domains/${enc(id)}`).then(unwrap),
   };
 }
