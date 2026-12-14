@@ -28,6 +28,7 @@ final class PortalContractResource extends JsonResource
             'management_fee_percent' => $this->management_fee_percent,
             'management_fee_min_minor' => $this->management_fee_min_minor,
             'included_hours' => $this->included_hours,
+            'can_sign' => $this->status === 'sent',
             'current_version' => (int) $this->current_version,
             'brand' => $brand === null ? null : ['name' => $brand->name],
             'created_at' => $this->created_at?->toIso8601String(),

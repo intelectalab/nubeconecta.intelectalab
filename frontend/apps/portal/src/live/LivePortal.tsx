@@ -200,7 +200,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
   if (route === 'dominios') return <DomainsPage />;
-  if (route === 'contratos') return <ContractsPage />;
+  if (route === 'contratos') return <ContractsPage canSign={can('portal.contract.update')} />;
   if (route === 'estado') return <StatusPage />;
   if (route === 'sesiones') return <SessionsPage />;
   if (route === 'respaldos') return <RestoresPage canCreate={can('portal.restore_request.create')} />;
@@ -821,10 +821,10 @@ function DomainsPage() {
 }
 
 const CONTRACT_TONE: Record<PortalContract['status'], Tone> = { draft: '', in_review: '', approved: 'info', sent: 'info', signed_active: 'ok', expired: 'warn', terminated: 'danger' };
-const CONTRACT_LABEL: Record<PortalContract['status'], string> = { draft: 'Borrador', in_review: 'En revisión', approved: 'Aprobado', sent: 'Enviado', signed_active: 'Vigente', expired: 'Vencido', terminated: 'Terminado' };
+const CONTRACT_LABEL: Record<PortalContract['status'], string> = { draft: 'Borrador', in_review: 'En revisión', approved: 'Aprobado', sent: 'Pendiente de tu firma', signed_active: 'Firmado / activo', expired: 'Vencido', terminated: 'Terminado' };
 const CONTRACT_KIND: Record<PortalContract['kind'], string> = { contract: 'Contrato', terms: 'Términos' };
 
-function ContractsPage() {
+function ContractsPage({ canSign }: { canSign: boolean }) {
   const res = useLoad(() => hub.contracts.portalList({ size: 100 }), []);
   const rows: PortalContract[] = res.data?.data ?? [];
   const [docId, setDocId] = useState<string | null>(null);
@@ -836,11 +836,29 @@ function ContractsPage() {
       setMsg(errorText(e));
     }
   };
+  const [signing, setSigning] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  const sign = async (c: PortalContract) => {
+    if (!window.confirm('Al firmar aceptas las condiciones del contrato. Esta acción queda registrada. ¿Continuar?')) return;
+    setSigning(c.id);
+    setMsg(null);
+    setOk(null);
+    try {
+      await hub.contracts.portalSignContract(c.id, c.current_version);
+      setOk('Contrato firmado. Ya está vigente.');
+      res.reload();
+    } catch (e) {
+      setMsg(errorText(e));
+    } finally {
+      setSigning(null);
+    }
+  };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead title="Mis contratos y acuerdos" lead="Tus contratos vigentes y documentos firmados." />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
+      {ok ? <Alert tone="ok" role="status" title={ok} /> : null}
       <Card title="Contratos" icon="file" sub={res.data ? `${rows.length} contrato(s)` : undefined}>
         {res.loading ? (
           <Loading inCard />
@@ -862,6 +880,11 @@ function ContractsPage() {
                 <td className="num">{fDate(c.ends_on)}</td>
                 <td className="r num">v{c.current_version}</td>
                 <td className="r">
+                  {canSign && c.can_sign ? (
+                    <button type="button" className="btn sm primary" disabled={signing === c.id} onClick={() => void sign(c)}>
+                      <Icon name="check" className="sm" /> {signing === c.id ? 'Firmando…' : 'Aceptar y firmar'}
+                    </button>
+                  ) : null}{' '}
                   <button type="button" className="btn sm" onClick={() => setDocId(c.id)}>
                     <Icon name="eye" className="sm" /> Documento
                   </button>

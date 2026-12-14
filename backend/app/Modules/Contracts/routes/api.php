@@ -22,9 +22,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::delete('contracts/{id}', [ContractController::class, 'destroy'])->whereUuid('id')->middleware('permission:contracts.contract.delete')->name('contracts.destroy');
 });
 
-// Portal del cliente: sus propios contratos (solo lectura).
+// Portal del cliente: sus propios contratos (lectura y firma).
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
     Route::get('contracts', [PortalContractController::class, 'index'])->middleware('permission:portal.contract.view')->name('contracts.index');
     Route::get('contracts/{id}', [PortalContractController::class, 'show'])->whereUuid('id')->middleware('permission:portal.contract.view')->name('contracts.show');
     Route::get('contracts/{id}/document', [PortalContractController::class, 'document'])->whereUuid('id')->middleware('permission:portal.contract.view')->name('contracts.document');
+    Route::post('contracts/{id}/sign', [PortalContractController::class, 'sign'])->whereUuid('id')->middleware(['permission:portal.contract.update', 'idempotency:optional'])->name('contracts.sign');
 });

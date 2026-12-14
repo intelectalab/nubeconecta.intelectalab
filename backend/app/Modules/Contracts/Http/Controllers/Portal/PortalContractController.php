@@ -6,7 +6,9 @@ namespace App\Modules\Contracts\Http\Controllers\Portal;
 
 use App\Modules\Contracts\Http\Resources\PortalContractResource;
 use App\Modules\Contracts\Models\Contract;
+use App\Modules\Contracts\Services\ContractService;
 use App\Modules\Customers\Support\PortalCustomer;
+use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Pagination\CursorPagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,5 +58,23 @@ final class PortalContractController
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'",
         ]);
+    }
+
+    /** El cliente acepta y firma un contrato enviado (sent → signed_active). Solo el propio; uno ajeno responde 404. */
+    public function sign(Request $request, string $id, ContractService $contracts): JsonResponse
+    {
+        $data = $request->validate(['version' => ['required', 'integer']]);
+        $contract = Contract::query()
+            ->where('customer_id', PortalCustomer::id($request))
+            ->findOrFail($id);
+
+        if ($contract->status !== 'sent') {
+            throw new ProblemException(409, 'contract_not_signable', 'Este contrato no está pendiente de firma.', ['status' => $contract->status]);
+        }
+
+        $signed = $contracts->sign($contract, (int) $data['version'], ['signed_by' => 'customer', 'signed_by_user_id' => $request->user()?->id, 'ip' => $request->ip()]);
+        $signed->load('brand:id,name');
+
+        return (new PortalContractResource($signed))->response()->header('Cache-Control', 'no-store');
     }
 }
