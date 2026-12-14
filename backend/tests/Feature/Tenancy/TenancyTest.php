@@ -57,6 +57,57 @@ final class TenancyTest extends IdentityTestCase
         $this->assertDatabaseHas('roles', ['organization_id' => $tenantId, 'code' => 'superadmin', 'is_system' => true]);
     }
 
+    public function test_tenant_onboarding_creates_brand_and_installs_chosen_template(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+        $this->seed(\Database\Seeders\SiteTemplateSeeder::class);
+        $template = DB::table('site_templates')->where('status', 'published')->first();
+
+        $res = $this->postJson('/api/v1/admin/tenancy/tenants', [
+            'name' => 'Hosting Juan', 'slug' => 'hosting-juan',
+            'admin_name' => 'Juan', 'admin_email' => 'juan@hostingjuan.test',
+            'has_commercial_site' => true, 'commercial_site_url' => 'https://hostingjuan.com',
+            'site_template_id' => $template->id,
+        ])->assertCreated();
+
+        $tenantId = $res->json('data.id');
+        $brandId = $res->json('meta.brand.id');
+
+        $this->assertNotEmpty($brandId);
+        $this->assertSame('queued', $res->json('meta.site_install.status'));
+        $this->assertDatabaseHas('brands', ['id' => $brandId, 'organization_id' => $tenantId, 'domain' => 'https://hostingjuan.com', 'status' => 'active']);
+        $this->assertDatabaseHas('legal_entities', ['organization_id' => $tenantId]);
+        $this->assertDatabaseHas('site_template_installs', ['brand_id' => $brandId, 'status' => 'queued']);
+    }
+
+    public function test_tenant_without_template_gets_brand_but_no_install(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+
+        $res = $this->postJson('/api/v1/admin/tenancy/tenants', [
+            'name' => 'Hosting Sin Sitio', 'slug' => 'hosting-sinsitio',
+            'admin_name' => 'Ana', 'admin_email' => 'ana@sinsitio.test',
+            'has_commercial_site' => false,
+        ])->assertCreated();
+
+        $brandId = $res->json('meta.brand.id');
+        $this->assertNotEmpty($brandId);
+        $this->assertNull($res->json('meta.site_install'));
+        $this->assertDatabaseHas('brands', ['id' => $brandId, 'domain' => null]);
+        $this->assertSame(0, DB::table('site_template_installs')->where('brand_id', $brandId)->count());
+    }
+
+    public function test_commercial_site_url_is_required_when_has_commercial_site_is_true(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+
+        $this->postJson('/api/v1/admin/tenancy/tenants', [
+            'name' => 'Hosting X', 'slug' => 'hosting-x',
+            'admin_name' => 'X', 'admin_email' => 'x@hx.test',
+            'has_commercial_site' => true,
+        ])->assertStatus(422)->assertJsonValidationErrors(['commercial_site_url']);
+    }
+
     public function test_new_tenant_admin_can_log_in_with_the_temporary_password(): void
     {
         [$admin, $password] = $this->provisionTenant('hosting-c', 'adminc@hostingc.test');

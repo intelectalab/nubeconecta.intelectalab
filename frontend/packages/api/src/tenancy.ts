@@ -76,6 +76,10 @@ export interface TenantInput {
   saas_renewal_date?: string | null;
   admin_name: string;
   admin_email: string;
+  /** Sitio comercial del inquilino: ¿ya tiene web propia? y, opcional, qué plantilla elige. */
+  has_commercial_site?: boolean;
+  commercial_site_url?: string | null;
+  site_template_id?: string | null;
 }
 
 /** Alta de inquilino: el inquilino creado + su primer admin y la contraseña temporal (se muestra UNA vez). */
@@ -83,6 +87,10 @@ export interface TenantCreated {
   tenant: Tenant;
   admin: { id: string; email: string };
   temporary_password: string;
+  /** Marca inicial creada para el inquilino. */
+  brand?: { id: string; name: string } | null;
+  /** Instalación de la plantilla elegida (si eligió una), en cola para que el equipo la arme. */
+  site_install?: { id: string; status: string } | null;
 }
 
 /* --- "Mi suscripción" del inquilino (Fase 2) --- */
@@ -119,7 +127,12 @@ interface Envelope<T> {
 }
 interface CreatedEnvelope {
   data: Tenant;
-  meta: { admin: { id: string; email: string }; temporary_password: string };
+  meta: {
+    admin: { id: string; email: string };
+    temporary_password: string;
+    brand?: { id: string; name: string } | null;
+    site_install?: { id: string; status: string } | null;
+  };
 }
 
 export function createTenancyApi(http: HttpClient) {
@@ -136,7 +149,7 @@ export function createTenancyApi(http: HttpClient) {
     createTenant: (input: TenantInput, idempotencyKey = newIdempotencyKey()): Promise<TenantCreated> =>
       http
         .post<CreatedEnvelope>(tenants, input, { idempotencyKey })
-        .then((r) => ({ tenant: r.data, admin: r.meta.admin, temporary_password: r.meta.temporary_password })),
+        .then((r) => ({ tenant: r.data, admin: r.meta.admin, temporary_password: r.meta.temporary_password, brand: r.meta.brand ?? null, site_install: r.meta.site_install ?? null })),
     suspendTenant: (id: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/suspend`, {}).then(unwrap),
     reactivateTenant: (id: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/reactivate`, {}).then(unwrap),
     changeTenantPlan: (id: string, planId: string) => http.patch<Envelope<Tenant>>(`${tenants}/${enc(id)}/plan`, { saas_plan_id: planId }).then(unwrap),
