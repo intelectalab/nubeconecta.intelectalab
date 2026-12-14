@@ -116,5 +116,8 @@ export function createServicesApi(http: HttpClient) {
         `${portal}/${enc(id)}/access/reveal`,
         code ? { code } : {},
       ).then(unwrap),
+    /** Entrar a cPanel con un clic: devuelve una URL de sesión de un solo uso (404 si el servicio no es de hosting). */
+    portalOpenCpanel: (id: string) =>
+      http.post<Envelope<{ url: string }>>(`${portal}/${enc(id)}/cpanel-session`, {}).then(unwrap),
   };
 }

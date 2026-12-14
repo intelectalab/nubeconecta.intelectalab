@@ -50,7 +50,7 @@ final class WhmConnector implements WhmGateway
 
         return [
             'ok' => $result['ok'],
-            'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary'],
+            'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary', 'create_user_session'],
             'count' => $result['ok'] && is_array($accts) ? count($accts) : null,
             'error' => $result['ok'] ? null : ($result['error'] ?? null),
         ];
@@ -100,6 +100,18 @@ final class WhmConnector implements WhmGateway
         $acct = $result['raw']['data']['acct'][0] ?? null;
 
         return is_array($acct) ? $acct : null;
+    }
+
+    public function createUserSession(string $username, string $service = 'cpaneld'): array
+    {
+        $result = $this->call('create_user_session', ['user' => $username, 'service' => $service]);
+        $url = data_get($result['raw'] ?? [], 'data.url');
+        if ($result['ok'] && is_string($url) && $url !== '') {
+            return ['ok' => true, 'url' => $url];
+        }
+
+        // Nunca se devuelve `raw` (podría contener la URL de sesión).
+        return ['ok' => false, 'error' => $result['error'] ?? 'whm_no_session_url'];
     }
 
     /**

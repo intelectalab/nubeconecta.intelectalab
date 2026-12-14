@@ -41,6 +41,8 @@ final class FakeWhmGateway implements WhmGateway
     public function terminateAccount(string $username): array { return ['ok' => true]; }
 
     public function accountSummary(string $username): ?array { return null; }
+
+    public function createUserSession(string $username, string $service = 'cpaneld'): array { return ['ok' => true, 'url' => 'https://fake.test/cpsess/']; }
 }
 
 final class WhmProvisionerTest extends SalesFlowTestCase

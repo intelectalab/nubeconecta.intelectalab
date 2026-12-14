@@ -31,4 +31,11 @@ interface WhmGateway
 
     /** @return array<string, mixed>|null datos de la cuenta o null si no existe / no se pudo consultar */
     public function accountSummary(string $username): ?array;
+
+    /**
+     * Sesión de un solo uso para entrar al panel (cPanel) de la cuenta sin pedir contraseña.
+     *
+     * @return array{ok: bool, url?: string, error?: string}
+     */
+    public function createUserSession(string $username, string $service = 'cpaneld'): array;
 }

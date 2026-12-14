@@ -437,6 +437,35 @@ function ServicesPage({ openService }: { openService: (id: string) => void }) {
   );
 }
 
+/** "Entrar a cPanel con un clic": pide una sesión de un solo uso y la abre en pestaña nueva. */
+function CpanelCard({ service }: { service: Service }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (service.vps) return null;
+  const open = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await hub.services.portalOpenCpanel(service.id);
+      window.open(res.url, '_blank', 'noopener');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <Card title="Panel de hosting" icon="globe">
+      <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
+        {error ? <Alert tone="danger" text={error} /> : null}
+        <button type="button" className="btn primary" onClick={open} disabled={loading} style={{ justifySelf: 'start' }}>
+          {loading ? 'Abriendo…' : 'Abrir mi panel de hosting'}
+        </button>
+      </CardBody>
+    </Card>
+  );
+}
+
 const VPS_STATUS: Record<string, { label: string; tone: Tone }> = {
   provisioning: { label: 'Aprovisionando', tone: 'warn' },
   ready: { label: 'Listo', tone: 'ok' },
@@ -609,6 +638,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
               </Card>
             ) : null}
             <VpsAccessCard service={s} />
+            <CpanelCard service={s} />
             <Card title="Datos del servicio" icon="sliders">
               <CardBody style={{ padding: '14px 18px' }}>
                 <Kv
