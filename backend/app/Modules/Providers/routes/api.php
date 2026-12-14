@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Providers\Http\Controllers\Admin\ProviderAccountController;
+use App\Modules\Providers\Http\Controllers\Admin\ProviderAccountIntegrationController;
 use App\Modules\Providers\Http\Controllers\Admin\ProviderController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +19,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('provider-accounts/{id}', [ProviderAccountController::class, 'show'])->whereUuid('id')->middleware('permission:providers.provider_account.view')->name('provider-accounts.show');
     Route::patch('provider-accounts/{id}', [ProviderAccountController::class, 'update'])->whereUuid('id')->middleware('permission:providers.provider_account.update')->name('provider-accounts.update');
     Route::delete('provider-accounts/{id}', [ProviderAccountController::class, 'destroy'])->whereUuid('id')->middleware('permission:providers.provider_account.delete')->name('provider-accounts.destroy');
+
+    // Servicios externos: integración por conector (credenciales en la Bóveda, probar, sincronizar).
+    Route::get('provider-accounts/{id}/integration', [ProviderAccountIntegrationController::class, 'show'])->whereUuid('id')->middleware('permission:providers.provider_account.view')->name('provider-accounts.integration.show');
+    Route::put('provider-accounts/{id}/integration', [ProviderAccountIntegrationController::class, 'update'])->whereUuid('id')->middleware('permission:providers.provider_account.update')->name('provider-accounts.integration.update');
+    Route::post('provider-accounts/{id}/test-connection', [ProviderAccountIntegrationController::class, 'test'])->whereUuid('id')->middleware('permission:providers.provider_account.update')->name('provider-accounts.integration.test');
+    Route::post('provider-accounts/{id}/sync', [ProviderAccountIntegrationController::class, 'sync'])->whereUuid('id')->middleware('permission:providers.provider_account.update')->name('provider-accounts.integration.sync');
 });

@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Providers;
+
+use App\Models\User;
+use App\Modules\Domains\Models\Domain;
+use App\Modules\Providers\Models\ProviderAccount;
+use Illuminate\Support\Facades\Http;
+use Tests\Feature\Identity\IdentityTestCase;
+
+/**
+ * "Servicios externos": conectar una cuenta de proveedor (registrador) por API.
+ * Las credenciales van CIFRADAS a la Bóveda (nunca se devuelven); probar y
+ * sincronizar las leen como lectura de sistema (bitácora connector_use) y la
+ * sincronización es solo lectura contra el registrador.
+ */
+final class ProviderIntegrationTest extends IdentityTestCase
+{
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->makeUser(['admin'], mfa: true);
+        $this->actingAs($this->admin);
+    }
+
+    private function registrarAccount(): array
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'NS', 'name' => 'NameSilo', 'type' => 'registrar'])->assertCreated()->json('data');
+
+        return $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Cuenta NameSilo'])->assertCreated()->json('data');
+    }
+
+    public function test_connect_stores_credentials_in_vault_without_leaking_then_tests_and_syncs(): void
+    {
+        $account = $this->registrarAccount();
+
+        // Sin credenciales todavía.
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")
+            ->assertOk()->assertJsonPath('meta.has_credentials', false);
+
+        // Guardar conector + credenciales.
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'namesilo',
+            'connector_enabled' => true,
+            'credentials' => ['key' => 'NS-SECRET-KEY'],
+        ])->assertOk()->assertJsonPath('meta.has_credentials', true)->assertJsonPath('data.connector', 'namesilo');
+
+        // Quedó en la Bóveda, cifrado y marcado como credencial de conector.
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'registrar',
+        ]);
+        // El valor NUNCA se devuelve.
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('NS-SECRET-KEY', json_encode($shown));
+
+        // Probar conexión (respuesta grabada, sin red).
+        Http::fake(['sandbox.namesilo.com/api/listDomains*' => Http::response(['reply' => ['code' => 300, 'domains' => ['detail' => ['ejemplo.com']]]])]);
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
+            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.count', 1);
+        $this->assertNotNull(ProviderAccount::query()->find($account['id'])->last_tested_at);
+
+        // Dominio local de la cuenta + sincronizar (solo lectura: getDomainInfo).
+        $domain = Domain::query()->create(['name' => 'ejemplo.com', 'tld' => 'com', 'provider_account_id' => $account['id'], 'holder' => 'company', 'status' => 'active']);
+        Http::fake(['sandbox.namesilo.com/api/getDomainInfo*' => Http::response(['reply' => ['code' => 300, 'expires' => '2027-10-01', 'locked' => 'Yes', 'nameservers' => ['nameserver' => ['ns1.a.com', 'ns2.a.com']]]])]);
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")
+            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.updated', 1);
+
+        $domain->refresh();
+        $this->assertSame('2027-10-01', $domain->registry_expires_at->format('Y-m-d'));
+        $this->assertTrue((bool) $domain->lock);
+        $this->assertSame('api', $domain->sync_mode);
+        $this->assertNotNull($domain->last_synced_at);
+
+        // Bitácora: uso por conector (sin persona en el flujo de reveal).
+        $this->assertDatabaseHas('secret_access_logs', ['action' => 'connector_use']);
+    }
+
+    public function test_credentials_require_all_connector_fields(): void
+    {
+        $account = $this->registrarAccount();
+        // namecheap exige cuatro llaves; falta client_ip.
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'namecheap',
+            'credentials' => ['api_user' => 'u', 'api_key' => 'k', 'username' => 'u'],
+        ])->assertUnprocessable();
+    }
+
+    public function test_integration_requires_permission(): void
+    {
+        $account = $this->registrarAccount();
+        $this->actingAs($this->makeUser([], mfa: true));
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->assertForbidden();
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")->assertForbidden();
+    }
+}
