@@ -8,8 +8,8 @@
 
     {{-- Favicon: marca NubeConecta (cuadro azul + nodo "hub") --}}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="mask-icon" href="/favicon.svg" color="#2450f0">
-    <meta name="theme-color" content="#2450f0">
+    <link rel="mask-icon" href="/favicon.svg" color="#0056b2">
+    <meta name="theme-color" content="#0056b2">
 
     {{-- Open Graph --}}
     <meta property="og:type" content="website">
@@ -20,7 +20,7 @@
     {{-- Fuentes (TODO F4: self-host por rendimiento/privacidad) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Text:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css'])

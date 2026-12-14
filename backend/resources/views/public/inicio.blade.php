@@ -27,7 +27,7 @@
                         @endforeach
                     </div>
                     <div class="flex flex-wrap items-center gap-4 pt-4">
-                        <a class="h-12 px-7 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold inline-flex items-center justify-center transition-all duration-150 shadow-[0_4px_14px_rgba(36,80,240,0.28)] active:scale-[0.99]" href="{{ route('landing.registro') }}">
+                        <a class="h-12 px-7 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold inline-flex items-center justify-center transition-all duration-150 shadow-[0_4px_14px_rgba(0,86,178,0.28)] active:scale-[0.99]" href="{{ route('landing.registro') }}">
                             Empieza gratis
                         </a>
                         <a class="h-12 px-6 rounded-[10px] bg-surface-container-lowest hover:bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 shadow-sm active:scale-[0.99]" href="#demo-video">

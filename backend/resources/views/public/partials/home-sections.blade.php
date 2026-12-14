@@ -643,7 +643,7 @@
 <span class="font-body-sm text-body-sm font-medium">Color Primario Corporativo</span>
 <div class="flex items-center gap-2">
 <span class="w-6 h-6 rounded bg-primary-container inline-block"></span>
-<span class="font-code-sm text-code-sm text-on-surface-variant">#2450F0</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">#0056B2</span>
 </div>
 </div>
 <div class="p-4 rounded-lg bg-surface-container-lowest flex flex-col gap-2">

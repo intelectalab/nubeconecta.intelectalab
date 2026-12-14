@@ -12,16 +12,16 @@
  */
 @theme {
   /* Tipografías */
-  --font-display: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --font-headline-lg: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --font-headline-md: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --font-headline-sm: 'Sora', ui-sans-serif, system-ui, sans-serif;
-  --font-body-lg: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-body-md: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-body-sm: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-eyebrow: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-code-sm: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-code-md: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: 'Red Hat Display', ui-sans-serif, system-ui, sans-serif;
+  --font-headline-lg: 'Red Hat Display', ui-sans-serif, system-ui, sans-serif;
+  --font-headline-md: 'Red Hat Display', ui-sans-serif, system-ui, sans-serif;
+  --font-headline-sm: 'Red Hat Display', ui-sans-serif, system-ui, sans-serif;
+  --font-body-lg: 'Red Hat Text', ui-sans-serif, system-ui, sans-serif;
+  --font-body-md: 'Red Hat Text', ui-sans-serif, system-ui, sans-serif;
+  --font-body-sm: 'Red Hat Text', ui-sans-serif, system-ui, sans-serif;
+  --font-eyebrow: 'Red Hat Text', ui-sans-serif, system-ui, sans-serif;
+  --font-code-sm: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-code-md: 'Red Hat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Escala tipográfica */
   --text-display: clamp(32px, 8vw, 56px);
@@ -82,35 +82,37 @@
   --spacing-space-lg: 1.5rem;
   --spacing-space-xl: 2.5rem;
 
-  /* Colores (valores de la CSS compilada del prototipo) */
-  --color-surface: #ffffff;
-  --color-surface-dim: #cfdaf1;
-  --color-surface-bright: #f9f9ff;
+  /* Colores — paleta de marca kit v1.8 (derivada del logo: azul #0056B2, tono 211;
+     verde hoja #439B01, tono 94). Azules, verdes y grises son escalones de esas
+     dos escalas. Tokens de DESIGN.md / assets/tokens.css del kit. */
+  --color-surface: #f5f9fc;
+  --color-surface-dim: #cdddef;
+  --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f5f8ff;
-  --color-surface-container: #eef3ff;
-  --color-surface-container-high: #e3eafb;
-  --color-surface-container-highest: #d8e3fa;
-  --color-surface-variant: #d8e2f7;
-  --color-on-surface: #0b1a3a;
-  --color-on-surface-variant: #4a5568;
-  --color-inverse-surface: #263142;
-  --color-inverse-on-surface: #ebf1ff;
-  --color-outline: #8a94a6;
-  --color-outline-variant: #e3e8f2;
-  --color-primary: #2450f0;
+  --color-surface-container-low: #f5f9fc;
+  --color-surface-container: #e9f1f9;
+  --color-surface-container-high: #dbe8f5;
+  --color-surface-container-highest: #cdddef;
+  --color-surface-variant: #cdddef;
+  --color-on-surface: #052a51;
+  --color-on-surface-variant: #495969;
+  --color-inverse-surface: #052a51;
+  --color-inverse-on-surface: #e9f1f9;
+  --color-outline: #8696a7;
+  --color-outline-variant: #cdddef;
+  --color-primary: #0056b2;
   --color-on-primary: #ffffff;
-  --color-primary-container: #2450f0;
-  --color-on-primary-container: #dadeff;
-  --color-primary-fixed-dim: #b9c3ff;
-  --color-secondary: #4a5568;
+  --color-primary-container: #0056b2;
+  --color-on-primary-container: #dbe8f5;
+  --color-primary-fixed-dim: #88b1dd;
+  --color-secondary: #495969;
   --color-on-secondary: #ffffff;
-  --color-secondary-container: #c9d6ff;
-  --color-on-secondary-fixed: #0b1a3a;
-  --color-tertiary: #0e8a5f;
+  --color-secondary-container: #dbe8f5;
+  --color-on-secondary-fixed: #052a51;
+  --color-tertiary: #377f01;
   --color-on-tertiary: #ffffff;
-  --color-tertiary-container: #13a673;
-  --color-tertiary-fixed: #c8f0df;
+  --color-tertiary-container: #2c6501;
+  --color-tertiary-fixed: #c3e7a6;
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
