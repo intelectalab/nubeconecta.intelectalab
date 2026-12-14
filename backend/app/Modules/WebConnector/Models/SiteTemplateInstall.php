@@ -40,6 +40,7 @@ class SiteTemplateInstall extends Model
         'brand_id', 'site_template_version_id', 'published_url', 'brand_theme_version_id',
         'status', 'preview_url', 'steps', 'attempts', 'error_message',
         'started_at', 'finished_at', 'published_at', 'idempotency_key',
+        'content', 'published_content', 'content_published_at',
     ];
 
     protected $attributes = ['version' => 1, 'status' => 'queued', 'attempts' => 0, 'steps' => '[]'];
@@ -49,9 +50,12 @@ class SiteTemplateInstall extends Model
         return [
             'steps' => 'array',
             'attempts' => 'integer',
+            'content' => 'array',
+            'published_content' => 'array',
             'started_at' => 'immutable_datetime',
             'finished_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
+            'content_published_at' => 'immutable_datetime',
             'version' => 'integer',
         ];
     }

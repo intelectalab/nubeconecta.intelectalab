@@ -9,7 +9,7 @@ export type RouteId =
   | 'cobranza' | 'facturas' | 'reportes'
   | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
-  | 'wp'
+  | 'wp' | 'mi-sitio'
   | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
@@ -62,6 +62,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   boveda: { t: 'Bóveda', g: 'Infraestructura', ic: 'key' },
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
+  'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
   plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },

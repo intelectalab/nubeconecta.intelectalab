@@ -285,11 +285,38 @@ export interface SiteTemplateInstallFilters { brand_id?: string; status?: SiteTe
 export interface SiteTemplateInstallChange { status: 'provisioning' | 'preview_ready' | 'failed' | 'cancelled'; preview_url?: string | null; steps?: unknown[]; error_message?: string | null }
 export interface SiteTemplatePublishResult { install: SiteTemplateInstall; published_url: string }
 
+/* --- "Mi sitio": el inquilino edita y publica su sitio comercial (fase 2) --- */
+export type MySiteFieldType = 'text' | 'textarea' | 'lista';
+export interface MySiteField { key: string; label: string; type: MySiteFieldType; default: string | string[] }
+export interface MySiteSection { key: string; titulo: string; campos: MySiteField[] }
+export type MySiteContent = Record<string, Record<string, string | string[]>>;
+export interface MySite {
+  id: string;
+  status: SiteTemplateInstallStatus;
+  brand: { id: string; name: string; domain: string | null } | null;
+  template_name: string | null;
+  segment: SiteTemplateSegment | null;
+  version_label: string | null;
+  schema: MySiteSection[];
+  content: MySiteContent;
+  published_content: MySiteContent;
+  is_published: boolean;
+  content_published_at: string | null;
+  /** Vista previa del borrador (URL firmada) y URL del sitio ya publicado. */
+  render_preview_url: string;
+  render_public_url: string;
+  preview_url: string | null;
+  published_url: string | null;
+  version: number;
+  updated_at: string | null;
+}
+
 export function createWebConnectorApi(http: HttpClient) {
   const base = '/api/v1/admin/web-connector/form-submissions';
   const sitesBase = '/api/v1/admin/web-connector/sites';
   const tplBase = '/api/v1/admin/web-connector/site-templates';
   const instBase = '/api/v1/admin/web-connector/site-template-installs';
+  const mySiteBase = '/api/v1/admin/web-connector/my-site';
   const cacheBase = '/api/v1/admin/web-connector/cache-invalidations';
   const unwrap = <T>(r: Envelope<T>) => r.data;
   return {
@@ -359,6 +386,12 @@ export function createWebConnectorApi(http: HttpClient) {
       publish: (id: string, version: number, input: { base_url: string; site_name?: string }): Promise<SiteTemplatePublishResult> =>
         http.post<Envelope<SiteTemplateInstall> & { meta: { published_url: string } }>(`${instBase}/${enc(id)}/publish`, { ...input, version }, { idempotencyKey: newIdempotencyKey() })
           .then((r) => ({ install: r.data, published_url: r.meta.published_url })),
+    },
+    /** "Mi sitio": el propio inquilino ve, edita y publica su sitio comercial. */
+    mySite: {
+      get: () => http.get<Envelope<MySite>>(mySiteBase).then(unwrap),
+      saveContent: (version: number, content: MySiteContent) => http.put<Envelope<MySite>>(`${mySiteBase}/content`, { version, content }).then(unwrap),
+      publish: (version: number) => http.post<Envelope<MySite>>(`${mySiteBase}/publish`, { version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     },
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {

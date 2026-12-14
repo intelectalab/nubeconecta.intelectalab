@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Landing\LandingController;
+use App\Modules\WebConnector\Http\Controllers\SiteRenderController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,17 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/reembolsos-y-cancelaciones', 'reembolsos')->name('reembolsos');
     Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
     Route::get('/robots.txt', 'robots')->name('robots');
+});
+
+/*
+ * Sitio comercial del inquilino renderizado con Blade (M-WCN fase 2). La vista previa
+ * va tras una URL firmada (la firma es la credencial; se abre en el editor sin sesión);
+ * `ver/{install}` sirve el sitio ya publicado (404 si aún no se publicó). El enrutado por
+ * host del inquilino a su sitio publicado llega en una fase posterior (requiere wildcard).
+ */
+Route::controller(SiteRenderController::class)->prefix('sitio')->name('sitio.')->group(function () {
+    Route::get('preview/{install}', 'preview')->whereUuid('install')->middleware('signed')->name('preview');
+    Route::get('ver/{install}', 'show')->whereUuid('install')->name('publico');
 });
 
 /*

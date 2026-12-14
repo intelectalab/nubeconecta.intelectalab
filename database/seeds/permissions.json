@@ -6303,6 +6303,26 @@
       "operations": 1
     },
     {
+      "code": "web_connector.my_site.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "my_site",
+      "action": "view",
+      "description": "Ver el sitio comercial propio del inquilino: su plantilla, estado y contenido.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.my_site.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "my_site",
+      "action": "update",
+      "description": "Editar y publicar el contenido del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "work.change_request.approve",
       "module_key": "work",
       "module": "WRK",

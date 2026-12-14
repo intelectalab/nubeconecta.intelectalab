@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\WebConnector\Http\Controllers\LegalDocumentController;
+use App\Modules\WebConnector\Http\Controllers\MySiteController;
 use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\PublicCheckoutController;
 use App\Modules\WebConnector\Http\Controllers\SiteTemplateController;
@@ -91,6 +92,12 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     Route::get('site-template-installs/{id}', [SiteTemplateInstallController::class, 'show'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.view')->name('site-template-installs.show');
     Route::patch('site-template-installs/{id}', [SiteTemplateInstallController::class, 'update'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.update')->name('site-template-installs.update');
     Route::post('site-template-installs/{id}/publish', [SiteTemplateInstallController::class, 'publish'])->whereUuid('id')->middleware(['permission:web_connector.site_template_install.approve', 'idempotency:optional'])->name('site-template-installs.publish');
+
+    // «Mi sitio»: autoservicio del inquilino sobre su propio sitio comercial (fase 2).
+    // La instalación se resuelve por la organización de la sesión (sin id en la URL).
+    Route::get('my-site', [MySiteController::class, 'show'])->middleware('permission:web_connector.my_site.view')->name('my-site.show');
+    Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware('permission:web_connector.my_site.update')->name('my-site.content');
+    Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'idempotency:optional'])->name('my-site.publish');
 });
 
 // API de lectura del plugin: primero el token del sitio (fija marca y organización), luego el límite por token.
