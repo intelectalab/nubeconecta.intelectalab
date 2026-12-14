@@ -82,6 +82,12 @@ const SECTIONS = [
 ];
 
 /** Etiquetas en español por clave: nunca se muestra la clave cruda al usuario. */
+/** Distribución en dos columnas equilibradas por altura (cada columna es una pila independiente, sin huecos). */
+const SEG_COLUMNS: string[][] = [
+  ['Contraseñas', 'Métodos de verificación', 'Bóveda'],
+  ['Verificación en dos pasos', 'Acceso y sesión'],
+];
+
 const LABELS: Record<string, string> = {
   'security.password.min_length': 'Longitud mínima de la contraseña',
   'security.password.complexity': 'Complejidad de la contraseña',
@@ -259,37 +265,43 @@ export default function SeguridadView() {
           {messageFor(settings.error)} <button className="btn sm" type="button" onClick={settings.reload}>Reintentar</button>
         </Note>
       ) : (
-        <div style={{ columnWidth: '360px', columnGap: '16px' }}>
-          {SECTIONS.map((section) => {
-            const rows = section.keys
-              .map((key) => definitions.find((definition) => definition.key === key))
-              .filter((definition): definition is SettingDefinition => !!definition);
-            return (
-              <section className="card" key={section.title} aria-label={section.title} style={{ breakInside: 'avoid', marginBottom: '16px' }}>
-                <div className="card-h">
-                  <h2 className="sec"><Icon name={section.icon} size="sm" />{section.title}</h2>
-                  {section.desc ? <p className="sub" style={{ margin: '2px 0 0' }}>{section.desc}</p> : null}
-                </div>
-                <div className="card-b">
-                  {rows.length ? (
-                    <div className="stack">
-                      {rows.map((setting) => (
-                        <SecuritySetting
-                          key={setting.key}
-                          setting={setting}
-                          canEdit={can(setting.edit_permission)}
-                          busy={savingKey === setting.key}
-                          roles={roles}
-                          rolesMessage={rolesMessage}
-                          save={(definition, value) => void saveSetting(definition, value)}
-                        />
-                      ))}
+        <div className="seg-cols">
+          {SEG_COLUMNS.map((titles, col) => (
+            <div className="stack" key={col}>
+              {titles.map((title) => {
+                const section = SECTIONS.find((s) => s.title === title);
+                if (!section) return null;
+                const rows = section.keys
+                  .map((key) => definitions.find((definition) => definition.key === key))
+                  .filter((definition): definition is SettingDefinition => !!definition);
+                return (
+                  <section className="card" key={section.title} aria-label={section.title}>
+                    <div className="card-h">
+                      <h2 className="sec"><Icon name={section.icon} size="sm" />{section.title}</h2>
+                      {section.desc ? <p className="sub" style={{ margin: '2px 0 0' }}>{section.desc}</p> : null}
                     </div>
-                  ) : <p className="sub">No hay ajustes de esta sección en el catálogo.</p>}
-                </div>
-              </section>
-            );
-          })}
+                    <div className="card-b">
+                      {rows.length ? (
+                        <div className="stack">
+                          {rows.map((setting) => (
+                            <SecuritySetting
+                              key={setting.key}
+                              setting={setting}
+                              canEdit={can(setting.edit_permission)}
+                              busy={savingKey === setting.key}
+                              roles={roles}
+                              rolesMessage={rolesMessage}
+                              save={(definition, value) => void saveSetting(definition, value)}
+                            />
+                          ))}
+                        </div>
+                      ) : <p className="sub">No hay ajustes de esta sección en el catálogo.</p>}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          ))}
         </div>
       )}
     </>
