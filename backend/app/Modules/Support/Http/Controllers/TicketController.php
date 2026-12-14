@@ -136,6 +136,21 @@ final class TicketController
         app(UserNotifier::class)->toUser($ticket->organization_id, $to, 'ticket.assigned', 'Ticket asignado', $ticket->number.' · '.$ticket->subject, '#tickets/'.$ticket->number);
     }
 
+    /** Aviso in-app al usuario del portal del cliente (contacto del ticket o, si no, el principal) cuando el agente responde. */
+    private function notifyCustomerReplied(Ticket $ticket): void
+    {
+        try {
+            $contact = $ticket->contact_id ? Contact::query()->where('customer_id', $ticket->customer_id)->whereNotNull('user_id')->find($ticket->contact_id) : null;
+            $contact ??= Contact::query()->where('customer_id', $ticket->customer_id)->where('is_primary', true)->whereNotNull('user_id')->first();
+            if ($contact === null) {
+                return;
+            }
+            app(UserNotifier::class)->toUser($ticket->organization_id, (string) $contact->user_id, 'ticket.replied', 'Respondimos a tu ticket', $ticket->number.' · '.$ticket->subject, '#soporte');
+        } catch (\Throwable) {
+            // Aviso secundario: nunca debe afectar la respuesta ya guardada.
+        }
+    }
+
     public function destroy(string $id): Response
     {
         $ticket = Ticket::query()->whereNull('deleted_at')->findOrFail($id);
@@ -182,6 +197,9 @@ final class TicketController
                 // Best-effort: ni el fallo de notificación ni su registro deben tumbar el mensaje (ya guardado).
                 try { Log::warning('notify falló', ['event' => 'ticket.customer_reply', 'error' => $e->getMessage()]); } catch (\Throwable) { /* logging no disponible */ }
             }
+        }
+        if (! $message->is_internal && in_array($message->channel, ['email', 'portal'], true)) {
+            $this->notifyCustomerReplied($ticket);
         }
         $message->setRelation('authorUser', auth()->user());
         return (new TicketMessageResource($message))->response()->setStatusCode(201);

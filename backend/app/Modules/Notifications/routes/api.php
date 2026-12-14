@@ -25,3 +25,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('notifications/read-all', [UserNotificationController::class, 'readAll'])->name('user-notifications.read-all');
     Route::post('notifications/{id}/read', [UserNotificationController::class, 'read'])->whereUuid('id')->name('user-notifications.read');
 });
+
+// Feed in-app del cliente del portal (mismo controlador: scopea por el usuario autenticado).
+Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer', 'throttle:120,1'])->group(function (): void {
+    Route::get('notifications', [UserNotificationController::class, 'index'])->name('user-notifications.index');
+    Route::post('notifications/read-all', [UserNotificationController::class, 'readAll'])->name('user-notifications.read-all');
+    Route::post('notifications/{id}/read', [UserNotificationController::class, 'read'])->whereUuid('id')->name('user-notifications.read');
+});

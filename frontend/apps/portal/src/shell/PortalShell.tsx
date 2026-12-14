@@ -28,6 +28,8 @@ export interface PortalNotif {
   sub: string;
   route: Route;
   onPick?: () => void;
+  /** Con backend: estado de lectura del servidor (sustituye al estado local de la demo). */
+  read?: boolean;
 }
 
 const THEME_KEY = 'portal.theme';
@@ -168,12 +170,15 @@ export interface PortalShellProps {
   loadSearch: () => Promise<SearchItem[]>;
   /** Avisos de la campana (facturas vencidas, servicios con incidencias, tickets por responder). */
   notifs?: PortalNotif[];
+  /** Con backend: marcar un aviso / todos como leídos en el servidor. */
+  onReadNotif?: (id: string) => void;
+  onReadAllNotifs?: () => void;
   /** Vista "ver como cliente" (staff): franja superior de solo lectura con botón para salir. */
   impersonation?: { account: string; onExit: () => void } | null;
   children: ReactNode;
 }
 
-export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, crumb, onLogout, loadSearch, notifs = [], impersonation = null, children }: PortalShellProps) {
+export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, crumb, onLogout, loadSearch, notifs = [], onReadNotif, onReadAllNotifs, impersonation = null, children }: PortalShellProps) {
   const [pop, setPop] = useState<'notif' | 'user' | null>(null);
   const [read, setRead] = useState<Set<string>>(() => new Set());
   const notifRef = useRef<HTMLDivElement>(null);
@@ -240,7 +245,8 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
       document.removeEventListener('keydown', onKey);
     };
   }, [pop]);
-  const unread = notifs.filter((n) => !read.has(n.id)).length;
+  const isNotifRead = (n: PortalNotif) => (n.read !== undefined ? n.read : read.has(n.id));
+  const unread = notifs.filter((n) => !isNotifRead(n)).length;
   const loadItems = useCallback(() => loadSearch(), [loadSearch]);
   const roleName = user.roles[0]?.name ?? '';
   const active = NAV_OF[route];
@@ -305,22 +311,23 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
               <>
                 <div className="pop-h">
                   <b>Notificaciones</b>
-                  <button type="button" className="btn ghost sm" autoFocus disabled={!unread} onClick={() => setRead(new Set(notifs.map((n) => n.id)))}>
+                  <button type="button" className="btn ghost sm" autoFocus disabled={!unread} onClick={() => { setRead(new Set(notifs.map((n) => n.id))); onReadAllNotifs?.(); }}>
                     Marcar todo como leído
                   </button>
                 </div>
                 {notifs.length === 0 ? (
-                  <div className="pop-empty">No tienes notificaciones nuevas.</div>
+                  <div className="pop-empty">No tienes avisos.</div>
                 ) : (
                   <ul className="pop-list">
                     {notifs.map((n) => {
-                      const isUnread = !read.has(n.id);
+                      const isUnread = !isNotifRead(n);
                       return (
                         <li key={n.id}>
                           <button
                             type="button"
                             onClick={() => {
                               setRead((s) => new Set(s).add(n.id));
+                              if (isUnread) onReadNotif?.(n.id);
                               setPop(null);
                               if (n.onPick) n.onPick();
                               else go(n.route);
