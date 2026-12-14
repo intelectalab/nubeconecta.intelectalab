@@ -245,7 +245,7 @@ interface MonitoringConnector extends Connector
     public function parseWebhook(InboundWebhook $request): NormalizedEvent;   // caída / recuperación
 }
 
-/* ---------- Almacenamiento de objetos: archivos del sistema y respaldos en AWS S3 u otro compatible con S3 (D-41) ---------- */
+/* ---------- Almacenamiento de objetos: archivos del sistema y respaldos en AWS S3 (D-41, cerrada) ---------- */
 
 interface StorageConnector extends Connector
 {
@@ -322,7 +322,7 @@ Notas del contrato:
 
 ### Conectores de servidores
 
-Cualquier proveedor de servidores puede ser origen de un plan VPS o dedicado. El código de `providers.connector` elige la implementación; agregar un proveedor es una clase nueva que implementa `ServerProvisioner`, sin tocar ventas, facturación ni el portal.
+Cualquier proveedor de servidores puede ser origen de un plan VPS o dedicado. Orden de construcción (D-40): Contabo, AWS y DigitalOcean; los demás cuando un cliente lo pida, y mientras tanto en modo manual. El código de `providers.connector` elige la implementación; agregar un proveedor es una clase nueva que implementa `ServerProvisioner`, sin tocar ventas, facturación ni el portal.
 
 | `providers.connector` | Proveedor | Cómo crea | Cómo cobra el proveedor | Ficha |
 | --- | --- | --- | --- | --- |
@@ -1092,7 +1092,7 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 
 | Campo | Detalle |
 | --- | --- |
-| Propósito | Buckets del cliente en el mapa; reventa de planes de almacenamiento con cuota; destino de respaldos de servidores, cuentas de hosting y, si se decide (D-41), del propio sistema. |
+| Propósito | Buckets del cliente en el mapa; reventa de planes de almacenamiento con cuota; destino de respaldos de servidores y cuentas de hosting. Los respaldos del propio sistema siguen en la ficha 7 (D-41). |
 | Interfaz | `ObjectStorageConnector` por proveedor (conectores `aws_s3`, `backblaze_b2`, `wasabi`, `cloudflare_r2`, `digitalocean_spaces`, `minio` y los que se agreguen); la ficha 7 sigue para los respaldos del sistema. |
 | Capacidades previstas | Listar buckets y su uso; crear bucket con bloqueo de objetos; crear y revocar claves limitadas a un bucket; borrar bucket en la baja. |
 | Autenticación | Datos: firma de la API compatible con S3 con clave de acceso y secreto. Claves y uso: la API propia de cada proveedor. **Verificado (Backblaze B2):** el id y el valor de una clave de aplicación equivalen a la clave de acceso y al secreto de S3, con punto de entrada `https://s3.<región>.backblazeb2.com`; la clave maestra no funciona con la API compatible con S3. |
@@ -1105,13 +1105,15 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Alternativa manual | Registro manual del componente y tarea para crear bucket y clave en el panel del proveedor. |
 | Qué verificar antes de construir | Diferencias por proveedor en la tabla siguiente; precio por GB y por operación vigente de cada uno; disponibilidad de bloqueo de objetos en las regiones elegidas. |
 
+Orden de construcción (D-40): AWS S3 primero; los demás cuando un cliente lo pida.
+
 | Proveedor | Salida de datos | Duración mínima | Claves por bucket | Bloqueo de objetos | Estado |
 | --- | --- | --- | --- | --- | --- |
 | Backblaze B2 | **Verificado:** gratis hasta el triple de lo guardado y sin límite hacia CDN y servidores asociados (entre ellos Cloudflare, Bunny.net, Fastly y Vultr) | Ninguna según su propia comparación (NO VERIFICADO en sus términos) | **Verificado** | **Verificado** | Las reglas de ciclo de vida solo están en su API nativa, no en la compatible con S3 (**verificado**) |
 | Wasabi | **Verificado:** gratis mientras la salida del mes no supere lo guardado; si se excede con frecuencia puede limitar o suspender el servicio | **Verificado:** 90 días en pago por uso | NO VERIFICADO | NO VERIFICADO | Usar solo con retención de 90 días o más (RN-MON-012) |
 | Cloudflare R2 | **Verificado:** sin cobro de salida | NO VERIFICADO | **Verificado** | NO VERIFICADO | API compatible con S3 (**verificado**) |
 | AWS S3 | Se cobra por GB de salida (documentación pública conocida, no reabierta) | Según la clase de almacenamiento | Con políticas de IAM | Sí (ficha 7) | — |
-| DigitalOcean Spaces, Contabo, Hetzner, OVHcloud, Vultr y Akamai Object Storage, MinIO propio | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | Se confirman al construir cada conector (D-40) |
+| DigitalOcean Spaces, Contabo, Hetzner, OVHcloud, Vultr y Akamai Object Storage, MinIO propio | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | NO VERIFICADO | Se confirman al construir cada conector, cuando un cliente lo pida (D-40) |
 
 ## Resumen de verificación
 

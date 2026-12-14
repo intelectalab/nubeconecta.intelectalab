@@ -919,7 +919,7 @@ Con unos 400 clientes, un solo RUC, 4 marcas y cuatro usuarios internos, el sist
 | Proveedor visible al cliente | Oculto por defecto; solo se muestra si se indica | Ajuste por cliente y por servicio, apagado por defecto |
 | Cuentas cloud del cliente | Siempre con autorización expresa y documento que la sustente | No se registra la cuenta sin el documento adjunto |
 | Etiquetado cloud | Hoy no hay; los técnicos etiquetarán | Tarea de etiquetado por cuenta antes de la primera sincronización |
-| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica. Puede ser otro almacenamiento compatible con S3 con bloqueo de objetos, siempre en un proveedor distinto del que aloja el sistema (D-41) |
+| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica. Se mantiene AWS S3 (D-41, cerrada) |
 | Avisos de vencimiento | 30, 15, 7 y 3 días antes, y el día del vencimiento | Secuencia por defecto, editable por producto, cliente o contrato |
 | Suspensión | Apenas termina el plazo | Suspensión el día siguiente al vencimiento, editable |
 
@@ -1615,7 +1615,7 @@ Lo que cambia el costo entre proveedores y se registra en la ficha del plan:
 
 - Una política de respaldo elige como destino una cuenta y un bucket de cualquier proveedor de almacenamiento. Si el destino es el mismo proveedor que el servidor respaldado, el panel lo advierte: un bloqueo o un problema de esa cuenta se llevaría servidor y copias a la vez (el mismo motivo de la sección 21 para los respaldos del sistema).
 - Con bloqueo de objetos, los días de bloqueo no superan la retención. Un destino con duración mínima de cobro mayor que la retención se advierte al guardar.
-- Los respaldos del propio sistema siguen en AWS S3 por defecto y pueden ir a otro almacenamiento compatible con S3 con bloqueo de objetos, siempre en un proveedor distinto del que aloja el sistema (D-41).
+- Los respaldos del propio sistema siguen en AWS S3, en una cuenta separada de la de reventa y en un proveedor distinto del que aloja el sistema (D-41, cerrada). Backblaze B2 se reevalúa si el costo pesa.
 
 ### Arquitecturas mixtas
 
@@ -1645,10 +1645,12 @@ Ejemplos que se cargan como borradores al crear la organización (historia 528),
 | Sistema en AWS | Servidores y bases en AWS, copia de los respaldos en B2 o Wasabi | Un bloqueo de la cuenta de AWS no se lleva las copias; Wasabi solo si la retención es de 90 días o más |
 | Laboratorio propio | VPS en Proxmox VE, respaldos en B2, DNS | Infraestructura propia sin depender de un solo proveedor para las copias |
 
-### Pendientes de este capítulo
+### Orden de construcción de los conectores (D-40, cerrada)
 
-- Con qué proveedores de servidores y de almacenamiento se construyen primero los conectores (D-40).
-- Destino definitivo de los respaldos del sistema (D-41).
+1. Contabo: la venta de VPS actual se adapta al contrato común.
+2. AWS: instancias de reventa y almacenamiento S3.
+3. DigitalOcean.
+4. Los demás proveedores de servidores y de almacenamiento, cuando un cliente lo pida. Mientras tanto se venden en modo manual, con tarea.
 
 ## 30. Proyectos a medida (módulo opcional)
 

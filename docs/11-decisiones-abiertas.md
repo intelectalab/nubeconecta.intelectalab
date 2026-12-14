@@ -46,10 +46,15 @@ Nada de esta lista impide empezar por el bloque A (cimientos). Cada punto indica
 | D-37 | Producto, serie y entidad emisora con que la organización operadora factura el plan de NubeConecta a cada proveedor (`tenancy.billing.operator_product_code`), y tratamiento tributario para proveedores del extranjero | Gerencia y contador | TEN, BIL | Primera factura a un proveedor |
 | D-38 | Plazos legales de conservación de los datos de un proveedor cerrado (comprobantes, Libro de Reclamaciones, datos personales) y días hasta la purga (`tenancy.offboarding.purge_after_days`) | Asesoría legal y contador | TEN (`PurgeClosedTenants`) | Primer cierre de un proveedor |
 | D-39 | Hosting y URL de la red WordPress Multisite donde se crean los sitios de plantilla (`web_connector.site_templates.network_url`) | Gerencia y administrador | WCN (`InstallSiteTemplate`) | Primera instalación de plantilla |
-| D-40 | Con qué proveedores de servidores (Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, DigitalOcean, AWS, Azure, Google Cloud, Proxmox VE) y de almacenamiento de objetos (Backblaze B2, Wasabi, Cloudflare R2, AWS S3, DigitalOcean Spaces y otros) se construyen primero los conectores de venta, según dónde tienen cuentas los primeros proveedores de NubeConecta | Gerencia con el área de desarrollo | INV, MAP (`docs/08`, fichas 41 a 48; historias 523 a 526) | Vender en automático con un proveedor distinto de Contabo |
-| D-41 | Destino de los respaldos del propio sistema: seguir en AWS S3 o pasar a otro almacenamiento compatible con S3 con bloqueo de objetos (por ejemplo Backblaze B2), siempre en un proveedor distinto del que aloja el sistema | Gerencia y administrador | Respaldo del sistema (`OffsiteBackup`, `docs/08` fichas 7 y 48) | Puesta en producción |
 
 `database/seeds/settings.json` marca con `requires_definition: true` los 68 ajustes que esperan uno de estos valores.
+
+### Pendientes cerrados
+
+| # | Pendiente | Decisión (13-12-2026) | Qué cambia en el kit |
+|---|---|---|---|
+| D-40 | Con qué proveedores de servidores y de almacenamiento se construyen primero los conectores de venta | Primero los proveedores donde ya hay cuentas: **Contabo** (adaptar el código actual, historia 522) y **AWS** (instancias de reventa, historia 525; almacenamiento S3, historia 526). Después **DigitalOcean** (parte de la 523). Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, Proxmox VE y los demás almacenamientos (Backblaze B2, Wasabi, Cloudflare R2…) se construyen cuando un cliente lo pida; mientras tanto funcionan en modo manual, con tarea | Prioridades de las historias 522 a 526; ficha 48 de `docs/08` |
+| D-41 | Destino de los respaldos del propio sistema | Siguen en **AWS S3** (ficha 7 de `docs/08`), en una cuenta separada de la de reventa y en un proveedor distinto del que aloja el sistema (Contabo). Backblaze B2 se reevalúa si el costo de almacenamiento pesa | Ninguno: es lo que el kit ya especificaba |
 
 ## 2. Decisiones técnicas tomadas en el kit (confirmar o cambiar)
 

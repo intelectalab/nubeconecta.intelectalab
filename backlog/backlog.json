@@ -892,32 +892,32 @@
       {
         "id": "522",
         "title": "Venta de VPS con cualquier proveedor",
-        "priority": "High",
-        "description": "Como operación, quiero vender VPS y dedicados de cualquier proveedor desde el mismo catálogo, para no depender de Contabo ni programar cada venta a mano.\n\nCriterios de aceptación:\n- Contrato ServerProvisioner de docs/08 y adaptación del código actual de Contabo (VpsGateway, ContaboConnector, VpsProvisioner) a ese contrato, con credenciales de la bóveda y no de .env\n- Ficha del plan con cuenta, región e imágenes del proveedor (provider_account_id, region_refs, image_refs, provider_billing) llenada con getProviderServerCatalog\n- Reventa habilitada por cuenta con setProviderWriteAccess y tope mensual de compras; cuenta del cliente nunca compra (RN-INV-010 y RN-INV-011)\n- Sin conector, sin reventa o con inventory.vps.auto_provisioning.enabled apagado, crea tarea y deja el pedido en manual_review (RN-INV-009)\n- Clave de idempotencia en el servidor y búsqueda antes de reintentar; espera de IP con inventory.vps.ready_timeout_minutes (RN-INV-014)\n- Baja de un plan por hora destruye el servidor y VerifyServerDestroyed alerta si sigue (RN-INV-013); SyncServerCatalogs alerta cambios de costo (RN-INV-015)"
+        "priority": "Highest",
+        "description": "Como operación, quiero vender VPS y dedicados de cualquier proveedor desde el mismo catálogo, para no depender de Contabo ni programar cada venta a mano.\n\nCriterios de aceptación:\n- Contrato ServerProvisioner de docs/08 y adaptación del código actual de Contabo (VpsGateway, ContaboConnector, VpsProvisioner) a ese contrato, con credenciales de la bóveda y no de .env\n- Ficha del plan con cuenta, región e imágenes del proveedor (provider_account_id, region_refs, image_refs, provider_billing) llenada con getProviderServerCatalog\n- Reventa habilitada por cuenta con setProviderWriteAccess y tope mensual de compras; cuenta del cliente nunca compra (RN-INV-010 y RN-INV-011)\n- Sin conector, sin reventa o con inventory.vps.auto_provisioning.enabled apagado, crea tarea y deja el pedido en manual_review (RN-INV-009)\n- Clave de idempotencia en el servidor y búsqueda antes de reintentar; espera de IP con inventory.vps.ready_timeout_minutes (RN-INV-014)\n- Baja de un plan por hora destruye el servidor y VerifyServerDestroyed alerta si sigue (RN-INV-013); SyncServerCatalogs alerta cambios de costo (RN-INV-015)\n- Contabo es el primer proveedor (D-40)"
       },
       {
         "id": "523",
         "title": "Conectores de venta de Hivelocity, Vultr, Hetzner, Akamai y DigitalOcean",
         "priority": "Medium",
-        "description": "Como operación, quiero crear servidores por API en los proveedores de creación inmediata, para entregar VPS y dedicados sin pasos manuales.\n\nCriterios de aceptación:\n- Un conector ServerProvisioner por proveedor según las fichas 5, 41, 43, 44 y 45 de docs/08\n- Límites de tasa de cada proveedor en el limitador de Redis\n- Pruebas de contrato con respuestas grabadas; ninguna prueba llama a producción\n- Los puntos NO VERIFICADO de cada ficha se confirman antes de habilitar la reventa en ese proveedor"
+        "description": "Como operación, quiero crear servidores por API en los proveedores de creación inmediata, para entregar VPS y dedicados sin pasos manuales.\n\nCriterios de aceptación:\n- Un conector ServerProvisioner por proveedor según las fichas 5, 41, 43, 44 y 45 de docs/08; DigitalOcean primero y los demás cuando un cliente lo pida (D-40)\n- Límites de tasa de cada proveedor en el limitador de Redis\n- Pruebas de contrato con respuestas grabadas; ninguna prueba llama a producción\n- Los puntos NO VERIFICADO de cada ficha se confirman antes de habilitar la reventa en ese proveedor"
       },
       {
         "id": "524",
         "title": "Conectores de OVHcloud por pedido y Proxmox VE propio",
-        "priority": "Medium",
-        "description": "Como operación, quiero vender servidores de OVHcloud y de nuestro clúster Proxmox VE, para ofrecer más ubicaciones e infraestructura propia.\n\nCriterios de aceptación:\n- OVHcloud: pedido por carrito con pago automático, id del carrito y del pedido en provisioning_runs y espera de entrega con el triple de inventory.vps.ready_timeout_minutes (ficha 42)\n- Proxmox VE: clon de plantilla con cloud-init, token con separación de privilegios y verificación TLS sin desactivar (ficha 46)\n- Proxmox VE valida capacidad del nodo antes de clonar (RN-INV-007)"
+        "priority": "Low",
+        "description": "Como operación, quiero vender servidores de OVHcloud y de nuestro clúster Proxmox VE, para ofrecer más ubicaciones e infraestructura propia.\n\nCriterios de aceptación:\n- OVHcloud: pedido por carrito con pago automático, id del carrito y del pedido en provisioning_runs y espera de entrega con el triple de inventory.vps.ready_timeout_minutes (ficha 42)\n- Proxmox VE: clon de plantilla con cloud-init, token con separación de privilegios y verificación TLS sin desactivar (ficha 46)\n- Proxmox VE valida capacidad del nodo antes de clonar (RN-INV-007)\n- Se construye cuando un cliente lo pida (D-40); mientras tanto, modo manual"
       },
       {
         "id": "525",
         "title": "Venta de instancias en AWS, Azure y Google Cloud desde cuentas de reventa",
-        "priority": "Low",
-        "description": "Como operación, quiero revender instancias de las tres nubes públicas, para atender a clientes que piden una de ellas.\n\nCriterios de aceptación:\n- Conectores aws_ec2, azure_vm y gcp_compute con credencial aparte de la de lectura (ficha 47)\n- Solo en cuentas propias con resale_enabled; el resto del módulo Cloud sigue en solo lectura (RN-CLD-004)\n- La política del proveedor solo permite eliminar instancias con la etiqueta del sistema"
+        "priority": "High",
+        "description": "Como operación, quiero revender instancias de las tres nubes públicas, para atender a clientes que piden una de ellas.\n\nCriterios de aceptación:\n- Conectores aws_ec2, azure_vm y gcp_compute con credencial aparte de la de lectura (ficha 47)\n- Solo en cuentas propias con resale_enabled; el resto del módulo Cloud sigue en solo lectura (RN-CLD-004)\n- La política del proveedor solo permite eliminar instancias con la etiqueta del sistema\n- AWS va primero (D-40); Azure y Google Cloud cuando un cliente lo pida"
       },
       {
         "id": "526",
         "title": "Almacenamiento de objetos: inventario y reventa con cuota",
-        "priority": "Medium",
-        "description": "Como operación, quiero ver los buckets de los clientes y vender almacenamiento de objetos de Backblaze B2, Wasabi, Cloudflare R2, AWS S3 u otros, para cubrir archivos y respaldos de cualquier arquitectura.\n\nCriterios de aceptación:\n- ObjectStorageConnector según la ficha 48 de docs/08 y providers.type = storage\n- Ficha del plan en storage_plan_specs con cuota, bloqueo de objetos, duración mínima y política de salida de datos\n- El alta crea bucket y clave limitada a ese bucket; la clave va a la bóveda y al cliente por one_time_links (RN-INV-016)\n- SyncStorageUsage alerta al cruzar inventory.storage.quota_alert_percent y avisa la duración mínima en la baja (RN-INV-017)"
+        "priority": "High",
+        "description": "Como operación, quiero ver los buckets de los clientes y vender almacenamiento de objetos de Backblaze B2, Wasabi, Cloudflare R2, AWS S3 u otros, para cubrir archivos y respaldos de cualquier arquitectura.\n\nCriterios de aceptación:\n- ObjectStorageConnector según la ficha 48 de docs/08 y providers.type = storage\n- Ficha del plan en storage_plan_specs con cuota, bloqueo de objetos, duración mínima y política de salida de datos\n- El alta crea bucket y clave limitada a ese bucket; la clave va a la bóveda y al cliente por one_time_links (RN-INV-016)\n- SyncStorageUsage alerta al cruzar inventory.storage.quota_alert_percent y avisa la duración mínima en la baja (RN-INV-017)\n- AWS S3 primero (D-40); Backblaze B2, Wasabi, Cloudflare R2 y otros cuando un cliente lo pida"
       }
     ]
   },

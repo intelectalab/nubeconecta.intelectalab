@@ -3700,7 +3700,7 @@ Como finanzas, quiero definir presupuesto por proyecto, para evitar sorpresas.
 Criterios de aceptación:
 - Alerta al superar umbrales del presupuesto
 
-### 522 · Venta de VPS con cualquier proveedor (High)
+### 522 · Venta de VPS con cualquier proveedor (Highest)
 
 Como operación, quiero vender VPS y dedicados de cualquier proveedor desde el mismo catálogo, para no depender de Contabo ni programar cada venta a mano.
 
@@ -3711,18 +3711,19 @@ Criterios de aceptación:
 - Sin conector, sin reventa o con inventory.vps.auto_provisioning.enabled apagado, crea tarea y deja el pedido en manual_review (RN-INV-009)
 - Clave de idempotencia en el servidor y búsqueda antes de reintentar; espera de IP con inventory.vps.ready_timeout_minutes (RN-INV-014)
 - Baja de un plan por hora destruye el servidor y VerifyServerDestroyed alerta si sigue (RN-INV-013); SyncServerCatalogs alerta cambios de costo (RN-INV-015)
+- Contabo es el primer proveedor (D-40)
 
 ### 523 · Conectores de venta de Hivelocity, Vultr, Hetzner, Akamai y DigitalOcean (Medium)
 
 Como operación, quiero crear servidores por API en los proveedores de creación inmediata, para entregar VPS y dedicados sin pasos manuales.
 
 Criterios de aceptación:
-- Un conector ServerProvisioner por proveedor según las fichas 5, 41, 43, 44 y 45 de docs/08
+- Un conector ServerProvisioner por proveedor según las fichas 5, 41, 43, 44 y 45 de docs/08; DigitalOcean primero y los demás cuando un cliente lo pida (D-40)
 - Límites de tasa de cada proveedor en el limitador de Redis
 - Pruebas de contrato con respuestas grabadas; ninguna prueba llama a producción
 - Los puntos NO VERIFICADO de cada ficha se confirman antes de habilitar la reventa en ese proveedor
 
-### 524 · Conectores de OVHcloud por pedido y Proxmox VE propio (Medium)
+### 524 · Conectores de OVHcloud por pedido y Proxmox VE propio (Low)
 
 Como operación, quiero vender servidores de OVHcloud y de nuestro clúster Proxmox VE, para ofrecer más ubicaciones e infraestructura propia.
 
@@ -3730,8 +3731,9 @@ Criterios de aceptación:
 - OVHcloud: pedido por carrito con pago automático, id del carrito y del pedido en provisioning_runs y espera de entrega con el triple de inventory.vps.ready_timeout_minutes (ficha 42)
 - Proxmox VE: clon de plantilla con cloud-init, token con separación de privilegios y verificación TLS sin desactivar (ficha 46)
 - Proxmox VE valida capacidad del nodo antes de clonar (RN-INV-007)
+- Se construye cuando un cliente lo pida (D-40); mientras tanto, modo manual
 
-### 525 · Venta de instancias en AWS, Azure y Google Cloud desde cuentas de reventa (Low)
+### 525 · Venta de instancias en AWS, Azure y Google Cloud desde cuentas de reventa (High)
 
 Como operación, quiero revender instancias de las tres nubes públicas, para atender a clientes que piden una de ellas.
 
@@ -3739,8 +3741,9 @@ Criterios de aceptación:
 - Conectores aws_ec2, azure_vm y gcp_compute con credencial aparte de la de lectura (ficha 47)
 - Solo en cuentas propias con resale_enabled; el resto del módulo Cloud sigue en solo lectura (RN-CLD-004)
 - La política del proveedor solo permite eliminar instancias con la etiqueta del sistema
+- AWS va primero (D-40); Azure y Google Cloud cuando un cliente lo pida
 
-### 526 · Almacenamiento de objetos: inventario y reventa con cuota (Medium)
+### 526 · Almacenamiento de objetos: inventario y reventa con cuota (High)
 
 Como operación, quiero ver los buckets de los clientes y vender almacenamiento de objetos de Backblaze B2, Wasabi, Cloudflare R2, AWS S3 u otros, para cubrir archivos y respaldos de cualquier arquitectura.
 
@@ -3749,6 +3752,7 @@ Criterios de aceptación:
 - Ficha del plan en storage_plan_specs con cuota, bloqueo de objetos, duración mínima y política de salida de datos
 - El alta crea bucket y clave limitada a ese bucket; la clave va a la bóveda y al cliente por one_time_links (RN-INV-016)
 - SyncStorageUsage alerta al cruzar inventory.storage.quota_alert_percent y avisa la duración mínima en la baja (RN-INV-017)
+- AWS S3 primero (D-40); Backblaze B2, Wasabi, Cloudflare R2 y otros cuando un cliente lo pida
 
 ## Pagos en línea y facturación electrónica · `bloque-H Integrations`
 

@@ -38,6 +38,7 @@ Hasta aquí el kit vendía VPS solo de Contabo y trataba AWS, Azure y Google Clo
 | Respaldos en otro proveedor | `backup_policies` con cuenta, bucket y días de bloqueo de objetos; aviso si el destino es el mismo proveedor del servidor o si su duración mínima supera la retención (RN-MON-012). Los respaldos del sistema pueden dejar AWS S3 por otro almacenamiento con bloqueo de objetos (D-41). |
 | Arquitecturas mixtas | Tabla de equivalencias ampliada a todos los proveedores y arquitecturas de referencia (`architecture_templates`): componentes de varios proveedores con costo mensual, salida de datos y conexiones; costo por proveedor en una moneda; aplicar a un cliente crea su proyecto en el mapa (RN-MAP-010 a RN-MAP-012, P-MAP-07). Cinco ejemplos: tienda WooCommerce con medios en B2 y CDN Bunny.net, Moodle, webs en cPanel con respaldos inmutables, sistema en AWS con copias fuera de AWS y laboratorio Proxmox. |
 | Código existente | La venta de VPS de hoy, atada a Contabo y con credenciales en `.env`, se adapta al contrato común (historia 522; nota en `CLAUDE.md`). |
+| Decisiones cerradas | D-40: primero Contabo y AWS (servidores y S3), después DigitalOcean; los demás proveedores cuando un cliente lo pida, en modo manual mientras tanto. D-41: los respaldos del sistema siguen en AWS S3. Prioridades de las historias 522 a 526 ajustadas |
 
 ## Proyectos a medida (módulo opcional)
 
