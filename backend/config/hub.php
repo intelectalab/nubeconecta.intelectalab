@@ -229,6 +229,12 @@ return [
     // el momento de la llamada y NUNCA de .env/config (docs/08 "Reglas comunes").
     // PoloDomains no tiene API pública confirmada: queda en modo manual.
     'registrars' => [
+        // Nameservers por defecto del hosting (p. ej. los de AlojamientoPlus/WHM) que
+        // se aplican al "apuntar" un dominio al registrador. NO son secretos.
+        'default_nameservers' => array_values(array_filter([
+            env('REGISTRAR_DEFAULT_NS1'),
+            env('REGISTRAR_DEFAULT_NS2'),
+        ], static fn ($ns) => is_string($ns) && trim($ns) !== '')),
         'namecheap' => [
             'sandbox' => (bool) env('NAMECHEAP_SANDBOX', true),
             'timeout' => (int) env('NAMECHEAP_TIMEOUT', 20),

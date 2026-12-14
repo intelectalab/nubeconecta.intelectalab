@@ -9,6 +9,7 @@ use App\Modules\Domains\Contracts\RegistrarGateway;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Vault\Services\VaultService;
+use App\Shared\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,7 +24,79 @@ final class RegistrarSyncService
     public function __construct(
         private readonly RegistrarConnectorFactory $factory,
         private readonly VaultService $vault,
+        private readonly AuditLogger $audit,
     ) {}
+
+    /**
+     * Nameservers del hosting a aplicar: los recibidos, o los de config por defecto
+     * (DNS1/DNS2). Devuelve una lista normalizada en minúsculas y sin vacíos.
+     *
+     * @param  list<string>|null  $nameservers
+     * @return list<string>
+     */
+    public function resolveNameservers(?array $nameservers): array
+    {
+        $ns = $nameservers ?: (array) config('hub.registrars.default_nameservers', []);
+
+        return array_values(array_filter(array_map(
+            // Tolera que lleguen como URL ("http://ns1.x.com/"): deja solo el hostname.
+            static function ($n): string {
+                $n = strtolower(trim((string) $n));
+                $n = (string) preg_replace('#^[a-z]+://#', '', $n);  // quita esquema
+                $n = explode('/', $n, 2)[0];                          // quita ruta y "/"
+                $n = explode(':', $n, 2)[0];                          // quita puerto
+
+                return $n;
+            },
+            $ns,
+        ), static fn (string $n): bool => $n !== ''));
+    }
+
+    /**
+     * Apunta un dominio a los nameservers del hosting (DNS1/DNS2) EN EL REGISTRADOR.
+     * Requiere que la cuenta del registrador tenga la escritura habilitada
+     * (`write_enabled`) y que el conector admita `nameservers`. Sella el cambio
+     * localmente y lo audita. No lanza por fallos de red: devuelve `ok=false`.
+     *
+     * @param  list<string>|null  $nameservers  nulo = usa los de config por defecto
+     * @return array{ok: bool, nameservers?: list<string>, error?: string}
+     */
+    public function applyNameservers(Domain $domain, ?array $nameservers = null): array
+    {
+        $account = $domain->provider_account_id
+            ? ProviderAccount::query()->find($domain->provider_account_id)
+            : null;
+        if ($account === null) {
+            return ['ok' => false, 'error' => 'El dominio no tiene una cuenta de registrador asociada.'];
+        }
+        if (! $account->write_enabled) {
+            return ['ok' => false, 'error' => 'La escritura al registrador está desactivada para esta cuenta. Actívala en Servicios externos.'];
+        }
+
+        $ns = $this->resolveNameservers($nameservers);
+        if (count($ns) < 2) {
+            return ['ok' => false, 'error' => 'Configura al menos dos nameservers (DNS1 y DNS2) en los ajustes o envíalos en la solicitud.'];
+        }
+
+        $connector = $this->connectorFor($account);
+        if (! $connector->isConfigured()) {
+            return ['ok' => false, 'error' => 'Faltan credenciales del conector o el proveedor no tiene conector por API.'];
+        }
+        if (! in_array('nameservers', $connector->capabilities(), true)) {
+            return ['ok' => false, 'error' => 'Este registrador no permite fijar nameservers por API.'];
+        }
+
+        $result = $connector->setNameservers((string) $domain->name, $ns, 'ns:'.$domain->id);
+        if (! ($result['ok'] ?? false)) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'El registrador rechazó el cambio de nameservers.'];
+        }
+
+        $before = ['nameservers' => $domain->nameservers ?? []];
+        $domain->forceFill(['nameservers' => $ns, 'last_synced_at' => now(), 'sync_mode' => 'api'])->save();
+        $this->audit->record('domain.nameservers.set', 'domain', (string) $domain->id, $before, ['nameservers' => $ns], ['provider' => $connector->provider()]);
+
+        return ['ok' => true, 'nameservers' => $ns];
+    }
 
     /** Construye el conector de la cuenta con sus credenciales de la Bóveda (lectura de sistema). */
     public function connectorFor(ProviderAccount $account): RegistrarGateway
