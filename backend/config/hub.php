@@ -231,10 +231,21 @@ return [
     'registrars' => [
         // Nameservers por defecto del hosting (p. ej. los de AlojamientoPlus/WHM) que
         // se aplican al "apuntar" un dominio al registrador. NO son secretos.
-        'default_nameservers' => array_values(array_filter([
-            env('REGISTRAR_DEFAULT_NS1'),
-            env('REGISTRAR_DEFAULT_NS2'),
-        ], static fn ($ns) => is_string($ns) && trim($ns) !== '')),
+        'default_nameservers' => array_values(array_filter(array_map(
+            // Saneo defensivo: aceptar valores con esquema/ruta/puerto (p. ej. "http://ns1.x.com/")
+            // y devolver siempre el hostname limpio.
+            static function ($ns) {
+                if (! is_string($ns)) {
+                    return '';
+                }
+                $ns = strtolower(trim($ns));
+                $ns = preg_replace('#^[a-z][a-z0-9+.-]*://#', '', $ns);
+                $ns = preg_replace('#[/:].*$#', '', (string) $ns);
+
+                return trim((string) $ns);
+            },
+            [env('REGISTRAR_DEFAULT_NS1'), env('REGISTRAR_DEFAULT_NS2')]
+        ), static fn ($ns) => $ns !== '')),
         'namecheap' => [
             'sandbox' => (bool) env('NAMECHEAP_SANDBOX', true),
             'timeout' => (int) env('NAMECHEAP_TIMEOUT', 20),
