@@ -33,22 +33,25 @@ final class WhmConnector implements WhmGateway
     }
 
     /**
-     * Prueba de conexión de solo lectura: pide la versión de WHM (confirma host,
-     * usuario y token válidos sin tocar ninguna cuenta).
+     * Prueba de conexión de solo lectura: lista las cuentas que ve el usuario
+     * (confirma host, usuario y token válidos sin tocar nada). Funciona con token
+     * de root o de revendedor —a diferencia de `version`, que el reseller no
+     * siempre puede leer— y de paso devuelve cuántas cuentas hay.
      *
-     * @return array{ok: bool, capabilities?: list<string>, version?: ?string, error?: string}
+     * @return array{ok: bool, capabilities?: list<string>, count?: ?int, error?: string}
      */
     public function testConnection(): array
     {
         if (! $this->isConfigured()) {
             return ['ok' => false, 'error' => 'Faltan credenciales del conector (host, usuario o token).'];
         }
-        $result = $this->call('version', []);
+        $result = $this->call('listaccts', ['want' => 'user']);
+        $accts = data_get($result['raw'] ?? [], 'data.acct');
 
         return [
             'ok' => $result['ok'],
             'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary'],
-            'version' => $result['ok'] ? (string) data_get($result['raw'] ?? [], 'data.version', '') : null,
+            'count' => $result['ok'] && is_array($accts) ? count($accts) : null,
             'error' => $result['ok'] ? null : ($result['error'] ?? null),
         ];
     }

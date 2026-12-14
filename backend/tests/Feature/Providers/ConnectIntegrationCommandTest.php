@@ -45,7 +45,7 @@ final class ConnectIntegrationCommandTest extends IdentityTestCase
     public function test_command_tests_connection_after_connecting(): void
     {
         $account = $this->hostingAccount();
-        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['version' => '11.126']])]);
+        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['acct' => [['user' => 'cli1']]]])]);
 
         $this->artisan('hub:integraciones:conectar', ['--account' => $account['id'], '--connector' => 'whm'])
             ->expectsQuestion('  host', 'whm.example.com')

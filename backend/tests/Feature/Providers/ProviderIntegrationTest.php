@@ -105,10 +105,10 @@ final class ProviderIntegrationTest extends IdentityTestCase
         $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
         $this->assertStringNotContainsString('WHM-TOKEN-XYZ', json_encode($shown));
 
-        // Probar conexión (solo lectura: WHM version).
-        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['version' => '11.126']])]);
+        // Probar conexión (solo lectura: WHM listaccts).
+        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['acct' => [['user' => 'cli1'], ['user' => 'cli2']]]])]);
         $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
-            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.version', '11.126');
+            ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.count', 2);
     }
 
     public function test_cloud_account_connects_contabo_and_tests_connection(): void
