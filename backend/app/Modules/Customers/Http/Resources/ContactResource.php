@@ -33,6 +33,9 @@ final class ContactResource extends JsonResource
         if ($this->portal) {
             // Un customer_admin no ve el id interno de usuario ni datos de seguridad (MFA, último acceso) de otros contactos.
             unset($data['custom'], $data['created_by'], $data['updated_by'], $data['user_id']);
+            $data['is_self'] = $c->user_id !== null && $c->user_id === $request->user()?->getAuthIdentifier();
+            // Solo un booleano para decidir si se puede reenviar la invitación (la cuenta aún no creó contraseña).
+            $data['portal_activated'] = $c->user_id !== null && $c->user()->whereNotNull('password_hash')->exists();
         } else {
             $user = $c->user_id ? $c->user()->first() : null;
             $data['mfa_enabled'] = $user?->mfa_enabled_at !== null;

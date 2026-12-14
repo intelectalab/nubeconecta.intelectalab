@@ -63,6 +63,25 @@ final class PortalAccessService
         });
     }
 
+    /** Cambia el rol del portal de un contacto que ya tiene acceso (sin reenviar invitación). */
+    public function changeRole(Contact $contact, string $roleCode): Contact
+    {
+        if ($contact->user_id === null || ! in_array($roleCode, self::ROLES, true)) {
+            throw new ProblemException(409, 'conflict', 'El contacto no tiene acceso al portal.');
+        }
+
+        return DB::transaction(function () use ($contact, $roleCode): Contact {
+            $role = Role::query()->where('code', $roleCode)->where('audience', 'customer')->firstOrFail();
+            $user = User::query()->findOrFail($contact->user_id);
+            $before = $this->portalRole($contact);
+            $user->roles()->sync([$role->id => ['organization_id' => $user->organization_id]]);
+            $user->forgetPermissionCache();
+            $this->audit->record('contact.portal_role_changed', 'contact', $contact->id, ['role' => $before], ['role' => $roleCode], [], $contact->customer_id);
+
+            return $contact->refresh();
+        });
+    }
+
     public function revoke(Contact $contact): Contact
     {
         return DB::transaction(function () use ($contact): Contact {

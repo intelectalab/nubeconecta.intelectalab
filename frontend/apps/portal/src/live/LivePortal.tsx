@@ -34,6 +34,7 @@ import {
   type PortalContact,
   type ContactRole,
   type ContactInput,
+  type PortalRole,
   type PortalConsentInput,
   type PasswordPolicy,
   type Me,
@@ -196,7 +197,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'ayuda') return <HelpPage go={go} />;
   if (route === 'ticket-detalle') return ticketId ? <SupportTicketPage id={ticketId} back={() => go('soporte')} /> : <SupportPage openTicket={openTicket} />;
   if (route === 'perfil') return <ProfilePage />;
-  if (route === 'usuarios') return <ContactsPage />;
+  if (route === 'usuarios') return <ContactsPage canGrant={can('portal.user.create')} canRevoke={can('portal.user.delete')} />;
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
   if (route === 'dominios') return <DomainsPage />;
@@ -2003,7 +2004,11 @@ function ProfilePage() {
   </div>;
 }
 
-function ContactsPage() {
+const ACCESS_ROLE_LABELS: Record<PortalRole, string> = { customer_admin: 'Administrador', customer_user: 'Usuario' };
+
+function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: boolean }) {
+  const [granting, setGranting] = useState<PortalContact | null>(null); const [grantRole, setGrantRole] = useState<PortalRole>('customer_user');
+  const [linkInfo, setLinkInfo] = useState<{ name: string; link: string; hours: number } | null>(null);
   const res = useLoad(() => hub.customers.portalContacts(), []);
   const consentRes = useLoad(() => hub.customers.portalConsents(), []);
   const [editing, setEditing] = useState<PortalContact | null>(null);
@@ -2018,12 +2023,18 @@ function ContactsPage() {
     finally { setBusy(false); }
   };
   const remove = async (c: PortalContact) => { if (!window.confirm(`¿Eliminar el contacto ${c.name}?`)) return; setMsg(null); try { await hub.customers.portalDeleteContact(c.id); setMsg('Eliminamos el contacto.'); res.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? 'No se puede eliminar este contacto porque tiene acceso al portal o es su propio usuario. Recargamos la lista.' : errorText(err)); res.reload(); } };
+  const access = async (run: () => Promise<unknown>, ok: string) => { setMsg(null); setLinkInfo(null); try { await run(); setMsg(ok); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? (err.code === 'already_activated' ? 'Esa persona ya activó su cuenta; si olvidó su clave puede usar «Olvidé mi contraseña».' : isProblem(err) && err.code === 'cannot_revoke_self' ? 'No puede quitarse el acceso a sí mismo.' : 'El estado de esta persona cambió. Recargamos la lista.') : isProblem(err) && err.status === 422 ? 'No se pudo dar acceso: revise que la persona tenga un correo válido que no esté en uso.' : errorText(err)); } finally { res.reload(); } };
+  const confirmGrant = () => { const c = granting; if (!c) return; setGranting(null); void access(() => hub.customers.portalGrantAccess(c.id, grantRole), `Enviamos la invitación a ${c.email}.`); };
+  const changeRole = (c: PortalContact) => { const to: PortalRole = c.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'; if (window.confirm(`¿Cambiar a ${c.name} de ${ACCESS_ROLE_LABELS[c.portal_role ?? 'customer_user']} a ${ACCESS_ROLE_LABELS[to]}?`)) void access(() => hub.customers.portalChangeAccessRole(c.id, to), `${c.name} ahora es ${ACCESS_ROLE_LABELS[to]}.`); };
+  const revokeAccess = (c: PortalContact) => { if (window.confirm(`¿Quitar el acceso al portal a ${c.name}? Se cerrarán sus sesiones y ya no podrá entrar.`)) void access(() => hub.customers.portalRevokeAccess(c.id), `${c.name} ya no tiene acceso al portal.`); };
+  const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), `Reenviamos la invitación a ${c.email}.`);
+  const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? 'Esa persona ya activó su cuenta.' : errorText(err)); } };
   const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } };
   return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios y contactos" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}{res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     <Card title="Contactos de la cuenta" icon="users" actions={<button className="btn sm" type="button" onClick={reset}>Nuevo contacto</button>}>
-      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">Aún no hay contactos adicionales.</Empty> : <Table cols={[{label:'Nombre'}, {label:'Correo'}, {label:'Teléfono'}, {label:'Responsabilidades'}, {label:'Acceso al portal'}, {label:'Acciones',right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">Principal</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => CONTACT_ROLE_LABELS[r]).join(', ') || '—'}</td><td>{c.portal_role === 'customer_admin' ? 'Administrador' : c.portal_role === 'customer_user' ? 'Usuario' : 'Sin acceso'}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>Editar</button> <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>Eliminar</button></td></tr>)}</Table>}
-      <CardBody><Note tone="warn">El rol de acceso al portal se muestra aquí, pero estos endpoints del portal no permiten concederlo ni cambiarlo. Pida a un administrador de la cuenta que gestione los accesos.</Note></CardBody>
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">Aún no hay contactos adicionales.</Empty> : <Table cols={[{label:'Nombre'}, {label:'Correo'}, {label:'Teléfono'}, {label:'Responsabilidades'}, {label:'Acceso al portal'}, {label:'Acciones',right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">Principal</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => CONTACT_ROLE_LABELS[r]).join(', ') || '—'}</td><td>{c.portal_role ? <>{ACCESS_ROLE_LABELS[c.portal_role]}<div className="sub">{c.portal_activated ? 'Con acceso' : 'Invitación pendiente'}</div></> : 'Sin acceso'}{c.is_self ? <div className="sub">Usted</div> : null}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>Editar</button> {canGrant && !c.portal_role && c.email ? <button className="btn sm ghost" type="button" onClick={() => { setGranting(c); setGrantRole('customer_user'); }}>Dar acceso</button> : null}{canGrant && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => changeRole(c)}>Cambiar rol</button> : null}{canGrant && c.portal_role && !c.portal_activated ? <> <button className="btn sm ghost" type="button" onClick={() => resend(c)}>Reenviar invitación</button> <button className="btn sm ghost" type="button" onClick={() => void inviteLink(c)}>Copiar enlace</button></> : null}{canRevoke && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => revokeAccess(c)}>Quitar acceso</button> : null} {!c.portal_role ? <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>Eliminar</button> : null}</td></tr>)}</Table>}
+      <CardBody>{granting ? <Note tone="warn"><b>Dar acceso al portal a {granting.name}</b><div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:8}}><select className="input" style={{maxWidth:260}} value={grantRole} onChange={e=>setGrantRole(e.target.value as PortalRole)}><option value="customer_user">Usuario (trabaja con los servicios)</option><option value="customer_admin">Administrador (también gestiona al equipo)</option></select><button className="btn primary sm" type="button" onClick={confirmGrant}>Enviar invitación a {granting.email}</button><button className="btn sm" type="button" onClick={() => setGranting(null)}>Cancelar</button></div></Note> : null}{linkInfo ? <Note tone="warn"><b>Enlace de invitación para {linkInfo.name}</b> (un solo uso, vale {linkInfo.hours} horas):<pre style={{whiteSpace:'pre-wrap',wordBreak:'break-all'}}>{linkInfo.link}</pre>Entréguelo solo a esa persona.</Note> : <p className="sub">Un Administrador puede gestionar al equipo; un Usuario solo trabaja con los servicios de la empresa. Para quitar a alguien de la lista, primero quítele el acceso.</p>}</CardBody>
     </Card>
     <Card title={editing ? `Editar contacto: ${editing.name}` : 'Crear contacto'} icon="user"><form className="card-b" onSubmit={(e)=>void submit(e)} noValidate><FormGrid>
       <Field label="Nombre *" error={errors.name}><input className="input" value={name} onChange={e=>setName(e.target.value)} /></Field><Field label="Correo" error={errors.email}><input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} /></Field><Field label="Teléfono" error={errors.phone}><input className="input" value={phone} onChange={e=>setPhone(e.target.value)} /></Field><Field label="WhatsApp" error={errors.whatsapp}><input className="input" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} /></Field><Field label="Idioma" error={errors.locale}><select className="input" value={locale} onChange={e=>setLocale(e.target.value as 'es'|'en')}><option value="es">Español</option><option value="en">English</option></select></Field>
