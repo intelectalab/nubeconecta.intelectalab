@@ -6208,7 +6208,7 @@
       "module": "WCN",
       "entity": "site_template",
       "action": "view",
-      "description": "Ver la biblioteca de plantillas de sitio WordPress y sus versiones.",
+      "description": "Ver la biblioteca de plantillas de sitio y sus versiones.",
       "scope": "staff",
       "operations": 2
     },

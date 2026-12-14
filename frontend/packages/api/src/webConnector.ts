@@ -266,7 +266,7 @@ export interface SiteTemplateInstall {
   site_template_version_id: string;
   template_name?: string | null;
   version_label?: string | null;
-  wp_site_id: string | null;
+  published_url: string | null;
   brand_theme_version_id: string | null;
   status: SiteTemplateInstallStatus;
   preview_url: string | null;
@@ -283,7 +283,7 @@ export interface SiteTemplateInstall {
 
 export interface SiteTemplateInstallFilters { brand_id?: string; status?: SiteTemplateInstallStatus }
 export interface SiteTemplateInstallChange { status: 'provisioning' | 'preview_ready' | 'failed' | 'cancelled'; preview_url?: string | null; steps?: unknown[]; error_message?: string | null }
-export interface SiteTemplatePublishResult { install: SiteTemplateInstall; wp_site_id: string; token: string }
+export interface SiteTemplatePublishResult { install: SiteTemplateInstall; published_url: string }
 
 export function createWebConnectorApi(http: HttpClient) {
   const base = '/api/v1/admin/web-connector/form-submissions';
@@ -355,10 +355,10 @@ export function createWebConnectorApi(http: HttpClient) {
       get: (id: string) => http.get<Envelope<SiteTemplateInstall>>(`${instBase}/${enc(id)}`).then(unwrap),
       create: (input: { brand_id: string; site_template_version_id: string }, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<SiteTemplateInstall>>(instBase, { ...input, idempotency_key: idempotencyKey }, { idempotencyKey }).then(unwrap),
       update: (id: string, version: number, input: SiteTemplateInstallChange) => http.patch<Envelope<SiteTemplateInstall>>(`${instBase}/${enc(id)}`, { ...input, version }).then(unwrap),
-      /** Crea el sitio y devuelve el token de lectura UNA sola vez. */
-      publish: (id: string, version: number, input: { base_url: string; site_name: string }): Promise<SiteTemplatePublishResult> =>
-        http.post<Envelope<SiteTemplateInstall> & { meta: { wp_site_id: string; token: string } }>(`${instBase}/${enc(id)}/publish`, { ...input, version }, { idempotencyKey: newIdempotencyKey() })
-          .then((r) => ({ install: r.data, wp_site_id: r.meta.wp_site_id, token: r.meta.token })),
+      /** Publica el sitio de la marca y devuelve su URL (renderizado por NubeConecta, sin WordPress). */
+      publish: (id: string, version: number, input: { base_url: string; site_name?: string }): Promise<SiteTemplatePublishResult> =>
+        http.post<Envelope<SiteTemplateInstall> & { meta: { published_url: string } }>(`${instBase}/${enc(id)}/publish`, { ...input, version }, { idempotencyKey: newIdempotencyKey() })
+          .then((r) => ({ install: r.data, published_url: r.meta.published_url })),
     },
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {

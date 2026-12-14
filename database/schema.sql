@@ -4186,8 +4186,9 @@ CREATE TABLE legal_document_versions (
 CREATE UNIQUE INDEX legal_document_versions_one_published_uq ON legal_document_versions (legal_document_id) WHERE status = 'published';
 COMMENT ON TABLE legal_document_versions IS 'Versiones con fecha de los documentos legales: borrador, publicada (una sola vigente por documento) y reemplazada; nunca se borran.';
 
--- Plantillas de sitio WordPress por segmento (M-WCN §15 / docs/00 §28). Modo manual:
--- el aprovisionamiento en vivo contra la red WordPress Multisite es un conector externo (D-39).
+-- Plantillas de sitio por segmento (M-WCN §15 / docs/00 §28). Los sitios los renderiza
+-- NubeConecta con la marca del cliente (Blade, el mismo motor que la web comercial); NO
+-- se usa WordPress. Modo manual: el administrador avanza los estados y al publicar fija la URL.
 CREATE TABLE site_templates (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id  uuid NOT NULL REFERENCES organizations(id),
@@ -4205,7 +4206,7 @@ CREATE TABLE site_templates (
 );
 CREATE UNIQUE INDEX site_templates_org_code_live ON site_templates (organization_id, code) WHERE deleted_at IS NULL;
 CREATE INDEX site_templates_segment_idx ON site_templates (organization_id, segment, status);
-COMMENT ON TABLE site_templates IS 'Biblioteca de plantillas de sitio WordPress por segmento que el diseño publica y ventas instala para una marca.';
+COMMENT ON TABLE site_templates IS 'Biblioteca de plantillas de sitio por segmento (renderizadas por NubeConecta en Blade, sin WordPress) que el diseño publica y ventas instala para una marca.';
 
 CREATE TABLE site_template_versions (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -4224,14 +4225,14 @@ CREATE TABLE site_template_versions (
     UNIQUE (site_template_id, version_label)
 );
 CREATE UNIQUE INDEX site_template_versions_one_published ON site_template_versions (site_template_id) WHERE status = 'published';
-COMMENT ON TABLE site_template_versions IS 'Versión de una plantilla de sitio con manifiesto y paquete del tema; una sola publicada por plantilla.';
+COMMENT ON TABLE site_template_versions IS 'Versión de una plantilla de sitio con manifiesto y paquete del diseño (Blade); una sola publicada por plantilla.';
 
 CREATE TABLE site_template_installs (
     id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id          uuid NOT NULL REFERENCES organizations(id),
     brand_id                 uuid NOT NULL REFERENCES brands(id),
     site_template_version_id uuid NOT NULL REFERENCES site_template_versions(id),
-    wp_site_id               uuid NULL REFERENCES wp_sites(id),
+    published_url            text NULL,
     brand_theme_version_id   uuid NULL,
     status                   text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','provisioning','preview_ready','published','failed','cancelled')),
     preview_url              text NULL,
@@ -4248,7 +4249,7 @@ CREATE TABLE site_template_installs (
 );
 CREATE UNIQUE INDEX site_template_installs_idem_uq ON site_template_installs (organization_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX site_template_installs_brand_idx ON site_template_installs (organization_id, brand_id, status);
-COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación; al publicar crea el sitio en wp_sites.';
+COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación; al publicar fija la URL del sitio (renderizado por NubeConecta, sin WordPress).';
 
 -- ===== Módulo Brands (BRD, continuación: apariencia del portal, el panel y los correos) =====
 -- Tokens de diseño por marca con vista previa, historial y reversión (docs/00 §25, "Apariencia administrable").

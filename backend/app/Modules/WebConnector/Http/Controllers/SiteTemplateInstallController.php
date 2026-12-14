@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
  * /api/v1/admin/web-connector/site-template-installs (web_connector.site_template_install*):
  * instala una plantilla publicada para una marca con vista previa y la publica con el
  * dominio de la marca (M-WCN §15). Modo manual: el administrador avanza los estados; el
- * aprovisionamiento en vivo contra la red WordPress Multisite es un conector externo.
+ * sitio lo renderiza NubeConecta con la marca del cliente (Blade), NO WordPress.
  */
 final class SiteTemplateInstallController
 {
@@ -85,21 +85,21 @@ final class SiteTemplateInstallController
         return new SiteTemplateInstallResource($install->load(['brand:id,name', 'templateVersion.template:id,name']));
     }
 
-    /** Publica el sitio instalado: crea wp_sites + token (web_connector.site_template_install.approve). */
+    /** Publica el sitio instalado: fija su URL (web_connector.site_template_install.approve). Sin WordPress. */
     public function publish(Request $request, string $id): JsonResponse
     {
         $install = SiteTemplateInstall::query()->findOrFail($id);
         $data = $request->validate([
             'version' => ['required', 'integer'],
             'base_url' => ['required', 'url', 'max:255', 'starts_with:https://'],
-            'site_name' => ['required', 'string', 'max:160'],
+            'site_name' => ['nullable', 'string', 'max:160'],
         ]);
         VersionGuard::check($install, $data['version']);
 
-        $result = $this->templates->publishInstall($install, $data['base_url'], $data['site_name']);
+        $published = $this->templates->publishInstall($install, $data['base_url'], $data['site_name'] ?? null);
 
-        return (new SiteTemplateInstallResource($result['install']->load(['brand:id,name', 'templateVersion.template:id,name'])))
-            ->additional(['meta' => ['wp_site_id' => $result['wp_site']->id, 'token' => $result['token']]])
+        return (new SiteTemplateInstallResource($published->load(['brand:id,name', 'templateVersion.template:id,name'])))
+            ->additional(['meta' => ['published_url' => $published->published_url]])
             ->response()->setStatusCode(201);
     }
 

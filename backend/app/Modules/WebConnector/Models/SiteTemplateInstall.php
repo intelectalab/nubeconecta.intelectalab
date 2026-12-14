@@ -14,9 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Instalación de una plantilla para una marca (tabla `site_template_installs`):
  * máquina de estados queued → provisioning → preview_ready → published (o failed /
- * cancelled). En modo manual el administrador avanza los estados; al publicar se crea
- * el sitio en `wp_sites` con su token de solo lectura. El aprovisionamiento en vivo
- * contra la red WordPress Multisite es un conector externo pendiente.
+ * cancelled). En modo manual el administrador avanza los estados; al publicar fija la
+ * URL del sitio. Los sitios los renderiza NubeConecta con la marca del cliente (Blade,
+ * el mismo motor que la web comercial); NO se usa WordPress.
  */
 class SiteTemplateInstall extends Model
 {
@@ -37,7 +37,7 @@ class SiteTemplateInstall extends Model
     protected $table = 'site_template_installs';
 
     protected $fillable = [
-        'brand_id', 'site_template_version_id', 'wp_site_id', 'brand_theme_version_id',
+        'brand_id', 'site_template_version_id', 'published_url', 'brand_theme_version_id',
         'status', 'preview_url', 'steps', 'attempts', 'error_message',
         'started_at', 'finished_at', 'published_at', 'idempotency_key',
     ];

@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * /api/v1/admin/web-connector/site-templates (web_connector.site_template*): biblioteca
- * de plantillas de sitio WordPress por segmento y sus versiones (M-WCN §15). El diseño
+ * de plantillas de sitio por segmento y sus versiones (M-WCN §15). El diseño
  * sube versiones con manifiesto; el administrador publica (una sola vigente por plantilla).
  */
 final class SiteTemplateController

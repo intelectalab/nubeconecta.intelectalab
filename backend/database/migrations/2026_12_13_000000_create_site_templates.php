@@ -4,12 +4,12 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Plantillas de sitio WordPress por segmento (M-WCN §15 / docs/00 §28): biblioteca
- * de plantillas, sus versiones con manifiesto y paquete, e instalaciones por marca
- * con vista previa y publicación. El esquema canónico database/schema.sql lo refleja.
- * Modo manual: el aprovisionamiento en vivo contra la red WordPress Multisite queda
- * como conector externo (web_connector.site_templates.network_url, D-39). Idempotente.
- * Solo PostgreSQL.
+ * Plantillas de sitio por segmento (M-WCN §15 / docs/00 §28): biblioteca de plantillas,
+ * sus versiones con manifiesto y paquete, e instalaciones por marca con vista previa y
+ * publicación. Los sitios los renderiza NubeConecta con la marca del cliente (Blade, el
+ * mismo motor que la web comercial); NO se usa WordPress. El esquema canónico
+ * database/schema.sql lo refleja. Modo manual: el administrador avanza los estados y al
+ * publicar fija la URL del sitio. Idempotente. Solo PostgreSQL.
  */
 return new class extends Migration
 {
@@ -62,7 +62,7 @@ return new class extends Migration
                 organization_id          uuid NOT NULL REFERENCES organizations(id),
                 brand_id                 uuid NOT NULL REFERENCES brands(id),
                 site_template_version_id uuid NOT NULL REFERENCES site_template_versions(id),
-                wp_site_id               uuid NULL REFERENCES wp_sites(id),
+                published_url            text NULL,
                 brand_theme_version_id   uuid NULL,
                 status                   text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','provisioning','preview_ready','published','failed','cancelled')),
                 preview_url              text NULL,

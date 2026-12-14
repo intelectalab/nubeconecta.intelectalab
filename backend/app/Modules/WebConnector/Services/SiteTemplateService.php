@@ -11,7 +11,6 @@ use App\Modules\WebConnector\Events\SiteTemplateVersionPublished;
 use App\Modules\WebConnector\Models\SiteTemplate;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
-use App\Modules\WebConnector\Models\WpSite;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Support\Facades\Auth;
@@ -19,15 +18,14 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Reglas de las plantillas de sitio (M-WCN §15, RN-WCN-021/022). Modo manual: los
- * estados de instalación los avanza el administrador; al publicar se crea el sitio
- * en wp_sites con su token. El aprovisionamiento en vivo contra la red WordPress
- * Multisite (web_connector.site_templates.network_url, D-39) es un conector externo.
+ * estados de instalación los avanza el administrador; al publicar se fija la URL del
+ * sitio. Los sitios los renderiza NubeConecta con la marca del cliente (Blade, el mismo
+ * motor que la web comercial); NO se usa WordPress.
  */
 final class SiteTemplateService
 {
     public function __construct(
         private readonly AuditLogger $audit,
-        private readonly WpSiteService $sites,
     ) {}
 
     /** Publica un borrador de versión: reemplaza a la vigente anterior (una sola publicada por plantilla, RN-WCN-021). */
@@ -120,42 +118,33 @@ final class SiteTemplateService
         });
     }
 
-    /** Publica el sitio instalado con el dominio de la marca: crea wp_sites + token (RN-WCN-022). */
-    public function publishInstall(SiteTemplateInstall $install, string $baseUrl, string $siteName): array
+    /** Publica el sitio instalado con el dominio de la marca: fija la URL (RN-WCN-022). Sin WordPress. */
+    public function publishInstall(SiteTemplateInstall $install, string $url, ?string $label = null): SiteTemplateInstall
     {
         if ($install->status !== 'preview_ready') {
             throw ProblemException::validation(['status' => ['Solo se publica una instalación con vista previa lista.']]);
         }
-        if (! str_starts_with($baseUrl, 'https://')) {
+        if (! str_starts_with($url, 'https://')) {
             throw ProblemException::validation(['base_url' => ['El dominio del sitio debe ser HTTPS.']]);
         }
-        $taken = WpSite::query()->withoutGlobalScope('organization')->where('base_url', $baseUrl)->exists();
+        $taken = SiteTemplateInstall::query()->withoutGlobalScope('organization')
+            ->where('published_url', $url)->where('status', 'published')->exists();
         if ($taken) {
-            throw ProblemException::validation(['base_url' => ['Ya existe un sitio con esa URL.']]);
+            throw ProblemException::validation(['base_url' => ['Ya existe un sitio publicado con esa URL.']]);
         }
 
-        return DB::transaction(function () use ($install, $baseUrl, $siteName): array {
-            $site = new WpSite;
-            $site->forceFill([
-                'brand_id' => $install->brand_id,
-                'name' => $siteName,
-                'base_url' => $baseUrl,
-                'kind' => 'wordpress',
-            ])->save();
-
-            $token = $this->sites->createToken($site, 'Plantilla de sitio', 'read');
-
+        return DB::transaction(function () use ($install, $url, $label): SiteTemplateInstall {
             $install->forceFill([
                 'status' => 'published',
-                'wp_site_id' => $site->id,
+                'published_url' => $url,
                 'published_at' => now(),
                 'finished_at' => now(),
             ])->save();
 
-            $this->audit->record('site_template_install.published', 'site_template_install', $install->id, null, ['wp_site_id' => $site->id], ['base_url' => $baseUrl]);
-            SiteTemplateInstallPublished::dispatch($install->organization_id, $install->id, $site->id);
+            $this->audit->record('site_template_install.published', 'site_template_install', $install->id, null, ['published_url' => $url], ['label' => $label]);
+            SiteTemplateInstallPublished::dispatch($install->organization_id, $install->id, $url);
 
-            return ['install' => $install, 'wp_site' => $site, 'token' => $token['plain']];
+            return $install;
         });
     }
 }

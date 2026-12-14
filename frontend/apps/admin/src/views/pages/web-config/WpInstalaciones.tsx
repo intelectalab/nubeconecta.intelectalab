@@ -8,7 +8,6 @@ import { Modal } from '../../../components/Modal';
 import { Chip, EmptyState, Note, Select, Skeleton, Toolbar } from '../../../components/ui';
 import { hub } from '../../../auth/client';
 import { errorText, useCan, useLoad } from '../clientes/shared';
-import { ScBox } from './shared';
 
 const PER = 25;
 const api = hub.webConnector.siteTemplateInstalls;
@@ -68,9 +67,9 @@ export default function WpInstalaciones() {
             : <><DataTable columns={columns} rows={rows} rowKey={(i) => i.id} caption="Instalaciones de plantillas" />{meta?.prev_cursor || meta?.next_cursor ? <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="btn sm" disabled={res.loading || !meta.prev_cursor} onClick={() => setCursor(meta.prev_cursor ?? null)}>Anterior</button><button className="btn sm" disabled={res.loading || !meta.next_cursor} onClick={() => setCursor(meta.next_cursor ?? null)}>Siguiente</button></div> : null}</>}
     </section>
     {creating ? <InstalarForm onClose={() => setCreating(false)} onSaved={() => { toast('Instalación creada', 'Quedó en cola.'); changed(); }} /> : null}
-    {publishing ? <PublicarForm install={publishing} onClose={() => setPublishing(null)} onPublished={(token, url) => {
+    {publishing ? <PublicarForm install={publishing} onClose={() => setPublishing(null)} onPublished={(url) => {
       changed();
-      dialogs.open(<><Note kind="warn" icon="tri">Copie el token ahora. Por seguridad no se volverá a mostrar.</Note><ScBox code={token} label="Token del plugin" /></>, { title: 'Sitio publicado', sub: url, footer: <button className="btn primary" onClick={() => dialogs.close()}>Listo</button> });
+      dialogs.open(<><Note icon="check">El sitio quedó publicado y en línea.</Note><p className="sub">Dirección: <a href={url} target="_blank" rel="noreferrer">{url}</a></p></>, { title: 'Sitio publicado', sub: url, footer: <button className="btn primary" onClick={() => dialogs.close()}>Listo</button> });
     }} /> : null}
   </div>;
 }
@@ -99,19 +98,19 @@ function InstalarForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   </Modal>;
 }
 
-function PublicarForm({ install, onClose, onPublished }: { install: SiteTemplateInstall; onClose: () => void; onPublished: (token: string, url: string) => void }) {
+function PublicarForm({ install, onClose, onPublished }: { install: SiteTemplateInstall; onClose: () => void; onPublished: (url: string) => void }) {
   const [baseUrl, setBaseUrl] = useState('https://'); const [siteName, setSiteName] = useState(install.brand_name ?? '');
   const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setMessage('');
     if (!baseUrl.trim().startsWith('https://')) { setMessage('La dirección debe empezar con https://'); return; }
     setBusy(true);
-    try { const r = await api.publish(install.id, install.version, { base_url: baseUrl.trim(), site_name: siteName.trim() }); onClose(); onPublished(r.token, baseUrl.trim()); }
+    try { const r = await api.publish(install.id, install.version, { base_url: baseUrl.trim(), site_name: siteName.trim() || undefined }); onClose(); onPublished(r.published_url); }
     catch (err) { setMessage(errorText(err)); } finally { setBusy(false); }
   };
   return <Modal open wide bare onClose={onClose} title="Publicar sitio" sub={`${install.template_name ?? ''} · ${install.brand_name ?? ''}`}>
     <form className="modal-b" onSubmit={(e) => void submit(e)}><div className="form-grid">
-      <label className="field full">Nombre del sitio*<input required className="input" maxLength={200} value={siteName} onChange={(e) => setSiteName(e.target.value)} /></label>
+      <label className="field full">Nombre del sitio<input className="input" maxLength={200} value={siteName} onChange={(e) => setSiteName(e.target.value)} /></label>
       <label className="field full">Dirección del sitio (https)*<input required type="url" className="input" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://www.ejemplo.com" /></label>
     </div><div className="err" role="alert">{message}</div><div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>{busy ? 'Publicando…' : 'Publicar sitio'}</button></div></form>
   </Modal>;

@@ -79,7 +79,7 @@ final class SiteTemplatesTest extends IdentityTestCase
         $this->assertProblem($this->postJson(self::INSTALLS, ['brand_id' => $brand, 'site_template_version_id' => $draft]), 422, 'validation_failed');
     }
 
-    public function test_full_install_flow_publishes_wp_site_with_token(): void
+    public function test_full_install_flow_publishes_site_url(): void
     {
         $brand = $this->brand('marca-ok');
         [, $v] = $this->publishedTemplate('tpl-ok');
@@ -95,16 +95,25 @@ final class SiteTemplatesTest extends IdentityTestCase
         $prev = $this->patchJson(self::INSTALLS."/{$iid}", ['version' => $prov->json('data.version'), 'status' => 'preview_ready', 'preview_url' => 'https://preview.marca-ok.test'])
             ->assertOk()->assertJsonPath('data.status', 'preview_ready');
 
-        // Publicar crea el sitio en wp_sites con su token (una sola vez).
+        // Publicar fija la URL del sitio (sin WordPress: no se crea wp_sites ni token).
         $pub = $this->postJson(self::INSTALLS."/{$iid}/publish", [
             'version' => $prev->json('data.version'), 'base_url' => 'https://www.marca-ok.test', 'site_name' => 'Sitio Marca OK',
         ])->assertCreated()->assertJsonPath('data.status', 'published');
-        $wpSiteId = $pub->json('meta.wp_site_id');
-        $this->assertNotNull($wpSiteId);
-        $this->assertSame($wpSiteId, $pub->json('data.wp_site_id'));
-        $this->assertStringStartsWith('hubwp_', (string) $pub->json('meta.token'));
-        $this->assertDatabaseHas('wp_sites', ['id' => $wpSiteId, 'base_url' => 'https://www.marca-ok.test', 'kind' => 'wordpress']);
-        $this->assertDatabaseHas('wp_site_tokens', ['wp_site_id' => $wpSiteId, 'scope' => 'read']);
+        $this->assertSame('https://www.marca-ok.test', $pub->json('meta.published_url'));
+        $this->assertSame('https://www.marca-ok.test', $pub->json('data.published_url'));
+        $this->assertDatabaseMissing('wp_sites', ['base_url' => 'https://www.marca-ok.test']);
+
+        // Una URL ya publicada no se puede reutilizar en otra instalación.
+        $brand2 = $this->brand('marca-ok2');
+        [, $v2] = $this->publishedTemplate('tpl-ok2');
+        $i2 = $this->postJson(self::INSTALLS, ['brand_id' => $brand2, 'site_template_version_id' => $v2])->assertCreated();
+        $i2id = $i2->json('data.id');
+        $p2 = $this->patchJson(self::INSTALLS."/{$i2id}", ['version' => $i2->json('data.version'), 'status' => 'provisioning'])->assertOk();
+        $p3 = $this->patchJson(self::INSTALLS."/{$i2id}", ['version' => $p2->json('data.version'), 'status' => 'preview_ready'])->assertOk();
+        $this->assertProblem($this->postJson(self::INSTALLS."/{$i2id}/publish", [
+            'version' => $p3->json('data.version'), 'base_url' => 'https://www.marca-ok.test',
+        ]), 422, 'validation_failed');
+
         $this->assertNull(app(\App\Shared\Audit\AuditLogger::class)->verify());
     }
 

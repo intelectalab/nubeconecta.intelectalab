@@ -4050,23 +4050,6 @@
       "notes": "Plantillas de sitio (modo manual)."
     },
     {
-      "key": "web_connector.site_templates.network_url",
-      "group": "Conector web (WordPress)",
-      "description": "URL de la red WordPress Multisite donde se crean los sitios (conector externo, por definir D-39).",
-      "type": "string",
-      "default": "",
-      "requires_definition": true,
-      "levels": [
-        "global"
-      ],
-      "edit_roles": [
-        "admin"
-      ],
-      "edit_permission": "settings.setting.update",
-      "origin": "§28",
-      "notes": "Plantillas de sitio (modo manual)."
-    },
-    {
       "key": "tenancy.trial_days",
       "group": "SaaS (plataforma)",
       "description": "Días de prueba gratuita de una cuenta inquilina nueva antes de requerir pago.",

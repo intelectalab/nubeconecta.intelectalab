@@ -18,7 +18,7 @@ final class SiteTemplateInstallResource extends JsonResource
             'site_template_version_id' => $this->site_template_version_id,
             'template_name' => $this->whenLoaded('templateVersion', fn () => $this->templateVersion?->template?->name),
             'version_label' => $this->whenLoaded('templateVersion', fn () => $this->templateVersion?->version_label),
-            'wp_site_id' => $this->wp_site_id,
+            'published_url' => $this->published_url,
             'brand_theme_version_id' => $this->brand_theme_version_id,
             'status' => $this->status,
             'preview_url' => $this->preview_url,

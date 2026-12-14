@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Plantilla de sitio WordPress por segmento (tabla `site_templates`, M-WCN §15):
+ * Plantilla de sitio por segmento (tabla `site_templates`, M-WCN §15):
  * entrada de la biblioteca que el diseño publica y ventas instala para una marca.
  */
 class SiteTemplate extends Model
