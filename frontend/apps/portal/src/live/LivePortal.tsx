@@ -54,6 +54,8 @@ import {
   type RestoreRequestStatus,
   type RestoreTargetKind,
   type PortalBackupPolicy,
+  type PortalStatusItem,
+  type PlatformStatus,
   type PortalBackupRun,
   type BackupRunStatus,
   type BackupFrequency,
@@ -62,8 +64,8 @@ import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
 import { RichOut } from '../components/richOut';
 
-export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos';
-export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos'];
+export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado';
+export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado'];
 
 const MONEY: Record<string, Intl.NumberFormat> = {
   PEN: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }),
@@ -198,6 +200,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'pagar') return <PaymentsPage go={go} />;
   if (route === 'dominios') return <DomainsPage />;
   if (route === 'contratos') return <ContractsPage />;
+  if (route === 'estado') return <StatusPage />;
   if (route === 'respaldos') return <RestoresPage canCreate={can('portal.restore_request.create')} />;
   return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} />;
 }
@@ -271,6 +274,8 @@ function HelpArticlePage({ id, back }: { id: string; back: () => void }) {
 function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; userName: string }) {
   const res = useLoad(() => hub.billing.portalSummary(), []);
   const s: PortalSummary | null = res.data;
+  const statusRes = useLoad(() => hub.monitoring.portalStatus().catch(() => null), []);
+  const platform = statusRes.data;
   const debt = s?.debt ?? [];
   const hasDebt = debt.some((d) => d.balance_minor > 0);
   const overdue = debt.filter((d) => d.overdue_minor > 0);
@@ -297,6 +302,19 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
       {res.loading && !s ? <Loading /> : null}
       {s ? (
         <>
+          {platform && platform.status !== 'operational' ? (
+            <Alert
+              tone={platform.status === 'major_outage' ? 'danger' : 'warn'}
+              icon="tri"
+              title={platform.status === 'major_outage' ? 'Hay una interrupción del servicio' : 'Algunos servicios funcionan con lentitud'}
+              text="Estamos trabajando en ello. Consulte el detalle y las novedades."
+              action={
+                <button className="btn sm" onClick={() => go('estado')}>
+                  Ver estado del servicio
+                </button>
+              }
+            />
+          ) : null}
           {overdue.length ? (
             <Alert
               tone="danger"
@@ -849,6 +867,58 @@ const fBytes = (n: number | null | undefined) => {
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
   return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`;
 };
+
+/* ---------- Estado del servicio ---------- */
+const PLATFORM_LABEL: Record<PlatformStatus, { title: string; text: string; tone: Tone }> = {
+  operational: { title: 'Operativo', text: 'Todo funciona con normalidad.', tone: 'ok' },
+  degraded: { title: 'Con degradación', text: 'Algunos servicios pueden responder con lentitud.', tone: 'warn' },
+  major_outage: { title: 'Interrupción mayor', text: 'Hay una interrupción que afecta a los servicios. Estamos trabajando en ello.', tone: 'danger' },
+};
+const SEVERITY_LABEL: Record<string, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
+const SEVERITY_TONE: Record<string, Tone> = { critical: 'danger', high: 'danger', medium: 'warn', low: 'info' };
+const INCIDENT_STATUS_LABEL: Record<string, string> = { open: 'Abierta', monitoring: 'En seguimiento' };
+
+function StatusList({ items, scheduled }: { items: PortalStatusItem[]; scheduled?: boolean }) {
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {items.map((i, n) => (
+        <div key={`${i.title}-${n}`} style={{ borderBottom: n < items.length - 1 ? '1px solid var(--line)' : undefined, paddingBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <b>{i.title}</b>
+            <Chip tone={SEVERITY_TONE[i.severity] ?? ''}>Severidad: {SEVERITY_LABEL[i.severity] ?? i.severity}</Chip>
+            <Chip tone="info">{INCIDENT_STATUS_LABEL[i.status] ?? i.status}</Chip>
+          </div>
+          {i.summary ? <p style={{ margin: '6px 0 0' }}>{i.summary}</p> : null}
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{scheduled ? 'Programado para' : 'Desde'} {fDateTime(i.started_at)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StatusPage() {
+  const res = useLoad(() => hub.monitoring.portalStatus(), []);
+  const s = res.data;
+  const info = s ? PLATFORM_LABEL[s.status] : null;
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <PageHead title="Estado del servicio" lead="Novedades e incidencias que pueden afectar a sus servicios." />
+      {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+      {res.loading && !s ? <Loading /> : null}
+      {s && info ? (
+        <>
+          <Alert tone={info.tone} icon={s.status === 'operational' ? 'check' : 'tri'} title={info.title} text={info.text} />
+          <Card title="Incidencias activas" icon="activity">
+            {s.active.length ? <StatusList items={s.active} /> : <Empty icon="check"><b>Todo funciona con normalidad.</b>No hay incidencias activas en este momento.</Empty>}
+          </Card>
+          <Card title="Mantenimientos programados" icon="clock">
+            {s.scheduled.length ? <StatusList items={s.scheduled} scheduled /> : <Empty icon="clock"><b>Sin mantenimientos programados</b>Le avisaremos aquí si hay alguno próximo.</Empty>}
+          </Card>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 function RestoresPage({ canCreate }: { canCreate: boolean }) {
   const res = useLoad(() => hub.monitoring.portalListRestoreRequests({ size: 50 }), []);
