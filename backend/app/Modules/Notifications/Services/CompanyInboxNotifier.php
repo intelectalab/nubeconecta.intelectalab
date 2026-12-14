@@ -32,7 +32,7 @@ final class CompanyInboxNotifier
         try {
             Mail::to($inbox)->queue(new CompanyInboxMail(
                 mb_substr(trim($subject), 0, 200),
-                $this->html($subject, $lines),
+                $this->plain($lines),
                 $replyTo !== null && $replyTo !== '' ? $replyTo : null,
             ));
         } catch (Throwable $e) {
@@ -43,16 +43,15 @@ final class CompanyInboxNotifier
     }
 
     /**
+     * Cuerpo en texto plano y sobrio (sin HTML ni estilos) para que Gmail lo trate
+     * como aviso operativo (Principal) y no como "Promociones".
+     *
      * @param  list<string>  $lines
      */
-    private function html(string $title, array $lines): string
+    private function plain(array $lines): string
     {
-        $rows = array_map(static fn (string $line): string => '<p style="margin:0 0 8px;line-height:1.5">'.e($line).'</p>', $lines);
-
-        return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#052a51;max-width:640px">'
-            .'<h2 style="color:#0056b2;font-size:18px;margin:0 0 14px">'.e($title).'</h2>'
-            .implode('', $rows)
-            .'<p style="margin:18px 0 0;color:#8696a7;font-size:12px">NubeConecta · aviso interno automático. Responde a este correo para contestar al cliente.</p>'
-            .'</div>';
+        return implode("\n", $lines)
+            ."\n\n"
+            .'— NubeConecta · aviso interno automático. Responde a este correo para contestarle al cliente.';
     }
 }

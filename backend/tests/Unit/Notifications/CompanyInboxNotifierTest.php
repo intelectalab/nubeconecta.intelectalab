@@ -21,7 +21,8 @@ final class CompanyInboxNotifierTest extends TestCase
         Mail::assertQueued(CompanyInboxMail::class, fn (CompanyInboxMail $m): bool => $m->hasTo('empresa@nube.test')
             && $m->replyToAddress === 'cliente@acme.test'
             && $m->subjectLine === 'Nuevo ticket TIC-1'
-            && str_contains($m->bodyHtml, 'Cliente: ACME'));
+            && str_contains($m->body, 'Cliente: ACME')
+            && ! str_contains($m->body, '<'));
     }
 
     public function test_sends_nothing_when_no_inbox_configured(): void
@@ -34,17 +35,17 @@ final class CompanyInboxNotifierTest extends TestCase
         Mail::assertNothingQueued();
     }
 
-    public function test_body_is_escaped_and_subject_is_truncated(): void
+    public function test_body_is_plain_text_and_subject_is_truncated(): void
     {
         Mail::fake();
         config(['hub.support.company_inbox' => 'empresa@nube.test']);
 
-        app(CompanyInboxNotifier::class)->notify(str_repeat('A', 300), ['<script>alert(1)</script>']);
+        app(CompanyInboxNotifier::class)->notify(str_repeat('A', 300), ['Mensaje: hola mundo']);
 
         Mail::assertQueued(CompanyInboxMail::class, function (CompanyInboxMail $m): bool {
             return mb_strlen($m->subjectLine) === 200
-                && ! str_contains($m->bodyHtml, '<script>')
-                && str_contains($m->bodyHtml, '&lt;script&gt;');
+                && str_contains($m->body, 'Mensaje: hola mundo')
+                && ! str_contains($m->body, '<');
         });
     }
 
