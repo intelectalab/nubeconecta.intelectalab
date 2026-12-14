@@ -49,6 +49,7 @@ import {
   type PortalComplaintCurrency,
   type PortalKbArticle,
   type PortalDomain,
+  type PortalSession,
   type PortalContract,
   type RestoreRequest,
   type RestoreRequestStatus,
@@ -64,8 +65,8 @@ import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
 import { RichOut } from '../components/richOut';
 
-export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado';
-export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado'];
+export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones';
+export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones'];
 
 const MONEY: Record<string, Intl.NumberFormat> = {
   PEN: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }),
@@ -201,6 +202,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'dominios') return <DomainsPage />;
   if (route === 'contratos') return <ContractsPage />;
   if (route === 'estado') return <StatusPage />;
+  if (route === 'sesiones') return <SessionsPage />;
   if (route === 'respaldos') return <RestoresPage canCreate={can('portal.restore_request.create')} />;
   return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} />;
 }
@@ -973,6 +975,58 @@ function StatusList({ items, scheduled }: { items: PortalStatusItem[]; scheduled
           <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{scheduled ? 'Programado para' : 'Desde'} {fDateTime(i.started_at)}</div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function SessionsPage() {
+  const res = useLoad(() => hub.sessions.portalListSessions(), []);
+  const rows: PortalSession[] = res.data ?? [];
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
+  async function close(s: PortalSession) {
+    if (!window.confirm('Se cerrará la sesión en ese dispositivo. ¿Continuar?')) return;
+    setBusyId(s.id);
+    setMsg(null);
+    try {
+      await hub.sessions.portalRevokeSession(s.id);
+      setMsg({ tone: 'ok', text: 'Cerramos la sesión en ese dispositivo.' });
+      res.reload();
+    } catch (err) {
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cerrar la sesión.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <PageHead title="Mis dispositivos" lead="Los dispositivos donde su cuenta tiene la sesión abierta. Si no reconoce alguno, ciérrelo y cambie su contraseña." />
+      {msg ? <Alert tone={msg.tone} title={msg.text} /> : null}
+      {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+      <Card title="Sesiones abiertas" icon="shield" sub={res.data ? `${rows.length} sesión(es)` : undefined}>
+        {res.loading && !res.data ? (
+          <Loading inCard />
+        ) : !rows.length ? (
+          <Empty icon="shield"><b>Sin sesiones</b>No hay sesiones abiertas.</Empty>
+        ) : (
+          <Table cols={[{ label: 'Dispositivo' }, { label: 'Dirección IP' }, { label: 'Última actividad' }, { label: '' }]}>
+            {rows.map((s) => (
+              <tr key={s.id}>
+                <td><b>{s.device}</b> {s.is_current ? <Chip tone="ok">Esta sesión</Chip> : null}</td>
+                <td className="mono">{s.ip ?? '—'}</td>
+                <td>{s.last_activity_at ? new Date(s.last_activity_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
+                <td className="r">
+                  {s.is_current ? null : (
+                    <button className="btn sm" type="button" disabled={busyId === s.id} onClick={() => void close(s)}>
+                      {busyId === s.id ? 'Cerrando…' : 'Cerrar sesión'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
     </div>
   );
 }

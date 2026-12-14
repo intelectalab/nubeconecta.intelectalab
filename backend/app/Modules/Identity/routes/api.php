@@ -8,6 +8,7 @@ use App\Modules\Identity\Http\Controllers\Admin\RoleController;
 use App\Modules\Identity\Http\Controllers\Admin\UserController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\MfaController;
+use App\Modules\Identity\Http\Controllers\Portal\PortalSessionController;
 use App\Modules\Identity\Http\Controllers\PortalCredentialController;
 use App\Modules\Identity\Http\Controllers\PublicBrandingController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,12 @@ Route::prefix('portal/auth')->name('portal.auth.')->group(function (): void {
     Route::post('invitations/accept', [PortalCredentialController::class, 'acceptInvitation'])->middleware('throttle:identity-token-use')->name('invitations.accept');
     Route::post('password/forgot', [PortalCredentialController::class, 'forgot'])->middleware('throttle:identity-forgot')->name('password.forgot');
     Route::post('password/reset', [PortalCredentialController::class, 'reset'])->middleware('throttle:identity-token-use')->name('password.reset');
+});
+
+// Autoservicio del cliente: sus propias sesiones (sin permiso: son datos del propio usuario).
+Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
+    Route::get('sessions', [PortalSessionController::class, 'index'])->name('sessions.index');
+    Route::delete('sessions/{id}', [PortalSessionController::class, 'destroy'])->whereUuid('id')->name('sessions.destroy');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
