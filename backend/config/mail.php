@@ -115,4 +115,18 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Redirección global de correo (modo pruebas)
+    |--------------------------------------------------------------------------
+    |
+    | Si MAIL_ALWAYS_TO tiene un valor, TODOS los correos del sistema se envían
+    | únicamente a esa dirección (se ignoran los destinatarios reales). Útil
+    | mientras se prueba en producción sin escribir a clientes reales. Dejar la
+    | variable vacía/sin definir para que el correo llegue a su destinatario real.
+    |
+    */
+
+    'always_to' => env('MAIL_ALWAYS_TO'),
+
 ];

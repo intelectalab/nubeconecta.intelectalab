@@ -84,6 +84,8 @@ services:
       MAIL_PASSWORD_FILE: /run/secrets/mail_password
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Set MAIL_FROM_ADDRESS}
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-AlojamientoPlus}
+      # Redirección global de correo (modo pruebas): si tiene valor, TODOS los correos van solo a esa dirección.
+      MAIL_ALWAYS_TO: ${MAIL_ALWAYS_TO:-}
       HUB_PORTAL_URL: ${HUB_PORTAL_URL:?Set HUB_PORTAL_URL}
       # Mercado Pago (pasarela de tarjeta): las llaves solo viven en el entorno, nunca en logs ni auditoría.
       HUB_CARD_GATEWAY_DRIVER: ${HUB_CARD_GATEWAY_DRIVER:-mercadopago}
