@@ -128,6 +128,13 @@ services:
       WHM_HOST: ${WHM_HOST:-}
       WHM_USERNAME: ${WHM_USERNAME:-}
       WHM_API_TOKEN: ${WHM_API_TOKEN:-}
+      # Registradores de dominios (Namecheap/NameSilo): en producción usar el entorno
+      # real (sandbox=false). Las credenciales por cuenta viven en la Bóveda, no aquí.
+      NAMECHEAP_SANDBOX: ${NAMECHEAP_SANDBOX:-true}
+      NAMESILO_SANDBOX: ${NAMESILO_SANDBOX:-true}
+      # Multitenancy: dominio base para subdominios por inquilino (<sub>.<base>).
+      # Vacío = resolución por host desactivada. Requiere DNS wildcard + Caddy on-demand.
+      HUB_TENANT_BASE_DOMAIN: ${HUB_TENANT_BASE_DOMAIN:-}
     secrets: &php-secrets
       - laravel_app_key
       - db_owner_password

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Landing\LandingController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +29,42 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/sitemap.xml', 'sitemap')->name('sitemap');
     Route::get('/robots.txt', 'robots')->name('robots');
 });
+
+/*
+ * Validación de TLS bajo demanda para Caddy (multitenancy): Caddy pregunta aquí
+ * antes de emitir un certificado para `<sub>.<base>`. Responde 204 solo si el
+ * subdominio es un inquilino ACTIVO (misma regla que ResolveTenantFromHost), o si
+ * es un host propio del sistema; cualquier otro responde 404 y Caddy no emite cert.
+ * Público y sin estado (lo llama Caddy desde la red interna); no revela más que la
+ * existencia del subdominio, que ya es pública por naturaleza.
+ */
+Route::get('/internal/tls-check', function (Request $request) {
+    $base = strtolower(trim((string) config('hub.tenancy.base_domain', '')));
+    $domain = strtolower(trim((string) $request->query('domain', '')));
+
+    if ($base === '' || $domain === '') {
+        return response()->noContent(404);
+    }
+
+    // Hosts propios del sistema: siempre permitidos (tienen su propio certificado).
+    if (in_array($domain, [$base, 'www.'.$base, 'panel.'.$base], true)) {
+        return response()->noContent(204);
+    }
+
+    if (! str_ends_with($domain, '.'.$base)) {
+        return response()->noContent(404);
+    }
+
+    $label = substr($domain, 0, -(strlen($base) + 1));
+    if ($label === '' || str_contains($label, '.') || preg_match('/^[a-z0-9][a-z0-9-]{0,40}$/', $label) !== 1) {
+        return response()->noContent(404);
+    }
+
+    $exists = DB::table('organizations')->where('subdomain', $label)
+        ->whereNull('deleted_at')->where('status', 'active')->exists();
+
+    return response()->noContent($exists ? 204 : 404);
+})->middleware('throttle:120,1')->name('internal.tls-check');
 
 /*
  * Redirecciones 301 de las URLs del WordPress anterior (con y sin barra final).
