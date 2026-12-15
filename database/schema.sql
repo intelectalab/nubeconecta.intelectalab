@@ -4243,6 +4243,9 @@ CREATE TABLE site_template_installs (
     finished_at              timestamptz NULL,
     published_at             timestamptz NULL,
     idempotency_key          text NULL,
+    content                  jsonb NOT NULL DEFAULT '{}'::jsonb,   -- Fase 2: borrador que edita el inquilino desde «Mi sitio»
+    published_content        jsonb NOT NULL DEFAULT '{}'::jsonb,   -- instantánea que se sirve en público
+    content_published_at     timestamptz NULL,                    -- cuándo se publicó el contenido
     version                  integer NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL
