@@ -33,6 +33,16 @@ RUN sed -i 's/\r$//' /usr/local/bin/hub-entrypoint \
     && chmod 0755 /usr/local/bin/hub-entrypoint \
     && printf '%s\n' 'auto_prepend_file=/usr/local/lib/hub/load-secrets.php' > /usr/local/etc/php/conf.d/zz-hub-secrets.ini
 
+# Assets de la web comercial (Blade/Vite): genera public/build (manifest + css/js)
+# que @vite necesita al renderizar las vistas públicas (landing). Sin esto, las
+# páginas Blade lanzan ViteManifestNotFoundException (500).
+FROM node:22-alpine AS assets
+WORKDIR /app
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci
+COPY backend/ ./
+RUN npm run build
+
 FROM base AS runtime
 ARG INSTALL_PHPREDIS=0
 COPY --from=extensions /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
@@ -41,6 +51,7 @@ COPY --from=builder /usr/local/etc/php/conf.d/zz-hub-secrets.ini /usr/local/etc/
 COPY --from=builder /usr/local/lib/hub/load-secrets.php /usr/local/lib/hub/load-secrets.php
 COPY --from=builder /usr/local/bin/hub-entrypoint /usr/local/bin/hub-entrypoint
 COPY --from=builder --chown=www-data:www-data /var/www/html /var/www/html
+COPY --from=assets --chown=www-data:www-data /app/public/build /var/www/html/public/build
 COPY --from=builder /var/www/database /var/www/database
 WORKDIR /var/www/html
 EXPOSE 9000

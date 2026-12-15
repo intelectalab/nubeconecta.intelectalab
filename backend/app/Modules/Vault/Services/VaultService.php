@@ -137,6 +137,85 @@ final class VaultService
         return $plain;
     }
 
+    /**
+     * Credencial de conector de un dueño (p. ej. una cuenta de proveedor). Busca el
+     * único secreto `is_connector_credential` del dueño en la organización actual.
+     */
+    public function connectorSecretFor(string $ownerType, string $ownerId): ?Secret
+    {
+        return Secret::query()
+            ->where('owner_type', $ownerType)
+            ->where('owner_id', $ownerId)
+            ->where('is_connector_credential', true)
+            ->whereNull('deleted_at')
+            ->latest('last_rotated_at')
+            ->first();
+    }
+
+    public function hasConnectorCredentials(string $ownerType, string $ownerId): bool
+    {
+        return $this->connectorSecretFor($ownerType, $ownerId) !== null;
+    }
+
+    /**
+     * Guarda (crea o reemplaza) la credencial de conector de un dueño. El valor es un
+     * JSON con las llaves que el conector espera (p. ej. api_user/api_key). Nunca se
+     * devuelve en claro; reemplazar rota el valor sin crear un segundo secreto.
+     *
+     * @param  array<string, mixed>  $credentials
+     */
+    public function storeConnectorCredentials(string $ownerType, string $ownerId, string $kind, string $name, array $credentials, ?string $username = null): Secret
+    {
+        $plain = json_encode($credentials, JSON_THROW_ON_ERROR);
+        $existing = $this->connectorSecretFor($ownerType, $ownerId);
+        if ($existing !== null) {
+            $this->updateValue($existing, $plain);
+            DB::table('secrets')->where('id', $existing->id)->update(['name' => $name, 'username' => $username, 'kind' => $kind]);
+
+            return $existing->refresh();
+        }
+
+        return $this->create([
+            'kind' => $kind,
+            'name' => $name,
+            'owner_type' => $ownerType,
+            'owner_id' => $ownerId,
+            'is_connector_credential' => true,
+            'username' => $username,
+        ], $plain);
+    }
+
+    /**
+     * Lectura DE SISTEMA de la credencial de conector (sin persona, sin concesión ni
+     * MFA): la usa el conector/sync. Solo secretos `is_connector_credential`. Deja
+     * bitácora con acción `connector_use` (actor = usuario de la petición o nulo en un
+     * job). Devuelve el arreglo de credenciales o null si el dueño no tiene secreto.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function connectorCredentials(string $ownerType, string $ownerId): ?array
+    {
+        $secret = $this->connectorSecretFor($ownerType, $ownerId);
+        if ($secret === null) {
+            return null;
+        }
+
+        $plain = $this->decrypt($secret);
+        DB::table('secret_access_logs')->insert([
+            'id' => (string) Str::uuid(),
+            'organization_id' => $secret->organization_id,
+            'secret_id' => $secret->id,
+            'user_id' => Auth::id(),
+            'action' => 'connector_use',
+            'reason' => 'Uso por conector',
+            'created_at' => now(),
+        ]);
+
+        $decoded = json_decode($plain, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
     private function decrypt(Secret $secret): string
     {
         $row = DB::table('secrets')->where('id', $secret->id)->whereNull('deleted_at')

@@ -125,6 +125,61 @@ final class QuoteService
     public function reject(Quote $quote, string $reason, int $version): Quote { return $this->transition($quote, $version, 'sent', 'rejected', ['rejected_at' => now(), 'rejection_reason' => $reason], 'quote.rejected', ['reason' => $reason]); }
     public function expire(Quote $quote, int $version): Quote { return $this->transition($quote, $version, 'sent', 'expired', [], 'quote.expired'); }
 
+    /**
+     * Datos para la representación impresa de la cotización (PDF/HTML). La cliente
+     * puede ser un cliente o un prospecto (lead). El emisor sale de la entidad legal
+     * por defecto de la marca; los totales, de la versión vigente.
+     *
+     * @return array<string, mixed>
+     */
+    public function document(Quote $quote): array
+    {
+        $quote->loadMissing(['currentVersion.items', 'customer', 'lead', 'brand.legalEntity', 'owner:id,name']);
+        $version = $quote->currentVersion;
+        $entity = $quote->brand?->legalEntity;
+        $customer = $quote->customer;
+        $lead = $quote->lead;
+
+        $oneTime = (int) ($version?->one_time_total_minor ?? 0);
+        $recurring = (int) ($version?->recurring_total_minor ?? 0);
+        $tax = (int) ($version?->tax_minor ?? 0);
+
+        return [
+            'id' => $quote->id,
+            'number' => $quote->number,
+            'status' => $quote->status,
+            'currency' => trim((string) $quote->currency),
+            'created_at' => $quote->created_at?->toDateString(),
+            'valid_until' => $version?->valid_until?->toDateString() ?? $quote->valid_until?->toDateString(),
+            'version_number' => $version?->version_number,
+            'issuer' => [
+                'brand' => $quote->brand?->name,
+                'legal_name' => $entity?->legal_name,
+                'tax_id_type' => $entity?->tax_id_type,
+                'tax_id' => $entity?->tax_id,
+                'address' => $entity?->fiscal_address,
+            ],
+            'client' => $customer !== null
+                ? ['name' => $customer->legal_name, 'trade_name' => $customer->trade_name, 'tax_id_type' => $customer->tax_id_type, 'tax_id' => $customer->tax_id, 'address' => $customer->address, 'code' => $customer->code, 'is_lead' => false]
+                : ['name' => $lead?->name, 'trade_name' => $lead?->company_name, 'tax_id_type' => null, 'tax_id' => null, 'address' => null, 'code' => null, 'is_lead' => true],
+            'owner' => $quote->owner?->name,
+            'items' => ($version?->items ?? collect())->sortBy('sort_order')->map(fn (QuoteItem $i) => [
+                'description' => $i->description,
+                'charge_type' => $i->charge_type,
+                'cycle' => $i->cycle,
+                'quantity' => (string) $i->quantity,
+                'unit_price_minor' => (int) $i->unit_price_minor,
+                'discount_minor' => (int) $i->discount_minor,
+                'total_minor' => (int) $i->total_minor,
+            ])->values()->all(),
+            'one_time_total_minor' => $oneTime,
+            'recurring_total_minor' => $recurring,
+            'tax_minor' => $tax,
+            'total_minor' => $oneTime + $recurring + $tax,
+            'terms' => $version?->terms,
+        ];
+    }
+
     public function deleteDraft(Quote $quote, int $version): void
     {
         DB::transaction(function () use ($quote, $version): void {

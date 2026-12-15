@@ -89,6 +89,31 @@ final class QuotesTest extends IdentityTestCase
             ->assertJsonPath('data.status', 'rejected')->assertJsonPath('data.rejection_reason', 'Precio fuera de presupuesto');
     }
 
+    public function test_document_renders_html_and_pdf(): void
+    {
+        $quote = $this->create();
+
+        $html = $this->get('/api/v1/admin/quotes/'.$quote['id'].'/document');
+        $html->assertOk();
+        $this->assertStringContainsString('text/html', (string) $html->headers->get('Content-Type'));
+        $html->assertSee($quote['number']);
+        $html->assertSee('Configuración');
+        $html->assertSee('Cotización');
+        $html->assertSee('Cliente Cotizaciones SAC');
+
+        $pdf = $this->get('/api/v1/admin/quotes/'.$quote['id'].'/document?format=pdf');
+        $pdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        // Aislamiento: el documento de una cotización de otra organización responde 404.
+        $otherOrg = (string) Str::uuid();
+        DB::table('organizations')->insert(['id' => $otherOrg, 'name' => 'Otra', 'slug' => 'otra-doc']);
+        $otherId = (string) Str::uuid();
+        DB::table('quotes')->insert(['id' => $otherId, 'organization_id' => $otherOrg, 'number' => 'COT-888888', 'brand_id' => $this->brand, 'customer_id' => $this->customer, 'currency' => 'PEN']);
+        $this->assertProblem($this->getJson('/api/v1/admin/quotes/'.$otherId.'/document'), 404, 'not_found');
+    }
+
     public function test_permissions_and_organization_isolation(): void
     {
         $quote = $this->create();

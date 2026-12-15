@@ -20,6 +20,22 @@ final class RegistrarConnectorFactory
     /** Registradores con conector por API (los demás → modo manual). */
     public const SUPPORTED = ['namecheap', 'namesilo'];
 
+    /** Llaves de credencial que cada conector espera (se guardan en la Bóveda, nunca en .env). */
+    public const CREDENTIAL_FIELDS = [
+        'namecheap' => ['api_user', 'api_key', 'username', 'client_ip'],
+        'namesilo' => ['key'],
+    ];
+
+    /**
+     * Llaves de credencial requeridas por un proveedor (vacío si no tiene conector por API).
+     *
+     * @return list<string>
+     */
+    public function credentialFields(string $provider): array
+    {
+        return self::CREDENTIAL_FIELDS[strtolower(trim($provider))] ?? [];
+    }
+
     /**
      * @param  array<string, mixed>  $credentials  credenciales del `provider_account` (Bóveda)
      */

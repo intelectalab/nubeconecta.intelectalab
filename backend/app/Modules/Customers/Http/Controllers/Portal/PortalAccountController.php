@@ -12,6 +12,7 @@ use App\Modules\Customers\Models\CommunicationConsent;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Services\ConsentService;
+use App\Modules\Customers\Services\PortalAccessService;
 use App\Modules\Customers\Services\CustomerService;
 use App\Modules\Customers\Support\PortalCustomer;
 use App\Modules\Customers\Support\TaxIdValidator;
@@ -58,7 +59,8 @@ final class PortalAccountController
         $customer = $this->customer($request);
         $contacts = Contact::query()->where('customer_id', $customer->id)->orderBy('name')->orderBy('id')->limit(200)->get();
 
-        return response()->json(['data' => $contacts->map(fn (Contact $c) => (new ContactResource($c, true))->resolve($request))->all()]);
+        return response()->json(['data' => $contacts->map(fn (Contact $c) => (new ContactResource($c, true))->resolve($request))->all()])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function storeContact(Request $request): JsonResponse
@@ -106,6 +108,55 @@ final class PortalAccountController
         });
 
         return response()->noContent();
+    }
+
+    /** POST …/portal/contacts/{id}/portal-access {role}: da acceso al portal a un compañero y le envía la invitación. */
+    public function grantAccess(Request $request, string $id, PortalAccessService $access): JsonResponse
+    {
+        $contact = $this->ownContact($request, $id);
+        $data = $request->validate(['role' => ['required', Rule::in(PortalAccessService::ROLES)]]);
+        if ($contact->user_id !== null) {
+            throw new ProblemException(409, 'conflict', 'Esta persona ya tiene acceso al portal.');
+        }
+
+        return (new ContactResource($access->grant($contact, $data['role']), true))->response()->header('Cache-Control', 'private, no-store');
+    }
+
+    /** PATCH …/portal/contacts/{id}/portal-access {role}: cambia entre Administrador y Usuario. */
+    public function changeAccessRole(Request $request, string $id, PortalAccessService $access): JsonResponse
+    {
+        $contact = $this->ownContact($request, $id);
+        $data = $request->validate(['role' => ['required', Rule::in(PortalAccessService::ROLES)]]);
+        if ($contact->user_id === $request->user()->getAuthIdentifier()) {
+            throw new ProblemException(409, 'cannot_change_own_role', 'No puede cambiar su propio rol.');
+        }
+
+        return (new ContactResource($access->changeRole($contact, $data['role']), true))->response()->header('Cache-Control', 'private, no-store');
+    }
+
+    /** DELETE …/portal/contacts/{id}/portal-access: quita el acceso (cierra sesiones); no a uno mismo. */
+    public function revokeAccess(Request $request, string $id, PortalAccessService $access): JsonResponse
+    {
+        $contact = $this->ownContact($request, $id);
+        if ($contact->user_id !== null && $contact->user_id === $request->user()->getAuthIdentifier()) {
+            throw new ProblemException(409, 'cannot_revoke_self', 'No puede quitarse el acceso a sí mismo.');
+        }
+
+        return (new ContactResource($access->revoke($contact), true))->response()->header('Cache-Control', 'private, no-store');
+    }
+
+    /** POST …/portal/contacts/{id}/portal-invitation: reenvía la invitación por correo. */
+    public function resendAccessInvitation(Request $request, string $id, PortalAccessService $access): Response
+    {
+        $access->resendInvitation($this->ownContact($request, $id));
+
+        return response()->noContent();
+    }
+
+    /** POST …/portal/contacts/{id}/portal-invitation-link: enlace de un solo uso para entregar a mano. */
+    public function accessInvitationLink(Request $request, string $id, PortalAccessService $access): JsonResponse
+    {
+        return response()->json(['data' => $access->invitationLink($this->ownContact($request, $id))])->header('Cache-Control', 'private, no-store');
     }
 
     /** GET …/portal/communication-consents: estado del propio contacto. */

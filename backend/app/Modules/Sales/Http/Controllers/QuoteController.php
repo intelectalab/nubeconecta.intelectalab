@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Controllers;
 
+use App\Modules\Billing\Support\AmountInWords;
 use App\Modules\Sales\Http\Resources\QuoteResource;
 use App\Modules\Sales\Models\Quote;
 use App\Modules\Sales\Services\QuoteService;
 use App\Shared\Pagination\CursorPagination;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 
 final class QuoteController
@@ -90,5 +93,48 @@ final class QuoteController
         $data = $request->validate(['version' => ['required', 'integer']]);
         $this->quotes->deleteDraft(Quote::query()->findOrFail($id), (int) $data['version']);
         return response()->json(null, 204);
+    }
+
+    /** Representación impresa de la cotización: `?format=pdf` descarga el PDF; si no, HTML (`?download=1` como adjunto). */
+    public function document(Request $request, string $id): Response
+    {
+        $quote = Quote::query()->findOrFail($id);
+        if ($request->query('format') === 'pdf') {
+            return $this->renderPdf($quote);
+        }
+        return $this->render($quote, $request->boolean('download'));
+    }
+
+    /** @return array<string, mixed> variables de la representación impresa */
+    private function documentData(Quote $quote): array
+    {
+        $doc = $this->quotes->document($quote);
+        return ['doc' => $doc, 'quote' => $quote, 'words' => AmountInWords::format($doc['total_minor'], $doc['currency'])];
+    }
+
+    /** @param array<string, mixed> $doc */
+    private function baseName(array $doc): string
+    {
+        return 'cotizacion-'.($doc['number'] ?? substr((string) $doc['id'], 0, 8));
+    }
+
+    private function render(Quote $quote, bool $download): Response
+    {
+        $data = $this->documentData($quote);
+        $name = $this->baseName($data['doc']).'.html';
+        return response(view('sales::quote', $data)->render(), 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Content-Disposition' => ($download ? 'attachment' : 'inline').'; filename="'.$name.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'",
+        ]);
+    }
+
+    /** Cotización como PDF descargable (dompdf, sin binarios externos). */
+    private function renderPdf(Quote $quote): Response
+    {
+        $data = $this->documentData($quote);
+        $name = $this->baseName($data['doc']).'.pdf';
+        return Pdf::loadView('sales::quote', $data)->setPaper('a4')->download($name);
     }
 }

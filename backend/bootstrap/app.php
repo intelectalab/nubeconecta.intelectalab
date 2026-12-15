@@ -6,6 +6,7 @@ use App\Modules\Identity\Http\Middleware\EnsureActiveSession;
 use App\Modules\Identity\Http\Middleware\EnsureUserType;
 use App\Modules\Identity\Http\Middleware\ResolveTenantFromHost;
 use App\Modules\Identity\Http\Middleware\SetCurrentOrganization;
+use App\Modules\Tenancy\Http\Middleware\AuthenticateSaasService;
 use App\Modules\Tenancy\Http\Middleware\EnsureOperator;
 use App\Shared\Http\Middleware\AssignRequestId;
 use App\Shared\Http\Middleware\Idempotency;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user.type' => EnsureUserType::class,
             'tenant.scope' => SetCurrentOrganization::class,
             'operator' => EnsureOperator::class,
+            'saas.service_token' => AuthenticateSaasService::class,
         ]);
         // tenant.scope va entre auth:sanctum y session.active: fija la organización
         // del usuario autenticado para que el filtro global aísle sus datos antes de

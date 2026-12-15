@@ -32,6 +32,7 @@ final class PublicCheckoutController
             'doc_type' => ['required', Rule::in(TaxIdValidator::TYPES)],
             'doc_number' => ['required', 'string', 'max:30'],
             'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
+            'coupon_code' => ['sometimes', 'nullable', 'string', 'max:64'],
             'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
             'addons' => ['sometimes', 'array', 'max:20'],
             'addons.*' => ['uuid'],
@@ -53,5 +54,20 @@ final class PublicCheckoutController
         ]);
 
         return response()->json(['data' => $this->checkout->addonsFor($site, (string) $data['plan_id'], (string) ($data['currency'] ?? 'PEN'))]);
+    }
+
+    /** Previsualiza el descuento de un cupón para un plan (sin crear ni cobrar nada). */
+    public function coupon(Request $request): JsonResponse
+    {
+        $site = $request->attributes->get('wp_site');
+        \assert($site instanceof WpSite);
+
+        $data = $request->validate([
+            'plan_id' => ['required', 'uuid'],
+            'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+            'coupon_code' => ['required', 'string', 'max:64'],
+        ]);
+
+        return response()->json(['data' => $this->checkout->previewCoupon($site, $data)]);
     }
 }

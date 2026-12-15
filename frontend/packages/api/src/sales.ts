@@ -267,6 +267,10 @@ export function createSalesApi(http: HttpClient) {
       reject: (id: string, version: number, reason: string) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/reject`, { version, reason }).then(unwrap),
       expire: (id: string, version: number) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/expire`, { version }).then(unwrap),
       remove: (id: string, version: number) => http.delete<void>(`${quotesBase}/${enc(id)}`, { version }),
+      /** Ruta de la representación imprimible (HTML) de la cotización. */
+      documentPath: (id: string, download = false) => `${quotesBase}/${enc(id)}/document${download ? '?download=1' : ''}`,
+      /** Cotización como PDF descargable, con la sesión actual. */
+      documentPdf: (id: string) => http.getBlob(`${quotesBase}/${enc(id)}/document?format=pdf`),
     },
   };
 }

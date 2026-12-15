@@ -7,6 +7,7 @@ namespace App\Modules\Support\Http\Controllers\Portal;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Support\PortalCustomer;
+use App\Modules\Notifications\Services\CompanyInboxNotifier;
 use App\Modules\Support\Http\Resources\Portal\PortalTicketMessageResource;
 use App\Modules\Support\Http\Resources\Portal\PortalTicketResource;
 use App\Modules\Support\Models\Ticket;
@@ -87,6 +88,18 @@ final class PortalTicketController
             throw $exception;
         }
 
+        app(CompanyInboxNotifier::class)->notify(
+            'Nuevo ticket '.$ticket->number.' — '.\Illuminate\Support\Str::limit($data['subject'], 60),
+            [
+                'Ticket: '.$ticket->number,
+                'Cliente: '.$customer->name,
+                'Contacto: '.$contact->name.' <'.$contact->email.'>',
+                'Asunto: '.$data['subject'],
+                'Mensaje: '.\Illuminate\Support\Str::limit($data['body'] ?? '(sin mensaje inicial)', 500),
+            ],
+            $contact->email,
+        );
+
         return (new PortalTicketResource($ticket))->response()->setStatusCode(201);
     }
 
@@ -104,6 +117,17 @@ final class PortalTicketController
 
             return $message;
         });
+
+        app(CompanyInboxNotifier::class)->notify(
+            'Nueva respuesta del cliente — ticket '.$ticket->number,
+            [
+                'Ticket: '.$ticket->number.' — '.$ticket->subject,
+                'Cliente: '.$customer->name,
+                'Contacto: '.$contact->name.' <'.$contact->email.'>',
+                'Mensaje: '.\Illuminate\Support\Str::limit($data['body'], 500),
+            ],
+            $contact->email,
+        );
 
         return (new PortalTicketMessageResource($message))->response()->setStatusCode(201);
     }

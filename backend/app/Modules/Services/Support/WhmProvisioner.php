@@ -139,7 +139,8 @@ final class WhmProvisioner implements ServiceProvisioner
 
     private function domainOf(Service $service): ?string
     {
-        // TODO: confirmar dónde guarda el pedido/checkout el dominio (hoy se busca en varias claves de `custom`).
+        // Fuente canónica: `custom.order.domain` (lo rellena ServiceLifecycle::createFromOrder desde el config de la
+        // línea del pedido). Fallbacks a `custom.domain`/`custom.primary_domain` para dominios fijados a mano por el operador.
         $custom = (array) $service->custom;
         $raw = $custom['domain'] ?? $custom['primary_domain'] ?? ($custom['order']['domain'] ?? ($custom['order']['config']['domain'] ?? null));
         $domain = strtolower(trim((string) $raw));

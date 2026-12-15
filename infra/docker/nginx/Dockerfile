@@ -14,9 +14,15 @@ ARG VITE_ADMIN_BASE=/admin/
 ARG VITE_PORTAL_BASE=/portal/
 RUN cd frontend/apps/admin && VITE_BASE_PATH="$VITE_ADMIN_BASE" npm run build
 RUN cd frontend/apps/portal && VITE_BASE_PATH="$VITE_PORTAL_BASE" npm run build
+# Assets Blade de la web comercial (landing): nginx sirve el css/js de public/build.
+COPY backend/package.json backend/package-lock.json ./backend/
+RUN cd backend && npm ci
+COPY backend/ ./backend/
+RUN cd backend && npm run build
 
 FROM nginx:alpine
 COPY infra/docker/nginx/production.conf /etc/nginx/conf.d/default.conf
 COPY backend/public /var/www/html/public
+COPY --from=frontend-build /workspace/backend/public/build/ /var/www/html/public/build/
 COPY --from=frontend-build /workspace/frontend/apps/admin/dist/ /srv/admin/
 COPY --from=frontend-build /workspace/frontend/apps/portal/dist/ /srv/portal/

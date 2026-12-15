@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Tenancy\Http\Controllers\PublicExchangeRateController;
+use App\Modules\Tenancy\Http\Controllers\PublicPlatformStatusController;
+use App\Modules\Tenancy\Http\Controllers\PublicSaasPlanController;
+use App\Modules\Tenancy\Http\Controllers\MySubscriptionController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
+use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
+use App\Modules\Tenancy\Http\Controllers\TenantSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -21,9 +27,47 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
         Route::post('tenants/{id}/reactivate', [TenantController::class, 'reactivate'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.reactivate');
         Route::patch('tenants/{id}/plan', [TenantController::class, 'changePlan'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.plan');
         Route::post('tenants/{id}/renew', [TenantController::class, 'renew'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.renew');
+        // Cobro SaaS (Fase 2): el operador fuerza el alta de la suscripción (cliente + servicio + factura) del inquilino.
+        Route::post('tenants/{id}/subscribe', [TenantSubscriptionController::class, 'store'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.subscribe');
 
         Route::get('plans', [SaasPlanController::class, 'index'])->middleware('permission:tenancy.plan.view')->name('plans.index');
         Route::post('plans', [SaasPlanController::class, 'store'])->middleware('permission:tenancy.plan.manage')->name('plans.store');
         Route::patch('plans/{id}', [SaasPlanController::class, 'update'])->whereUuid('id')->middleware('permission:tenancy.plan.manage')->name('plans.update');
         Route::post('plans/{id}/archive', [SaasPlanController::class, 'archive'])->whereUuid('id')->middleware('permission:tenancy.plan.manage')->name('plans.archive');
     });
+
+/**
+ * "Mi suscripción" del inquilino (M-TEN, Fase 2). Lo usa el staff del propio
+ * inquilino (no la operadora), por eso NO lleva el middleware `operator`. La
+ * cuenta se resuelve siempre por la organización del usuario autenticado; se
+ * gatea por permiso de facturación (el admin del inquilino lo tiene; `tenancy.*`
+ * está denegado a los admin, por eso no se usa aquí).
+ */
+Route::prefix('admin/my-subscription')->name('admin.my-subscription.')
+    ->middleware(['hub.auth', 'user.type:staff', 'permission:billing.invoice.view'])
+    ->group(function (): void {
+        Route::get('/', [MySubscriptionController::class, 'show'])->name('show');
+        Route::post('subscribe', [MySubscriptionController::class, 'subscribe'])->middleware('idempotency:optional')->name('subscribe');
+        Route::post('pay', [MySubscriptionController::class, 'pay'])->middleware('idempotency:optional')->name('pay');
+    });
+
+/**
+ * API pública para la web comercial nubeconecta.com (M-TEN, F1). No usa permisos.
+ * Las rutas que escriben exigen el token de servicio (habilidad saas:signup); las
+ * abiertas se limitan por IP. El token firmado del correo es la credencial de
+ * verify-email.
+ */
+Route::prefix('public/saas')->name('public.saas.')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('plans', [PublicSaasPlanController::class, 'index'])->name('plans.index');
+    Route::post('signups/verify-email', [SaasSignupController::class, 'verifyEmail'])->middleware('throttle:tenancy-signup')->name('signups.verify-email');
+
+    Route::middleware('saas.service_token')->group(function (): void {
+        Route::get('subdomain-availability', [SaasSignupController::class, 'subdomainAvailability'])->name('subdomain-availability');
+        Route::post('signups', [SaasSignupController::class, 'store'])->middleware(['idempotency:optional', 'throttle:tenancy-signup'])->name('signups.store');
+    });
+});
+
+Route::prefix('public')->name('public.')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('platform-status', [PublicPlatformStatusController::class, 'show'])->name('platform-status');
+    Route::get('exchange-rates/latest', [PublicExchangeRateController::class, 'latest'])->name('exchange-rates.latest');
+});

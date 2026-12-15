@@ -13,7 +13,7 @@ import { Palette } from './app/Palette';
 import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } from './app/routeMeta';
 
 /** Rutas que, además de la matriz de rol, exigen un permiso concreto para salir en el menú. */
-const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view' };
+const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view', 'mi-sitio': 'web_connector.my_site.view', plataforma: 'tenancy.tenant.view', conciliacion: 'billing.payment.view' };
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
@@ -118,11 +118,19 @@ function Shell() {
     () => (canBrands ? hub.brands.list({ size: 100, sort: 'code' }).then((r) => r.data.map((b) => ({ id: b.id, name: b.name, theme: b.theme ?? null }))) : Promise.resolve([])),
     [canBrands],
   );
-  const brands = brandsLoad.data ?? [];
+  // Referencia estable: sin memo, `?? []` crea un array nuevo en cada render mientras
+  // data es null, lo que dispara en bucle el efecto de setBrandNames (loop de render).
+  const brands = useMemo(() => brandsLoad.data ?? [], [brandsLoad.data]);
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
-  const { route, param, navSeq, brand, setBrand, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
+  const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
+
+  // Publica los nombres de marca reales al contexto para que cualquier vista
+  // resuelva el nombre por id (el filtro global usa ids reales, no claves demo).
+  useEffect(() => {
+    setBrandNames(Object.fromEntries(brands.map((b) => [b.id, b.name])));
+  }, [brands, setBrandNames]);
 
   const [collapsed, setCollapsed] = useState(() => lsGet('ap.collapsed') === '1');
   const [drawer, setDrawer] = useState(false);

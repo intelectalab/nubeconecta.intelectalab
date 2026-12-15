@@ -141,6 +141,24 @@ export interface ComplaintResponseInput {
 }
 export interface ComplaintFilters { status?: ComplaintStatus | ''; brand_id?: string; }
 
+export type PrivacyRequestType = 'access' | 'rectification' | 'cancellation' | 'opposition';
+export type PrivacyRequestStatus = 'received' | 'in_progress' | 'answered' | 'rejected';
+export type PrivacyDocumentType = 'dni' | 'ce' | 'passport' | 'ruc';
+export interface PrivacyRequest {
+  id: string; brand_id: string; code: string; request_type: PrivacyRequestType;
+  requester_name: string; requester_email: string; requester_document_type: PrivacyDocumentType; requester_document_number: string;
+  customer_id: string | null; detail: string; status: PrivacyRequestStatus;
+  received_at: string; due_at: string; identity_verified_at: string | null; identity_verified_by: string | null;
+  ticket_id: string; response_summary: string | null; response_file_id: string | null; answered_at: string | null; version: number;
+}
+export interface PrivacyRequestInput {
+  brand_id: string; request_type: PrivacyRequestType; requester_name: string; requester_email: string;
+  requester_document_type: PrivacyDocumentType; requester_document_number: string; customer_id?: string | null;
+  detail: string; channel?: 'email' | 'portal' | 'web_form' | 'phone' | 'internal'; response_days?: number;
+}
+export interface PrivacyRequestResolveInput { response_summary: string; response_file_id?: string | null; }
+export interface PrivacyRequestFilters { status?: PrivacyRequestStatus | ''; brand_id?: string; request_type?: PrivacyRequestType | ''; }
+
 /* ---------- Base de conocimientos / centro de ayuda (KB) ---------- */
 export type KbVisibility = 'public' | 'internal';
 export type KbStatus = 'draft' | 'published' | 'archived';
@@ -182,6 +200,10 @@ export interface SlaPolicy {
 export interface SlaPolicyInput { name?: string; warn_at_percent?: number; is_active?: boolean; alert_recipients?: string[]; holiday_country?: string | null; }
 export interface SlaTargetInput { priority: SlaPriority; first_response_minutes: number; resolution_minutes: number; }
 
+export interface Macro { id: string; title: string; body: string; category: string | null; is_active: boolean; sort_order: number; version: number; created_at: string; updated_at: string; }
+export interface MacroInput { title?: string; body?: string; category?: string | null; is_active?: boolean; sort_order?: number; }
+export interface MacroFilters { is_active?: boolean | ''; category?: string; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -221,10 +243,31 @@ export function createSupportApi(http: HttpClient) {
     update: (id: string, version: number, input: SlaPolicyInput) => http.patch<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}`, { ...input, version }).then((r) => r.data),
     setTargets: (id: string, targets: SlaTargetInput[]) => http.put<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}/targets`, { targets }).then((r) => r.data),
   };
+  const macros = {
+    list: (params: ListParams & { filter?: MacroFilters } = {}) =>
+      http.get<CursorPage<Macro>>(`/api/v1/admin/macros${toQuery({ q: params.q, sort: params.sort, page: { size: params.size ?? 50, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    get: (id: string) => http.get<Envelope<Macro>>(`/api/v1/admin/macros/${enc(id)}`).then((r) => r.data),
+    create: (input: MacroInput) => http.post<Envelope<Macro>>('/api/v1/admin/macros', input).then((r) => r.data),
+    update: (id: string, version: number, input: MacroInput) => http.patch<Envelope<Macro>>(`/api/v1/admin/macros/${enc(id)}`, { ...input, version }).then((r) => r.data),
+    remove: (id: string) => http.delete<void>(`/api/v1/admin/macros/${enc(id)}`),
+  };
+  const privacyRequests = {
+    list: (params: ListParams & { filter?: PrivacyRequestFilters } = {}) => {
+      const f = params.filter;
+      return http.get<CursorPage<PrivacyRequest>>(`/api/v1/admin/privacy-requests${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, brand_id: f?.brand_id || undefined, request_type: f?.request_type || undefined })}`);
+    },
+    get: (id: string) => http.get<Envelope<PrivacyRequest>>(`/api/v1/admin/privacy-requests/${enc(id)}`).then((r) => r.data),
+    create: (input: PrivacyRequestInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<PrivacyRequest>>('/api/v1/admin/privacy-requests', input, { idempotencyKey }).then((r) => r.data),
+    verifyIdentity: (id: string, version: number) => http.post<Envelope<PrivacyRequest>>(`/api/v1/admin/privacy-requests/${enc(id)}/verify-identity`, { version }).then((r) => r.data),
+    answer: (id: string, version: number, input: PrivacyRequestResolveInput) => http.post<Envelope<PrivacyRequest>>(`/api/v1/admin/privacy-requests/${enc(id)}/answer`, { ...input, version }).then((r) => r.data),
+    reject: (id: string, version: number, input: PrivacyRequestResolveInput) => http.post<Envelope<PrivacyRequest>>(`/api/v1/admin/privacy-requests/${enc(id)}/reject`, { ...input, version }).then((r) => r.data),
+  };
   return {
     tickets,
     complaints,
+    privacyRequests,
     sla,
+    macros,
     messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage>>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => r.data) },
     portalTickets: {
       list: (params: ListParams & { status?: PortalTicketStatus | '' } = {}) =>

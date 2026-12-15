@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 
 /** Checkout de autoservicio de la web: compra directa → factura + pago MP → acceso al portal + tarea. */
 final class SelfServiceCheckoutTest extends SalesFlowTestCase
@@ -40,6 +41,10 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->app->forgetScopedInstances();
         Http::preventStrayRequests();
         Http::fake(function (HttpRequest $r) {
+            // Reuso de un checkout vigente: GET /checkout/preferences/{id} (checkoutUrl()).
+            if (preg_match('#/checkout/preferences/[^/?]+$#', $r->url()) === 1) {
+                return Http::response(['id' => 'pref', 'init_point' => 'https://www.mercadopago.com.pe/x', 'sandbox_init_point' => 'https://sandbox.mercadopago.com.pe/x']);
+            }
             if (str_ends_with($r->url(), '/checkout/preferences')) {
                 return Http::response(['id' => 'pref-'.(++$this->prefs), 'init_point' => 'https://www.mercadopago.com.pe/x', 'sandbox_init_point' => 'https://sandbox.mercadopago.com.pe/x'], 201);
             }
@@ -51,9 +56,10 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         });
 
         // El plan mensual ($this->monthly, 1990 PEN) pertenece a hostingProduct; lo hacemos vendible en línea.
+        // Marcar el producto «venta en línea» crea su ficha (product_listings) por marca de forma
+        // automática (ProductController::syncOnlineListings): no hace falta crearla a mano.
         $ver = $this->getJson("/api/v1/admin/products/{$this->hostingProduct}")->json('data.version');
         $this->patchJson("/api/v1/admin/products/{$this->hostingProduct}", ['version' => $ver, 'sellable_online' => true])->assertOk();
-        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $this->hostingProduct, 'brand_id' => $this->brand, 'display_name' => ['es' => 'Hosting Emprendedor'], 'sellable_online' => true], $this->key())->assertCreated();
 
         // Sitio WP + token (scope read) directo en BD: un token read vale con el sitio en 'pending'.
         $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
@@ -64,7 +70,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
     }
 
     /** @param array<string, mixed> $body */
-    private function checkout(array $body): \Illuminate\Testing\TestResponse
+    private function checkout(array $body): TestResponse
     {
         $this->flushHeaders();
 
@@ -80,7 +86,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         ], $overrides);
     }
 
-    private function webhook(string $dataId): \Illuminate\Testing\TestResponse
+    private function webhook(string $dataId): TestResponse
     {
         $ts = (int) (microtime(true) * 1000);
         $rid = 'req-'.$dataId.'-'.$ts;
@@ -134,7 +140,7 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $addon = $this->postJson('/api/v1/admin/products', ['code' => 'BACKUP', 'category_id' => $category, 'brand_id' => $this->brand, 'name' => 'Respaldo extra', 'billing_type' => 'recurring'])->assertCreated()->json('data.id');
         $ver = $this->getJson("/api/v1/admin/products/{$addon}")->json('data.version');
         $this->patchJson("/api/v1/admin/products/{$addon}", ['version' => $ver, 'sellable_online' => true])->assertOk();
-        $this->postJson('/api/v1/admin/product-listings', ['product_id' => $addon, 'brand_id' => $this->brand, 'display_name' => ['es' => 'Respaldo extra'], 'sellable_online' => true], $this->key())->assertCreated();
+        // La ficha (product_listings) se crea sola al marcar «venta en línea».
         $addonPlan = $this->postJson('/api/v1/admin/plans', ['product_id' => $addon, 'code' => 'bk-m', 'name' => 'Mensual', 'cycle' => 'monthly'])->assertCreated()->json('data.id');
         $this->postJson('/api/v1/admin/plan-prices', ['plan_id' => $addonPlan, 'currency' => 'PEN', 'price_minor' => 1000, 'effective_from' => '2020-01-01'])->assertCreated();
         DB::table('product_addons')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'product_id' => $this->hostingProduct, 'addon_product_id' => $addon, 'is_required' => false, 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -155,6 +161,112 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(3528, (int) $invoice->total_minor);
         $this->assertSame(2, DB::table('invoice_items')->where('invoice_id', $invoice->id)->count());
         $this->assertContains($addon, json_decode((string) $invoice->custom, true)['addons'] ?? []);
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function coupon(string $code, array $overrides = []): string
+    {
+        $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
+        $id = (string) Str::uuid();
+        DB::table('coupons')->insert(array_merge([
+            'id' => $id, 'organization_id' => $org, 'code' => $code, 'discount_type' => 'percent',
+            'discount_percent' => 10, 'discount_minor' => null, 'currency' => null,
+            'brand_id' => null, 'product_id' => null, 'valid_from' => null, 'valid_until' => null,
+            'max_uses' => null, 'uses_count' => 0, 'is_active' => true, 'is_public' => false,
+            'created_at' => now(), 'updated_at' => now(),
+        ], $overrides));
+
+        return $id;
+    }
+
+    public function test_percent_coupon_discounts_first_period_and_counts_use(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $id = $this->coupon('BIENVENIDA10'); // 10% sobre 1990 = 1791 neto; +18% IGV = 2113.
+
+        $res = $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated()->json('data');
+        $this->assertSame(2113, (int) $res['amount_minor']);
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        $invoice = DB::table('invoices')->where('customer_id', $customer)->first();
+        $this->assertSame(2113, (int) $invoice->total_minor);
+        $custom = json_decode((string) $invoice->custom, true);
+        $this->assertSame('BIENVENIDA10', $custom['coupon_code'] ?? null);
+        $this->assertSame(199, $custom['coupon_discount_minor'] ?? null);
+        $item = DB::table('invoice_items')->where('invoice_id', $invoice->id)->first();
+        $this->assertStringContainsString('cupón BIENVENIDA10', (string) $item->description);
+        $this->assertSame(1, (int) DB::table('coupons')->where('id', $id)->value('uses_count'));
+    }
+
+    public function test_fixed_coupon_in_matching_currency_discounts_amount(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $this->coupon('MENOS5', ['discount_type' => 'fixed', 'discount_percent' => null, 'discount_minor' => 500, 'currency' => 'PEN']);
+
+        // 1990 - 500 = 1490 neto; +18% IGV = 1758.
+        $res = $this->checkout($this->validBuyer(['coupon_code' => 'MENOS5']))->assertCreated()->json('data');
+        $this->assertSame(1758, (int) $res['amount_minor']);
+    }
+
+    public function test_invalid_or_out_of_scope_coupon_is_rejected(): void
+    {
+        // Inexistente.
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'NOPE'])), 422, 'validation_failed');
+
+        // Inactivo.
+        $this->coupon('OFF', ['is_active' => false]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'OFF'])), 422, 'validation_failed');
+
+        // Vencido.
+        $this->coupon('VIEJO', ['valid_until' => now()->subDay()->toDateString()]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'VIEJO'])), 422, 'validation_failed');
+
+        // Agotado.
+        $this->coupon('LLENO', ['max_uses' => 3, 'uses_count' => 3]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'LLENO'])), 422, 'validation_failed');
+
+        // De otro producto (no el del plan comprado).
+        $other = DB::table('products')->where('id', '!=', $this->hostingProduct)->value('id');
+        $this->coupon('OTROPROD', ['product_id' => $other]);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'OTROPROD'])), 422, 'validation_failed');
+
+        // 'fixed' en otra moneda que la compra (PEN).
+        $this->coupon('ENDOLARES', ['discount_type' => 'fixed', 'discount_percent' => null, 'discount_minor' => 500, 'currency' => 'USD']);
+        $this->assertProblem($this->checkout($this->validBuyer(['coupon_code' => 'ENDOLARES'])), 422, 'validation_failed');
+    }
+
+    public function test_coupon_preview_returns_discount_and_totals_without_charging(): void
+    {
+        $this->coupon('BIENVENIDA10'); // 10%: original 2348, neto gravado 2113, descuento neto 199.
+        $this->flushHeaders();
+        $res = $this->postJson('/api/v1/public/wp/checkout/coupon',
+            ['plan_id' => $this->monthly, 'currency' => 'PEN', 'coupon_code' => 'bienvenida10'],
+            ['Authorization' => "Bearer {$this->plainToken}", 'X-Hub-Plugin-Version' => '1.2.0'])
+            ->assertOk()->json('data');
+
+        $this->assertSame('BIENVENIDA10', $res['code']);
+        $this->assertSame(2348, (int) $res['original_minor']);
+        $this->assertSame(199, (int) $res['discount_minor']);
+        $this->assertSame(2113, (int) $res['amount_minor']);
+
+        // Preview no crea ni cobra: ni cliente, ni factura, ni consumo de cupón.
+        $this->assertSame(0, DB::table('invoices')->count());
+        $this->assertSame(0, (int) DB::table('coupons')->where('code', 'BIENVENIDA10')->value('uses_count'));
+    }
+
+    public function test_coupon_preview_rejects_invalid_code(): void
+    {
+        $this->flushHeaders();
+        $this->assertProblem($this->postJson('/api/v1/public/wp/checkout/coupon',
+            ['plan_id' => $this->monthly, 'currency' => 'PEN', 'coupon_code' => 'NOPE'],
+            ['Authorization' => "Bearer {$this->plainToken}", 'X-Hub-Plugin-Version' => '1.2.0']), 422, 'validation_failed');
+    }
+
+    public function test_checkout_without_coupon_is_unchanged(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $res = $this->checkout($this->validBuyer(['coupon_code' => '']))->assertCreated()->json('data');
+        $this->assertSame(2348, (int) $res['amount_minor']);
     }
 
     public function test_self_service_payment_returns_to_landing_not_portal(): void
@@ -218,5 +330,42 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(1, DB::table('tasks')->where('customer_id', $customer)->count());
         $this->assertSame(1, DB::table('users')->where('email', 'bryan@cliente.test')->count());
         $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
+    }
+
+    public function test_resubmitting_same_cart_reuses_invoice(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $first = $this->checkout($this->validBuyer())->assertCreated()->json('data');
+        $second = $this->checkout($this->validBuyer())->assertCreated()->json('data');
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // Un reenvío del MISMO carrito reusa la factura impaga: no crea una segunda.
+        $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
+        $this->assertSame($first['invoice_number'], $second['invoice_number']);
+        $this->assertSame((int) $first['amount_minor'], (int) $second['amount_minor']);
+    }
+
+    public function test_different_cart_creates_a_separate_invoice(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $this->checkout($this->validBuyer(['domain' => 'uno.pe']))->assertCreated();
+        $this->checkout($this->validBuyer(['domain' => 'dos.pe']))->assertCreated();
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // Un carrito distinto (otro dominio) sí crea su propia factura.
+        $this->assertSame(2, DB::table('invoices')->where('customer_id', $customer)->count());
+    }
+
+    public function test_resubmit_with_coupon_does_not_double_count_use(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        $id = $this->coupon('BIENVENIDA10');
+        $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated();
+        $this->checkout($this->validBuyer(['coupon_code' => 'bienvenida10']))->assertCreated();
+
+        $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
+        // El reenvío reusa la factura: ni duplica el comprobante ni recuenta el cupón.
+        $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
+        $this->assertSame(1, (int) DB::table('coupons')->where('id', $id)->value('uses_count'));
     }
 }

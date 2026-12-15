@@ -11,7 +11,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { roleAllows } from '../data/config';
 import { conv, dualMoneyText, money as fmtMoney, moneyRaw, NF0, NF2, SYM, TC } from '../data/format';
-import type { BrandFilter, Cur, CurView, MoneyPair, RoleName } from '../data/types';
+import { BR } from '../data';
+import type { BrandFilter, BrandId, Cur, CurView, MoneyPair, RoleName } from '../data/types';
 import { href as mkHref, parseHash, ROUTE_META, type RouteId } from './routeMeta';
 import { lsGet, lsSet } from './storage';
 
@@ -93,6 +94,15 @@ export type Theme = 'light' | 'dark';
 export interface AppState {
   brand: BrandFilter;
   setBrand: (b: BrandFilter) => void;
+  /** Nombres de marca reales (id→nombre), poblados desde la API por el Shell. */
+  brandNames: Record<string, string>;
+  setBrandNames: (m: Record<string, string>) => void;
+  /**
+   * Resuelve el nombre visible de una marca (incluye «Todas las marcas»).
+   * Prioriza la marca real cargada de la API; cae al mapa demo `BR`; y por
+   * último al propio id, para no romper el render si la marca no se conoce.
+   */
+  brandName: (b: BrandFilter) => string;
   /** Moneda de visualización */
   cur: CurView;
   setCur: (c: CurView) => void;
@@ -141,6 +151,7 @@ function initialTheme(): Theme {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [brand, setBrand] = useState<BrandFilter>('all');
+  const [brandNames, setBrandNames] = useState<Record<string, string>>({});
   const [cur, setCur] = useState<CurView>('orig');
   const [role, setRoleS] = useState<RoleName>('Administrador');
   const [theme, setTheme] = useState<Theme>(initialTheme);
@@ -237,6 +248,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setDataVersion((v) => v + 1), []);
 
+  const brandName = useCallback(
+    (b: BrandFilter): string => {
+      if (b === 'all') return 'Todas las marcas';
+      return brandNames[b] ?? BR[b as BrandId]?.n ?? String(b);
+    },
+    [brandNames],
+  );
+
   const dialogs = useMemo<Dialogs>(
     () => ({
       confirm: (o) => setDialog({ kind: 'confirm', o }),
@@ -249,11 +268,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(
     () => ({
-      brand, setBrand, cur, setCur, role, setRole, allowed, theme, toggleTheme,
+      brand, setBrand, brandNames, setBrandNames, brandName, cur, setCur, role, setRole, allowed, theme, toggleTheme,
       route: loc.route, param: loc.param, navSeq: loc.n, navigate, href: mkHref, openClient,
       dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog,
     }),
-    [brand, cur, role, setRole, allowed, theme, toggleTheme, loc, navigate, openClient, dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog],
+    [brand, brandNames, brandName, cur, role, setRole, allowed, theme, toggleTheme, loc, navigate, openClient, dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

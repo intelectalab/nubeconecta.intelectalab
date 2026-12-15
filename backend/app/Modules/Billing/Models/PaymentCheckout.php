@@ -45,17 +45,24 @@ class PaymentCheckout extends Model
         return $this->status;
     }
 
-    /** Referencia externa enviada a la pasarela: comprobante + intento único. */
+    /**
+     * Referencia externa enviada a la pasarela: comprobante(s) + intento único.
+     * Una factura: `inv:{id}:chk:{id}` (formato histórico). Varias: `inv:{id1},{id2},...:chk:{id}`.
+     */
     public function externalReference(): string
     {
-        return 'inv:'.($this->invoice_ids[0] ?? '').':chk:'.$this->id;
+        return 'inv:'.implode(',', array_map('strval', $this->invoice_ids ?? [])).':chk:'.$this->id;
     }
 
-    /** @return array{0: string, 1: string}|null [invoice_id, checkout_id] */
+    /** @return array{0: string, 1: string, 2: list<string>}|null [primer invoice_id, checkout_id, todos los invoice_id] */
     public static function parseReference(?string $reference): ?array
     {
         $uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+        if (! is_string($reference) || preg_match("/^inv:({$uuid}(?:,{$uuid})*):chk:({$uuid})$/i", $reference, $m) !== 1) {
+            return null;
+        }
+        $ids = array_map('strtolower', explode(',', $m[1]));
 
-        return is_string($reference) && preg_match("/^inv:({$uuid}):chk:({$uuid})$/i", $reference, $m) === 1 ? [strtolower($m[1]), strtolower($m[2])] : null;
+        return [$ids[0], strtolower($m[2]), $ids];
     }
 }

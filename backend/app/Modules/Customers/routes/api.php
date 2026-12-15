@@ -71,6 +71,11 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
     Route::post('contacts', [PortalAccountController::class, 'storeContact'])->middleware('permission:portal.contact.create')->name('contacts.store');
     Route::patch('contacts/{id}', [PortalAccountController::class, 'updateContact'])->whereUuid('id')->middleware('permission:portal.contact.update')->name('contacts.update');
     Route::delete('contacts/{id}', [PortalAccountController::class, 'destroyContact'])->whereUuid('id')->middleware('permission:portal.contact.delete')->name('contacts.destroy');
+    Route::post('contacts/{id}/portal-access', [PortalAccountController::class, 'grantAccess'])->whereUuid('id')->middleware('permission:portal.user.create')->name('contacts.portal-access.grant');
+    Route::patch('contacts/{id}/portal-access', [PortalAccountController::class, 'changeAccessRole'])->whereUuid('id')->middleware('permission:portal.user.create')->name('contacts.portal-access.role');
+    Route::delete('contacts/{id}/portal-access', [PortalAccountController::class, 'revokeAccess'])->whereUuid('id')->middleware('permission:portal.user.delete')->name('contacts.portal-access.revoke');
+    Route::post('contacts/{id}/portal-invitation', [PortalAccountController::class, 'resendAccessInvitation'])->whereUuid('id')->middleware('permission:portal.user.create')->name('contacts.portal-invitation');
+    Route::post('contacts/{id}/portal-invitation-link', [PortalAccountController::class, 'accessInvitationLink'])->whereUuid('id')->middleware('permission:portal.user.create')->name('contacts.portal-invitation-link');
     Route::get('communication-consents', [PortalAccountController::class, 'consents'])->middleware('permission:portal.account.view')->name('communication-consents.index');
     Route::post('communication-consents', [PortalAccountController::class, 'recordConsent'])->middleware('permission:portal.consent.update')->name('communication-consents.store');
 });

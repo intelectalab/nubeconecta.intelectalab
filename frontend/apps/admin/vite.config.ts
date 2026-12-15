@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      proxy: { '/api': proxy, '/sanctum': proxy },
+      proxy: { '/api': proxy, '/sanctum': proxy, '/sitio': proxy },
     },
   };
 });

@@ -106,4 +106,37 @@ final class BillingNotificationsTest extends SalesFlowTestCase
         $after = DB::table('dunning_events')->where('id', $de->id)->first();
         $this->assertSame('sent', json_decode((string) $after->detail, true)['delivery']);
     }
+
+    public function test_dunning_consolidates_several_invoices_of_one_customer_into_one_email(): void
+    {
+        // Un cliente con DOS facturas idénticas vencidas el mismo día (p. ej. un checkout
+        // reenviado que generó duplicadas): la cobranza manda UN solo correo, no uno por factura.
+        $customer = $this->postJson('/api/v1/admin/customers', [
+            'type' => 'company', 'legal_name' => 'Cliente Duplicado SAC', 'tax_id_type' => 'ruc',
+            'tax_id' => self::ruc(random_int(100, 9999)), 'email' => 'dup@cliente.test', 'country' => 'PE',
+            'currency' => 'PEN', 'origin_brand_id' => $this->brand,
+        ])->assertCreated()->json('data.id');
+        $this->approvedOrder($customer, [['plan_id' => $this->monthly, 'quantity' => 1]]);
+        $this->approvedOrder($customer, [['plan_id' => $this->monthly, 'quantity' => 1]]);
+
+        $invoices = DB::table('invoices')->where('customer_id', $customer)->get();
+        $this->assertCount(2, $invoices);
+        $due = now()->subDays(5)->toDateString();
+        foreach ($invoices as $inv) {
+            DB::table('invoices')->where('id', $inv->id)->update([
+                'status' => 'issued', 'balance_minor' => $inv->total_minor, 'paid_at' => null, 'due_date' => $due,
+            ]);
+        }
+
+        $created = app(CollectionsService::class)->runDunning();
+        $this->assertGreaterThan(0, $created);
+
+        // Un evento de cobranza por factura…
+        $this->assertGreaterThanOrEqual(2, DB::table('dunning_events')->whereIn('invoice_id', $invoices->pluck('id'))->count());
+        // …pero UN solo correo de cobranza para el cliente (dedupe por cliente + etapa + día).
+        $this->assertSame(1, DB::table('notification_deliveries')
+            ->where('recipient_address', 'dup@cliente.test')
+            ->whereIn('event', ['dunning.renewal_notice', 'dunning.due_notice', 'dunning.suspension_notice'])
+            ->count());
+    }
 }

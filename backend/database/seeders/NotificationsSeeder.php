@@ -18,6 +18,7 @@ final class NotificationsSeeder extends Seeder
         $templates = [
             ['ticket.customer_reply', 'Respuesta a su ticket {{numero}}', '<p>Hola {{cliente}},</p><p>Hay una nueva respuesta en su ticket <strong>{{numero}}</strong>.</p><p>Asunto: {{asunto}}</p><p>{{mensaje}}</p>', ['numero', 'cliente', 'mensaje', 'asunto'], 'canned_reply'],
             ['complaint.received', 'Hemos recibido su reclamo {{numero}}', '<p>Hola {{nombre}},</p><p>Confirmamos la recepcion de su reclamo en el Libro de Reclamaciones.</p><p>Numero de registro: <strong>{{numero}}</strong>.</p><p>Codigo: {{codigo}}</p>', ['numero', 'codigo', 'nombre'], 'complaint_response'],
+            ['privacy_request.received', 'Recibimos su solicitud de datos personales {{codigo}}', '<p>Hola {{nombre}},</p><p>Confirmamos la recepcion de su solicitud sobre sus datos personales (Ley 29733).</p><p>Codigo de seguimiento: <strong>{{codigo}}</strong>.</p><p>Para atenderla verificaremos su identidad y le responderemos dentro del plazo legal.</p>', ['codigo', 'nombre'], 'notice'],
             ['service.access_ready', 'Tu servicio {{servicio}} ya esta listo', '<p>Hola,</p><p>Tu servicio <strong>{{servicio}}</strong> ya esta activo y listo para usar.</p><p>Datos de conexion:</p><ul><li>IP: <strong>{{ip}}</strong></li><li>Usuario: <strong>{{usuario}}</strong></li></ul><p>Por seguridad, la contrasena no se envia por correo: entra a tu portal para verla y seguir la guia de conexion: {{portal_url}}</p>', ['servicio', 'ip', 'usuario', 'portal_url'], 'notice'],
             ['checkout.purchase_confirmation', 'Confirmacion de tu compra {{numero}}', '<p>Hola {{cliente}},</p><p>Gracias por tu compra. Confirmamos que recibimos tu pago.</p><p>Comprobante: <strong>{{numero}}</strong><br>Fecha: {{fecha}}</p><p>Detalle de tu compra:</p><p>{{detalle}}</p><p>Total pagado: <strong>{{total}}</strong></p><p>En breve activaremos tu servicio y te avisaremos cuando este listo. Si creamos tu acceso al portal, recibiras un correo aparte con el enlace.</p>', ['cliente', 'numero', 'fecha', 'detalle', 'total'], 'notice'],
             ['billing.invoice_issued', 'Tienes un comprobante por pagar: {{numero}}', '<p>Hola {{cliente}},</p><p>Emitimos tu comprobante <strong>{{numero}}</strong> con fecha {{fecha}}.</p><p>Detalle:</p><p>{{detalle}}</p><p>Total: <strong>{{total}}</strong><br>Saldo por pagar: <strong>{{saldo}}</strong><br>Vence: <strong>{{vence}}</strong></p><p>Puedes pagarlo desde tu portal de cliente. Si ya lo pagaste, ignora este mensaje.</p>', ['cliente', 'numero', 'fecha', 'vence', 'total', 'saldo', 'detalle'], 'notice'],
@@ -35,17 +36,17 @@ final class NotificationsSeeder extends Seeder
         foreach ($templates as [$code, $subject, $body, $variables, $category]) {
             $key = ['organization_id' => $orgId, 'code' => $code, 'channel' => 'email'];
             $values = [
-                    'brand_id' => null,
-                    'locale' => 'es',
-                    'country' => null,
-                    'subject' => $subject,
-                    'body' => $body,
-                    'variables' => json_encode($variables, JSON_THROW_ON_ERROR),
-                    'is_active' => true,
-                    'category' => $category,
-                    'content_format' => 'html',
-                    'version' => 1,
-                    'updated_at' => $now,
+                'brand_id' => null,
+                'locale' => 'es',
+                'country' => null,
+                'subject' => $subject,
+                'body' => $body,
+                'variables' => json_encode($variables, JSON_THROW_ON_ERROR),
+                'is_active' => true,
+                'category' => $category,
+                'content_format' => 'html',
+                'version' => 1,
+                'updated_at' => $now,
             ];
             $updated = DB::table('notification_templates')->where($key)->update($values);
             if ($updated === 0 && ! DB::table('notification_templates')->where($key)->exists()) {

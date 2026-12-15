@@ -32,6 +32,30 @@ final class WhmConnector implements WhmGateway
         return $this->str('host') !== '' && $this->str('username') !== '' && $this->str('token') !== '';
     }
 
+    /**
+     * Prueba de conexión de solo lectura: lista las cuentas que ve el usuario
+     * (confirma host, usuario y token válidos sin tocar nada). Funciona con token
+     * de root o de revendedor —a diferencia de `version`, que el reseller no
+     * siempre puede leer— y de paso devuelve cuántas cuentas hay.
+     *
+     * @return array{ok: bool, capabilities?: list<string>, count?: ?int, error?: string}
+     */
+    public function testConnection(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'Faltan credenciales del conector (host, usuario o token).'];
+        }
+        $result = $this->call('listaccts', ['want' => 'user']);
+        $accts = data_get($result['raw'] ?? [], 'data.acct');
+
+        return [
+            'ok' => $result['ok'],
+            'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary', 'create_user_session'],
+            'count' => $result['ok'] && is_array($accts) ? count($accts) : null,
+            'error' => $result['ok'] ? null : ($result['error'] ?? null),
+        ];
+    }
+
     public function createAccount(array $params): array
     {
         $query = [
@@ -76,6 +100,18 @@ final class WhmConnector implements WhmGateway
         $acct = $result['raw']['data']['acct'][0] ?? null;
 
         return is_array($acct) ? $acct : null;
+    }
+
+    public function createUserSession(string $username, string $service = 'cpaneld'): array
+    {
+        $result = $this->call('create_user_session', ['user' => $username, 'service' => $service]);
+        $url = data_get($result['raw'] ?? [], 'data.url');
+        if ($result['ok'] && is_string($url) && $url !== '') {
+            return ['ok' => true, 'url' => $url];
+        }
+
+        // Nunca se devuelve `raw` (podría contener la URL de sesión).
+        return ['ok' => false, 'error' => $result['error'] ?? 'whm_no_session_url'];
     }
 
     /**

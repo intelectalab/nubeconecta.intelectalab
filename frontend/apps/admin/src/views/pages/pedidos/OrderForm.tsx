@@ -19,13 +19,14 @@ interface Line {
   key: number;
   plan_id: string;
   quantity: string;
+  domain?: string;
 }
 
 export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order }: { onClose: () => void; onSaved: (o: Order) => void; onConflict?: () => void; initialCustomer?: Customer; order?: Order }) {
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer ?? null);
   const [currency, setCurrency] = useState<Currency>(order?.currency ?? initialCustomer?.currency ?? 'PEN');
   const [notes, setNotes] = useState(order?.notes ?? '');
-  const [lines, setLines] = useState<Line[]>(() => order ? order.items.filter((i) => i.config?.kind !== 'setup_fee' && i.plan_id).map((i, n) => ({ key: n + 1, plan_id: i.plan_id!, quantity: String(i.quantity) })) : [{ key: 1, plan_id: '', quantity: '1' }]);
+  const [lines, setLines] = useState<Line[]>(() => order ? order.items.filter((i) => i.config?.kind !== 'setup_fee' && i.plan_id).map((i, n) => ({ key: n + 1, plan_id: i.plan_id!, quantity: String(i.quantity), domain: typeof i.config?.domain === 'string' ? i.config.domain : '' })) : [{ key: 1, plan_id: '', quantity: '1' }]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -113,11 +114,20 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
       setErrs(Object.fromEntries(badQty.map((l) => [`line.${l.key}.quantity`, 'Indique una cantidad mayor que 0.'])));
       return;
     }
+    const needsDomain = (l: Line) => byId(l.plan_id)?.product.requires_domain === true;
+    const noDomain = items.filter((l) => needsDomain(l) && !(l.domain ?? '').trim());
+    if (noDomain.length) {
+      setErrs(Object.fromEntries(noDomain.map((l) => [`line.${l.key}.domain`, 'Indique el dominio del hosting (ej. midominio.com).'])));
+      return;
+    }
     setBusy(true);
     setErrs({});
     setMsg(null);
     try {
-      const input = { customer_id: customer.id, currency, notes: notes.trim() || null, items: items.map((l) => ({ plan_id: l.plan_id, quantity: Number(l.quantity.replace(',', '.')) })) };
+      const input = {
+        customer_id: customer.id, currency, notes: notes.trim() || null,
+        items: items.map((l) => ({ plan_id: l.plan_id, quantity: Number(l.quantity.replace(',', '.')), ...(needsDomain(l) ? { config: { domain: (l.domain ?? '').trim().toLowerCase() } } : {}) })),
+      };
       const o = order ? await ordersApi.update(order.id, order.version, input) : await ordersApi.create(input, idem.current);
       onSaved(o);
     } catch (e) {
@@ -210,6 +220,14 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
                   <button type="button" className="btn sm" style={{ marginTop: 22 }} aria-label={`Quitar línea ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((y) => y.key !== l.key))}>
                     <Icon name="x" size="sm" />
                   </button>
+                  {x?.product.requires_domain ? (
+                    <label className="field" htmlFor={`of-dom-${l.key}`} style={{ gridColumn: '1 / -1' }}>
+                      Dominio *
+                      <input className="input" id={`of-dom-${l.key}`} placeholder="midominio.com" autoComplete="off" value={l.domain ?? ''} aria-invalid={!!errs[`line.${l.key}.domain`]} onChange={(e) => setLine(l.key, { domain: e.target.value })} />
+                      <small className="hint">El dominio con el que se creará la cuenta de hosting.</small>
+                      {err(`line.${l.key}.domain`)}
+                    </label>
+                  ) : null}
                 </div>
               );
             })}

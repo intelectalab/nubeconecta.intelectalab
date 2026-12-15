@@ -97,6 +97,36 @@ export interface ProviderFilters {
 /** Conteos para la franja de resumen del listado de proveedores. */
 export interface ProviderSummary { total: number; active: number; inactive: number; customer_origin: number; }
 
+/** Cuenta de proveedor con los datos de su integración (las credenciales nunca se devuelven). */
+export interface ProviderAccountIntegrationData {
+  id: string;
+  label: string;
+  provider_id: string;
+  connector: string | null;
+  connector_enabled: boolean;
+  write_enabled: boolean;
+  capabilities: string[];
+  last_test_result: Record<string, unknown> | null;
+  last_tested_at: string | null;
+  last_synced_at: string | null;
+  status: ProviderAccountStatus;
+  version: number;
+  provider?: { id: string; code: string; name: string; type: ProviderType } | null;
+}
+export interface ProviderAccountIntegration {
+  data: ProviderAccountIntegrationData;
+  meta: { has_credentials: boolean; supported: Record<string, string[]> };
+}
+export interface ProviderIntegrationInput {
+  connector?: string | null;
+  connector_enabled?: boolean;
+  write_enabled?: boolean;
+  /** Solo escritura: nunca se devuelve. Enviar todos los campos del conector. */
+  credentials?: Record<string, string>;
+}
+export interface ProviderConnectionTest { ok: boolean; capabilities?: string[]; count?: number | null; error?: string | null }
+export interface ProviderSyncResult { ok: boolean; domains?: number; updated?: number; failed?: number; error?: string }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -120,5 +150,11 @@ export function createProvidersApi(http: HttpClient) {
     updateAccount: (id: string, version: number, input: ProviderAccountUpdateInput) =>
       http.patch<Envelope<ProviderAccount>>(`/api/v1/admin/provider-accounts/${enc(id)}`, { ...input, version }).then(unwrap),
     removeAccount: (id: string, version: number) => http.delete<void>(`/api/v1/admin/provider-accounts/${enc(id)}`, { version }),
+    // Integración con el servicio externo (registradores)
+    getIntegration: (id: string) => http.get<ProviderAccountIntegration>(`/api/v1/admin/provider-accounts/${enc(id)}/integration`),
+    putIntegration: (id: string, version: number, input: ProviderIntegrationInput) =>
+      http.put<ProviderAccountIntegration>(`/api/v1/admin/provider-accounts/${enc(id)}/integration`, { ...input, version }),
+    testConnection: (id: string) => http.post<Envelope<ProviderConnectionTest>>(`/api/v1/admin/provider-accounts/${enc(id)}/test-connection`, {}).then(unwrap),
+    syncAccount: (id: string) => http.post<Envelope<ProviderSyncResult>>(`/api/v1/admin/provider-accounts/${enc(id)}/sync`, {}).then(unwrap),
   };
 }

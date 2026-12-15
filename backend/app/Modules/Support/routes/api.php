@@ -3,14 +3,21 @@
 declare(strict_types=1);
 
 use App\Modules\Support\Http\Controllers\ComplaintController;
+use App\Modules\Support\Http\Controllers\InboundMailController;
 use App\Modules\Support\Http\Controllers\KbArticleController;
 use App\Modules\Support\Http\Controllers\KbCategoryController;
+use App\Modules\Support\Http\Controllers\MacroController;
 use App\Modules\Support\Http\Controllers\Portal\PortalComplaintController;
 use App\Modules\Support\Http\Controllers\Portal\PortalKbController;
 use App\Modules\Support\Http\Controllers\Portal\PortalTicketController;
+use App\Modules\Support\Http\Controllers\PrivacyRequestController;
 use App\Modules\Support\Http\Controllers\SlaPolicyController;
 use App\Modules\Support\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
+
+// Webhook público de correo entrante (Elastic Email): sin sesión; token secreto en
+// la URL (?token=) o cabecera X-Inbound-Token. Convierte el correo en ticket/respuesta.
+Route::post('webhooks/inbound-mail', InboundMailController::class)->middleware('throttle:120,1')->name('webhooks.inbound-mail');
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     $crud = static function (string $path, string $controller, string $permission): void {
@@ -23,9 +30,18 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 
     $crud('tickets', TicketController::class, 'helpdesk.ticket');
     Route::get('tickets/summary', [TicketController::class, 'summary'])->middleware('permission:helpdesk.ticket.view')->name('tickets.summary');
+    // Macros de respuesta (respuestas enlatadas) que el agente inserta al responder un ticket (helpdesk.macro.*).
+    $crud('macros', MacroController::class, 'helpdesk.macro');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');
     $crud('complaints', ComplaintController::class, 'helpdesk.complaint');
     Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:helpdesk.complaint.respond', 'idempotency:optional'])->name('complaints.responses.store');
+    // Solicitudes ARCO del titular de datos (Ley 29733): registro, verificación de identidad, respuesta/rechazo. Sin baja (no se borran).
+    Route::get('privacy-requests', [PrivacyRequestController::class, 'index'])->middleware('permission:complaints.privacy_request.view')->name('privacy-requests.index');
+    Route::post('privacy-requests', [PrivacyRequestController::class, 'store'])->middleware(['permission:complaints.privacy_request.create', 'idempotency:optional'])->name('privacy-requests.store');
+    Route::get('privacy-requests/{id}', [PrivacyRequestController::class, 'show'])->whereUuid('id')->middleware('permission:complaints.privacy_request.view')->name('privacy-requests.show');
+    Route::post('privacy-requests/{id}/verify-identity', [PrivacyRequestController::class, 'verifyIdentity'])->whereUuid('id')->middleware('permission:complaints.privacy_request.update')->name('privacy-requests.verify-identity');
+    Route::post('privacy-requests/{id}/answer', [PrivacyRequestController::class, 'answer'])->whereUuid('id')->middleware('permission:complaints.privacy_request.update')->name('privacy-requests.answer');
+    Route::post('privacy-requests/{id}/reject', [PrivacyRequestController::class, 'reject'])->whereUuid('id')->middleware('permission:complaints.privacy_request.update')->name('privacy-requests.reject');
     // Base de conocimientos / centro de ayuda (helpdesk.kb_*).
     $crud('kb-categories', KbCategoryController::class, 'helpdesk.kb_category');
     $crud('kb-articles', KbArticleController::class, 'helpdesk.kb_article');

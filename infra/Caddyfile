@@ -1,5 +1,11 @@
 {
   email {$ACME_EMAIL}
+  # TLS bajo demanda para subdominios por inquilino: Caddy pregunta al sistema si el
+  # subdominio es un inquilino válido ANTES de emitir el certificado (evita abuso y
+  # los límites de Let's Encrypt). Solo aplica al bloque catch-all del final.
+  on_demand_tls {
+    ask http://web:80/internal/tls-check
+  }
 }
 
 # Sistema (admin / portal / API)
@@ -18,13 +24,26 @@ nubeconecta.com {
   }
 }
 
-# Web comercial (WordPress)
+# Web comercial (landing Blade, servida por el sistema)
 {$WP_DOMAIN} {
   encode zstd gzip
-  # El portal del cliente no está en WordPress; redirige al panel del sistema.
+  # El portal del cliente vive en el sistema; /portal aquí redirige al panel.
   @portal path /portal /portal/*
   route {
     redir @portal https://{$HUB_DOMAIN}/portal/ permanent
-    reverse_proxy wordpress:80
+    reverse_proxy web:80
   }
+}
+
+# Catch-all: subdominios por inquilino (<cliente>.nubeconecta.com) con HTTPS
+# automático bajo demanda. Solo atiende hosts SIN bloque propio: los del sistema
+# (panel/www/apex) ganan por tener su bloque explícito y certificado gestionado,
+# así que este bloque NO los toca. El endpoint /internal/tls-check decide qué
+# subdominio es inquilino válido antes de emitir cualquier certificado.
+https:// {
+  encode zstd gzip
+  tls {
+    on_demand
+  }
+  reverse_proxy web:80
 }

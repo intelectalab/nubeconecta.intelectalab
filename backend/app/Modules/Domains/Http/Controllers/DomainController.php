@@ -7,7 +7,9 @@ namespace App\Modules\Domains\Http\Controllers;
 use App\Modules\Domains\Http\Resources\DomainResource;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Domains\Services\DomainService;
+use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Shared\Contracts\AccessControl;
+use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Pagination\CursorPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +18,10 @@ use Illuminate\Support\Str;
 
 final class DomainController
 {
-    public function __construct(private readonly DomainService $domains) {}
+    public function __construct(
+        private readonly DomainService $domains,
+        private readonly RegistrarSyncService $registrar,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -75,6 +80,21 @@ final class DomainController
         $domain = Domain::query()->findOrFail($id);
         $data = $request->validate(['years' => ['required', 'integer', 'min:1', 'max:10'], 'version' => ['required', 'integer', 'min:1']]);
         return new DomainResource($this->domains->renew($domain, (int) $data['years'], (int) $data['version']));
+    }
+
+    /** Apunta el dominio a los nameservers del hosting (DNS1/DNS2) en el registrador. */
+    public function nameservers(Request $request, string $id): DomainResource
+    {
+        $domain = Domain::query()->findOrFail($id);
+        $data = $request->validate([
+            'nameservers' => ['sometimes', 'array', 'min:2', 'max:13'],
+            'nameservers.*' => ['string', 'max:253', 'regex:/\A[a-z0-9]([a-z0-9.-]*[a-z0-9])?\z/i'],
+        ]);
+        $result = $this->registrar->applyNameservers($domain, $data['nameservers'] ?? null);
+        if (! ($result['ok'] ?? false)) {
+            throw ProblemException::badRequest($result['error'] ?? 'No se pudo apuntar el dominio.');
+        }
+        return new DomainResource($domain->fresh(DomainService::relations()));
     }
 
     public function destroy(string $id): JsonResponse

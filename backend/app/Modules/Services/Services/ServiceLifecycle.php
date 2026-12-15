@@ -64,6 +64,8 @@ final class ServiceLifecycle
                     continue;
                 }
                 $cycle = $config['cycle'] ?? null;
+                $domain = isset($config['domain']) && is_string($config['domain']) && trim($config['domain']) !== ''
+                    ? strtolower(trim($config['domain'])) : null;
                 $service = new Service;
                 $service->forceFill([
                     'code' => $this->nextCode(), 'customer_id' => $event->customerId, 'brand_id' => $event->brandId,
@@ -74,6 +76,8 @@ final class ServiceLifecycle
                     'custom' => ['order' => [
                         'order_id' => $event->id, 'order_item_id' => $item->id, 'cycle' => $cycle, 'starts_on' => $start,
                         'quantity' => (string) $item->quantity, 'unit_price_minor' => (int) $item->unit_price_minor, 'currency' => trim((string) $item->currency),
+                        // Dominio elegido en la línea (lo usa WhmProvisioner); null si la línea no lo trae.
+                        'domain' => $domain,
                     ]],
                 ])->save();
                 DB::table('order_items')->where('id', $item->id)->update(['service_id' => $service->id, 'updated_at' => now()]);

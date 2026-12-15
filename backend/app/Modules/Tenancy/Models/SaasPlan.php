@@ -25,6 +25,9 @@ class SaasPlan extends Model
     protected $fillable = [
         'code', 'name', 'price_minor', 'currency',
         'max_staff_users', 'max_customers', 'max_services', 'status',
+        // M-TEN: columnas comerciales que consume la API pública de planes.
+        'audience', 'annual_free_months', 'max_brands', 'features',
+        'is_public', 'is_featured', 'sort_order',
     ];
 
     protected $attributes = ['version' => 1, 'status' => 'active', 'price_minor' => 0, 'currency' => 'PEN'];
@@ -36,6 +39,12 @@ class SaasPlan extends Model
             'max_staff_users' => 'integer',
             'max_customers' => 'integer',
             'max_services' => 'integer',
+            'max_brands' => 'integer',
+            'annual_free_months' => 'integer',
+            'features' => 'array',
+            'is_public' => 'boolean',
+            'is_featured' => 'boolean',
+            'sort_order' => 'integer',
             'version' => 'integer',
         ];
     }

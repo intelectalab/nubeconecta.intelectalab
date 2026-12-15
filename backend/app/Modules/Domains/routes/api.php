@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Modules\Domains\Http\Controllers\DomainContactController;
 use App\Modules\Domains\Http\Controllers\DomainController;
+use App\Modules\Domains\Http\Controllers\DomainImportController;
 use App\Modules\Domains\Http\Controllers\Portal\PortalDomainController;
+use App\Modules\Domains\Http\Controllers\Portal\PortalDomainNameserverController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,6 +22,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::patch('domains/{id}', [DomainController::class, 'update'])->whereUuid('id')->middleware('permission:domains.domain.update')->name('domains.update');
     Route::delete('domains/{id}', [DomainController::class, 'destroy'])->whereUuid('id')->middleware('permission:domains.domain.delete')->name('domains.destroy');
     Route::post('domains/{id}/renew', [DomainController::class, 'renew'])->whereUuid('id')->middleware('permission:domains.domain.update')->name('domains.renew');
+    Route::post('domains/{id}/nameservers', [DomainController::class, 'nameservers'])->whereUuid('id')->middleware(['permission:domains.domain.update', 'idempotency:optional'])->name('domains.nameservers');
+
+    Route::post('provider-accounts/{id}/import-domains', [DomainImportController::class, 'store'])->whereUuid('id')->middleware(['permission:domains.domain.create', 'idempotency:optional'])->name('provider-accounts.import-domains');
 
     Route::get('domains/{id}/contacts', [DomainContactController::class, 'index'])->whereUuid('id')->middleware('permission:domains.domain_contact.view')->name('domains.contacts.index');
     Route::post('domains/{id}/contacts', [DomainContactController::class, 'store'])->whereUuid('id')->middleware(['permission:domains.domain_contact.update', 'idempotency:optional'])->name('domains.contacts.store');
@@ -30,5 +35,6 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 // Portal del cliente: sus propios dominios (solo lectura).
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
     Route::get('domains', [PortalDomainController::class, 'index'])->middleware('permission:portal.domain.view')->name('domains.index');
+    Route::post('domains/{id}/nameservers', [PortalDomainNameserverController::class, 'update'])->whereUuid('id')->middleware(['permission:portal.domain.view', 'idempotency:optional'])->name('domains.nameservers');
     Route::get('domains/{id}', [PortalDomainController::class, 'show'])->whereUuid('id')->middleware('permission:portal.domain.view')->name('domains.show');
 });

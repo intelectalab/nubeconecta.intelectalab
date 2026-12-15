@@ -40,6 +40,41 @@ final class ContaboConnector implements VpsGateway
         return true;
     }
 
+    /**
+     * Prueba de conexión de solo lectura: autentica y lista instancias (confirma
+     * credenciales válidas y acceso a la API, sin comprar ni crear nada).
+     *
+     * @return array{ok: bool, capabilities?: list<string>, count?: ?int, error?: string}
+     */
+    public function testConnection(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'Faltan credenciales del conector (client_id, client_secret, api_user, api_password).'];
+        }
+        try {
+            $token = $this->token();
+            if ($token === null) {
+                return ['ok' => false, 'error' => 'No se pudo autenticar con Contabo.'];
+            }
+            $response = $this->http($token)->get($this->apiUrl('/v1/compute/instances'), ['size' => 1, 'page' => 1]);
+            $json = $response->json();
+            if (! $response->successful() || ! is_array($json)) {
+                return ['ok' => false, 'error' => $this->httpError($response->status(), $json)];
+            }
+            $data = data_get($json, 'data');
+
+            return [
+                'ok' => true,
+                'capabilities' => ['create', 'status', 'secret'],
+                'count' => is_array($data) ? count($data) : null,
+            ];
+        } catch (Throwable $e) {
+            Log::warning('contabo.test_failed', ['exception' => $e::class]);
+
+            return ['ok' => false, 'error' => 'No se pudo conectar con Contabo.'];
+        }
+    }
+
     public function createInstance(array $params): array
     {
         if (! $this->isConfigured()) {

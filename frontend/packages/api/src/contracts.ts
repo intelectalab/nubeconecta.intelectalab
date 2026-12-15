@@ -82,6 +82,8 @@ export interface PortalContract {
   management_fee_percent: number | null;
   management_fee_min_minor: number | null;
   included_hours: number | null;
+  /** true cuando el contrato está enviado y el cliente puede aceptarlo y firmarlo. */
+  can_sign?: boolean;
   current_version: number;
   brand: { name: string } | null;
   created_at: string | null;
@@ -118,6 +120,8 @@ export function createContractsApi(http: HttpClient) {
     portalGet: (id: string) => http.get<Envelope<PortalContract>>(`/api/v1/portal/contracts/${enc(id)}`).then(unwrap),
     /** Representación impresa en HTML del contrato (imprimible a PDF); ruta para el iframe de previsualización. */
     portalDocumentPath: (id: string, download = false) => `/api/v1/portal/contracts/${enc(id)}/document${download ? '?download=1' : ''}`,
+    /** El cliente acepta y firma un contrato enviado (sent → signed_active). */
+    portalSignContract: (id: string, version: number) => http.post<Envelope<PortalContract>>(`/api/v1/portal/contracts/${enc(id)}/sign`, { version }).then(unwrap),
     portalDocument: (id: string) => http.getBlob(`/api/v1/portal/contracts/${enc(id)}/document?download=1`),
   };
 }

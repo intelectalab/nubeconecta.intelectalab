@@ -6,22 +6,27 @@ namespace Tests\Feature\WebConnector;
 
 use App\Models\User;
 use App\Modules\Catalog\Events\ProductCatalogChanged;
-use App\Modules\WebConnector\Listeners\InvalidateProductSites;
-use App\Shared\Http\OutboundUrlGuard;
+use App\Modules\WebConnector\Contracts\WhoisClient;
 use App\Modules\WebConnector\Events\WebFormSubmitted;
 use App\Modules\WebConnector\Events\WpCacheInvalidationFailed;
 use App\Modules\WebConnector\Jobs\SendWpCacheInvalidations;
+use App\Modules\WebConnector\Listeners\InvalidateProductSites;
 use App\Modules\WebConnector\Models\WpCacheInvalidation;
+use App\Modules\WebConnector\Services\CacheInvalidator;
 use App\Modules\WebConnector\Services\WebhookSigner;
+use App\Shared\Audit\AuditLogger;
 use App\Shared\Contracts\AccessControl;
+use App\Shared\Http\OutboundUrlGuard;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Identity\IdentityTestCase;
 
 final class WebConnectorTest extends IdentityTestCase
@@ -97,7 +102,7 @@ final class WebConnectorTest extends IdentityTestCase
     }
 
     /** @param array<string, string> $headers */
-    private function plugin(string $uri, ?string $token, array $headers = []): \Illuminate\Testing\TestResponse
+    private function plugin(string $uri, ?string $token, array $headers = []): TestResponse
     {
         $this->app['auth']->forgetGuards();
         // Las solicitudes del plugin representan tráfico servidor a servidor, sin Origin.
@@ -173,7 +178,7 @@ final class WebConnectorTest extends IdentityTestCase
         $audit = DB::table('audit_events')->where('action', 'wp_site.webhook_secret_rotated')->get(['before', 'after', 'metadata'])->toJson();
         $this->assertStringNotContainsString($first, $audit);
         $this->assertStringNotContainsString($token['token'], DB::table('audit_events')->get(['after', 'metadata'])->toJson());
-        $this->assertNull($this->app->make(\App\Shared\Audit\AuditLogger::class)->verify());
+        $this->assertNull($this->app->make(AuditLogger::class)->verify());
     }
 
     public function test_outgoing_webhook_signature_is_compatible_with_the_plugin(): void
@@ -225,7 +230,7 @@ final class WebConnectorTest extends IdentityTestCase
         Event::assertDispatched(ProductCatalogChanged::class, fn (ProductCatalogChanged $e) => $e->productId === $product && $e->brandId === $brand && $e->action === 'created');
 
         // El listener encola y entrega un aviso `catalog` al sitio activo de la marca del producto.
-        (new InvalidateProductSites($this->app->make(\App\Modules\WebConnector\Services\CacheInvalidator::class)))
+        (new InvalidateProductSites($this->app->make(CacheInvalidator::class)))
             ->handle(new ProductCatalogChanged((string) $org, $product, null, 'updated'));
         $this->assertSame('delivered', DB::table('wp_cache_invalidations')->where('wp_site_id', $site)->where('scope', 'catalog')->value('status'));
     }
@@ -251,7 +256,7 @@ final class WebConnectorTest extends IdentityTestCase
         $this->assertNotNull($row->next_retry_at);
 
         // Segundo intento (el worker lo libera con espera creciente): agota el máximo y alerta.
-        (new SendWpCacheInvalidations($row->id))->handle($this->app->make(\App\Modules\WebConnector\Services\CacheInvalidator::class));
+        (new SendWpCacheInvalidations($row->id))->handle($this->app->make(CacheInvalidator::class));
         $row->refresh();
         $this->assertSame(['failed', 2], [$row->status, $row->attempts]);
         $this->assertStringContainsString('HTTP 500', (string) $row->last_error);
@@ -432,7 +437,7 @@ final class WebConnectorTest extends IdentityTestCase
      * @param  array<string, mixed>  $body
      * @param  array<string, string>  $headers
      */
-    private function pluginPost(string $uri, ?string $token, array $body, array $headers = []): \Illuminate\Testing\TestResponse
+    private function pluginPost(string $uri, ?string $token, array $body, array $headers = []): TestResponse
     {
         $this->app['auth']->forgetGuards();
         // El plugin reenvía el envío servidor a servidor, sin Origin (igual que plugin()).
@@ -486,6 +491,47 @@ final class WebConnectorTest extends IdentityTestCase
 
         // Código inexistente → 404.
         $this->assertProblem($this->plugin('/api/v1/public/wp/complaints/MARCA-LR-999999', $token), 404, 'not_found');
+    }
+
+    public function test_public_privacy_request_registers_and_status_lookup(): void
+    {
+        $brand = $this->brand('marca-arco');
+        ['token' => $token] = $this->activeSite($brand);
+
+        $payload = [
+            'request_type' => 'access',
+            'requester_name' => 'Ana Titular',
+            'requester_email' => 'ANA@example.test',
+            'requester_document_type' => 'dni',
+            'requester_document_number' => '45678901',
+            'detail' => 'Quiero una copia de mis datos personales.',
+        ];
+
+        // Registro público: devuelve la constancia (código PRV) sin reflejar datos personales.
+        $res = $this->pluginPost('/api/v1/public/wp/privacy-requests', $token, $payload)->assertCreated();
+        $code = (string) $res->json('data.code');
+        $this->assertStringStartsWith('PRV-', $code);
+        $this->assertSame('received', $res->json('data.status'));
+        $this->assertStringNotContainsString('Ana Titular', $res->getContent());
+
+        // Se creó la solicitud ligada a la marca, con ticket interno (request/web_form) y correo normalizado.
+        $this->assertDatabaseHas('privacy_requests', ['code' => $code, 'brand_id' => $brand, 'customer_id' => null, 'status' => 'received', 'requester_email' => 'ana@example.test']);
+        $ticketId = DB::table('privacy_requests')->where('code', $code)->value('ticket_id');
+        $this->assertDatabaseHas('tickets', ['id' => $ticketId, 'type' => 'request', 'channel' => 'web_form']);
+
+        // Consulta pública del estado por el código: solo estado y fechas.
+        $status = $this->plugin('/api/v1/public/wp/privacy-requests/'.$code, $token)->assertOk()
+            ->assertJsonPath('data.code', $code)->assertJsonPath('data.status', 'received');
+        $this->assertStringNotContainsString('Ana Titular', $status->getContent());
+        $this->assertArrayNotHasKey('requester_name', $status->json('data'));
+
+        // Campo trampa relleno → 422 y no abre otra solicitud.
+        $before = DB::table('privacy_requests')->where('brand_id', $brand)->count();
+        $this->assertProblem($this->pluginPost('/api/v1/public/wp/privacy-requests', $token, $payload + ['website' => 'http://spam.test']), 422, 'validation_failed');
+        $this->assertSame($before, DB::table('privacy_requests')->where('brand_id', $brand)->count());
+
+        // Código inexistente → 404.
+        $this->assertProblem($this->plugin('/api/v1/public/wp/privacy-requests/PRV-999999', $token), 404, 'not_found');
     }
 
     public function test_plugin_api_compare_domain_prices_and_legal_documents_by_brand(): void
@@ -717,7 +763,7 @@ final class WebConnectorTest extends IdentityTestCase
         }
 
         // Sin red real: WHOIS falso inyectado y RDAP por Http::fake.
-        $whois = new class implements \App\Modules\WebConnector\Contracts\WhoisClient
+        $whois = new class implements WhoisClient
         {
             /** @var list<string> */
             public array $queried = [];
@@ -754,8 +800,8 @@ final class WebConnectorTest extends IdentityTestCase
                 return str_starts_with($domain, 'libre.') ? "Domain Status: No Object Found\n" : "Domain Name: {$domain}\nSponsoring Registrar: X\n";
             }
         };
-        $this->app->instance(\App\Modules\WebConnector\Contracts\WhoisClient::class, $whois);
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        $this->app->instance(WhoisClient::class, $whois);
+        Http::swap(new Factory);
         Http::fake([
             'data.iana.org/*' => Http::response(['services' => [[['com', 'net'], ['http://insegura.test/', 'https://rdap.verisign.com/com/v1/']]]]),
             'rdap.verisign.com/*' => fn (HttpRequest $r) => str_contains($r->url(), 'libre.') ? Http::response('', 404) : (str_contains($r->url(), 'falla.') ? Http::response('', 500) : Http::response(['ldhName' => 'x'])),

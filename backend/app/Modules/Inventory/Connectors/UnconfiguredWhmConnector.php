@@ -39,6 +39,11 @@ final class UnconfiguredWhmConnector implements WhmGateway
         return null;
     }
 
+    public function createUserSession(string $username, string $service = 'cpaneld'): array
+    {
+        return $this->error();
+    }
+
     /** @return array{ok: false, error: string} */
     private function error(): array
     {

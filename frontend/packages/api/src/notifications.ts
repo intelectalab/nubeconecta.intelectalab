@@ -108,6 +108,12 @@ export function createNotificationsApi(http: HttpClient) {
       markRead: (id: string) => http.post<Envelope<UserNotification>>(`/api/v1/admin/notifications/${enc(id)}/read`, {}).then(unwrap),
       markAllRead: () => http.post<Envelope<{ updated: number }>>('/api/v1/admin/notifications/read-all', {}).then(unwrap),
     },
+    /** Feed in-app del cliente del portal (solo lo suyo). */
+    portalFeed: {
+      list: () => http.get<UserNotificationFeed>('/api/v1/portal/notifications'),
+      markRead: (id: string) => http.post<Envelope<UserNotification>>(`/api/v1/portal/notifications/${enc(id)}/read`, {}).then(unwrap),
+      markAllRead: () => http.post<Envelope<{ updated: number }>>('/api/v1/portal/notifications/read-all', {}).then(unwrap),
+    },
     test: (input: NotificationTestInput) =>
       http.post<Envelope<NotificationDelivery>>('/api/v1/admin/notifications/test', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
   };

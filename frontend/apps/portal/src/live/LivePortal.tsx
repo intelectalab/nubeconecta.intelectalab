@@ -34,6 +34,7 @@ import {
   type PortalContact,
   type ContactRole,
   type ContactInput,
+  type PortalRole,
   type PortalConsentInput,
   type PasswordPolicy,
   type Me,
@@ -49,11 +50,14 @@ import {
   type PortalComplaintCurrency,
   type PortalKbArticle,
   type PortalDomain,
+  type PortalSession,
   type PortalContract,
   type RestoreRequest,
   type RestoreRequestStatus,
   type RestoreTargetKind,
   type PortalBackupPolicy,
+  type PortalStatusItem,
+  type PlatformStatus,
   type PortalBackupRun,
   type BackupRunStatus,
   type BackupFrequency,
@@ -62,8 +66,8 @@ import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
 import { RichOut } from '../components/richOut';
 
-export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos';
-export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos'];
+export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones';
+export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones'];
 
 const MONEY: Record<string, Intl.NumberFormat> = {
   PEN: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }),
@@ -193,13 +197,15 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'ayuda') return <HelpPage go={go} />;
   if (route === 'ticket-detalle') return ticketId ? <SupportTicketPage id={ticketId} back={() => go('soporte')} /> : <SupportPage openTicket={openTicket} />;
   if (route === 'perfil') return <ProfilePage />;
-  if (route === 'usuarios') return <ContactsPage />;
+  if (route === 'usuarios') return <ContactsPage canGrant={can('portal.user.create')} canRevoke={can('portal.user.delete')} />;
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
   if (route === 'dominios') return <DomainsPage />;
-  if (route === 'contratos') return <ContractsPage />;
+  if (route === 'contratos') return <ContractsPage canSign={can('portal.contract.update')} />;
+  if (route === 'estado') return <StatusPage />;
+  if (route === 'sesiones') return <SessionsPage />;
   if (route === 'respaldos') return <RestoresPage canCreate={can('portal.restore_request.create')} />;
-  return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} />;
+  return invoiceId ? <InvoicePage id={invoiceId} back={() => setInvoiceId(null)} canPay={can('portal.payment.create')} /> : <InvoicesPage openInvoice={setInvoiceId} go={go} canPay={can('portal.payment.create')} />;
 }
 
 /* ---------- Centro de ayuda ---------- */
@@ -271,6 +277,8 @@ function HelpArticlePage({ id, back }: { id: string; back: () => void }) {
 function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; userName: string }) {
   const res = useLoad(() => hub.billing.portalSummary(), []);
   const s: PortalSummary | null = res.data;
+  const statusRes = useLoad(() => hub.monitoring.portalStatus().catch(() => null), []);
+  const platform = statusRes.data;
   const debt = s?.debt ?? [];
   const hasDebt = debt.some((d) => d.balance_minor > 0);
   const overdue = debt.filter((d) => d.overdue_minor > 0);
@@ -297,6 +305,19 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
       {res.loading && !s ? <Loading /> : null}
       {s ? (
         <>
+          {platform && platform.status !== 'operational' ? (
+            <Alert
+              tone={platform.status === 'major_outage' ? 'danger' : 'warn'}
+              icon="tri"
+              title={platform.status === 'major_outage' ? 'Hay una interrupción del servicio' : 'Algunos servicios funcionan con lentitud'}
+              text="Estamos trabajando en ello. Consulte el detalle y las novedades."
+              action={
+                <button className="btn sm" onClick={() => go('estado')}>
+                  Ver estado del servicio
+                </button>
+              }
+            />
+          ) : null}
           {overdue.length ? (
             <Alert
               tone="danger"
@@ -434,6 +455,35 @@ function ServicesPage({ openService }: { openService: (id: string) => void }) {
         )}
       </Card>
     </div>
+  );
+}
+
+/** "Entrar a cPanel con un clic": pide una sesión de un solo uso y la abre en pestaña nueva. */
+function CpanelCard({ service }: { service: Service }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (service.vps) return null;
+  const open = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await hub.services.portalOpenCpanel(service.id);
+      window.open(res.url, '_blank', 'noopener');
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <Card title="Panel de hosting" icon="globe">
+      <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
+        {error ? <Alert tone="danger" text={error} /> : null}
+        <button type="button" className="btn primary" onClick={open} disabled={loading} style={{ justifySelf: 'start' }}>
+          {loading ? 'Abriendo…' : 'Abrir mi panel de hosting'}
+        </button>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -609,6 +659,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
               </Card>
             ) : null}
             <VpsAccessCard service={s} />
+            <CpanelCard service={s} />
             <Card title="Datos del servicio" icon="sliders">
               <CardBody style={{ padding: '14px 18px' }}>
                 <Kv
@@ -651,9 +702,78 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
 const DOMAIN_TONE: Record<PortalDomain['status'], Tone> = { active: 'ok', expired: 'danger', redemption: 'danger', pending_transfer: 'warn', transferred_out: '', not_found: '' };
 const DOMAIN_LABEL: Record<PortalDomain['status'], string> = { active: 'Activo', expired: 'Vencido', redemption: 'En redención', pending_transfer: 'Transferencia pendiente', transferred_out: 'Transferido', not_found: 'No encontrado' };
 
+/** Cambio guiado de servidores DNS: DNS del hosting (un clic) o personalizados (2 a 4). */
+function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: () => void }) {
+  const [mode, setMode] = useState<'hosting' | 'custom'>(domain.hosting_nameservers.length ? 'hosting' : 'custom');
+  const [custom, setCustom] = useState<string[]>(domain.nameservers.length >= 2 ? domain.nameservers.slice(0, 4) : ['', '']);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+
+  const setAt = (i: number, v: string) => setCustom((c) => c.map((x, j) => (j === i ? v : x)));
+  const filled = custom.map((s) => s.trim()).filter(Boolean);
+  const valid = mode === 'hosting' ? domain.hosting_nameservers.length >= 2 : filled.length >= 2;
+
+  const save = async () => {
+    if (!window.confirm('Vas a cambiar a dónde apunta tu dominio. Esto puede afectar tu sitio web y tu correo. ¿Continuar?')) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await hub.domains.portalSetNameservers(domain.id, mode === 'hosting' ? { mode } : { mode, nameservers: filled });
+      setMsg({ tone: 'ok', text: 'Listo, actualizamos los servidores DNS. Puede tardar unas horas en verse en todo internet.' });
+      onSaved();
+    } catch (err) {
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cambiar los servidores DNS.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const current = domain.nameservers.length ? domain.nameservers.map((n) => <div key={n} className="mono">{n}</div>) : <span style={{ color: 'var(--muted)' }}>Sin datos</span>;
+
+  return (
+    <div style={{ display: 'grid', gap: 12, padding: '4px 0' }}>
+      <div>
+        <b style={{ fontSize: 13 }}>Servidores DNS actuales</b>
+        <div style={{ fontSize: 13 }}>{current}</div>
+      </div>
+      {!domain.can_manage_dns ? (
+        <small className="sub">Para cambiar los servidores DNS de este dominio, contacta a soporte.</small>
+      ) : (
+        <>
+          {msg ? <Alert tone={msg.tone === 'ok' ? 'ok' : 'danger'} text={msg.text} /> : null}
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+            <input type="radio" name={`ns-${domain.id}`} checked={mode === 'hosting'} disabled={!domain.hosting_nameservers.length} onChange={() => setMode('hosting')} />
+            <span>
+              <b>Usar los DNS de mi hosting</b>
+              {domain.hosting_nameservers.length ? <span className="mono" style={{ display: 'block', fontSize: 12.5 }}>{domain.hosting_nameservers.join(' · ')}</span> : null}
+            </span>
+          </label>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+            <input type="radio" name={`ns-${domain.id}`} checked={mode === 'custom'} onChange={() => setMode('custom')} />
+            <b>Personalizado</b>
+          </label>
+          {mode === 'custom' ? (
+            <div style={{ display: 'grid', gap: 8, maxWidth: 360 }}>
+              {custom.map((v, i) => (
+                <input key={i} className="input" value={v} placeholder={`ns${i + 1}.tuproveedor.com`} onChange={(e) => setAt(i, e.target.value)} aria-label={`Servidor DNS ${i + 1}`} />
+              ))}
+              {custom.length < 4 ? <button type="button" className="btn sm" onClick={() => setCustom((c) => [...c, ''])}>Agregar otro servidor</button> : null}
+              <small className="sub">Escribe al menos dos servidores DNS.</small>
+            </div>
+          ) : null}
+          <div>
+            <button type="button" className="btn primary" disabled={busy || !valid} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar DNS'}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function DomainsPage() {
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
+  const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
@@ -667,8 +787,8 @@ function DomainsPage() {
             Aún no hay dominios en tu cuenta.
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }]}>
-            {rows.map((d) => (
+          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }, { label: 'DNS' }]}>
+            {rows.flatMap((d) => [
               <tr key={d.id}>
                 <td>
                   <b style={{ display: 'block', fontSize: 13.5 }}>{d.name}</b>
@@ -680,8 +800,20 @@ function DomainsPage() {
                 <td className="num">{fDate(d.registry_expires_at)}</td>
                 <td className="num">{d.days_remaining === null ? '—' : `${d.days_remaining} d`}</td>
                 <td>{d.auto_renew ? 'Automática' : 'Manual'}</td>
-              </tr>
-            ))}
+                <td>
+                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? 'Cerrar' : 'Servidores DNS'}</button>
+                </td>
+              </tr>,
+              ...(openId === d.id
+                ? [
+                    <tr key={`${d.id}-dns`}>
+                      <td colSpan={6}>
+                        <NameserversPanel domain={d} onSaved={res.reload} />
+                      </td>
+                    </tr>,
+                  ]
+                : []),
+            ])}
           </Table>
         )}
       </Card>
@@ -690,10 +822,10 @@ function DomainsPage() {
 }
 
 const CONTRACT_TONE: Record<PortalContract['status'], Tone> = { draft: '', in_review: '', approved: 'info', sent: 'info', signed_active: 'ok', expired: 'warn', terminated: 'danger' };
-const CONTRACT_LABEL: Record<PortalContract['status'], string> = { draft: 'Borrador', in_review: 'En revisión', approved: 'Aprobado', sent: 'Enviado', signed_active: 'Vigente', expired: 'Vencido', terminated: 'Terminado' };
+const CONTRACT_LABEL: Record<PortalContract['status'], string> = { draft: 'Borrador', in_review: 'En revisión', approved: 'Aprobado', sent: 'Pendiente de tu firma', signed_active: 'Firmado / activo', expired: 'Vencido', terminated: 'Terminado' };
 const CONTRACT_KIND: Record<PortalContract['kind'], string> = { contract: 'Contrato', terms: 'Términos' };
 
-function ContractsPage() {
+function ContractsPage({ canSign }: { canSign: boolean }) {
   const res = useLoad(() => hub.contracts.portalList({ size: 100 }), []);
   const rows: PortalContract[] = res.data?.data ?? [];
   const [docId, setDocId] = useState<string | null>(null);
@@ -705,11 +837,29 @@ function ContractsPage() {
       setMsg(errorText(e));
     }
   };
+  const [signing, setSigning] = useState<string | null>(null);
+  const [ok, setOk] = useState<string | null>(null);
+  const sign = async (c: PortalContract) => {
+    if (!window.confirm('Al firmar aceptas las condiciones del contrato. Esta acción queda registrada. ¿Continuar?')) return;
+    setSigning(c.id);
+    setMsg(null);
+    setOk(null);
+    try {
+      await hub.contracts.portalSignContract(c.id, c.current_version);
+      setOk('Contrato firmado. Ya está vigente.');
+      res.reload();
+    } catch (e) {
+      setMsg(errorText(e));
+    } finally {
+      setSigning(null);
+    }
+  };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead title="Mis contratos y acuerdos" lead="Tus contratos vigentes y documentos firmados." />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
+      {ok ? <Alert tone="ok" role="status" title={ok} /> : null}
       <Card title="Contratos" icon="file" sub={res.data ? `${rows.length} contrato(s)` : undefined}>
         {res.loading ? (
           <Loading inCard />
@@ -731,6 +881,11 @@ function ContractsPage() {
                 <td className="num">{fDate(c.ends_on)}</td>
                 <td className="r num">v{c.current_version}</td>
                 <td className="r">
+                  {canSign && c.can_sign ? (
+                    <button type="button" className="btn sm primary" disabled={signing === c.id} onClick={() => void sign(c)}>
+                      <Icon name="check" className="sm" /> {signing === c.id ? 'Firmando…' : 'Aceptar y firmar'}
+                    </button>
+                  ) : null}{' '}
                   <button type="button" className="btn sm" onClick={() => setDocId(c.id)}>
                     <Icon name="eye" className="sm" /> Documento
                   </button>
@@ -819,6 +974,110 @@ const fBytes = (n: number | null | undefined) => {
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
   return `${v.toFixed(v >= 10 ? 0 : 1)} ${units[i]}`;
 };
+
+/* ---------- Estado del servicio ---------- */
+const PLATFORM_LABEL: Record<PlatformStatus, { title: string; text: string; tone: Tone }> = {
+  operational: { title: 'Operativo', text: 'Todo funciona con normalidad.', tone: 'ok' },
+  degraded: { title: 'Con degradación', text: 'Algunos servicios pueden responder con lentitud.', tone: 'warn' },
+  major_outage: { title: 'Interrupción mayor', text: 'Hay una interrupción que afecta a los servicios. Estamos trabajando en ello.', tone: 'danger' },
+};
+const SEVERITY_LABEL: Record<string, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
+const SEVERITY_TONE: Record<string, Tone> = { critical: 'danger', high: 'danger', medium: 'warn', low: 'info' };
+const INCIDENT_STATUS_LABEL: Record<string, string> = { open: 'Abierta', monitoring: 'En seguimiento' };
+
+function StatusList({ items, scheduled }: { items: PortalStatusItem[]; scheduled?: boolean }) {
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      {items.map((i, n) => (
+        <div key={`${i.title}-${n}`} style={{ borderBottom: n < items.length - 1 ? '1px solid var(--line)' : undefined, paddingBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <b>{i.title}</b>
+            <Chip tone={SEVERITY_TONE[i.severity] ?? ''}>Severidad: {SEVERITY_LABEL[i.severity] ?? i.severity}</Chip>
+            <Chip tone="info">{INCIDENT_STATUS_LABEL[i.status] ?? i.status}</Chip>
+          </div>
+          {i.summary ? <p style={{ margin: '6px 0 0' }}>{i.summary}</p> : null}
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{scheduled ? 'Programado para' : 'Desde'} {fDateTime(i.started_at)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SessionsPage() {
+  const res = useLoad(() => hub.sessions.portalListSessions(), []);
+  const rows: PortalSession[] = res.data ?? [];
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
+  async function close(s: PortalSession) {
+    if (!window.confirm('Se cerrará la sesión en ese dispositivo. ¿Continuar?')) return;
+    setBusyId(s.id);
+    setMsg(null);
+    try {
+      await hub.sessions.portalRevokeSession(s.id);
+      setMsg({ tone: 'ok', text: 'Cerramos la sesión en ese dispositivo.' });
+      res.reload();
+    } catch (err) {
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cerrar la sesión.' });
+    } finally {
+      setBusyId(null);
+    }
+  }
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <PageHead title="Mis dispositivos" lead="Los dispositivos donde su cuenta tiene la sesión abierta. Si no reconoce alguno, ciérrelo y cambie su contraseña." />
+      {msg ? <Alert tone={msg.tone} title={msg.text} /> : null}
+      {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+      <Card title="Sesiones abiertas" icon="shield" sub={res.data ? `${rows.length} sesión(es)` : undefined}>
+        {res.loading && !res.data ? (
+          <Loading inCard />
+        ) : !rows.length ? (
+          <Empty icon="shield"><b>Sin sesiones</b>No hay sesiones abiertas.</Empty>
+        ) : (
+          <Table cols={[{ label: 'Dispositivo' }, { label: 'Dirección IP' }, { label: 'Última actividad' }, { label: '' }]}>
+            {rows.map((s) => (
+              <tr key={s.id}>
+                <td><b>{s.device}</b> {s.is_current ? <Chip tone="ok">Esta sesión</Chip> : null}</td>
+                <td className="mono">{s.ip ?? '—'}</td>
+                <td>{s.last_activity_at ? new Date(s.last_activity_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
+                <td className="r">
+                  {s.is_current ? null : (
+                    <button className="btn sm" type="button" disabled={busyId === s.id} onClick={() => void close(s)}>
+                      {busyId === s.id ? 'Cerrando…' : 'Cerrar sesión'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function StatusPage() {
+  const res = useLoad(() => hub.monitoring.portalStatus(), []);
+  const s = res.data;
+  const info = s ? PLATFORM_LABEL[s.status] : null;
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <PageHead title="Estado del servicio" lead="Novedades e incidencias que pueden afectar a sus servicios." />
+      {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+      {res.loading && !s ? <Loading /> : null}
+      {s && info ? (
+        <>
+          <Alert tone={info.tone} icon={s.status === 'operational' ? 'check' : 'tri'} title={info.title} text={info.text} />
+          <Card title="Incidencias activas" icon="activity">
+            {s.active.length ? <StatusList items={s.active} /> : <Empty icon="check"><b>Todo funciona con normalidad.</b>No hay incidencias activas en este momento.</Empty>}
+          </Card>
+          <Card title="Mantenimientos programados" icon="clock">
+            {s.scheduled.length ? <StatusList items={s.scheduled} scheduled /> : <Empty icon="clock"><b>Sin mantenimientos programados</b>Le avisaremos aquí si hay alguno próximo.</Empty>}
+          </Card>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 function RestoresPage({ canCreate }: { canCreate: boolean }) {
   const res = useLoad(() => hub.monitoring.portalListRestoreRequests({ size: 50 }), []);
@@ -957,12 +1216,33 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
   );
 }
 
-function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void }) {
+function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; canPay: boolean }) {
   const [filter, setFilter] = useState<'pend' | 'all'>('pend');
   const [cursor, setCursor] = useState<string | null>(null);
   const res = useLoad(() => hub.billing.portalList({ filter: filter === 'pend' ? { has_balance: 'true' } : {}, sort: '-issue_date', cursor, size: 25 }), [filter, cursor]);
   const rows: Invoice[] = res.data?.data ?? [];
   const meta = res.data?.meta;
+  const [sel, setSel] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [payMsg, setPayMsg] = useState<string | null>(null);
+  const isPayable = (i: Invoice) => ['issued', 'partially_paid', 'overdue'].includes(i.status) && i.balance_minor > 0;
+  const chosen = rows.filter((i) => sel.includes(i.id) && isPayable(i));
+  const currencies = new Set(chosen.map((i) => i.currency));
+  const sameCurrency = currencies.size <= 1;
+  const total = chosen.reduce((n, i) => n + i.balance_minor, 0);
+  const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const payBatch = async () => {
+    setBusy(true);
+    setPayMsg(null);
+    try {
+      const c = await hub.billing.portalStartCardPaymentBatch(chosen.map((i) => i.id), newIdempotencyKey());
+      if (!c.redirect_url) throw new Error('Mercado Pago no devolvió el enlace de pago.');
+      window.location.assign(c.redirect_url);
+    } catch (e) {
+      setPayMsg(errorText(e));
+      setBusy(false);
+    }
+  };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead
@@ -1001,9 +1281,14 @@ function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; 
             {filter === 'pend' ? 'No tiene comprobantes pendientes.' : 'No tiene comprobantes.'}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Comprobante' }, { label: 'Emisión' }, { label: 'Vence' }, { label: 'Total', right: true }, { label: 'Saldo', right: true }, { label: 'Estado' }, { label: 'Acción', right: true }]}>
+          <Table cols={[...(canPay ? [{ label: '' }] : []), { label: 'Comprobante' }, { label: 'Emisión' }, { label: 'Vence' }, { label: 'Total', right: true }, { label: 'Saldo', right: true }, { label: 'Estado' }, { label: 'Acción', right: true }]}>
             {rows.map((i) => (
               <tr key={i.id}>
+                {canPay ? (
+                  <td>
+                    {isPayable(i) ? <input type="checkbox" aria-label={`Seleccionar ${i.number ?? 'comprobante'}`} checked={sel.includes(i.id)} onChange={() => toggle(i.id)} /> : null}
+                  </td>
+                ) : null}
                 <td className="nw">
                   <span className="mono" style={{ fontWeight: 700 }}>
                     {i.number}
@@ -1028,6 +1313,21 @@ function InvoicesPage({ openInvoice, go }: { openInvoice: (id: string) => void; 
             ))}
           </Table>
         )}
+        {canPay && chosen.length > 0 ? (
+          <CardBody style={{ display: 'grid', gap: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span>
+                <b>{chosen.length} {chosen.length === 1 ? 'factura' : 'facturas'}</b>
+                {sameCurrency ? <> · total <b>{money(total, chosen[0].currency)}</b></> : null}
+              </span>
+              <button type="button" className="btn primary" disabled={busy || !sameCurrency} onClick={() => void payBatch()}>
+                <Icon name="card" className="sm" /> {busy ? 'Redirigiendo a Mercado Pago…' : 'Pagar seleccionadas'}
+              </button>
+            </div>
+            {!sameCurrency ? <Alert tone="warn" title="Solo puedes pagar juntas facturas de la misma moneda." /> : null}
+            {payMsg ? <Alert tone="warn" role="alert" title={payMsg} /> : null}
+          </CardBody>
+        ) : null}
         <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
       </Card>
     </div>
@@ -1519,7 +1819,7 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead title="Soporte técnico" lead="Consulte sus tickets o escriba al equipo de soporte." actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="msg" className="sm" /> {creating ? 'Cancelar' : 'Crear ticket'}</button>} />
+    <PageHead title="Centro de soporte" lead="Consulte sus tickets o escriba al equipo de soporte." actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="msg" className="sm" /> {creating ? 'Cancelar' : 'Crear ticket'}</button>} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
     {creating ? <Card title="Nuevo ticket" icon="msg"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
@@ -1724,7 +2024,7 @@ function ProfilePage() {
     finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead title="Perfil" lead="Datos de la cuenta y de facturación. Los cambios aplican a comprobantes futuros." />
+    <PageHead title="Datos fiscales" lead="Datos de la cuenta y de facturación. Los cambios aplican a comprobantes futuros." />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}{msg ? <Alert tone={msg.includes('Guardamos') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
     {!a && res.loading ? <Loading /> : null}
     {a && form ? <Card title="Datos de la cuenta" icon="building" actions={<Chip outline>{a.code}</Chip>}><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
@@ -1745,7 +2045,11 @@ function ProfilePage() {
   </div>;
 }
 
-function ContactsPage() {
+const ACCESS_ROLE_LABELS: Record<PortalRole, string> = { customer_admin: 'Administrador', customer_user: 'Usuario' };
+
+function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: boolean }) {
+  const [granting, setGranting] = useState<PortalContact | null>(null); const [grantRole, setGrantRole] = useState<PortalRole>('customer_user');
+  const [linkInfo, setLinkInfo] = useState<{ name: string; link: string; hours: number } | null>(null);
   const res = useLoad(() => hub.customers.portalContacts(), []);
   const consentRes = useLoad(() => hub.customers.portalConsents(), []);
   const [editing, setEditing] = useState<PortalContact | null>(null);
@@ -1760,12 +2064,18 @@ function ContactsPage() {
     finally { setBusy(false); }
   };
   const remove = async (c: PortalContact) => { if (!window.confirm(`¿Eliminar el contacto ${c.name}?`)) return; setMsg(null); try { await hub.customers.portalDeleteContact(c.id); setMsg('Eliminamos el contacto.'); res.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? 'No se puede eliminar este contacto porque tiene acceso al portal o es su propio usuario. Recargamos la lista.' : errorText(err)); res.reload(); } };
+  const access = async (run: () => Promise<unknown>, ok: string) => { setMsg(null); setLinkInfo(null); try { await run(); setMsg(ok); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? (err.code === 'already_activated' ? 'Esa persona ya activó su cuenta; si olvidó su clave puede usar «Olvidé mi contraseña».' : isProblem(err) && err.code === 'cannot_revoke_self' ? 'No puede quitarse el acceso a sí mismo.' : 'El estado de esta persona cambió. Recargamos la lista.') : isProblem(err) && err.status === 422 ? 'No se pudo dar acceso: revise que la persona tenga un correo válido que no esté en uso.' : errorText(err)); } finally { res.reload(); } };
+  const confirmGrant = () => { const c = granting; if (!c) return; setGranting(null); void access(() => hub.customers.portalGrantAccess(c.id, grantRole), `Enviamos la invitación a ${c.email}.`); };
+  const changeRole = (c: PortalContact) => { const to: PortalRole = c.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'; if (window.confirm(`¿Cambiar a ${c.name} de ${ACCESS_ROLE_LABELS[c.portal_role ?? 'customer_user']} a ${ACCESS_ROLE_LABELS[to]}?`)) void access(() => hub.customers.portalChangeAccessRole(c.id, to), `${c.name} ahora es ${ACCESS_ROLE_LABELS[to]}.`); };
+  const revokeAccess = (c: PortalContact) => { if (window.confirm(`¿Quitar el acceso al portal a ${c.name}? Se cerrarán sus sesiones y ya no podrá entrar.`)) void access(() => hub.customers.portalRevokeAccess(c.id), `${c.name} ya no tiene acceso al portal.`); };
+  const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), `Reenviamos la invitación a ${c.email}.`);
+  const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? 'Esa persona ya activó su cuenta.' : errorText(err)); } };
   const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } };
-  return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios y contactos" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
+  return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios del equipo" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}{res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     <Card title="Contactos de la cuenta" icon="users" actions={<button className="btn sm" type="button" onClick={reset}>Nuevo contacto</button>}>
-      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">Aún no hay contactos adicionales.</Empty> : <Table cols={[{label:'Nombre'}, {label:'Correo'}, {label:'Teléfono'}, {label:'Responsabilidades'}, {label:'Acceso al portal'}, {label:'Acciones',right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">Principal</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => CONTACT_ROLE_LABELS[r]).join(', ') || '—'}</td><td>{c.portal_role === 'customer_admin' ? 'Administrador' : c.portal_role === 'customer_user' ? 'Usuario' : 'Sin acceso'}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>Editar</button> <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>Eliminar</button></td></tr>)}</Table>}
-      <CardBody><Note tone="warn">El rol de acceso al portal se muestra aquí, pero estos endpoints del portal no permiten concederlo ni cambiarlo. Pida a un administrador de la cuenta que gestione los accesos.</Note></CardBody>
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">Aún no hay contactos adicionales.</Empty> : <Table cols={[{label:'Nombre'}, {label:'Correo'}, {label:'Teléfono'}, {label:'Responsabilidades'}, {label:'Acceso al portal'}, {label:'Acciones',right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">Principal</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => CONTACT_ROLE_LABELS[r]).join(', ') || '—'}</td><td>{c.portal_role ? <>{ACCESS_ROLE_LABELS[c.portal_role]}<div className="sub">{c.portal_activated ? 'Con acceso' : 'Invitación pendiente'}</div></> : 'Sin acceso'}{c.is_self ? <div className="sub">Usted</div> : null}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>Editar</button> {canGrant && !c.portal_role && c.email ? <button className="btn sm ghost" type="button" onClick={() => { setGranting(c); setGrantRole('customer_user'); }}>Dar acceso</button> : null}{canGrant && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => changeRole(c)}>Cambiar rol</button> : null}{canGrant && c.portal_role && !c.portal_activated ? <> <button className="btn sm ghost" type="button" onClick={() => resend(c)}>Reenviar invitación</button> <button className="btn sm ghost" type="button" onClick={() => void inviteLink(c)}>Copiar enlace</button></> : null}{canRevoke && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => revokeAccess(c)}>Quitar acceso</button> : null} {!c.portal_role ? <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>Eliminar</button> : null}</td></tr>)}</Table>}
+      <CardBody>{granting ? <Note tone="warn"><b>Dar acceso al portal a {granting.name}</b><div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:8}}><select className="input" style={{maxWidth:260}} value={grantRole} onChange={e=>setGrantRole(e.target.value as PortalRole)}><option value="customer_user">Usuario (trabaja con los servicios)</option><option value="customer_admin">Administrador (también gestiona al equipo)</option></select><button className="btn primary sm" type="button" onClick={confirmGrant}>Enviar invitación a {granting.email}</button><button className="btn sm" type="button" onClick={() => setGranting(null)}>Cancelar</button></div></Note> : null}{linkInfo ? <Note tone="warn"><b>Enlace de invitación para {linkInfo.name}</b> (un solo uso, vale {linkInfo.hours} horas):<pre style={{whiteSpace:'pre-wrap',wordBreak:'break-all'}}>{linkInfo.link}</pre>Entréguelo solo a esa persona.</Note> : <p className="sub">Un Administrador puede gestionar al equipo; un Usuario solo trabaja con los servicios de la empresa. Para quitar a alguien de la lista, primero quítele el acceso.</p>}</CardBody>
     </Card>
     <Card title={editing ? `Editar contacto: ${editing.name}` : 'Crear contacto'} icon="user"><form className="card-b" onSubmit={(e)=>void submit(e)} noValidate><FormGrid>
       <Field label="Nombre *" error={errors.name}><input className="input" value={name} onChange={e=>setName(e.target.value)} /></Field><Field label="Correo" error={errors.email}><input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} /></Field><Field label="Teléfono" error={errors.phone}><input className="input" value={phone} onChange={e=>setPhone(e.target.value)} /></Field><Field label="WhatsApp" error={errors.whatsapp}><input className="input" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} /></Field><Field label="Idioma" error={errors.locale}><select className="input" value={locale} onChange={e=>setLocale(e.target.value as 'es'|'en')}><option value="es">Español</option><option value="en">English</option></select></Field>
@@ -1786,7 +2096,7 @@ function SecurityPage() {
   const confirmTotp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMsg(null);try{const r=await hub.auth.confirmTotp(totpCode);setRecovery(r.recovery_codes);setEnrollment(null);setTotpCode('');setMsg('La verificación en dos pasos quedó activada. Guarde sus códigos de recuperación.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===422?'Revise el código indicado.':errorText(err));if(isProblem(err))setErrors({code:err.errors.code?.[0]??''});}finally{setBusy(false);}};
   const disable=async()=>{const code=window.prompt('Para desactivar MFA, confirme con un código TOTP actual.');if(!code)return;setBusy(true);setMsg(null);try{await hub.auth.stepUp(code);await hub.auth.disableTotp();setMsg('Desactivamos MFA.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===403?'La política de seguridad exige mantener MFA.':isProblem(err)&&err.status===409?'MFA ya no está activo.':isProblem(err)&&err.status===422?'El código no es válido.':errorText(err));meRes.reload();}finally{setBusy(false);}};
   const complexity=(p?.complexity??{}) as Record<string,boolean>; const requirements=[['uppercase','Mayúsculas'],['lowercase','Minúsculas'],['number','Números'],['symbol','Símbolos']].filter(([k])=>complexity[k]);
-  return <div style={{display:'grid',gap:20}}><PageHead title="Seguridad" lead="Proteja el acceso a su cuenta con una contraseña segura y autenticación de dos factores." />{msg?<Alert tone="warn" role="alert" title={msg}/>:null}
+  return <div style={{display:'grid',gap:20}}><PageHead title="Seguridad y 2FA" lead="Proteja el acceso a su cuenta con una contraseña segura y autenticación de dos factores." />{msg?<Alert tone="warn" role="alert" title={msg}/>:null}
     <Card title="Contraseña" icon="lock">{policyRes.error?<CardBody><Failed error={policyRes.error} onRetry={policyRes.reload}/></CardBody>:<form className="card-b" onSubmit={e=>void changePassword(e)} noValidate><p className="sub">Mínimo {p?.min_length??8} caracteres{requirements.length?`; incluya ${requirements.join(', ')}`:''}. {p?.history_count?`No puede reutilizar las últimas ${p.history_count} contraseñas.`:''}</p><FormGrid><Field label="Contraseña actual" error={errors.current_password}><input className="input" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label="Nueva contraseña" error={errors.password}><input className="input" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><Field label="Confirmar contraseña" error={errors.password_confirmation}><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field></FormGrid><button className="btn primary" type="submit" disabled={busy||policyRes.loading} style={{marginTop:12}}>{busy?'Actualizando…':'Cambiar contraseña'}</button></form>}</Card>
     <Card title="Autenticación de dos factores (MFA)" icon="shield"><CardBody style={{display:'grid',gap:12}}>{meRes.error?<Failed error={meRes.error} onRetry={meRes.reload}/>:meRes.loading&&!me?<Loading/>:<><Alert tone={me?.mfa.enabled?'info':'warn'} title={me?.mfa.enabled?'MFA está activado':'MFA está desactivado'} text={me?.mfa.required?'La política de seguridad exige un segundo factor.':me?.mfa.enrollment_required?'Debe completar el enrolamiento de MFA.':'Estado de su usuario actual.'}/>{me?.mfa.enabled?<button className="btn" type="button" disabled={busy||me.mfa.required} onClick={()=>void disable()}>{me.mfa.required?'MFA requerido por política':'Desactivar TOTP'}</button>:<button className="btn primary" type="button" disabled={busy||!!enrollment} onClick={()=>void start()}>{busy?'Preparando…':'Enrolar TOTP'}</button>}{enrollment?<form onSubmit={e=>void confirmTotp(e)}><p>Agregue esta clave a su aplicación autenticadora:</p><p className="mono" style={{wordBreak:'break-all'}}>{enrollment.secret}</p><p className="sub">URI de configuración: {enrollment.otpauth_uri}</p><Field label="Código de la aplicación" error={errors.code}><input className="input" inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={e=>setTotpCode(e.target.value)}/></Field><button className="btn primary" type="submit" disabled={busy} style={{marginTop:10}}>Confirmar TOTP</button></form>:null}{recovery?<Note tone="warn"><b>Códigos de recuperación (se muestran una sola vez):</b><pre style={{whiteSpace:'pre-wrap'}}>{recovery.join('\n')}</pre>Guárdelos en un lugar seguro.</Note>:null}</>}</CardBody></Card>
   </div>;

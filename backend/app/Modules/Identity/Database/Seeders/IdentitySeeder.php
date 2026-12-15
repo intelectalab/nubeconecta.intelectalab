@@ -34,8 +34,10 @@ final class IdentitySeeder extends Seeder
             $catalog = Permission::query()->pluck('id', 'code')->all();
             $organization = Organization::ensureDefault();
             // Multitenancy Fase 1: la organización por defecto es la operadora.
-            if (! $organization->is_operator) {
-                $organization->forceFill(['is_operator' => true])->save();
+            // M-TEN: kind='operator' es el discriminante que usa la guarda de
+            // tenant_accounts; se mantiene en paralelo a is_operator.
+            if (! $organization->is_operator || $organization->kind !== 'operator') {
+                $organization->forceFill(['is_operator' => true, 'kind' => 'operator'])->save();
             }
             $this->seedRolesForOrganization($organization->id, $roles['roles'], $catalog);
         });

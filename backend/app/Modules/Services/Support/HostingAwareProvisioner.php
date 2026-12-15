@@ -15,10 +15,9 @@ use App\Modules\Services\Models\Service;
  * hosting es 'whm' y el servicio es de hosting; en cualquier otro caso,
  * ManualProvisioner.
  *
- * TODO: el campo que marca "hosting" en Product no está confirmado. Se usa la
- * existencia de una ficha HostingPackageSpec con whm_package para el product_id
- * (conservador: sin paquete WHM no hay nada que crear). Sustituir por la
- * categoría/tipo de producto cuando se confirme. Igual para VPS (VpsPlanSpec).
+ * El marcador de "hosting"/"VPS" es, por diseño, la ficha HostingPackageSpec
+ * (con whm_package) o VpsPlanSpec (con provider_plan_ref) del product_id: sin
+ * paquete/plan configurado no hay nada que crear (decisión conservadora).
  */
 final class HostingAwareProvisioner implements ServiceProvisioner
 {

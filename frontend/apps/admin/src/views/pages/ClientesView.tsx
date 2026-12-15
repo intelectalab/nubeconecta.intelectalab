@@ -51,7 +51,7 @@ function ClientesLive({ param }: { param?: string | null }) {
 }
 
 function ClientesDemoView({ param }: { param?: string | null }) {
-  const { brand, dataVersion, toast } = useApp();
+  const { brand, brandName, dataVersion, toast } = useApp();
   const m = useMoney();
   const act = useActions();
   const [q, setQ] = useViewState('cli.q', '');
@@ -135,7 +135,7 @@ function ClientesDemoView({ param }: { param?: string | null }) {
       <PageHead
         crumbs={[['Operación', 'clientes'], ['Clientes']]}
         title="Clientes"
-        sub={`${NF0.format(all.length)} clientes · ${brand === 'all' ? '4 marcas' : BR[brand].n} · un solo RUC emisor`}
+        sub={`${NF0.format(all.length)} clientes · ${brand === 'all' ? '4 marcas' : brandName(brand)} · un solo RUC emisor`}
         actions={
           <>
             <button type="button" className="btn" onClick={exportCsv}>

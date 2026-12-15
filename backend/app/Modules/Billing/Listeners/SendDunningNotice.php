@@ -20,7 +20,10 @@ use Illuminate\Support\Facades\Log;
  * send_notice (recordatorios de renovación antes del vencimiento, aviso del día de
  * vencimiento y aviso de posible suspensión por atraso) deja una fila en dunning_events
  * con la plantilla y el destinatario; aquí se envía y se marca detail.delivery.
- * Dedupe por el id del evento de cobranza (único por factura + etapa).
+ *
+ * Dedupe por cliente + etapa + día (no por factura): si un cliente tiene varias
+ * facturas en la misma etapa el mismo día (p. ej. un checkout reenviado que generó
+ * duplicadas), recibe UN solo aviso de cobranza en vez de uno por factura.
  */
 final class SendDunningNotice implements ShouldQueue
 {
@@ -61,6 +64,11 @@ final class SendDunningNotice implements ShouldQueue
 
         $offset = (int) ($detail['offset_days'] ?? 0);
 
+        // Un aviso por cliente + etapa + día: varias facturas del mismo cliente en la misma
+        // etapa el mismo día colapsan en un único correo (NotificationService dedupe por esta clave).
+        $day = substr((string) $row->scheduled_for, 0, 10);
+        $dedupeKey = 'dunning:'.$invoice->customer_id.':'.$row->dunning_stage_id.':'.$day;
+
         try {
             $this->notifications->send([
                 'template_code' => $template,
@@ -71,7 +79,7 @@ final class SendDunningNotice implements ShouldQueue
                 'locale' => $customer->locale ?? 'es',
                 'entity_type' => 'invoice',
                 'entity_id' => $invoice->id,
-                'dedupe_key' => 'dunning:'.$event->dunningEventId,
+                'dedupe_key' => $dedupeKey,
                 'variables' => [
                     'cliente' => (string) ($customer->legal_name ?? ''),
                     'numero' => $invoice->fullNumber() ?? '',

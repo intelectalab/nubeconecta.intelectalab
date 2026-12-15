@@ -17,7 +17,7 @@ final class PortalDomainController
     public function index(Request $request): JsonResponse
     {
         $query = Domain::query()
-            ->with(['service:id,code,label,status,commercial_due_date'])
+            ->with(['service:id,code,label,status,commercial_due_date', 'providerAccount:id,write_enabled,connector'])
             ->where('customer_id', PortalCustomer::id($request));
 
         return CursorPagination::respond($query, $request, ['created_at', 'name', 'registry_expires_at', 'status'], PortalDomainResource::class);
@@ -26,7 +26,7 @@ final class PortalDomainController
     public function show(Request $request, string $id): PortalDomainResource
     {
         $domain = Domain::query()
-            ->with(['service:id,code,label,status,commercial_due_date'])
+            ->with(['service:id,code,label,status,commercial_due_date', 'providerAccount:id,write_enabled,connector'])
             ->where('customer_id', PortalCustomer::id($request))
             ->findOrFail($id);
 

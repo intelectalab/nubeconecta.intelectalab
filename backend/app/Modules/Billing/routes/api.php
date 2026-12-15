@@ -14,6 +14,7 @@ use App\Modules\Billing\Http\Controllers\Portal\PortalInvoiceController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalPaymentController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalSummaryController;
 use App\Modules\Billing\Http\Controllers\RefundController;
+use App\Modules\Billing\Http\Controllers\SettlementController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +43,12 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     // Reembolso total de un cobro con tarjeta (franja 1): exige MFA reciente además del permiso.
     Route::post('payments/{id}/refunds', [RefundController::class, 'store'])->whereUuid('id')->middleware(['permission:billing.refund.authorize', 'mfa.recent', 'idempotency'])->name('payments.refunds.store');
 
+    // Conciliación de la liquidación de la pasarela (settlement). Ver = billing.payment.view;
+    // importar/conciliar = billing.payment.validate (cubre «confirmar conciliaciones»).
+    Route::get('settlements', [SettlementController::class, 'index'])->middleware('permission:billing.payment.view')->name('settlements.index');
+    Route::get('settlements/summary', [SettlementController::class, 'summary'])->middleware('permission:billing.payment.view')->name('settlements.summary');
+    Route::post('settlements/import', [SettlementController::class, 'import'])->middleware(['permission:billing.payment.validate', 'idempotency:optional'])->name('settlements.import');
+
     // Cupones / promociones (billing.coupon.*): el canje vive en el checkout, no aquí.
     Route::get('coupons', [CouponController::class, 'index'])->middleware('permission:billing.coupon.view')->name('coupons.index');
     Route::post('coupons', [CouponController::class, 'store'])->middleware('permission:billing.coupon.create')->name('coupons.store');
@@ -69,7 +76,8 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
     Route::post('invoices/{id}/vouchers', [PortalPaymentController::class, 'submitVoucher'])->whereUuid('id')->middleware(['permission:portal.payment.create', 'idempotency'])->name('invoices.vouchers.store');
     // Pago con tarjeta (Mercado Pago Checkout Pro): intento con Idempotency-Key, retorno que consulta a la pasarela.
     Route::post('invoices/{id}/card-payment', [PortalCardPaymentController::class, 'store'])->whereUuid('id')->middleware(['permission:portal.payment.create', 'idempotency', 'throttle:card-start'])->name('invoices.card-payment.store');
-    Route::get('card-payments/{id}', [PortalCardPaymentController::class, 'show'])->whereUuid('id')->middleware('permission:portal.payment.view')->name('card-payments.show');
+    Route::post('card-payments', [PortalCardPaymentController::class, 'storeBatch'])->middleware(['permission:portal.payment.create', 'idempotency', 'throttle:card-start'])->name('card-payments.store');
+    Route::get('card-payments/{id}',[PortalCardPaymentController::class, 'show'])->whereUuid('id')->middleware('permission:portal.payment.view')->name('card-payments.show');
     Route::post('card-payments/{id}/confirm', [PortalCardPaymentController::class, 'confirm'])->whereUuid('id')->middleware(['permission:portal.payment.view', 'throttle:card-confirm'])->name('card-payments.confirm');
 
     Route::get('summary', PortalSummaryController::class)->middleware('permission:portal.account.view')->name('summary');

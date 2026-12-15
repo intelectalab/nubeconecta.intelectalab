@@ -5,8 +5,8 @@
  * endpoints a la organización operadora y al superadministrador; si el usuario
  * no tiene acceso, la API responde 403 y la vista lo muestra.
  */
-import { useState, type FormEvent } from 'react';
-import { type SaasPlan, type SaasPlanInput, type SaasStatus, type Tenant, type TenantCreated } from '@hub/api';
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import { type SaasPlan, type SaasPlanInput, type SaasStatus, type SiteTemplateSegment, type Tenant, type TenantCreated } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
@@ -20,6 +20,26 @@ const tenancy = hub.tenancy;
 
 type Tab = 'inquilinos' | 'planes';
 const TABS: TabDef<Tab>[] = [{ id: 'inquilinos', label: 'Empresas' }, { id: 'planes', label: 'Planes' }];
+
+const SEGMENT_LABEL: Record<SiteTemplateSegment, string> = {
+  smb_b2b: 'Pyme / B2B',
+  cloud_vps: 'Cloud / VPS',
+  entrepreneurs: 'Emprendedores',
+  education: 'Educación',
+  agency: 'Agencia',
+  enterprise: 'Empresa',
+};
+
+/** Estilo de una tarjeta de plantilla seleccionable. */
+const tplCard = (selected: boolean): CSSProperties => ({
+  display: 'block',
+  textAlign: 'left',
+  padding: '10px 12px',
+  borderRadius: 8,
+  cursor: 'pointer',
+  border: `1.5px solid ${selected ? 'var(--brand, #0056b2)' : 'var(--line)'}`,
+  background: selected ? 'color-mix(in srgb, var(--brand, #0056b2) 8%, transparent)' : 'var(--bg, #fff)',
+});
 
 const SAAS_CHIP: Record<SaasStatus, 'ok' | 'info' | 'warn' | 'danger' | ''> = { active: 'ok', trial: 'info', suspended: 'danger', cancelled: '' };
 const SAAS_LABEL: Record<SaasStatus, string> = { active: 'Activo', trial: 'Prueba', suspended: 'Suspendido', cancelled: 'Cancelado' };
@@ -167,7 +187,14 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
   const [renewal, setRenewal] = useState('');
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
+  const [hasSite, setHasSite] = useState(false);
+  const [siteUrl, setSiteUrl] = useState('');
+  const [templateId, setTemplateId] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // Plantillas de sitio publicadas (catálogo del operador) para que el inquilino elija una.
+  const tplRes = useLoad(() => hub.webConnector.siteTemplates.list({ filter: { status: 'published' }, size: 50 }), []);
+  const templates = tplRes.data?.data ?? [];
 
   const slugify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -179,6 +206,8 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
         name, slug: slug || slugify(name), subdomain: subdomain || null, country,
         saas_plan_id: planId || null, saas_renewal_date: renewal || null,
         admin_name: adminName, admin_email: adminEmail,
+        has_commercial_site: hasSite, commercial_site_url: hasSite ? (siteUrl || null) : null,
+        site_template_id: templateId || null,
       });
       toast('Empresa creada');
       onCreated(created);
@@ -201,6 +230,39 @@ function TenantForm({ plans, onClose, onCreated }: { plans: SaasPlan[]; onClose:
         <div className="field full" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, fontWeight: 600 }}>Primer administrador de la empresa</div>
         <label className="field">Nombre del admin*<input required className="input" value={adminName} onChange={(e) => setAdminName(e.target.value)} /></label>
         <label className="field">Correo del admin*<input required className="input" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} /></label>
+
+        <div className="field full" style={{ borderTop: '1px solid var(--line)', paddingTop: 10, fontWeight: 600 }}>Sitio comercial</div>
+        <div className="field full">
+          <span className="muted sm" style={{ display: 'block', marginBottom: 6 }}>¿La empresa ya tiene su propia página comercial?</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className={`btn${!hasSite ? ' primary' : ''}`} onClick={() => setHasSite(false)}>No tiene</button>
+            <button type="button" className={`btn${hasSite ? ' primary' : ''}`} onClick={() => setHasSite(true)}>Sí tiene</button>
+          </div>
+        </div>
+        {hasSite ? (
+          <label className="field full">Dirección de su web*<input required={hasSite} className="input" type="url" placeholder="https://miempresa.com" value={siteUrl} onChange={(e) => setSiteUrl(e.target.value)} /></label>
+        ) : null}
+        <div className="field full">
+          <span className="muted sm" style={{ display: 'block', marginBottom: 6 }}>Elige una plantilla para su sitio{hasSite ? ' (opcional, aunque ya tenga web)' : ''}. Se crea al instante y se arma con su marca.</span>
+          {tplRes.loading ? <Skeleton /> : templates.length === 0 ? (
+            <Note>No hay plantillas publicadas todavía. Publícalas en «Web → Plantillas de sitio».</Note>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 }}>
+              <button type="button" onClick={() => setTemplateId('')} style={tplCard(templateId === '')}>
+                <strong>Ninguna por ahora</strong>
+                <span className="muted sm">Decidir el sitio más tarde</span>
+              </button>
+              {templates.map((t) => (
+                <button key={t.id} type="button" onClick={() => setTemplateId(t.id)} style={tplCard(templateId === t.id)}>
+                  <strong>{t.name}</strong>
+                  <span className="muted sm">{SEGMENT_LABEL[t.segment]}</span>
+                  {t.description ? <span className="muted sm" style={{ display: 'block', marginTop: 4 }}>{t.description}</span> : null}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Crear empresa</button></div>
       </form>
     </Modal>
@@ -216,6 +278,9 @@ function CredentialsModal({ created, onClose }: { created: TenantCreated; onClos
           <div><span className="muted sm">Correo</span><div className="mono strong">{created.admin.email}</div></div>
           <div><span className="muted sm">Contraseña temporal</span><div className="mono strong" style={{ fontSize: 16 }}>{created.temporary_password}</div></div>
         </div>
+        {created.site_install ? (
+          <Note icon="info" style={{ marginTop: 12 }}>Se registró el sitio con la plantilla elegida (en cola). El equipo lo arma con la marca de la empresa y publica su dirección.</Note>
+        ) : null}
       </div>
       <div className="modal-f"><button className="btn primary" onClick={onClose}>Entendido</button></div>
     </Modal>

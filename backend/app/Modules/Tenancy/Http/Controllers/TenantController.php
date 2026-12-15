@@ -74,6 +74,10 @@ final class TenantController
             'saas_renewal_date' => ['nullable', 'date'],
             'admin_name' => ['required', 'string', 'max:160'],
             'admin_email' => ['required', 'string', 'email', 'max:255'],
+            // Sitio comercial del inquilino: ¿ya tiene web propia? y, opcional, qué plantilla elige.
+            'has_commercial_site' => ['sometimes', 'boolean'],
+            'commercial_site_url' => ['nullable', 'required_if:has_commercial_site,true', 'url', 'max:255'],
+            'site_template_id' => ['nullable', 'uuid', Rule::exists('site_templates', 'id')->where(fn ($q) => $q->where('organization_id', $this->operatorOrgId())->where('status', 'published')->whereNull('deleted_at'))],
         ]);
 
         // Correo único en todo el sistema (Opción A): comprobación global y explícita.
@@ -93,6 +97,10 @@ final class TenantController
                 'admin' => ['id' => $result['admin']->id, 'email' => $result['admin']->email],
                 // Se muestra UNA sola vez; el admin debe cambiarla al entrar.
                 'temporary_password' => $result['temporary_password'],
+                'brand' => ['id' => $result['brand']->id, 'name' => $result['brand']->name],
+                'site_install' => $result['install'] !== null
+                    ? ['id' => $result['install']->id, 'status' => $result['install']->status]
+                    : null,
             ]])
             ->response()->setStatusCode(201);
     }

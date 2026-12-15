@@ -14,6 +14,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class PortalDomainResource extends JsonResource
 {
+    /** Aproximación barata: cuenta con escritura habilitada y conector asignado (sin construir el conector). */
+    private function canManageDns(): bool
+    {
+        $account = $this->relationLoaded('providerAccount') ? $this->providerAccount : null;
+
+        return $account !== null && (bool) $account->write_enabled && ! empty($account->connector);
+    }
+
     public function toArray(Request $request): array
     {
         $expires = $this->registry_expires_at;
@@ -30,6 +38,8 @@ final class PortalDomainResource extends JsonResource
             'days_remaining' => $expires === null ? null : (int) now()->startOfDay()->diffInDays($expires->copy()->startOfDay(), false),
             'auto_renew' => (bool) $this->auto_renew,
             'nameservers' => $this->nameservers ?? [],
+            'can_manage_dns' => $this->canManageDns(),
+            'hosting_nameservers' => array_values(array_filter((array) config('hub.registrars.default_nameservers', []))),
             'service' => $service === null ? null : ['code' => $service->code, 'label' => $service->label, 'status' => $service->status],
         ];
     }

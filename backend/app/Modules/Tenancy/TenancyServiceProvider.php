@@ -4,8 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy;
 
+use App\Modules\Billing\Events\InvoicePaid;
+use App\Modules\Tenancy\Console\CreateWebTokenCommand;
 use App\Modules\Tenancy\Console\ExpireSubscriptionsCommand;
+use App\Modules\Tenancy\Listeners\ActivateTenantOnInvoicePaid;
 use App\Modules\Tenancy\Services\TenantProvisioner;
+use App\Modules\Tenancy\Services\TenantSignupService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,13 +22,24 @@ final class TenancyServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantProvisioner::class);
+        $this->app->scoped(TenantSignupService::class);
+        $this->app->scoped(\App\Modules\Tenancy\Services\TenantBillingService::class);
     }
 
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireSubscriptionsCommand::class]);
+            $this->commands([ExpireSubscriptionsCommand::class, CreateWebTokenCommand::class]);
         }
+
+        $this->loadViewsFrom(__DIR__.'/resources/views', 'tenancy');
+
+        // Cobro SaaS (Fase 2): al pagarse la factura de la suscripción, se activa el inquilino.
+        Event::listen(InvoicePaid::class, ActivateTenantOnInvoicePaid::class);
+
+        // Registro de inquilinos desde la web comercial: límite estricto por IP.
+        RateLimiter::for('tenancy-signup', fn (Request $request) => Limit::perMinute(10)->by('tenancy-signup:'.$request->ip()));
+
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/routes/api.php');
         }

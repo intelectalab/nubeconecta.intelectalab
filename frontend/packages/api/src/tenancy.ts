@@ -76,6 +76,10 @@ export interface TenantInput {
   saas_renewal_date?: string | null;
   admin_name: string;
   admin_email: string;
+  /** Sitio comercial del inquilino: ¿ya tiene web propia? y, opcional, qué plantilla elige. */
+  has_commercial_site?: boolean;
+  commercial_site_url?: string | null;
+  site_template_id?: string | null;
 }
 
 /** Alta de inquilino: el inquilino creado + su primer admin y la contraseña temporal (se muestra UNA vez). */
@@ -83,6 +87,39 @@ export interface TenantCreated {
   tenant: Tenant;
   admin: { id: string; email: string };
   temporary_password: string;
+  /** Marca inicial creada para el inquilino. */
+  brand?: { id: string; name: string } | null;
+  /** Instalación de la plantilla elegida (si eligió una), en cola para que el equipo la arme. */
+  site_install?: { id: string; status: string } | null;
+}
+
+/* --- "Mi suscripción" del inquilino (Fase 2) --- */
+
+export type TenantAccountStatus = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled' | 'closed';
+export type BillingCycle = 'monthly' | 'annual';
+
+export interface MySubscriptionInvoice {
+  id: string;
+  number: string;
+  status: string;
+  issue_date: string | null;
+  due_date: string | null;
+  total_minor: number;
+  balance_minor: number;
+  currency: Currency;
+  /** La factura admite pago (abierta y con saldo). */
+  payable: boolean;
+}
+
+export interface MySubscription {
+  status: TenantAccountStatus;
+  billing_cycle: BillingCycle;
+  trial_ends_at: string | null;
+  /** Ya tiene servicio/suscripción creado en la operadora. */
+  subscribed: boolean;
+  plan: { code: string; name: string; price_minor: number; currency: Currency } | null;
+  card_payment_available: boolean;
+  invoices: MySubscriptionInvoice[];
 }
 
 interface Envelope<T> {
@@ -90,7 +127,12 @@ interface Envelope<T> {
 }
 interface CreatedEnvelope {
   data: Tenant;
-  meta: { admin: { id: string; email: string }; temporary_password: string };
+  meta: {
+    admin: { id: string; email: string };
+    temporary_password: string;
+    brand?: { id: string; name: string } | null;
+    site_install?: { id: string; status: string } | null;
+  };
 }
 
 export function createTenancyApi(http: HttpClient) {
@@ -98,6 +140,7 @@ export function createTenancyApi(http: HttpClient) {
   const unwrap = <T>(r: Envelope<T>) => r.data;
   const tenants = '/api/v1/admin/tenancy/tenants';
   const plans = '/api/v1/admin/tenancy/plans';
+  const mySub = '/api/v1/admin/my-subscription';
 
   return {
     listTenants: (params: ListParams = {}) =>
@@ -106,7 +149,7 @@ export function createTenancyApi(http: HttpClient) {
     createTenant: (input: TenantInput, idempotencyKey = newIdempotencyKey()): Promise<TenantCreated> =>
       http
         .post<CreatedEnvelope>(tenants, input, { idempotencyKey })
-        .then((r) => ({ tenant: r.data, admin: r.meta.admin, temporary_password: r.meta.temporary_password })),
+        .then((r) => ({ tenant: r.data, admin: r.meta.admin, temporary_password: r.meta.temporary_password, brand: r.meta.brand ?? null, site_install: r.meta.site_install ?? null })),
     suspendTenant: (id: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/suspend`, {}).then(unwrap),
     reactivateTenant: (id: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/reactivate`, {}).then(unwrap),
     changeTenantPlan: (id: string, planId: string) => http.patch<Envelope<Tenant>>(`${tenants}/${enc(id)}/plan`, { saas_plan_id: planId }).then(unwrap),
@@ -116,5 +159,15 @@ export function createTenancyApi(http: HttpClient) {
     createPlan: (input: SaasPlanInput) => http.post<Envelope<SaasPlan>>(plans, input).then(unwrap),
     updatePlan: (id: string, input: SaasPlanInput) => http.patch<Envelope<SaasPlan>>(`${plans}/${enc(id)}`, input).then(unwrap),
     archivePlan: (id: string) => http.post<Envelope<SaasPlan>>(`${plans}/${enc(id)}/archive`, {}).then(unwrap),
+
+    /** El operador fuerza el alta de la suscripción (cliente + servicio + factura) de un inquilino. */
+    subscribeTenant: (id: string) => http.post<Envelope<{ subscribed: boolean; invoice_id: string | null; balance_minor: number | null }>>(`${tenants}/${enc(id)}/subscribe`, {}).then(unwrap),
+
+    /** "Mi suscripción" del propio inquilino. */
+    getMySubscription: () => http.get<Envelope<MySubscription>>(mySub).then(unwrap),
+    subscribeMine: (idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<{ subscribed: boolean; invoice_id: string | null; balance_minor: number | null }>>(`${mySub}/subscribe`, {}, { idempotencyKey }).then(unwrap),
+    payMine: (idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<{ invoice_id: string; redirect_url: string }>>(`${mySub}/pay`, {}, { idempotencyKey }).then(unwrap),
   };
 }

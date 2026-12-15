@@ -6,11 +6,11 @@
 export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
-  | 'cobranza' | 'facturas' | 'reportes'
-  | 'tickets' | 'reclamos' | 'ayuda'
-  | 'infra' | 'monitoreo' | 'proveedores' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
-  | 'wp'
-  | 'plataforma'
+  | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
+  | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
+  | 'infra' | 'monitoreo' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
+  | 'wp' | 'mi-sitio'
+  | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -47,19 +47,26 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   catalogo: { t: 'Catálogo de productos', g: 'Comercial', ic: 'tag' },
   cobranza: { t: 'Bandeja de cobranza', g: 'Finanzas', ic: 'wallet' },
   facturas: { t: 'Facturas y pagos', g: 'Finanzas', ic: 'file' },
+  conciliacion: { t: 'Conciliación de pagos', g: 'Finanzas', ic: 'check' },
   reportes: { t: 'Finanzas', g: 'Finanzas', ic: 'chart' },
   tickets: { t: 'Tickets', g: 'Soporte', ic: 'msg' },
+  macros: { t: 'Macros de respuesta', g: 'Soporte', ic: 'msg' },
   reclamos: { t: 'Libro de Reclamaciones', g: 'Soporte', ic: 'book' },
+  privacidad: { t: 'Datos personales (ARCO)', g: 'Soporte', ic: 'shield' },
   ayuda: { t: 'Centro de ayuda', g: 'Soporte', ic: 'info' },
+  blog: { t: 'Blog', g: 'Soporte', ic: 'edit' },
   infra: { t: 'Inventario', g: 'Infraestructura', ic: 'server' },
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },
+  'servicios-externos': { t: 'Servicios externos', g: 'Infraestructura', ic: 'link' },
   cloud: { t: 'Nube', g: 'Infraestructura', ic: 'cloud' },
   correo: { t: 'Correo y SSL', g: 'Infraestructura', ic: 'mail' },
   boveda: { t: 'Bóveda', g: 'Infraestructura', ic: 'key' },
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
+  'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
   plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
+  'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },

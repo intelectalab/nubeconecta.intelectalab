@@ -4,6 +4,8 @@
 
 Oct 7, 2026 · @GSCREATIVAS
 
+> **Modelo de negocio (vigente — leer antes que nada).** NubeConecta **vende un servicio, no productos**: es un **SaaS** que cobra por **suscripción** el uso de su plataforma de gestión a agencias y revendedores de hosting ("tú pones la marca, nosotros el software"). Lo único que NubeConecta factura son sus **planes SaaS** (`saas_plans`). La **infraestructura** real (hosting, VPS, dominios, SSL) **no es nuestra ni se vende aquí**: la provee **AlojamientoPlus**, un sistema de ventas EXTERNO y aparte (fuera de este repo) al que solo enlazamos; es lo que *nuestro cliente* revende a *sus* clientes con su propia marca. Las menciones a "plataforma interna" y al manejo/refacturación de productos en este documento describen el **origen** del sistema (herramienta de operación propia); conviven con la visión SaaS, pero no cambian qué cobramos. Detalle y alcance de la web comercial: `docs/historial/plan-landing-blade-2026-12-11.md`.
+
 ## Solicitud al área de desarrollo
 
 Se solicita construir a medida una plataforma interna que centralice los servicios tecnológicos de cada cliente, conectada por API a los proveedores, con un panel donde el cliente ve sus servicios bajo nuestra marca.

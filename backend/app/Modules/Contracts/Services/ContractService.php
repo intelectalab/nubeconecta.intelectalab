@@ -85,7 +85,7 @@ final class ContractService
     public function submit(Contract $contract, int $version): Contract { return $this->transition($contract, $version, ['draft'], 'in_review', [], 'contract.submitted'); }
     public function approve(Contract $contract, int $version): Contract { return $this->transition($contract, $version, ['in_review'], 'approved', ['approved_by' => Auth::id(), 'approved_at' => now()], 'contract.approved'); }
     public function send(Contract $contract, int $version): Contract { return $this->transition($contract, $version, ['approved'], 'sent', ['sent_at' => now()], 'contract.sent'); }
-    public function sign(Contract $contract, int $version): Contract { return $this->transition($contract, $version, ['sent'], 'signed_active', ['signed_at' => now()], 'contract.signed', [], true); }
+    public function sign(Contract $contract, int $version, array $metadata = []): Contract { return $this->transition($contract, $version, ['sent'], 'signed_active', ['signed_at' => now()], 'contract.signed', $metadata, true); }
     public function terminate(Contract $contract, string $reason, int $version): Contract { return $this->transition($contract, $version, ['signed_active'], 'terminated', ['terminated_at' => now(), 'termination_reason' => $reason], 'contract.terminated', ['reason' => $reason]); }
     public function expire(Contract $contract, int $version): Contract { return $this->transition($contract, $version, ['sent', 'signed_active'], 'expired', [], 'contract.expired'); }
 

@@ -30,6 +30,8 @@ class Product extends Model
 
     protected $hidden = ['deleted_at'];
 
+    protected $appends = ['requires_domain'];
+
     protected $attributes = [
         'version' => 1, 'provisioning_rule' => 'manual', 'requires_contract' => false, 'export_eligible' => false,
         'is_active' => true, 'sellable_online' => false, 'custom' => '{}',
@@ -71,5 +73,23 @@ class Product extends Model
     public function vpsSpec(): HasOne
     {
         return $this->hasOne(VpsPlanSpec::class, 'product_id');
+    }
+
+    /**
+     * Un producto necesita dominio si es un hosting WHM (ficha con `whm_package`). Se deriva de la ficha,
+     * sin columna propia. Usa la relación si ya viene cargada (listados) para evitar consultas extra.
+     */
+    public function requiresDomain(): bool
+    {
+        if ($this->relationLoaded('hostingSpec')) {
+            return trim((string) $this->hostingSpec?->whm_package) !== '';
+        }
+
+        return HostingPackageSpec::query()->where('product_id', $this->getKey())->whereRaw("trim(coalesce(whm_package, '')) <> ''")->exists();
+    }
+
+    public function getRequiresDomainAttribute(): bool
+    {
+        return $this->requiresDomain();
     }
 }

@@ -176,6 +176,21 @@ export interface PortalBackupRun {
   size_bytes: number | null;
 }
 
+/** Estado del servicio visto por el cliente: solo datos públicos. */
+export type PlatformStatus = 'operational' | 'degraded' | 'major_outage';
+export interface PortalStatusItem {
+  title: string;
+  severity: IncidentSeverity;
+  status: Exclude<IncidentStatus, 'resolved'>;
+  summary: string | null;
+  started_at: string | null;
+}
+export interface PortalStatus {
+  status: PlatformStatus;
+  active: PortalStatusItem[];
+  scheduled: PortalStatusItem[];
+}
+
 export type RestoreTargetKind = 'website' | 'database' | 'mailbox' | 'full_account';
 export type RestoreRequestStatus = 'requested' | 'approved' | 'rejected' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
 export interface RestoreRequest {
@@ -262,6 +277,7 @@ export function createMonitoringApi(http: HttpClient) {
     failRestoreRequest: (id: string, version: number, resultNotes: string) => http.post<Envelope<RestoreRequest>>(`/api/v1/admin/restore-requests/${enc(id)}/fail`, { version, result_notes: resultNotes }).then(unwrap),
 
     // Portal del cliente.
+    portalStatus: () => http.get<Envelope<PortalStatus>>('/api/v1/portal/status').then(unwrap),
     portalListBackupPolicies: (params: ListParams = {}) =>
       http.get<CursorPage<PortalBackupPolicy>>(`/api/v1/portal/backup-policies${toQuery({ page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
     portalListBackupRuns: (params: ListParams & { serviceId?: string } = {}) =>

@@ -595,6 +595,22 @@ td.hub-cmp__us, th.hub-cmp__us { background: var(--hub-blue-50); }
 .hub-checkout__addon-name { flex: 1; }
 .hub-checkout__addon-price { color: var(--hub-muted-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hub-checkout__total { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--hub-line); font-weight: 700; text-align: right; }
+.hub-checkout__coupon-row { display: flex; gap: 8px; align-items: stretch; }
+.hub-main .hub-checkout__form .hub-checkout__coupon-row input { flex: 1 1 auto; min-width: 0; }
+.hub-checkout__coupon-row .hub-button { height: 48px; display: inline-flex; align-items: center; white-space: nowrap; }
+.hub-checkout__coupon-ok { color: #15803d; font-weight: 600; font-size: .85rem; min-height: 1em; }
+.hub-privacy__form { max-width: 640px; }
+.hub-main .hub-privacy__form .hub-form__field { margin: 0 0 16px; display: flex; flex-direction: column; gap: 6px; }
+.hub-main .hub-privacy__form label { font-weight: 600; font-size: .95rem; color: var(--hub-ink); }
+.hub-main .hub-privacy__form input, .hub-main .hub-privacy__form select, .hub-main .hub-privacy__form textarea { box-sizing: border-box; border: 1.5px solid #9aa6bd; border-radius: 10px; padding: 10px 14px; font-size: 1rem; background: #fff; color: var(--hub-ink); font-family: inherit; }
+.hub-main .hub-privacy__form input, .hub-main .hub-privacy__form select { height: 48px; }
+.hub-main .hub-privacy__form :focus-visible { outline: 3px solid var(--hub-yellow); outline-offset: 2px; border-color: var(--hub-blue); }
+.hub-privacy__doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; }
+.hub-privacy__note { font-size: .9rem; color: var(--hub-muted-ink); margin: 0 0 12px; }
+.hub-privacy__send { width: 100%; justify-content: center; }
+.hub-privacy__done { padding: 14px 16px; border-radius: 12px; background: #e9f7ef; border: 1px solid #a7e3c0; color: #14593a; font-weight: 600; }
+@media (max-width: 760px) { .hub-privacy__doc { grid-template-columns: 1fr; } }
+.hub-checkout__discount { margin: 0 0 8px; font-size: .98rem; font-weight: 600; color: #15803d; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
     .hub-checkout__grid { grid-template-columns: 1fr; }
     .hub-checkout__summary { position: static; }

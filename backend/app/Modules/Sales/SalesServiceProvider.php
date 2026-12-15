@@ -20,6 +20,8 @@ final class SalesServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__.'/resources/views', 'sales');
+
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/routes/api.php');
         }

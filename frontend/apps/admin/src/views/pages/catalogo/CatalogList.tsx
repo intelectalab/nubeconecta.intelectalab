@@ -40,6 +40,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const [cat, setCat] = useViewState('cat.api.cat', '');
   const [q, setQ] = useViewState('cat.api.q', '');
   const [st, setSt] = useViewState('cat.api.st', '');
+  const [sl, setSl] = useViewState('cat.api.sl', '');
   const [qDeb, setQDeb] = useState(q);
   const [cursor, setCursor] = useState<string | null>(null);
   const [form, setForm] = useState<{ product?: Product } | null>(null);
@@ -59,7 +60,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
   // #catalogo/<código de categoría> preselecciona la pestaña; un token f~ aplica el filtro activo/inactivo.
   useEffect(() => {
     const f = parseFilterParam(param);
-    if (f) { setMode('productos'); setSt(f.active ?? ''); setCursor(null); return; }
+    if (f) { setMode('productos'); setSt(f.active ?? ''); setSl(f.sellable ?? ''); setCursor(null); return; }
     const m = param ? categories.find((c) => c.code === param || c.id === param) : undefined;
     if (m) setCat(m.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +74,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
     return () => clearTimeout(t);
   }, [q]);
 
-  const filter = useMemo(() => ({ category_id: cat || undefined, is_active: st === '' ? undefined : st === '1' }), [cat, st]);
+  const filter = useMemo(() => ({ category_id: cat || undefined, is_active: st === '' ? undefined : st === '1', sellable_online: sl === '' ? undefined : sl === '1' }), [cat, st, sl]);
   const res = useLoad(() => catalogApi.products.list({ q: qDeb, filter, cursor, size: PER }), [qDeb, filter, cursor]);
   const summary = useLoad(() => catalogApi.products.summary(), []);
   const sm = summary.data;
@@ -207,7 +208,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
             { label: 'Productos', value: sm.total, to: 'catalogo', param: filterParam({}) },
             { label: 'Activos', value: sm.active, tone: 'ok', to: 'catalogo', param: filterParam({ active: '1' }) },
             { label: 'Inactivos', value: sm.inactive, to: 'catalogo', param: filterParam({ active: '0' }) },
-            { label: 'Vendibles online', value: sm.sellable, tone: 'info' },
+            { label: 'Vendibles online', value: sm.sellable, tone: 'info', to: 'catalogo', param: filterParam({ sellable: '1' }) },
           ]}
         />
       ) : null}
@@ -246,6 +247,15 @@ export default function CatalogList({ param }: { param?: string | null }) {
             label="Estado"
             options={[['', 'Activos e inactivos'], ['1', 'Activos'], ['0', 'Inactivos']]}
           />
+          <Select
+            value={sl}
+            onChange={(v) => {
+              setSl(v);
+              setCursor(null);
+            }}
+            label="Venta"
+            options={[['', 'Todas'], ['1', 'En línea'], ['0', 'Por cotización']]}
+          />
         </Toolbar>
         {res.error ? (
           <div className="card-b">
@@ -259,7 +269,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
         ) : res.loading ? (
           <Skeleton variant="table" rows={6} />
         ) : !rows.length ? (
-          <EmptyState title="Sin productos" text={q || st ? 'Ajuste la búsqueda o los filtros.' : 'Esta categoría aún no tiene productos.'} />
+          <EmptyState title="Sin productos" text={q || st || sl ? 'Ajuste la búsqueda o los filtros.' : 'Esta categoría aún no tiene productos.'} />
         ) : (
           <>
             <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} caption="Productos" />

@@ -64,11 +64,20 @@ function darkVars(primary: string): string {
   return [
     `--brand:${base}`,
     `--brand-hover:${mix(base, '#ffffff', 0.18)}`,
-    `--brand-ink:#ffffff`,
+    // Tinta legible según el color del botón: un acento claro necesita texto oscuro, no blanco.
+    `--brand-ink:${ink(base)}`,
     `--brand-soft:${mix(base, '#111a2a', 0.8)}`,
     `--brand-text:${mix(base, '#ffffff', 0.25)}`,
     `--brand-line:${mix(base, '#111a2a', 0.45)}`,
   ].join(';');
+}
+
+/** Oscurece el color hasta que contraste >= min sobre bg, para que un relleno (botón) destaque sobre esa superficie. Deja intactos los colores que ya contrastan. */
+export function readableFill(hex: string, bg = '#ffffff', min = 3): string {
+  if (!HEX_RE.test(hex)) return hex;
+  let out = hex;
+  for (let i = 0; i < 16 && contrast(out, bg) < min; i++) out = mix(out, '#000000', 0.1);
+  return out;
 }
 
 /** Inyecta (o quita, con null) la paleta de marca derivada del primario claro/oscuro. */

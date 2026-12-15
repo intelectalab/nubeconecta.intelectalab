@@ -3,17 +3,22 @@
 declare(strict_types=1);
 
 use App\Modules\WebConnector\Http\Controllers\LegalDocumentController;
+use App\Modules\WebConnector\Http\Controllers\MySiteController;
+use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\PublicCheckoutController;
+use App\Modules\WebConnector\Http\Controllers\SiteTemplateController;
+use App\Modules\WebConnector\Http\Controllers\SiteTemplateInstallController;
 use App\Modules\WebConnector\Http\Controllers\WebFormController;
 use App\Modules\WebConnector\Http\Controllers\WebFormSubmissionController;
 use App\Modules\WebConnector\Http\Controllers\WpCacheInvalidationController;
 use App\Modules\WebConnector\Http\Controllers\WpComplaintController;
 use App\Modules\WebConnector\Http\Controllers\WpDomainAvailabilityController;
 use App\Modules\WebConnector\Http\Controllers\WpFormSubmissionController;
+use App\Modules\WebConnector\Http\Controllers\WpPrivacyRequestController;
 use App\Modules\WebConnector\Http\Controllers\WpPublicController;
-use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteTokenController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,6 +73,31 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
         Route::delete('versions/{vid}', [LegalDocumentController::class, 'destroyVersion'])->whereUuid('vid')->middleware('permission:web_connector.legal_document.delete')->name('versions.destroy');
         Route::post('versions/{vid}/publish', [LegalDocumentController::class, 'publishVersion'])->whereUuid('vid')->middleware('permission:web_connector.legal_document.approve')->name('versions.publish');
     });
+
+    // Plantillas de sitio WordPress por segmento (M-WCN §15): biblioteca, versiones e instalaciones.
+    Route::get('site-templates', [SiteTemplateController::class, 'index'])->middleware('permission:web_connector.site_template.view')->name('site-templates.index');
+    Route::post('site-templates', [SiteTemplateController::class, 'store'])->middleware(['permission:web_connector.site_template.create', 'idempotency:optional'])->name('site-templates.store');
+    Route::prefix('site-templates/{id}')->whereUuid('id')->name('site-templates.')->group(function (): void {
+        Route::get('/', [SiteTemplateController::class, 'show'])->middleware('permission:web_connector.site_template.view')->name('show');
+        Route::patch('/', [SiteTemplateController::class, 'update'])->middleware('permission:web_connector.site_template.update')->name('update');
+        Route::delete('/', [SiteTemplateController::class, 'destroy'])->middleware('permission:web_connector.site_template.update')->name('destroy');
+        Route::post('versions', [SiteTemplateController::class, 'storeVersion'])->middleware(['permission:web_connector.site_template_version.create', 'idempotency:optional'])->name('versions.store');
+        Route::patch('versions/{vid}', [SiteTemplateController::class, 'updateVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.create')->name('versions.update');
+        Route::delete('versions/{vid}', [SiteTemplateController::class, 'destroyVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.create')->name('versions.destroy');
+        Route::post('versions/{vid}/publish', [SiteTemplateController::class, 'publishVersion'])->whereUuid('vid')->middleware('permission:web_connector.site_template_version.approve')->name('versions.publish');
+    });
+
+    Route::get('site-template-installs', [SiteTemplateInstallController::class, 'index'])->middleware('permission:web_connector.site_template_install.view')->name('site-template-installs.index');
+    Route::post('site-template-installs', [SiteTemplateInstallController::class, 'store'])->middleware(['permission:web_connector.site_template_install.create', 'idempotency:optional'])->name('site-template-installs.store');
+    Route::get('site-template-installs/{id}', [SiteTemplateInstallController::class, 'show'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.view')->name('site-template-installs.show');
+    Route::patch('site-template-installs/{id}', [SiteTemplateInstallController::class, 'update'])->whereUuid('id')->middleware('permission:web_connector.site_template_install.update')->name('site-template-installs.update');
+    Route::post('site-template-installs/{id}/publish', [SiteTemplateInstallController::class, 'publish'])->whereUuid('id')->middleware(['permission:web_connector.site_template_install.approve', 'idempotency:optional'])->name('site-template-installs.publish');
+
+    // «Mi sitio»: autoservicio del inquilino sobre su propio sitio comercial (fase 2).
+    // La instalación se resuelve por la organización de la sesión (sin id en la URL).
+    Route::get('my-site', [MySiteController::class, 'show'])->middleware('permission:web_connector.my_site.view')->name('my-site.show');
+    Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware('permission:web_connector.my_site.update')->name('my-site.content');
+    Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'idempotency:optional'])->name('my-site.publish');
 });
 
 // API de lectura del plugin: primero el token del sitio (fija marca y organización), luego el límite por token.
@@ -92,12 +122,17 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
     // Libro de Reclamaciones público: registrar una hoja y consultar su estado por el código de la constancia.
     Route::post('complaints', [WpComplaintController::class, 'store'])->name('complaints.store');
     Route::get('complaints/{code}', [WpComplaintController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('complaints.status');
+    // Datos personales (ARCO, Ley 29733) públicos: presentar una solicitud y consultar su estado por el código.
+    Route::post('privacy-requests', [WpPrivacyRequestController::class, 'store'])->name('privacy-requests.store');
+    Route::get('privacy-requests/{code}', [WpPrivacyRequestController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('privacy-requests.status');
     // Checkout de autoservicio: crea cliente + factura y arranca el pago con Mercado Pago (relay server-side del plugin).
     Route::post('checkout', [PublicCheckoutController::class, 'store'])->name('checkout.store');
     Route::get('checkout/addons', [PublicCheckoutController::class, 'addons'])->name('checkout.addons');
+    // Previsualiza el descuento de un cupón para el total mostrado (sin crear ni cobrar nada).
+    Route::post('checkout/coupon', [PublicCheckoutController::class, 'coupon'])->name('checkout.coupon');
     // Preflight CORS del widget embebible (docs/15 §4): refleja el origen solicitado.
     // La pertenencia a allowed_origins se exige en la petición real (403 origin_not_allowed).
-    Route::options('{any}', function (\Illuminate\Http\Request $request) {
+    Route::options('{any}', function (Request $request) {
         $response = response()->noContent();
         $origin = trim((string) $request->header('Origin', ''));
         if ($origin !== '') {

@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\PaymentCheckout;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Customers\Support\PortalCustomer;
+use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +25,27 @@ final class PortalCardPaymentController
         $customerId = PortalCustomer::id($request);
         $invoice = Invoice::query()->where('customer_id', $customerId)->where('status', '<>', 'draft')->findOrFail($id);
         $result = $cards->start($invoice, $customerId, (string) $request->headers->get('Idempotency-Key'), $request->user()?->email);
+
+        return response()->json(['data' => self::resource($result['checkout']) + ['redirect_url' => $result['redirect_url']]], 201);
+    }
+
+    /**
+     * Pago conjunto de varias facturas propias (misma moneda) en un solo checkout.
+     * Cualquier id ajeno, inexistente o borrador → 404 (sin distinguir); monedas mezcladas → 422.
+     */
+    public function storeBatch(Request $request, CardPaymentService $cards): JsonResponse
+    {
+        $data = $request->validate([
+            'invoice_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'invoice_ids.*' => ['required', 'uuid', 'distinct'],
+        ]);
+        $customerId = PortalCustomer::id($request);
+        $ids = array_values(array_unique(array_map('strtolower', $data['invoice_ids'])));
+        $invoices = Invoice::query()->where('customer_id', $customerId)->where('status', '<>', 'draft')->whereIn('id', $ids)->get();
+        if ($invoices->count() !== count($ids)) {
+            throw ProblemException::notFound();
+        }
+        $result = $cards->startBatch($invoices->all(), $customerId, (string) $request->headers->get('Idempotency-Key'), $request->user()?->email);
 
         return response()->json(['data' => self::resource($result['checkout']) + ['redirect_url' => $result['redirect_url']]], 201);
     }
@@ -58,7 +80,7 @@ final class PortalCardPaymentController
     public static function resource(PaymentCheckout $c): array
     {
         return [
-            'id' => $c->id, 'invoice_id' => $c->invoice_ids[0] ?? null, 'status' => $c->outcome(), 'provider' => 'mercadopago',
+            'id' => $c->id, 'invoice_id' => $c->invoice_ids[0] ?? null, 'invoice_ids' => array_values(array_map('strval', $c->invoice_ids ?? [])), 'status' => $c->outcome(), 'provider' => 'mercadopago',
             'amount_minor' => $c->amount_minor, 'surcharge_minor' => $c->surcharge_minor, 'currency' => trim((string) $c->currency),
             'payment_id' => $c->payment_id, 'message' => $c->status === 'declined' ? CardPaymentService::declineMessage($c->decline_reason) : null,
             'expires_at' => $c->expires_at?->toIso8601String(), 'completed_at' => $c->completed_at?->toIso8601String(),

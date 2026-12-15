@@ -151,7 +151,12 @@ export interface Contact {
 }
 
 /** ContactResource in portal mode omits internal user/security/audit/custom data. */
-export type PortalContact = Omit<Contact, 'user_id' | 'custom' | 'created_by' | 'updated_by' | 'mfa_enabled' | 'last_login_at' | 'portal_activated'>;
+export type PortalContact = Omit<Contact, 'user_id' | 'custom' | 'created_by' | 'updated_by' | 'mfa_enabled' | 'last_login_at' | 'portal_activated'> & {
+  /** true si la cuenta ya creó su contraseña (invitación consumida). */
+  portal_activated?: boolean;
+  /** true si este contacto es el usuario de la sesión actual. */
+  is_self?: boolean;
+};
 
 /** Enlace de invitación al portal (de un solo uso) para entregarlo a mano. */
 export interface PortalInvitationLink {
@@ -284,6 +289,12 @@ export function createCustomersApi(http: HttpClient) {
     portalCreateContact: (input: ContactInput) => http.post<Envelope<PortalContact>>(`${portal}/contacts`, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     portalUpdateContact: (id: string, version: number, input: ContactInput) => http.patch<Envelope<PortalContact>>(`${portal}/contacts/${enc(id)}`, { ...input, version }).then(unwrap),
     portalDeleteContact: (id: string) => http.delete<void>(`${portal}/contacts/${enc(id)}`),
+    /** El administrador del cliente gestiona el acceso de su equipo al portal. */
+    portalGrantAccess: (id: string, role: PortalRole) => http.post<Envelope<PortalContact>>(`${portal}/contacts/${enc(id)}/portal-access`, { role }).then(unwrap),
+    portalChangeAccessRole: (id: string, role: PortalRole) => http.patch<Envelope<PortalContact>>(`${portal}/contacts/${enc(id)}/portal-access`, { role }).then(unwrap),
+    portalRevokeAccess: (id: string) => http.delete<Envelope<PortalContact>>(`${portal}/contacts/${enc(id)}/portal-access`).then(unwrap),
+    portalResendInvitation: (id: string) => http.post<unknown>(`${portal}/contacts/${enc(id)}/portal-invitation`),
+    portalInvitationLink: (id: string) => http.post<Envelope<PortalInvitationLink>>(`${portal}/contacts/${enc(id)}/portal-invitation-link`).then(unwrap),
     portalConsents: () => http.get<Envelope<ConsentSummary>>(`${portal}/communication-consents`).then(unwrap),
     portalRecordConsent: (input: PortalConsentInput) => http.post<Envelope<ConsentSummary>>(`${portal}/communication-consents`, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     list: (params: ListParams & { filter?: CustomerFilters } = {}) =>

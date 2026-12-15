@@ -2743,6 +2743,46 @@
       "operations": 1
     },
     {
+      "code": "helpdesk.macro.create",
+      "module_key": "helpdesk",
+      "module": "HLP",
+      "entity": "macro",
+      "action": "create",
+      "description": "Crear macro de respuesta",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "helpdesk.macro.delete",
+      "module_key": "helpdesk",
+      "module": "HLP",
+      "entity": "macro",
+      "action": "delete",
+      "description": "Eliminar macro de respuesta",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "helpdesk.macro.update",
+      "module_key": "helpdesk",
+      "module": "HLP",
+      "entity": "macro",
+      "action": "update",
+      "description": "Editar macro de respuesta",
+      "scope": "staff",
+      "operations": 4
+    },
+    {
+      "code": "helpdesk.macro.view",
+      "module_key": "helpdesk",
+      "module": "HLP",
+      "entity": "macro",
+      "action": "view",
+      "description": "Ver macros de respuesta",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
       "code": "helpdesk.ticket.create",
       "module_key": "helpdesk",
       "module": "HLP",
@@ -6203,6 +6243,126 @@
       "operations": 1
     },
     {
+      "code": "web_connector.site_template.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "view",
+      "description": "Ver la biblioteca de plantillas de sitio y sus versiones.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "create",
+      "description": "Crear una plantilla de sitio en la biblioteca.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template",
+      "action": "update",
+      "description": "Editar una plantilla de sitio, publicarla o retirarla.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "web_connector.site_template_version.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "view",
+      "description": "Ver las versiones de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_version.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "create",
+      "description": "Crear o editar una versión en borrador de una plantilla de sitio.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "web_connector.site_template_version.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_version",
+      "action": "approve",
+      "description": "Publicar una versión de plantilla de sitio (una sola vigente por plantilla).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "view",
+      "description": "Ver las instalaciones de plantillas de sitio por marca.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "web_connector.site_template_install.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "create",
+      "description": "Instalar una plantilla publicada para una marca.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "update",
+      "description": "Avanzar el estado de una instalación de plantilla de sitio.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_template_install.approve",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_template_install",
+      "action": "approve",
+      "description": "Publicar el sitio instalado con el dominio de la marca (crea el sitio y su token).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.my_site.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "my_site",
+      "action": "view",
+      "description": "Ver el sitio comercial propio del inquilino: su plantilla, estado y contenido.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.my_site.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "my_site",
+      "action": "update",
+      "description": "Editar y publicar el contenido del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "work.change_request.approve",
       "module_key": "work",
       "module": "WRK",
@@ -6551,6 +6711,26 @@
       "description": "Ver hojas del Libro de Reclamaciones y sus respuestas.",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "blog.post.view",
+      "module_key": "blog",
+      "module": "BLG",
+      "entity": "post",
+      "action": "view",
+      "description": "Ver las entradas del blog de la web comercial",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "blog.post.manage",
+      "module_key": "blog",
+      "module": "BLG",
+      "entity": "post",
+      "action": "manage",
+      "description": "Crear, editar, publicar y eliminar entradas del blog",
+      "scope": "staff",
+      "operations": 3
     }
   ]
 }

@@ -8,6 +8,7 @@ import { AccountLinkViews, usePublicRoute } from './components/AccountLinkViews'
 import { Alert, Hello, Kpi, Kpis } from './components/ui';
 import { DEMO_MODE, DEMO_USER, hub, onUnauthenticated } from './auth/client';
 import { PortalShell, type Currency, type PortalNotif, type SearchItem } from './shell/PortalShell';
+import { usePortalFeed } from './shell/usePortalFeed';
 import { navGroups, useHashRoute, type Route } from './shell/routes';
 import { LIVE_ROUTES, LivePortal, type LiveRoute } from './live/LivePortal';
 import { applyPortalBrandTheme } from './brandTheme';
@@ -36,6 +37,8 @@ export default function App() {
   /* Sesión real contra /api/v1/auth (o usuario mock con VITE_DEMO=1). */
   type AuthState = { k: 'loading' } | { k: 'anon'; notice?: string | null; changeFor?: Me } | { k: 'ready'; user: Me };
   const [auth, setAuth] = useState<AuthState>(() => (DEMO_MODE ? { k: 'ready', user: DEMO_USER } : { k: 'loading' }));
+
+  const feed = usePortalFeed(!DEMO_MODE && auth.k === 'ready', setRoute);
 
   /** El portal es solo para usuarios de cliente (type=customer) o staff con la vista "ver como cliente" activa. */
   const enter = useCallback((user: Me, passive = false) => {
@@ -202,7 +205,7 @@ export default function App() {
     DEMO_MODE ? { servicios: SRV.filter((s) => s.st === 'warn').length, facturas: INV.filter((i) => i.st !== 'pagada').length } : {},
   );
 
-  /* Avisos de la campana (solo en demo; con backend aún no hay endpoint de avisos del cliente). */
+  /* Avisos de la campana: demo = datos de ejemplo; con backend = feed real del cliente. */
   const notifs: PortalNotif[] = DEMO_MODE
     ? [
         ...INV.filter((i) => i.st === 'vencida').map((i): PortalNotif => ({ id: `inv-${i.id}`, icon: 'receipt', title: `Factura ${i.id} vencida`, sub: `${i.desc} · venció el ${i.due}`, route: 'facturas' })),
@@ -223,7 +226,7 @@ export default function App() {
           onPick: () => { setSelectedTicketId(t.id); setRoute('ticket-detalle'); },
         })),
       ]
-    : [];
+    : feed.notifs;
 
   return (
     <PortalShell
@@ -239,6 +242,8 @@ export default function App() {
       onLogout={() => void (user.impersonation ? exitImpersonation() : logout())}
       loadSearch={loadSearch}
       notifs={notifs}
+      onReadNotif={DEMO_MODE ? undefined : feed.readOne}
+      onReadAllNotifs={DEMO_MODE ? undefined : feed.readAll}
       impersonation={user.impersonation ? { account: account.name, onExit: () => void exitImpersonation() } : null}
     >
           {live ? <LivePortal route={route as LiveRoute} go={(r: Route) => setRoute(r)} can={can} userName={user.name} /> : null}

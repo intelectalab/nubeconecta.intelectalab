@@ -15,9 +15,11 @@ export const ROUTES = [
   'ayuda',
   'ticket-detalle',
   'respaldos',
+  'estado',
   'contratos',
   'usuarios',
   'seguridad',
+  'sesiones',
   'perfil',
 ] as const;
 export type Route = (typeof ROUTES)[number];
@@ -34,9 +36,11 @@ export const CRUMBS: Record<Route, string> = {
   ayuda: 'Centro de ayuda',
   'ticket-detalle': 'Ticket',
   respaldos: 'Respaldos automáticos',
+  estado: 'Estado del servicio',
   contratos: 'Contratos y acuerdos legales',
   usuarios: 'Usuarios de la empresa',
   seguridad: 'Seguridad de la cuenta y 2FA',
+  sesiones: 'Mis sesiones y dispositivos',
   perfil: 'Datos de facturación fiscal',
 };
 
@@ -52,9 +56,11 @@ export const NAV_OF: Record<Route, Route> = {
   ayuda: 'ayuda',
   'ticket-detalle': 'soporte',
   respaldos: 'respaldos',
+  estado: 'estado',
   contratos: 'contratos',
   usuarios: 'usuarios',
   seguridad: 'seguridad',
+  sesiones: 'sesiones',
   perfil: 'perfil',
 };
 
@@ -80,6 +86,7 @@ export function navGroups(badges: Partial<Record<Route, number>> = {}): NavGroup
         { id: 'servicios', label: 'Mis servicios', icon: 'server', badge: badges.servicios },
         { id: 'dominios', label: 'Dominios', icon: 'globe' },
         { id: 'respaldos', label: 'Respaldos', icon: 'archive' },
+        { id: 'estado', label: 'Estado del servicio', icon: 'activity' },
       ],
     },
     {
@@ -96,6 +103,7 @@ export function navGroups(badges: Partial<Record<Route, number>> = {}): NavGroup
         { id: 'contratos', label: 'Contratos y acuerdos', icon: 'contract' },
         { id: 'usuarios', label: 'Usuarios del equipo', icon: 'users' },
         { id: 'seguridad', label: 'Seguridad y 2FA', icon: 'shield' },
+        { id: 'sesiones', label: 'Mis dispositivos', icon: 'key' },
         { id: 'perfil', label: 'Datos fiscales (RUC)', icon: 'building' },
       ],
     },

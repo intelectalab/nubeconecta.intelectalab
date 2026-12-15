@@ -30,25 +30,38 @@
   "roles": [
     {
       "code": "superadmin",
-      "name": { "es": "Superadministrador", "en": "Super administrator" },
+      "name": {
+        "es": "Superadministrador",
+        "en": "Super administrator"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
       "scope": "organization",
-      "permissions": ["*"],
+      "permissions": [
+        "*"
+      ],
       "deny": [],
       "restrictions": [
-        { "code": "break_glass_privileged", "description": "Acceso total (comodín '*'); cuenta break-glass de uso excepcional. Sus acciones se auditan igual que las demás y se marcan como privilegiadas (actor_privileged); su registro de auditoría es visible solo para superadmin. Único rol con gestión de roles y permisos (identity.role.*, identity.permission.*), política de seguridad (identity.security_policy.*) y suplantación de clientes (customers.customer.impersonate)." }
+        {
+          "code": "break_glass_privileged",
+          "description": "Acceso total (comodín '*'); cuenta break-glass de uso excepcional. Sus acciones se auditan igual que las demás y se marcan como privilegiadas (actor_privileged); su registro de auditoría es visible solo para superadmin. Único rol con gestión de roles y permisos (identity.role.*, identity.permission.*), política de seguridad (identity.security_policy.*) y suplantación de clientes (customers.customer.impersonate)."
+        }
       ]
     },
     {
       "code": "admin",
-      "name": { "es": "Administrador", "en": "Administrator" },
+      "name": {
+        "es": "Administrador",
+        "en": "Administrator"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
       "scope": "organization",
-      "permissions": ["*"],
+      "permissions": [
+        "*"
+      ],
       "deny": [
         "identity.role.*",
         "identity.permission.*",
@@ -57,22 +70,58 @@
         "tenancy.*"
       ],
       "restrictions": [
-        { "code": "no_self_validation", "description": "No valida un pago (billing.payment.validate) que registró él mismo; si es el único usuario disponible, la validación queda en auditoría con motivo obligatorio." },
-        { "code": "approves_suspensions_refunds_exemptions", "description": "Único rol que aprueba suspensiones manuales, reembolsos (billing.refund.authorize), exenciones de suspensión y terminación tras suspensión." },
-        { "code": "approves_contracts", "description": "Único rol que aprueba contratos antes de enviarlos (contracts.contract.approve)." },
-        { "code": "general_settings_only_admin", "description": "Único rol que cambia ajustes generales (settings.setting.update)." },
-        { "code": "vault_reveal_requires_grant", "description": "Revelar exige además una concesión vigente en secret_grants sobre ese secreto." },
-        { "code": "configures_assistant", "description": "Único rol que configura el asistente con IA (assistant.profile.*), los ajustes de compra en línea y los tipos de servicio personalizados (catalog.service_type.create, catalog.service_type.update, catalog.service_type.delete)." },
-        { "code": "publishes_themes", "description": "Único rol que publica o revierte el tema de una marca para el portal, el panel y los correos (brands.theme.approve), siempre con la verificación de contraste mínimo vigente." },
-        { "code": "connects_wordpress_sites", "description": "Único rol que registra o da de baja sitios WordPress (web_connector.site.create, web_connector.site.delete) y crea, ve o revoca los tokens de solo lectura del plugin (web_connector.site_token.*), con MFA reciente para crear tokens." },
-        { "code": "answers_complaints", "description": "Responde hojas del Libro de Reclamaciones y solicitudes de datos personales junto con documentación (complaints.*)." },
-        { "code": "security_policy_and_roles", "description": "Único rol que cambia la política de seguridad (identity.security_policy.update), crea, copia o edita roles y su matriz de permisos (identity.role.*) y revoca dispositivos de confianza de otros usuarios (identity.trusted_device.delete)." },
-        { "code": "deletes_test_complaints", "description": "Único rol que marca una hoja del Libro de Reclamaciones como prueba y elimina hojas de prueba (complaints.complaint.delete), con MFA reciente; las hojas reales no se eliminan." }
+        {
+          "code": "no_self_validation",
+          "description": "No valida un pago (billing.payment.validate) que registró él mismo; si es el único usuario disponible, la validación queda en auditoría con motivo obligatorio."
+        },
+        {
+          "code": "approves_suspensions_refunds_exemptions",
+          "description": "Único rol que aprueba suspensiones manuales, reembolsos (billing.refund.authorize), exenciones de suspensión y terminación tras suspensión."
+        },
+        {
+          "code": "approves_contracts",
+          "description": "Único rol que aprueba contratos antes de enviarlos (contracts.contract.approve)."
+        },
+        {
+          "code": "general_settings_only_admin",
+          "description": "Único rol que cambia ajustes generales (settings.setting.update)."
+        },
+        {
+          "code": "vault_reveal_requires_grant",
+          "description": "Revelar exige además una concesión vigente en secret_grants sobre ese secreto."
+        },
+        {
+          "code": "configures_assistant",
+          "description": "Único rol que configura el asistente con IA (assistant.profile.*), los ajustes de compra en línea y los tipos de servicio personalizados (catalog.service_type.create, catalog.service_type.update, catalog.service_type.delete)."
+        },
+        {
+          "code": "publishes_themes",
+          "description": "Único rol que publica o revierte el tema de una marca para el portal, el panel y los correos (brands.theme.approve), siempre con la verificación de contraste mínimo vigente."
+        },
+        {
+          "code": "connects_wordpress_sites",
+          "description": "Único rol que registra o da de baja sitios WordPress (web_connector.site.create, web_connector.site.delete) y crea, ve o revoca los tokens de solo lectura del plugin (web_connector.site_token.*), con MFA reciente para crear tokens."
+        },
+        {
+          "code": "answers_complaints",
+          "description": "Responde hojas del Libro de Reclamaciones y solicitudes de datos personales junto con documentación (complaints.*)."
+        },
+        {
+          "code": "security_policy_and_roles",
+          "description": "Único rol que cambia la política de seguridad (identity.security_policy.update), crea, copia o edita roles y su matriz de permisos (identity.role.*) y revoca dispositivos de confianza de otros usuarios (identity.trusted_device.delete)."
+        },
+        {
+          "code": "deletes_test_complaints",
+          "description": "Único rol que marca una hoja del Libro de Reclamaciones como prueba y elimina hojas de prueba (complaints.complaint.delete), con MFA reciente; las hojas reales no se eliminan."
+        }
       ]
     },
     {
       "code": "sales",
-      "name": { "es": "Ventas", "en": "Sales" },
+      "name": {
+        "es": "Ventas",
+        "en": "Sales"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -131,23 +180,60 @@
         "billing.refund.authorize",
         "billing.invoice.issue",
         "customers.customer.delete",
-        "customers.customer.impersonate"
+        "customers.customer.impersonate",
+        "web_connector.site_template.*",
+        "web_connector.site_template_version.*",
+        "web_connector.site_template_install.approve"
       ],
       "restrictions": [
-        { "code": "payment_created_as_reported", "description": "Un voucher registrado por ventas crea el pago en estado 'reported'; nunca lo valida." },
-        { "code": "tickets_own_created", "applies_to": ["helpdesk.ticket.view"], "scope": "own_created", "description": "Ve los tickets que creó." },
-        { "code": "service_map_customer_view", "description": "Ve el mapa del cliente; no ve accesos ni notas internas de soporte." },
-        { "code": "web_connector_editor", "description": "Administra formularios, datos de contacto por marca y documentos legales (publica versiones validadas por la asesoría legal), usa el generador de shortcodes y pide renovar la caché de los sitios (web_connector.*); no registra ni da de baja sitios ni ve o maneja los tokens del plugin." },
-        { "code": "assistant_conversations", "description": "Ve las conversaciones del asistente y las enlaza a prospectos; no configura el asistente." },
-        { "code": "theme_editor_no_publish", "description": "Crea y edita borradores del tema de cada marca, verifica su contraste y abre la vista previa (brands.theme.view, brands.theme.create, brands.theme.update); publicar o revertir un tema (brands.theme.approve) es solo del administrador." },
-        { "code": "catalog_packages_editor", "description": "Administra fichas por marca, fichas técnicas de hosting y VPS y extensiones de dominio (catalog.product_listing.*, catalog.hosting_package_spec.*, catalog.vps_plan_spec.*, catalog.domain_extension.* salvo delete); no ve costos sin finance.cost.view ni cambia precios (catalog.plan_price.*, catalog.domain_tld_price.*), que quedan en admin." },
-        { "code": "crm_board", "description": "Mueve prospectos entre etapas en la lista o arrastrándolos en el Kanban (sales.lead.update); cada cambio queda en el historial de etapas." },
-        { "code": "kpi_groups", "description": "Ve en el panel de indicadores solo los grupos Comercial, CRM y Web (dashboard.kpi_commercial.view, dashboard.kpi_crm.view, dashboard.kpi_web.view) y sus metas; no crea ni cambia metas (dashboard.kpi_target.update es del administrador)." }
+        {
+          "code": "payment_created_as_reported",
+          "description": "Un voucher registrado por ventas crea el pago en estado 'reported'; nunca lo valida."
+        },
+        {
+          "code": "tickets_own_created",
+          "applies_to": [
+            "helpdesk.ticket.view"
+          ],
+          "scope": "own_created",
+          "description": "Ve los tickets que creó."
+        },
+        {
+          "code": "service_map_customer_view",
+          "description": "Ve el mapa del cliente; no ve accesos ni notas internas de soporte."
+        },
+        {
+          "code": "web_connector_editor",
+          "description": "Administra formularios, datos de contacto por marca y documentos legales (publica versiones validadas por la asesoría legal), usa el generador de shortcodes y pide renovar la caché de los sitios (web_connector.*); no registra ni da de baja sitios ni ve o maneja los tokens del plugin."
+        },
+        {
+          "code": "assistant_conversations",
+          "description": "Ve las conversaciones del asistente y las enlaza a prospectos; no configura el asistente."
+        },
+        {
+          "code": "theme_editor_no_publish",
+          "description": "Crea y edita borradores del tema de cada marca, verifica su contraste y abre la vista previa (brands.theme.view, brands.theme.create, brands.theme.update); publicar o revertir un tema (brands.theme.approve) es solo del administrador."
+        },
+        {
+          "code": "catalog_packages_editor",
+          "description": "Administra fichas por marca, fichas técnicas de hosting y VPS y extensiones de dominio (catalog.product_listing.*, catalog.hosting_package_spec.*, catalog.vps_plan_spec.*, catalog.domain_extension.* salvo delete); no ve costos sin finance.cost.view ni cambia precios (catalog.plan_price.*, catalog.domain_tld_price.*), que quedan en admin."
+        },
+        {
+          "code": "crm_board",
+          "description": "Mueve prospectos entre etapas en la lista o arrastrándolos en el Kanban (sales.lead.update); cada cambio queda en el historial de etapas."
+        },
+        {
+          "code": "kpi_groups",
+          "description": "Ve en el panel de indicadores solo los grupos Comercial, CRM y Web (dashboard.kpi_commercial.view, dashboard.kpi_crm.view, dashboard.kpi_web.view) y sus metas; no crea ni cambia metas (dashboard.kpi_target.update es del administrador)."
+        }
       ]
     },
     {
       "code": "finance",
-      "name": { "es": "Finanzas", "en": "Finance" },
+      "name": {
+        "es": "Finanzas",
+        "en": "Finance"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -184,18 +270,46 @@
         "settings.setting.update"
       ],
       "restrictions": [
-        { "code": "validates_vouchers", "description": "Único rol, junto con admin, que pasa pagos de 'reported' a 'validated' (billing.payment.validate)." },
-        { "code": "no_self_validation", "description": "No valida un pago que registró él mismo." },
-        { "code": "billing_tickets_only", "applies_to": ["helpdesk.ticket.view", "helpdesk.ticket.update"], "description": "Solo tickets de tipo facturación o asignados a finanzas." },
-        { "code": "dunning_settings_only", "description": "Administra ajustes de cobranza y medios de pago; no cambia exenciones de suspensión ni ajustes generales." },
-        { "code": "infra_costs_read_only", "description": "En infraestructura solo ve costos (recursos, cuentas de proveedor, presupuestos cloud)." },
-        { "code": "online_checkout_review", "description": "Revisa las compras en línea atípicas (orders.checkout_session.approve) y valida los vouchers de compras en línea." },
-        { "code": "kpi_groups", "description": "Ve en el panel de indicadores solo los grupos Finanzas y Cobranza (dashboard.kpi_finance.view, dashboard.kpi_collections.view) y sus metas; no crea ni cambia metas." }
+        {
+          "code": "validates_vouchers",
+          "description": "Único rol, junto con admin, que pasa pagos de 'reported' a 'validated' (billing.payment.validate)."
+        },
+        {
+          "code": "no_self_validation",
+          "description": "No valida un pago que registró él mismo."
+        },
+        {
+          "code": "billing_tickets_only",
+          "applies_to": [
+            "helpdesk.ticket.view",
+            "helpdesk.ticket.update"
+          ],
+          "description": "Solo tickets de tipo facturación o asignados a finanzas."
+        },
+        {
+          "code": "dunning_settings_only",
+          "description": "Administra ajustes de cobranza y medios de pago; no cambia exenciones de suspensión ni ajustes generales."
+        },
+        {
+          "code": "infra_costs_read_only",
+          "description": "En infraestructura solo ve costos (recursos, cuentas de proveedor, presupuestos cloud)."
+        },
+        {
+          "code": "online_checkout_review",
+          "description": "Revisa las compras en línea atípicas (orders.checkout_session.approve) y valida los vouchers de compras en línea."
+        },
+        {
+          "code": "kpi_groups",
+          "description": "Ve en el panel de indicadores solo los grupos Finanzas y Cobranza (dashboard.kpi_finance.view, dashboard.kpi_collections.view) y sus metas; no crea ni cambia metas."
+        }
       ]
     },
     {
       "code": "support",
-      "name": { "es": "Soporte", "en": "Support" },
+      "name": {
+        "es": "Soporte",
+        "en": "Support"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -219,6 +333,7 @@
         "assistant.conversation.view",
         "assistant.conversation.update",
         "helpdesk.*",
+        "blog.*",
         "work.*",
         "vault.secret.view",
         "vault.secret.reveal",
@@ -247,17 +362,38 @@
         "work.task.approve"
       ],
       "restrictions": [
-        { "code": "vault_reveal_requires_grant", "description": "Revelar exige concesión vigente en secret_grants, MFA reciente y respeta el límite de revelaciones por hora." },
-        { "code": "server_execute_mfa", "description": "inventory.server.execute exige MFA reciente." },
-        { "code": "no_self_approval_domain_operation", "description": "No aprueba (domains.operation.approve) una operación de dominio que él mismo solicitó en nombre del cliente." },
-        { "code": "write_enablement_by_admin", "description": "La habilitación de escritura en una cuenta de proveedor la aprueba el administrador." },
-        { "code": "no_self_approval_restore", "description": "No aprueba (monitoring.restore_request.approve) una restauración que él mismo registró en nombre del cliente." },
-        { "code": "kpi_groups", "description": "Ve en el panel de indicadores los grupos Soporte, Operación y Reclamos (dashboard.kpi_support.view, dashboard.kpi_operations.view, dashboard.kpi_complaints.view) y sus metas; no crea ni cambia metas." }
+        {
+          "code": "vault_reveal_requires_grant",
+          "description": "Revelar exige concesión vigente en secret_grants, MFA reciente y respeta el límite de revelaciones por hora."
+        },
+        {
+          "code": "server_execute_mfa",
+          "description": "inventory.server.execute exige MFA reciente."
+        },
+        {
+          "code": "no_self_approval_domain_operation",
+          "description": "No aprueba (domains.operation.approve) una operación de dominio que él mismo solicitó en nombre del cliente."
+        },
+        {
+          "code": "write_enablement_by_admin",
+          "description": "La habilitación de escritura en una cuenta de proveedor la aprueba el administrador."
+        },
+        {
+          "code": "no_self_approval_restore",
+          "description": "No aprueba (monitoring.restore_request.approve) una restauración que él mismo registró en nombre del cliente."
+        },
+        {
+          "code": "kpi_groups",
+          "description": "Ve en el panel de indicadores los grupos Soporte, Operación y Reclamos (dashboard.kpi_support.view, dashboard.kpi_operations.view, dashboard.kpi_complaints.view) y sus metas; no crea ni cambia metas."
+        }
       ]
     },
     {
       "code": "documentation",
-      "name": { "es": "Documentación y tramitación", "en": "Documentation and filings" },
+      "name": {
+        "es": "Documentación y tramitación",
+        "en": "Documentation and filings"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -290,15 +426,30 @@
         "complaints.complaint.delete"
       ],
       "restrictions": [
-        { "code": "contracts_need_admin_approval", "description": "Redacta plantillas, cláusulas, contratos, actas de entrega y autorizaciones; el administrador aprueba antes de enviar." },
-        { "code": "complaints_owner", "description": "Atiende el Libro de Reclamaciones y las solicitudes de datos personales: toma, responde dentro del plazo, cierra y exporta para fiscalización (complaints.*); no marca hojas como prueba ni las elimina (complaints.complaint.delete es del administrador)." },
-        { "code": "signed_contract_locked", "description": "Un contrato firmado no se edita; los cambios van como adenda (nueva versión)." },
-        { "code": "kpi_groups", "description": "Ve en el panel de indicadores solo el grupo Reclamos (dashboard.kpi_complaints.view); redacta con el editor enriquecido y restaura versiones de plantillas, cláusulas y cartas (automation.rich_text_version.*)." }
+        {
+          "code": "contracts_need_admin_approval",
+          "description": "Redacta plantillas, cláusulas, contratos, actas de entrega y autorizaciones; el administrador aprueba antes de enviar."
+        },
+        {
+          "code": "complaints_owner",
+          "description": "Atiende el Libro de Reclamaciones y las solicitudes de datos personales: toma, responde dentro del plazo, cierra y exporta para fiscalización (complaints.*); no marca hojas como prueba ni las elimina (complaints.complaint.delete es del administrador)."
+        },
+        {
+          "code": "signed_contract_locked",
+          "description": "Un contrato firmado no se edita; los cambios van como adenda (nueva versión)."
+        },
+        {
+          "code": "kpi_groups",
+          "description": "Ve en el panel de indicadores solo el grupo Reclamos (dashboard.kpi_complaints.view); redacta con el editor enriquecido y restaura versiones de plantillas, cláusulas y cartas (automation.rich_text_version.*)."
+        }
       ]
     },
     {
       "code": "external_accountant",
-      "name": { "es": "Contador externo", "en": "External accountant" },
+      "name": {
+        "es": "Contador externo",
+        "en": "External accountant"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -311,13 +462,22 @@
         "vault.*"
       ],
       "restrictions": [
-        { "code": "read_and_export_only", "description": "Solo lectura y exportación de facturación y pagos." },
-        { "code": "account_expiry_recommended", "description": "Se recomienda fecha de vencimiento del usuario y revisión periódica de su acceso." }
+        {
+          "code": "read_and_export_only",
+          "description": "Solo lectura y exportación de facturación y pagos."
+        },
+        {
+          "code": "account_expiry_recommended",
+          "description": "Se recomienda fecha de vencimiento del usuario y revisión periódica de su acceso."
+        }
       ]
     },
     {
       "code": "temp_technician",
-      "name": { "es": "Técnico temporal", "en": "Temporary technician" },
+      "name": {
+        "es": "Técnico temporal",
+        "en": "Temporary technician"
+      },
       "type": "staff",
       "system": true,
       "deletable": false,
@@ -325,12 +485,18 @@
       "permissions": [],
       "deny": [],
       "restrictions": [
-        { "code": "disabled_pending_scope", "description": "Rol deshabilitado (sin permisos) hasta implementar en el código el alcance 'assigned'. Hoy ese filtro NO existe: con permisos, un técnico externo vería/alteraría toda la organización en vez de solo lo asignado. No reactivar sus permisos sin forzar where assignee_id en tareas/tickets/recursos." }
+        {
+          "code": "disabled_pending_scope",
+          "description": "Rol deshabilitado (sin permisos) hasta implementar en el código el alcance 'assigned'. Hoy ese filtro NO existe: con permisos, un técnico externo vería/alteraría toda la organización en vez de solo lo asignado. No reactivar sus permisos sin forzar where assignee_id en tareas/tickets/recursos."
+        }
       ]
     },
     {
       "code": "customer_admin",
-      "name": { "es": "Cliente administrador", "en": "Customer administrator" },
+      "name": {
+        "es": "Cliente administrador",
+        "en": "Customer administrator"
+      },
       "type": "customer",
       "system": true,
       "deletable": false,
@@ -340,20 +506,50 @@
       ],
       "deny": [],
       "restrictions": [
-        { "code": "portal_namespace_only", "description": "Solo permisos del espacio portal.*: los usuarios de cliente nunca reciben permisos del panel (/admin), aunque el rol se edite." },
-        { "code": "own_customer_only", "description": "Solo filas de su cliente; un identificador ajeno responde 404." },
-        { "code": "portal_resources", "description": "Respuestas con clases de recurso del portal: sin costos, márgenes, proveedor (salvo ajuste habilitado), notas internas ni accesos." },
-        { "code": "action_flags", "description": "Entrar a cPanel (portal.cpanel_session.create), ver consumo, cambiar DNS (portal.domain_operation.create con tipo nameserver_change) y solicitar reinicio de servidor (portal.server_action.create, crea una solicitud de cambio) dependen de customer_action_flags y del ajuste general portal.actions.*.enabled." },
-        { "code": "domain_ops_email_confirmation", "description": "Las operaciones de dominio pasan por confirmación por correo y revisión de soporte." },
-        { "code": "restore_requires_support_approval", "description": "Una restauración pedida desde el portal (portal.restore_request.create) queda en 'requested' con ticket hasta que soporte la aprueba." },
-        { "code": "online_checkout", "description": "Compra en línea (portal.order.create) solo con correo verificado, captcha y términos aceptados; el pedido se crea cuando el pago queda validado." },
-        { "code": "payment_created_as_reported", "description": "Un voucher enviado crea el pago en 'reported'." },
-        { "code": "manages_own_users_only", "description": "Crea y gestiona usuarios y contactos de su cliente; solo puede asignar los roles customer_admin y customer_user." }
+        {
+          "code": "portal_namespace_only",
+          "description": "Solo permisos del espacio portal.*: los usuarios de cliente nunca reciben permisos del panel (/admin), aunque el rol se edite."
+        },
+        {
+          "code": "own_customer_only",
+          "description": "Solo filas de su cliente; un identificador ajeno responde 404."
+        },
+        {
+          "code": "portal_resources",
+          "description": "Respuestas con clases de recurso del portal: sin costos, márgenes, proveedor (salvo ajuste habilitado), notas internas ni accesos."
+        },
+        {
+          "code": "action_flags",
+          "description": "Entrar a cPanel (portal.cpanel_session.create), ver consumo, cambiar DNS (portal.domain_operation.create con tipo nameserver_change) y solicitar reinicio de servidor (portal.server_action.create, crea una solicitud de cambio) dependen de customer_action_flags y del ajuste general portal.actions.*.enabled."
+        },
+        {
+          "code": "domain_ops_email_confirmation",
+          "description": "Las operaciones de dominio pasan por confirmación por correo y revisión de soporte."
+        },
+        {
+          "code": "restore_requires_support_approval",
+          "description": "Una restauración pedida desde el portal (portal.restore_request.create) queda en 'requested' con ticket hasta que soporte la aprueba."
+        },
+        {
+          "code": "online_checkout",
+          "description": "Compra en línea (portal.order.create) solo con correo verificado, captcha y términos aceptados; el pedido se crea cuando el pago queda validado."
+        },
+        {
+          "code": "payment_created_as_reported",
+          "description": "Un voucher enviado crea el pago en 'reported'."
+        },
+        {
+          "code": "manages_own_users_only",
+          "description": "Crea y gestiona usuarios y contactos de su cliente; solo puede asignar los roles customer_admin y customer_user."
+        }
       ]
     },
     {
       "code": "customer_user",
-      "name": { "es": "Cliente usuario", "en": "Customer user" },
+      "name": {
+        "es": "Cliente usuario",
+        "en": "Customer user"
+      },
       "type": "customer",
       "system": true,
       "deletable": false,
@@ -398,11 +594,30 @@
         "portal.quote.update"
       ],
       "restrictions": [
-        { "code": "portal_namespace_only", "description": "Solo permisos del espacio portal.*." },
-        { "code": "own_customer_only", "description": "Solo filas de su cliente." },
-        { "code": "portal_resources", "description": "Mismas clases de recurso del portal que customer_admin." },
-        { "code": "tickets_own_or_shared", "applies_to": ["portal.ticket.view", "portal.ticket.create"], "description": "Sus tickets y los que su cliente marque como compartidos." },
-        { "code": "billing_by_grant", "description": "Facturación solo si el cliente administrador le otorga los permisos de grantable_by_customer_admin." }
+        {
+          "code": "portal_namespace_only",
+          "description": "Solo permisos del espacio portal.*."
+        },
+        {
+          "code": "own_customer_only",
+          "description": "Solo filas de su cliente."
+        },
+        {
+          "code": "portal_resources",
+          "description": "Mismas clases de recurso del portal que customer_admin."
+        },
+        {
+          "code": "tickets_own_or_shared",
+          "applies_to": [
+            "portal.ticket.view",
+            "portal.ticket.create"
+          ],
+          "description": "Sus tickets y los que su cliente marque como compartidos."
+        },
+        {
+          "code": "billing_by_grant",
+          "description": "Facturación solo si el cliente administrador le otorga los permisos de grantable_by_customer_admin."
+        }
       ]
     }
   ]
