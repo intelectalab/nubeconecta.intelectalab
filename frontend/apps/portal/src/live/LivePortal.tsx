@@ -147,11 +147,14 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   );
 }
 
+const EXT_BY_MIME: Record<string, string> = { 'application/pdf': '.pdf', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  // Si el nombre no trae extensión (p. ej. "constancia-abcd1234"), derivarla del tipo del archivo
+  // para que abra al doble clic.
+  a.download = /\.[a-z0-9]{2,4}$/i.test(name) ? name : name + (EXT_BY_MIME[blob.type] ?? '');
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -472,10 +475,16 @@ function CpanelCard({ service }: { service: Service }) {
   const open = async () => {
     setLoading(true);
     setError(null);
+    // Abrir la pestaña DENTRO del gesto del clic (si se abre tras el await, Safari la bloquea);
+    // luego se le fija la URL. opener=null conserva el aislamiento de noopener.
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
     try {
       const res = await hub.services.portalOpenCpanel(service.id);
-      window.open(res.url, '_blank', 'noopener');
+      if (tab) tab.location.replace(res.url);
+      else window.open(res.url, '_blank', 'noopener');
     } catch (e) {
+      if (tab) tab.close();
       setError(errorText(e));
     } finally {
       setLoading(false);
@@ -2022,7 +2031,9 @@ function ProfilePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (a) setForm({ version: a.version, legal_name: a.legal_name, trade_name: a.trade_name, tax_id_type: a.tax_id_type, tax_id: a.tax_id, address: a.address, email: a.email, phone: a.phone, locale: a.locale, timezone: a.timezone }); }, [a]);
-  const set = (key: keyof PortalCustomerInput, value: string) => setForm((f) => f ? { ...f, [key]: value || null } as PortalCustomerInput : f);
+  // Se guarda el texto tal cual (el backend convierte "" → null en los campos opcionales);
+  // nulificar aquí dejaba el input no controlado y mandaba null en campos requeridos.
+  const set = (key: keyof PortalCustomerInput, value: string) => setForm((f) => f ? { ...f, [key]: value } as PortalCustomerInput : f);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return;
     setBusy(true); setMsg(null); setErrors({});
@@ -2082,7 +2093,8 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
   const revokeAccess = (c: PortalContact) => { if (window.confirm(`¿Quitar el acceso al portal a ${c.name}? Se cerrarán sus sesiones y ya no podrá entrar.`)) void access(() => hub.customers.portalRevokeAccess(c.id), `${c.name} ya no tiene acceso al portal.`); };
   const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), `Reenviamos la invitación a ${c.email}.`);
   const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? 'Esa persona ya activó su cuenta.' : errorText(err)); } };
-  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } };
+  const [consentBusy, setConsentBusy] = useState(false);
+  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); setConsentBusy(true); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } finally { setConsentBusy(false); } };
   return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios del equipo" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}{res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     <Card title="Contactos de la cuenta" icon="users" actions={<button className="btn sm" type="button" onClick={reset}>Nuevo contacto</button>}>
@@ -2094,7 +2106,7 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
     </FormGrid><Field label="Responsabilidades"><div style={{display:'flex',gap:14,flexWrap:'wrap'}}>{(Object.keys(CONTACT_ROLE_LABELS) as ContactRole[]).map(r=><label key={r}><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/> {CONTACT_ROLE_LABELS[r]}</label>)}</div></Field>
       {errors.version ? <Alert tone="warn" title={errors.version} /> : null}<button className="btn primary" type="submit" disabled={busy} style={{marginTop:12}}>{busy?'Guardando…':editing?'Guardar contacto':'Crear contacto'}</button>{editing ? <button className="btn" type="button" onClick={reset} style={{marginLeft:8}}>Cancelar</button> : null}
     </form></Card>
-    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={busy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={busy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDate(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
+    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDate(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
   </div>;
 }
 

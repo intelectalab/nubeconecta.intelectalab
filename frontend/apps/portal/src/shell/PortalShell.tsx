@@ -274,7 +274,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
         </div>
       ) : null}
       <header className="topbar" role="banner">
-        <button type="button" className="tb-btn" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir o plegar menú" aria-controls="sidebar" aria-expanded={drawer}>
+        <button type="button" className="tb-btn tb-burger" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir menú" aria-controls="sidebar" aria-expanded={drawer}>
           <MenuIcon />
         </button>
         <a className="logo" href="#resumen" onClick={link('resumen')} aria-label="NubeConecta, ir al resumen del portal">

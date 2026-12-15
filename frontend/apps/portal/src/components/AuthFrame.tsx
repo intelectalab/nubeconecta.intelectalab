@@ -65,7 +65,7 @@ function useLoginBranding() {
     brandingRequest ??= fetch('/api/v1/public/login-branding', { credentials: 'omit' }).then((response) => {
       if (!response.ok) throw new Error('No se pudo cargar el branding');
       return response.json() as Promise<{ data: LoginBranding }>;
-    }).then(({ data }) => { brandingCache = data; writeStored(data); return data; }).catch((error: unknown) => { brandingRequest = null; throw error; });
+    }).then(({ data }) => { if (!isBranding(data)) throw new Error('branding inválido'); brandingCache = data; writeStored(data); return data; }).catch((error: unknown) => { brandingRequest = null; throw error; });
     void brandingRequest.then((data) => { if (active) setBranding(data); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
