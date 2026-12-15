@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Providers\Services;
 
+use App\Modules\Billing\Connectors\MercadoPagoConnector;
 use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Modules\Inventory\Connectors\ContaboConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
@@ -51,6 +52,7 @@ final class ProviderIntegrationManager
             'namecheap', 'namesilo' => $this->registrarSync->testConnection($account),
             'whm' => $this->whmFor($account)->testConnection(),
             'contabo' => $this->contaboFor($account)->testConnection(),
+            'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
             default => ['ok' => false, 'error' => 'La cuenta no tiene un conector por API configurado.'],
         };
     }

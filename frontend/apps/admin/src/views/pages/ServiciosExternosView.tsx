@@ -8,10 +8,10 @@ import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { providersApi } from './proveedores/shared';
 import { domainsApi } from './dominios/shared';
 
-const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server'];
-const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias' };
-const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo' };
-const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API' };
+const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server', 'payment'];
+const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias', payment: 'pagos' };
+const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago' };
+const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook' };
 const connLabel = (c: string) => CONNECTOR_LABEL[c] ?? c;
 const noList = { data: [] as ProviderAccount[], meta: { next_cursor: null, prev_cursor: null, has_more: false, page_size: 100 }, links: { next: null, prev: null } };
 
@@ -20,7 +20,7 @@ export default function ServiciosExternosView(_: ViewProps) {
   const canView = can('providers.provider_account.view');
   const res = useLoad(() => providersApi.list({ size: 200, sort: 'name' }), []);
   const rows = (res.data?.data ?? []).filter(p => CONNECTED_TYPES.includes(p.type));
-  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registradores, hosting (WHM/cPanel) y servidores (Contabo) para probar la conexión y mantenerlas al día."/>
+  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registradores, hosting (WHM/cPanel), servidores (Contabo) y pagos (Mercado Pago) para probar la conexión y mantenerlas al día."/>
     {!canView ? <Note kind="warn">No tiene permiso para ver las cuentas de servicios externos.</Note> : res.error ? <Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
       : res.loading && !res.data ? <Skeleton variant="table" rows={3}/>
       : !rows.length ? <EmptyState title="Sin servicios externos" text="Aún no hay proveedores de registrador, hosting o servidores. Créelos primero en Proveedores."/>
@@ -100,7 +100,7 @@ function IntegrationCard({ account, providerType }: { account: ProviderAccount; 
       {showFields && !filled && Object.values(creds).some(v => v !== '') ? <Note kind="warn">Complete todos los campos para guardar las credenciales.</Note> : null}
     </div> : null}
     <div className="kv"><div>Última prueba</div><div>{fDateTime(a.last_tested_at)}</div><div>Última sincronización</div><div>{fDateTime(a.last_synced_at)}</div></div>
-    {test ? <Note kind={test.ok ? undefined : 'warn'} icon={test.ok ? 'check' : 'info'}>{test.ok ? `Conexión correcta${test.count != null ? ` (${test.count} ${countNoun})` : ''}` : test.error || 'No se pudo conectar.'}</Note> : null}
+    {test ? <Note kind={test.ok ? undefined : 'warn'} icon={test.ok ? 'check' : 'info'}>{test.ok ? `Conexión correcta${test.count != null ? ` (${test.count} ${countNoun})` : test.version ? ` (${test.version})` : ''}` : test.error || 'No se pudo conectar.'}</Note> : null}
     {sync ? <Note kind={sync.ok ? undefined : 'warn'}>{sync.ok ? `Sincronización lista: ${sync.domains ?? 0} dominios, ${sync.updated ?? 0} actualizados, ${sync.failed ?? 0} con error.` : sync.error || 'No se pudo sincronizar.'}</Note> : null}
     {msg ? <div className="err" role="alert">{msg}</div> : null}
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

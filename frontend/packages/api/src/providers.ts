@@ -124,7 +124,7 @@ export interface ProviderIntegrationInput {
   /** Solo escritura: nunca se devuelve. Enviar todos los campos del conector. */
   credentials?: Record<string, string>;
 }
-export interface ProviderConnectionTest { ok: boolean; capabilities?: string[]; count?: number | null; error?: string | null }
+export interface ProviderConnectionTest { ok: boolean; capabilities?: string[]; count?: number | null; version?: string | null; error?: string | null }
 export interface ProviderSyncResult { ok: boolean; domains?: number; updated?: number; failed?: number; error?: string }
 
 interface Envelope<T> { data: T }

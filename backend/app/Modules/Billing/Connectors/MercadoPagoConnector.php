@@ -33,6 +33,55 @@ final class MercadoPagoConnector implements CardGatewayConnector
         return new self($config);
     }
 
+    /**
+     * Igual que fromConfig() pero con las credenciales guardadas en la Bóveda
+     * ("Servicios externos") sobrescribiendo las del .env. SOLO el token de acceso
+     * y la clave del webhook se toman de la Bóveda; el modo (sandbox), la URL base
+     * y la del portal siguen saliendo del .env.
+     *
+     * @param array<string, mixed> $credentials
+     */
+    public static function withCredentials(array $credentials): self
+    {
+        $config = (array) config('hub.billing.card_gateway.mercadopago', []);
+        $config['portal_url'] = (string) config('hub.billing.card_gateway.portal_url', '');
+        foreach (['access_token', 'webhook_secret'] as $key) {
+            if (! empty($credentials[$key])) {
+                $config[$key] = (string) $credentials[$key];
+            }
+        }
+
+        return new self($config);
+    }
+
+    /**
+     * Prueba de conexión (solo lectura) para "Servicios externos": valida el token
+     * contra GET /users/me. No expone el token ni datos sensibles de la cuenta.
+     *
+     * @return array{ok: bool, version?: ?string, capabilities?: list<string>, count?: ?int, error?: string}
+     */
+    public function testConnection(): array
+    {
+        if ($this->str('access_token') === '') {
+            return ['ok' => false, 'error' => 'Falta el token de acceso.'];
+        }
+        try {
+            $response = $this->http()->get('/users/me');
+        } catch (ConnectionException) {
+            return ['ok' => false, 'error' => 'No se pudo conectar con Mercado Pago.'];
+        }
+        if (! $response->successful()) {
+            return ['ok' => false, 'error' => 'mp_http_'.$response->status()];
+        }
+
+        return [
+            'ok' => true,
+            'version' => $this->sandbox() ? 'sandbox' : 'producción',
+            'capabilities' => ['pagos'],
+            'count' => null,
+        ];
+    }
+
     public function isConfigured(): bool
     {
         return $this->str('access_token') !== '' && $this->str('webhook_secret') !== '';

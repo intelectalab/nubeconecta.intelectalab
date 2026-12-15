@@ -34,6 +34,7 @@ final class ProviderConnectorCatalog
         return $registrars + [
             'whm' => ['types' => ['hosting'], 'kind' => 'whm', 'fields' => ['host', 'username', 'token']],
             'contabo' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['client_id', 'client_secret', 'api_user', 'api_password']],
+            'mercadopago' => ['types' => ['payment'], 'kind' => 'api_token', 'fields' => ['access_token', 'webhook_secret']],
         ];
     }
 

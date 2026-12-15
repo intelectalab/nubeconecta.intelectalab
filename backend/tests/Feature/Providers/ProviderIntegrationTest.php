@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Providers;
 
 use App\Models\User;
+use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Providers\Models\ProviderAccount;
 use Illuminate\Support\Facades\Http;
@@ -137,6 +138,61 @@ final class ProviderIntegrationTest extends IdentityTestCase
         ]);
         $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
             ->assertOk()->assertJsonPath('data.ok', true)->assertJsonPath('data.count', 1);
+    }
+
+    public function test_payment_account_connects_mercadopago_and_tests_connection(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'MP', 'name' => 'Mercado Pago', 'type' => 'payment'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Mercado Pago'])->assertCreated()->json('data');
+
+        // El catálogo ofrece el conector mercadopago para un proveedor de pagos.
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")
+            ->assertOk()->assertJsonPath('meta.supported.mercadopago', ['access_token', 'webhook_secret']);
+
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'mercadopago',
+            'connector_enabled' => true,
+            'credentials' => ['access_token' => 'MP-ACCESS-TOKEN', 'webhook_secret' => 'MP-WH-SECRET'],
+        ])->assertOk()->assertJsonPath('data.connector', 'mercadopago');
+
+        // Credencial en la Bóveda (kind api_token), sin filtrar el token.
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'api_token',
+        ]);
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('MP-ACCESS-TOKEN', json_encode($shown));
+
+        // Probar conexión (solo lectura: GET /users/me).
+        Http::fake(['api.mercadopago.com/users/me' => Http::response(['id' => 123456, 'nickname' => 'TESTUSER'])]);
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
+            ->assertOk()->assertJsonPath('data.ok', true);
+    }
+
+    public function test_payment_gateway_uses_vault_credentials_when_present_else_env(): void
+    {
+        config([
+            'hub.billing.card_gateway.mercadopago.access_token' => 'ENV-TOKEN',
+            'hub.billing.card_gateway.mercadopago.webhook_secret' => 'ENV-WH',
+            'hub.billing.card_gateway.mercadopago.sandbox' => true,
+        ]);
+        Http::fake(['api.mercadopago.com/*' => Http::response(['id' => 123, 'status' => 'approved', 'transaction_amount' => 10, 'currency_id' => 'PEN'])]);
+
+        // Sin cuenta de pago en la Bóveda: el cobro usa el token del .env.
+        app(CardGatewayConnector::class)->getTransaction('123');
+        Http::assertSent(fn ($r) => $r->hasHeader('Authorization', 'Bearer ENV-TOKEN'));
+
+        // Con credenciales cargadas en "Servicios externos" (Bóveda): el cobro usa ese token.
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'MP', 'name' => 'Mercado Pago', 'type' => 'payment'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Mercado Pago'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'], 'connector' => 'mercadopago', 'connector_enabled' => true,
+            'credentials' => ['access_token' => 'VAULT-TOKEN', 'webhook_secret' => 'VAULT-WH'],
+        ])->assertOk();
+
+        app(CardGatewayConnector::class)->getTransaction('123');
+        Http::assertSent(fn ($r) => $r->hasHeader('Authorization', 'Bearer VAULT-TOKEN'));
     }
 
     public function test_connector_must_match_provider_type(): void
