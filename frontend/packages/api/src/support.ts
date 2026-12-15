@@ -74,6 +74,8 @@ export interface PortalTicketInput {
   body?: string;
 }
 export interface PortalTicketFilters { status?: PortalTicketStatus | ''; }
+export type PortalTicketState = 'open' | 'closed' | 'all';
+export interface PortalTicketCounts { all: number; open: number; closed: number; }
 export type PortalComplaintType = 'claim' | 'grievance';
 export type PortalComplaintStatus = 'received' | 'in_progress' | 'answered' | 'closed';
 export type PortalComplaintCurrency = 'PEN' | 'USD';
@@ -270,8 +272,9 @@ export function createSupportApi(http: HttpClient) {
     macros,
     messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage>>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => r.data) },
     portalTickets: {
-      list: (params: ListParams & { status?: PortalTicketStatus | '' } = {}) =>
-        http.get<CursorPage<PortalTicket>>(`${portalBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: params.status || undefined })}`),
+      list: (params: ListParams & { status?: PortalTicketStatus | ''; state?: PortalTicketState } = {}) =>
+        http.get<CursorPage<PortalTicket>>(`${portalBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: params.status || undefined, state: params.state && params.state !== 'all' ? params.state : undefined })}`),
+      summary: () => http.get<Envelope<PortalTicketCounts>>(`${portalBase}/summary`).then((r) => r.data),
       get: (id: string) => http.get<Envelope<PortalTicket>>(`${portalBase}/${enc(id)}`).then((r) => r.data),
       create: (input: PortalTicketInput, idempotencyKey = newIdempotencyKey()) =>
         http.post<Envelope<PortalTicket>>(portalBase, input, { idempotencyKey }).then((r) => r.data),

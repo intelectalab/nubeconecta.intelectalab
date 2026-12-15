@@ -55,6 +55,7 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
     Route::post('complaints', [PortalComplaintController::class, 'store'])->middleware(['permission:portal.complaint.create', 'idempotency:optional'])->name('complaints.store');
     Route::get('complaints/{id}', [PortalComplaintController::class, 'show'])->whereUuid('id')->middleware('permission:portal.complaint.view')->name('complaints.show');
     Route::get('tickets', [PortalTicketController::class, 'index'])->middleware('permission:portal.ticket.view')->name('tickets.index');
+    Route::get('tickets/summary', [PortalTicketController::class, 'summary'])->middleware('permission:portal.ticket.view')->name('tickets.summary');
     Route::post('tickets', [PortalTicketController::class, 'store'])->middleware(['permission:portal.ticket.create', 'idempotency:optional'])->name('tickets.store');
     Route::get('tickets/{id}', [PortalTicketController::class, 'show'])->whereUuid('id')->middleware('permission:portal.ticket.view')->name('tickets.show');
     Route::post('tickets/{id}/messages', [PortalTicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:portal.ticket.create', 'idempotency:optional'])->name('tickets.messages.store');

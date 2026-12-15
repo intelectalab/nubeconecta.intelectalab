@@ -81,6 +81,20 @@ const fDate = (iso: string | null | undefined) => {
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 };
+/**
+ * Fecha de un TIMESTAMP de evento (created_at, received_at…) en la zona local del cliente.
+ * fDate corta el día del ISO en UTC, lo que para una hora de la tarde en Lima mostraría el día
+ * siguiente; aquí se formatea con new Date. Si llega una fecha pura (YYYY-MM-DD, sin hora) se corta
+ * igual que fDate para no desfasarla. Usar solo en timestamps, no en fechas puras/deadlines.
+ */
+const fDay = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  if (!iso.includes('T')) return fDate(iso);
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return fDate(iso);
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${z(dt.getDate())}/${z(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+};
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -255,7 +269,7 @@ function HelpPage({ go }: { go: (r: LiveRoute) => void }) {
             {rows.map((article) => <button key={article.id} type="button" className="help-card" onClick={() => setArticleId(article.id)}>
               <span className="hc-cat">{article.category?.name ?? 'General'}</span>
               <span className="hc-title">{article.title}</span>
-              <span className="hc-meta">Actualizado {fDate(article.updated_at ?? article.published_at)}</span>
+              <span className="hc-meta">Actualizado {fDay(article.updated_at ?? article.published_at)}</span>
               <span className="hc-go">Leer artículo →</span>
             </button>)}
           </div>
@@ -1220,7 +1234,7 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
                 <td className="mono">{r.code}{r.ticket ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.ticket.number}</div> : null}</td>
                 <td>{r.service?.label ?? r.service?.code ?? '—'}</td>
                 <td>{RESTORE_TARGET[r.target_kind]}<div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.target_name}</div></td>
-                <td className="num">{fDate(r.restore_point_at)}</td>
+                <td className="num">{fDay(r.restore_point_at)}</td>
                 <td><Chip tone={RESTORE_TONE[r.status]}>{RESTORE_LABEL[r.status]}</Chip>{r.rejection_reason ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.rejection_reason}</div> : null}</td>
                 <td className="r">{(r.status === 'requested' || r.status === 'approved') ? <button type="button" className="btn sm" onClick={() => void cancel(r)}>Cancelar</button> : null}</td>
               </tr>
@@ -1444,7 +1458,7 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
                   <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Operación' }, { label: 'Estado' }, { label: 'Importe aplicado', right: true }]}>
                     {i.payments.map((p) => (
                       <tr key={p.payment_id}>
-                        <td className="num">{fDate(p.received_at)}</td>
+                        <td className="num">{fDay(p.received_at)}</td>
                         <td>{p.method ?? '—'}</td>
                         <td className="mono">{p.external_id ?? '—'}</td>
                         <td>
@@ -1750,7 +1764,7 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
           <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Comprobantes' }, { label: 'Estado' }, { label: 'Importe', right: true }, { label: 'Constancia', right: true }]}>
             {rows.map((p) => (
               <tr key={p.id}>
-                <td className="num">{fDate(p.received_at)}</td>
+                <td className="num">{fDay(p.received_at)}</td>
                 <td>
                   {p.payment_method?.name ?? '—'}
                   {p.external_id ? <div className="sub mono">{p.external_id}</div> : null}
@@ -1816,11 +1830,10 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const res = useLoad(() => hub.support.portalTickets.list({ size: 25, cursor }), [cursor]);
+  const res = useLoad(() => hub.support.portalTickets.list({ size: 25, cursor, state: ticketFilter }), [cursor, ticketFilter]);
+  const summaryRes = useLoad(() => hub.support.portalTickets.summary(), []);
   const rows = res.data?.data ?? [];
-  const openRows = rows.filter((t) => !['resolved', 'closed'].includes(t.status));
-  const closedRows = rows.filter((t) => ['resolved', 'closed'].includes(t.status));
-  const visibleRows = ticketFilter === 'open' ? openRows : ticketFilter === 'closed' ? closedRows : rows;
+  const counts = summaryRes.data ?? { all: 0, open: 0, closed: 0 };
   const meta = res.data?.meta;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null); setErrors({});
@@ -1849,10 +1862,10 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
     </form></Card> : null}
     <Card title="Mis tickets" icon="msg">
       <div className="card-b" style={{ paddingBottom: 0 }}>
-        <Seg label="Filtrar tickets" value={ticketFilter} onChange={(v) => setTicketFilter(v as typeof ticketFilter)} options={[{ id: 'open', label: `Abiertos (${openRows.length})` }, { id: 'closed', label: `Resueltos y cerrados (${closedRows.length})` }, { id: 'all', label: `Todos (${rows.length})` }]} />
+        <Seg label="Filtrar tickets" value={ticketFilter} onChange={(v) => { setTicketFilter(v as typeof ticketFilter); setCursor(null); }} options={[{ id: 'open', label: `Abiertos (${counts.open})` }, { id: 'closed', label: `Resueltos y cerrados (${counts.closed})` }, { id: 'all', label: `Todos (${counts.all})` }]} />
       </div>
-      {res.loading && !res.data ? <Loading inCard /> : !visibleRows.length ? <Empty icon="msg">{rows.length ? 'No hay tickets en esta vista.' : 'Aún no tiene tickets de soporte.'}</Empty> : <Table cols={[{ label: 'C\u00f3digo' }, { label: 'Asunto' }, { label: 'Tipo' }, { label: 'Prioridad' }, { label: '\u00daltima actividad' }, { label: 'Estado' }, { label: 'Acci\u00f3n', right: true }]}>
-        {visibleRows.map((t) => <tr key={t.id}><td className="mono nw" style={{ fontWeight: 700 }}>{t.number}</td><td><b>{t.subject}</b></td><td>{TICKET_TYPE_LABELS[t.type]}</td><td><Chip tone={t.priority === 'critical' || t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'info' : ''}>{TICKET_PRIORITY_LABELS[t.priority]}</Chip></td><td className="nw">{fDate(t.updated_at)}</td><td><TicketStatusChip status={t.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(t.id)}>Ver conversaci&#243;n &#8594;</button></td></tr>)}
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">{counts.all ? 'No hay tickets en esta vista.' : 'Aún no tiene tickets de soporte.'}</Empty> : <Table cols={[{ label: 'C\u00f3digo' }, { label: 'Asunto' }, { label: 'Tipo' }, { label: 'Prioridad' }, { label: '\u00daltima actividad' }, { label: 'Estado' }, { label: 'Acci\u00f3n', right: true }]}>
+        {rows.map((t) => <tr key={t.id}><td className="mono nw" style={{ fontWeight: 700 }}>{t.number}</td><td><b>{t.subject}</b></td><td>{TICKET_TYPE_LABELS[t.type]}</td><td><Chip tone={t.priority === 'critical' || t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'info' : ''}>{TICKET_PRIORITY_LABELS[t.priority]}</Chip></td><td className="nw">{fDay(t.updated_at)}</td><td><TicketStatusChip status={t.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(t.id)}>Ver conversaci&#243;n &#8594;</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -1903,7 +1916,7 @@ function SupportTicketPage({ id, back }: { id: string; back: () => void }) {
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a soporte', onClick: back }} title={ticket?.subject ?? 'Ticket'} lead={ticket ? `${ticket.number} \u00b7 Creado el ${fDate(ticket.created_at)}` : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>Prioridad {TICKET_PRIORITY_LABELS[ticket.priority]}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
+    <PageHead back={{ label: 'Volver a soporte', onClick: back }} title={ticket?.subject ?? 'Ticket'} lead={ticket ? `${ticket.number} \u00b7 Creado el ${fDay(ticket.created_at)}` : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>Prioridad {TICKET_PRIORITY_LABELS[ticket.priority]}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {msg ? <Alert tone={msg.startsWith('Enviamos') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
     {res.loading && !ticket ? <Loading /> : null}
@@ -1995,7 +2008,7 @@ function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) =
     </form></Card> : null}
     <Card title="Mis reclamos" icon="msg">
       {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">Aún no tiene reclamos registrados.</Empty> : <Table cols={[{ label: 'Código' }, { label: 'Tipo' }, { label: 'Estado' }, { label: 'Recibido' }, { label: 'Vence' }, { label: 'Acción', right: true }]}>
-        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{COMPLAINT_TYPE_LABELS[c.complaint_type]}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDate(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>Ver detalle →</button></td></tr>)}
+        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{COMPLAINT_TYPE_LABELS[c.complaint_type]}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDay(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>Ver detalle →</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -2006,12 +2019,12 @@ function PortalComplaintPage({ id, back }: { id: string; back: () => void }) {
   const res = useLoad(() => hub.support.portalComplaints.get(id), [id]);
   const complaint: PortalComplaint | null = res.data;
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a reclamos', onClick: back }} title={complaint?.code ?? 'Reclamo'} lead={complaint ? `Registrado el ${fDate(complaint.received_at)}` : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
+    <PageHead back={{ label: 'Volver a reclamos', onClick: back }} title={complaint?.code ?? 'Reclamo'} lead={complaint ? `Registrado el ${fDay(complaint.received_at)}` : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {res.loading && !complaint ? <Loading /> : null}
     {complaint ? <>
       <Alert tone="info" title={`Hoja ${complaint.code}`} text="Este es su registro en el Libro de Reclamaciones." />
-      <Card title="Detalle del reclamo" icon="msg"><CardBody><Kv rows={[["Código", complaint.code], ["Tipo", COMPLAINT_TYPE_LABELS[complaint.complaint_type]], ["Estado", COMPLAINT_STATUS_LABELS[complaint.status]], ["Recibido", fDate(complaint.received_at)], ["Fecha límite de respuesta", fDate(complaint.due_at)], ["Servicio", complaint.service_description], ["Monto", complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : 'No indicado'], ["Detalle de los hechos", complaint.detail], ["Pedido del consumidor", complaint.consumer_request]]} /></CardBody></Card>
+      <Card title="Detalle del reclamo" icon="msg"><CardBody><Kv rows={[["Código", complaint.code], ["Tipo", COMPLAINT_TYPE_LABELS[complaint.complaint_type]], ["Estado", COMPLAINT_STATUS_LABELS[complaint.status]], ["Recibido", fDay(complaint.received_at)], ["Fecha límite de respuesta", fDate(complaint.due_at)], ["Servicio", complaint.service_description], ["Monto", complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : 'No indicado'], ["Detalle de los hechos", complaint.detail], ["Pedido del consumidor", complaint.consumer_request]]} /></CardBody></Card>
       <Card title="Respuestas oficiales" icon="msg">{complaint.responses.length ? <div className="card-b" style={{ display: 'grid', gap: 14 }}>{complaint.responses.map((response, index) => <article key={`${response.sent_at}-${index}`} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{response.is_final ? 'Respuesta final' : 'Respuesta oficial'}</b><time className="sub">{new Date(response.sent_at).toLocaleString('es-PE')}</time></div><p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{response.body}</p></article>)}</div> : <CardBody><Empty>Aún no hay respuestas oficiales.</Empty></CardBody>}</Card>
     </> : null}
   </div>;
@@ -2106,7 +2119,7 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
     </FormGrid><Field label="Responsabilidades"><div style={{display:'flex',gap:14,flexWrap:'wrap'}}>{(Object.keys(CONTACT_ROLE_LABELS) as ContactRole[]).map(r=><label key={r}><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/> {CONTACT_ROLE_LABELS[r]}</label>)}</div></Field>
       {errors.version ? <Alert tone="warn" title={errors.version} /> : null}<button className="btn primary" type="submit" disabled={busy} style={{marginTop:12}}>{busy?'Guardando…':editing?'Guardar contacto':'Crear contacto'}</button>{editing ? <button className="btn" type="button" onClick={reset} style={{marginLeft:8}}>Cancelar</button> : null}
     </form></Card>
-    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDate(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
+    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDay(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
   </div>;
 }
 

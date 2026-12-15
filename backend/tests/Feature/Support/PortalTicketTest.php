@@ -190,6 +190,43 @@ final class PortalTicketTest extends IdentityTestCase
         return ['id' => $id, 'user' => User::query()->findOrFail(Contact::query()->findOrFail($id)->user_id)];
     }
 
+    public function test_state_filter_and_summary_group_tickets_across_all_pages(): void
+    {
+        $customer = $this->createCustomer('Cliente Estado SAC', '20100070996');
+        $contact = $this->createPortalContact($customer['id'], 'Contacto Estado', 'estado@cliente.test');
+        $other = $this->createCustomer('Cliente Ajeno SAC', '20000000044');
+
+        $open1 = $this->makeTicket($customer['id'], $contact['id'], 'Abierto 1'); // new
+        $open2 = $this->makeTicket($customer['id'], $contact['id'], 'Abierto 2');
+        $open2->update(['status' => 'waiting_customer']);
+        $this->makeTicket($customer['id'], $contact['id'], 'Resuelto')->update(['status' => 'resolved', 'resolved_at' => now()]);
+        $this->makeTicket($customer['id'], $contact['id'], 'Cerrado')->update(['status' => 'closed', 'resolved_at' => now(), 'closed_at' => now()]);
+        // Ticket resuelto de OTRO cliente: no debe contar ni aparecer.
+        $this->makeTicket($other['id'], null, 'De otro cliente')->update(['status' => 'resolved', 'resolved_at' => now()]);
+
+        $this->actAs($contact['user']);
+
+        $open = $this->getJson('/api/v1/portal/tickets?state=open')->assertOk()->json('data');
+        $this->assertCount(2, $open);
+        $this->assertEqualsCanonicalizing([$open1->id, $open2->id], array_column($open, 'id'));
+        foreach ($open as $ticket) {
+            $this->assertNotContains($ticket['status'], ['resolved', 'closed']);
+        }
+
+        $closed = $this->getJson('/api/v1/portal/tickets?state=closed')->assertOk()->json('data');
+        $this->assertCount(2, $closed);
+        foreach ($closed as $ticket) {
+            $this->assertContains($ticket['status'], ['resolved', 'closed']);
+        }
+
+        $this->assertCount(4, $this->getJson('/api/v1/portal/tickets?state=all')->assertOk()->json('data'));
+
+        $this->getJson('/api/v1/portal/tickets/summary')->assertOk()
+            ->assertJsonPath('data.all', 4)
+            ->assertJsonPath('data.open', 2)
+            ->assertJsonPath('data.closed', 2);
+    }
+
     private function makeTicket(string $customerId, ?string $contactId, string $subject): Ticket
     {
         return Ticket::query()->create(['number' => 'TIC-'.Str::upper(Str::random(8)), 'customer_id' => $customerId, 'contact_id' => $contactId, 'channel' => 'portal', 'status' => 'new', 'priority' => 'medium', 'subject' => $subject]);
