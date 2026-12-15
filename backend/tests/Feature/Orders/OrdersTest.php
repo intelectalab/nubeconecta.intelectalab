@@ -232,4 +232,44 @@ final class OrdersTest extends IdentityTestCase
         $this->assertProblem($response, 422, 'validation_failed');
         $this->assertSame('El campo razón social es obligatorio.', $response->json('errors.legal_name.0'));
     }
+
+    /** Hosting WHM (ficha con whm_package): crea producto activo + plan + precio y devuelve [product_id, plan_id]. */
+    private function whmPlan(): array
+    {
+        $category = DB::table('product_categories')->value('id');
+        $product = $this->postJson('/api/v1/admin/products', ['code' => 'WHMX', 'category_id' => $category, 'brand_id' => $this->brand, 'name' => 'Hosting WHM', 'billing_type' => 'recurring'])->assertCreated()->json('data.id');
+        $this->putJson("/api/v1/admin/products/{$product}/hosting-spec", ['whm_package' => 'plan-basico'])->assertCreated();
+        $plan = $this->postJson('/api/v1/admin/plans', ['product_id' => $product, 'code' => 'whm-m', 'name' => 'Mensual', 'cycle' => 'monthly'])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/admin/plan-prices', ['plan_id' => $plan, 'currency' => 'PEN', 'price_minor' => 2990, 'effective_from' => now()->subDay()->toDateString()])->assertCreated();
+
+        return [$product, $plan];
+    }
+
+    public function test_whm_hosting_line_requires_a_valid_domain_and_stores_it_normalized(): void
+    {
+        [, $plan] = $this->whmPlan();
+        $post = fn (array $item) => $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->customer, 'items' => [$item]], $this->key());
+
+        $missing = $post(['plan_id' => $plan]);
+        $this->assertProblem($missing, 422, 'validation_failed');
+        $this->assertArrayHasKey('items.0.domain', $missing->json('errors'));
+        $this->assertProblem($post(['plan_id' => $plan, 'config' => ['domain' => 'no es un dominio']]), 422, 'validation_failed');
+
+        $ok = $post(['plan_id' => $plan, 'config' => ['domain' => '  MiDominio.COM ']])->assertCreated();
+        $this->assertSame('midominio.com', $ok->json('data.items.0.config.domain'));
+        $this->assertSame('midominio.com', DB::table('order_items')->where('order_id', $ok->json('data.id'))->value('config') ? json_decode((string) DB::table('order_items')->where('order_id', $ok->json('data.id'))->value('config'), true)['domain'] : null);
+
+        // Líneas sin hosting WHM no exigen dominio.
+        $this->assertNull($this->order()['items'][0]['config']['domain'] ?? null);
+    }
+
+    public function test_product_exposes_requires_domain(): void
+    {
+        [$whm] = $this->whmPlan();
+        $this->getJson("/api/v1/admin/products/{$whm}")->assertOk()->assertJsonPath('data.requires_domain', true);
+        $this->getJson("/api/v1/admin/products/{$this->hourlyProduct}")->assertOk()->assertJsonPath('data.requires_domain', false);
+        $rows = collect($this->getJson('/api/v1/admin/products?size=50')->assertOk()->json('data'))->keyBy('id');
+        $this->assertTrue($rows[$whm]['requires_domain']);
+        $this->assertFalse($rows[$this->hourlyProduct]['requires_domain']);
+    }
 }

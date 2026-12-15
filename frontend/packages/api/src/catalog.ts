@@ -145,6 +145,8 @@ export interface Product extends Audit {
   /** true: venta en línea; false: por cotización. */
   sellable_online: boolean;
   custom: Record<string, unknown>;
+  /** true: hosting WHM; el pedido debe indicar el dominio. */
+  requires_domain?: boolean;
   category?: Pick<ProductCategory, 'id' | 'code' | 'name' | 'kind'>;
   plans?: Plan[];
   listings?: ProductListing[];

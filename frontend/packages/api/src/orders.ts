@@ -62,7 +62,7 @@ export interface OrderInput {
   brand_id?: string | null;
   currency?: Currency | null;
   notes?: string | null;
-  items: { plan_id: string; quantity?: number; description?: string | null }[];
+  items: { plan_id: string; quantity?: number; description?: string | null; config?: { domain?: string } }[];
 }
 
 export interface OrderPreviewLine {

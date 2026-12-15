@@ -37,7 +37,7 @@ final class ProductController extends ResourceController
 
     protected function with(): array
     {
-        return ['category:id,code,name,kind', 'plans.prices', 'listings'];
+        return ['category:id,code,name,kind', 'plans.prices', 'listings', 'hostingSpec:id,product_id,whm_package'];
     }
 
     protected function rules(Request $request, ?Model $model): array

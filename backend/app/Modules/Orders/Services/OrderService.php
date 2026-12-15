@@ -177,6 +177,14 @@ final class OrderService
                 $errors["items.{$i}.plan_id"] = ['El producto no se vende en la marca del pedido.'];
                 continue;
             }
+            $domain = null;
+            if ($product->requiresDomain()) {
+                $domain = strtolower(trim((string) ($item['config']['domain'] ?? '')));
+                if (preg_match('/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $domain) !== 1) {
+                    $errors["items.{$i}.domain"] = ['Indica el dominio del hosting (ej. midominio.com).'];
+                    continue;
+                }
+            }
             $price = $this->prices->current($plan->id, $currency);
             if ($price === null) {
                 $errors["items.{$i}.plan_id"] = ["El plan no tiene precio vigente en {$currency}."];
@@ -191,7 +199,7 @@ final class OrderService
                 'unit_price_minor' => $price->price_minor,
                 // Las claves reservadas (impuesto, ciclo, precio, tipo) las fija el servidor; el config del
                 // cliente no puede sobrescribirlas (evita, p. ej., marcar como exenta una linea gravada).
-                'config' => array_diff_key($item['config'] ?? [], array_flip(['cycle', 'plan_price_id', 'tax', 'kind'])) + ['cycle' => $plan->cycle, 'plan_price_id' => $price->id, 'tax' => $tax],
+                'config' => ($domain !== null ? ['domain' => $domain] : []) + array_diff_key($item['config'] ?? [], array_flip(['cycle', 'plan_price_id', 'tax', 'kind'])) + ['cycle' => $plan->cycle, 'plan_price_id' => $price->id, 'tax' => $tax],
                 'amount_minor' => OrderTotals::lineAmount($quantity, $price->price_minor), 'taxed' => $taxed,
             ];
             if ($price->setup_fee_minor > 0) {
