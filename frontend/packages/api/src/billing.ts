@@ -389,6 +389,71 @@ export interface CouponFilters {
   is_public?: 'true' | 'false';
 }
 
+/* ---------- Conciliación de la liquidación de la pasarela (settlement) ---------- */
+
+export type SettlementStatus = 'matched' | 'difference' | 'unmatched';
+export type SettlementTxType = 'charge' | 'refund' | 'chargeback' | 'adjustment';
+
+export const SETTLEMENT_STATUS_LABELS: Record<SettlementStatus, string> = {
+  matched: 'Cuadrada',
+  difference: 'Con diferencia',
+  unmatched: 'Sin pago',
+};
+
+export const SETTLEMENT_TYPE_LABELS: Record<SettlementTxType, string> = {
+  charge: 'Cobro',
+  refund: 'Reembolso',
+  chargeback: 'Contracargo',
+  adjustment: 'Ajuste',
+};
+
+/** Una fila del reporte de liquidación importado (payment_settlement_lines). */
+export interface SettlementLine {
+  id: string;
+  payment_method_id: string;
+  settlement_date: string | null;
+  transaction_type: SettlementTxType;
+  external_id: string;
+  gross_minor: number;
+  fee_minor: number;
+  net_minor: number;
+  currency: Currency;
+  payout_reference: string | null;
+  status: SettlementStatus;
+  matched_payment_id: string | null;
+  created_at: string | null;
+  version: number;
+}
+
+export interface SettlementFilters {
+  status?: SettlementStatus | '';
+  transaction_type?: SettlementTxType | '';
+  payment_method_id?: string;
+  from?: string;
+  to?: string;
+}
+
+/** Totales del panel de conciliación (comisiones retenidas y neto abonado). */
+export interface SettlementSummary {
+  lines: number;
+  matched: number;
+  difference: number;
+  unmatched: number;
+  gross_minor: number;
+  fee_minor: number;
+  net_minor: number;
+}
+
+/** Resultado de importar un CSV de liquidación. */
+export interface SettlementImportResult {
+  imported: number;
+  duplicated: number;
+  matched: number;
+  difference: number;
+  unmatched: number;
+  errors: string[];
+}
+
 interface Envelope<T> {
   data: T;
 }
@@ -484,6 +549,17 @@ function createPaymentsApi(http: HttpClient) {
       http.post<Envelope<PaymentPromise>>('/api/v1/admin/collections/promises', input, { idempotencyKey }).then(unwrap),
     resolvePromise: (id: string, status: 'kept' | 'broken', version: number, notes?: string, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<PaymentPromise>>(`/api/v1/admin/collections/promises/${enc(id)}/resolve`, { status, version, notes }, { idempotencyKey }).then(unwrap),
+
+    // Conciliación de la liquidación de la pasarela (settlement): ver = billing.payment.view, importar = billing.payment.validate.
+    settlements: (params: ListParams & { filter?: SettlementFilters } = {}) =>
+      http.get<CursorPage<SettlementLine>>(`/api/v1/admin/settlements${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, ...(params.filter ?? {}) })}`),
+    settlementSummary: (filter: { payment_method_id?: string; from?: string; to?: string } = {}) =>
+      http.get<Envelope<SettlementSummary>>(`/api/v1/admin/settlements/summary${toQuery({ ...filter })}`).then(unwrap),
+    /** Importa el CSV de liquidación (texto pegado o archivo). Sin clave de idempotencia: reimportar debe reprocesar; el backend deduplica por fila. */
+    importSettlements: (paymentMethodId: string, source: { csv?: string; file?: File }) =>
+      source.file
+        ? http.post<Envelope<SettlementImportResult>>('/api/v1/admin/settlements/import', formOf({ payment_method_id: paymentMethodId, file: source.file })).then(unwrap)
+        : http.post<Envelope<SettlementImportResult>>('/api/v1/admin/settlements/import', { payment_method_id: paymentMethodId, csv: source.csv ?? '' }).then(unwrap),
 
     portalSummary: () => http.get<Envelope<PortalSummary>>('/api/v1/portal/summary').then(unwrap),
     portalPaymentMethods: () => http.get<Envelope<PaymentMethodOption[]>>('/api/v1/portal/payment-methods').then(unwrap),
