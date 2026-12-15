@@ -90,7 +90,11 @@ function Ficha({ ov, reload, mockTab }: { ov: Awaited<ReturnType<typeof customer
       window.open(r.portal_url, '_blank', 'noopener');
       toast('Vista de cliente activada', 'El portal se abrió en otra pestaña (solo lectura, 30 min).');
     } catch (e) {
-      toast('No se pudo abrir la vista', errorText(e), 'err');
+      if (isProblem(e) && e.code === 'mfa_required') {
+        toast('Reingresa tu 2FA', 'Esta acción exige un segundo factor reciente: verifícalo desde tu menú de usuario y vuelve a intentarlo.', 'err');
+      } else {
+        toast('No se pudo abrir la vista', errorText(e), 'err');
+      }
     }
   };
 

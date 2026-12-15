@@ -28,8 +28,8 @@ final class ImpersonationTest extends IdentityTestCase
         // Impersonar (customers.customer.impersonate) es superadmin-only.
         $this->superadmin = $this->makeUser(['superadmin'], mfa: true);
         $this->actingAs($this->superadmin);
-        // Impersonar es un permiso sensible: exige MFA reciente (step-up). Simula una
-        // sesión con MFA verificada hace un momento.
+        // Impersonar ya NO es sensible (no exige MFA reciente); se deja una sesión con
+        // MFA verificada solo para que las aserciones no dependan del estado de 2FA.
         $this->withRecentMfa($this->superadmin);
         $entity = $this->postJson('/api/v1/admin/legal-entities', ['legal_name' => 'Entidad de Prueba SAC', 'tax_id' => '20000000001'])->assertCreated()->json('data.id');
         $brand = $this->postJson('/api/v1/admin/brands', ['code' => 'marca-a', 'name' => 'Marca A', 'portal_domain' => 'portal.marca-a.test', 'default_legal_entity_id' => $entity])->assertCreated()->json('data.id');
@@ -56,14 +56,15 @@ final class ImpersonationTest extends IdentityTestCase
         $this->withSession([AuthSessionManager::SESSION_KEY => $session->id]);
     }
 
-    public function test_impersonation_requires_recent_mfa_step_up(): void
+    public function test_impersonation_does_not_require_mfa_step_up(): void
     {
-        // Sin MFA reciente (sesión recién iniciada sin segundo factor), el step-up lo bloquea.
+        // Sin MFA reciente (sesión recién iniciada sin segundo factor): impersonar ya no es
+        // sensible, así que inicia igual (solo lectura, auditada).
         $this->flushSession();
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->superadmin);
 
-        $this->assertProblem($this->postJson("/api/v1/admin/customers/{$this->customer['id']}/impersonation"), 403, 'mfa_required');
+        $this->postJson("/api/v1/admin/customers/{$this->customer['id']}/impersonation")->assertOk();
     }
 
     public function test_admin_views_portal_read_only_and_everything_is_audited(): void
