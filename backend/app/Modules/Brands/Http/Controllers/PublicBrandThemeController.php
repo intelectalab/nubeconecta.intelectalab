@@ -60,6 +60,106 @@ final class PublicBrandThemeController
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $tokens
+     * @return array<string, string>  variables de color/fuente del mock para un modo
+     */
+    private static function surfaceVars(array $tokens, string $mode, string $font): array
+    {
+        $colors = $tokens['colors'] ?? null;
+        $palette = is_array($colors) && is_array($colors[$mode] ?? null) ? $colors[$mode] : [];
+        $dark = $mode === 'dark';
+        $primary = self::full((string) ($palette['primary'] ?? ''), '#0056b2');
+        $secondary = self::full((string) ($palette['secondary'] ?? ''), '#052a51');
+        $accent = self::full((string) ($palette['accent'] ?? ''), '#377f01');
+        $bg = self::full((string) ($palette['background'] ?? ''), $dark ? '#0f172a' : '#ffffff');
+        $fg = self::full((string) ($palette['text'] ?? ''), self::bestFg($bg));
+
+        return [
+            'primary' => $primary, 'pfg' => self::bestFg($primary), 'secondary' => $secondary, 'accent' => $accent,
+            'bg' => $bg, 'fg' => $fg, 'soft' => self::mix($bg, $primary, 0.08),
+            'line' => self::mix($bg, $fg, 0.14), 'mut' => self::mix($fg, $bg, 0.38), 'font' => $font,
+        ];
+    }
+
+    private static function full(string $hex, string $default): string
+    {
+        $h = strtolower(trim($hex));
+        if (preg_match('/^#[0-9a-f]{3}$/', $h)) {
+            $h = '#'.$h[1].$h[1].$h[2].$h[2].$h[3].$h[3];
+        }
+
+        return preg_match('/^#[0-9a-f]{6}$/', $h) === 1 ? $h : $default;
+    }
+
+    /** @return array{0:int,1:int,2:int} */
+    private static function rgb(string $hex): array
+    {
+        $h = ltrim($hex, '#');
+
+        return [(int) hexdec(substr($h, 0, 2)), (int) hexdec(substr($h, 2, 2)), (int) hexdec(substr($h, 4, 2))];
+    }
+
+    private static function lum(string $hex): float
+    {
+        $weights = [0.2126, 0.7152, 0.0722];
+        $acc = 0.0;
+        foreach (self::rgb($hex) as $i => $v) {
+            $c = $v / 255;
+            $c = $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+            $acc += $c * $weights[$i];
+        }
+
+        return $acc;
+    }
+
+    private static function contrast(string $a, string $b): float
+    {
+        $x = self::lum($a);
+        $y = self::lum($b);
+
+        return (max($x, $y) + 0.05) / (min($x, $y) + 0.05);
+    }
+
+    private static function bestFg(string $bg): string
+    {
+        return self::contrast($bg, '#ffffff') >= self::contrast($bg, '#111827') ? '#ffffff' : '#111827';
+    }
+
+    private static function mix(string $a, string $b, float $t): string
+    {
+        $A = self::rgb($a);
+        $B = self::rgb($b);
+        $out = '#';
+        foreach ($A as $i => $v) {
+            $out .= str_pad(dechex((int) round($v * (1 - $t) + $B[$i] * $t)), 2, '0', STR_PAD_LEFT);
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, mixed> $tokens */
+    private static function findFont(array $tokens): string
+    {
+        $found = '';
+        array_walk_recursive($tokens, function ($v, $k) use (&$found): void {
+            if ($found === '' && is_string($v) && $v !== '' && preg_match('/font/i', (string) $k) === 1) {
+                $found = $v;
+            }
+        });
+
+        return $found;
+    }
+
+    private static function fontCss(string $f): string
+    {
+        if ($f === '' || $f === 'Sistema') {
+            return 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+        }
+
+        return '"'.str_replace('"', '', $f).'",system-ui,sans-serif';
+    }
+
     /** @param array<string, mixed>|null $theme */
     private function present(Brand $brand, ?array $theme): array
     {

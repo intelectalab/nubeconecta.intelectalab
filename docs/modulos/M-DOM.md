@@ -158,7 +158,7 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 
 - **Emite:** `DomainExpiring` (interno, fecha real), `DomainCommercialDueSoon` (para la secuencia de BIL), `DomainRenewed`, `DomainOperationRequested`, `DomainOperationConfirmed`, `DomainOperationCompleted`, `DomainOperationRejected`, `DomainOrphanDetected`, `DomainCostChanged`.
 - **Escucha:** `InvoicePaid` (BIL) → renovar; `ServiceTerminated` (SRV) → desactivar renovación automática.
-- **Jobs:** `PurgeWhoisLookups` (diario, con `web_connector.whois.retention_days` definido); `SyncDomains` (frecuencia `domains.sync_frequency`, diaria); `NotifyDomainExpiry` (diario); `DetectOrphans` (aporta dominios huérfanos); `ReconcileDomainRenewals` (diario); `ExpireDomainConfirmations` (diario).
+- **Jobs:** `PurgeWhoisLookups` (diario, con `web_connector.whois.retention_days` definido); `SyncDomains` (frecuencia `domains.sync_frequency`, diaria); `NotifyDomainExpiry` (diario); `RenewCoveredDomains` (diario, RN-DOM-018); `DetectOrphans` (aporta dominios huérfanos); `ReconcileDomainRenewals` (diario); `ExpireDomainConfirmations` (diario).
 
 ## 10. Integraciones y conectores
 
@@ -171,6 +171,7 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 
 - `domains.customer_notice_days` ([30, 15, 7, 3])
 - `domains.internal_notice_days` ([30, 15, 7, 3])
+- `domains.covered_renewal_days_before` (15): renovación interna de dominios ya cubiertos por la fecha comercial (RN-DOM-018)
 - `domains.sync_frequency` (diaria)
 - `domains.confirmation_link_ttl_hours`
 - `portal.actions.dns_change.enabled` (false)
@@ -180,6 +181,7 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 
 - Registro e importación masiva de dominios
 - Fecha real y fecha comercial separadas
+- Renovación interna de dominios cubiertos por la fecha comercial
 - Alertas de vencimiento de dominios
 - Costo, precio y margen por dominio
 - Dominios huérfanos
@@ -211,6 +213,7 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 - Ninguna rutina de suspensión toca dominios.
 - Importar 150 dominios con 3 filas inválidas importa los válidos y reporta los 3.
 - `[hub_whois]`: registrador caído → `unknown`, nunca disponible; WHOIS con datos del titular → la respuesta no los incluye; consulta 11 del visitante sin captcha → 429 `captcha_required`; consulta por encima del límite → 429 `rate_limited` y no llega al registrador; `whois_lookups` no guarda la IP y no se edita.
+- Renovación interna: dominio con fecha comercial 15-mar-2028 y fecha real 10-ago-2027 → `RenewCoveredDomains` crea una sola operación `renewal` `domains.covered_renewal_days_before` días antes del 10-ago-2027, sin factura al cliente y con el costo registrado; servicio suspendido → sin operación y aviso interno.
 
 ## 14. Preguntas abiertas
 

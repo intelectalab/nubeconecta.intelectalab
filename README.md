@@ -1,6 +1,6 @@
-# AlojamientoPlus — Hub Central (Plataforma de Hosting & Gestión)
+# NubeConecta — Hub Central (Plataforma de Hosting & Gestión)
 
-Bienvenido al repositorio central de **AlojamientoPlus**. Este proyecto es una plataforma completa de facturación, aprovisionamiento, soporte y CRM para servicios de hosting, dominios y servidores cloud.
+Bienvenido al repositorio central de **NubeConecta**, el SaaS con que las empresas que venden hosting, dominios y servidores administran su negocio: facturación, aprovisionamiento, soporte y CRM, con un portal para sus clientes.
 
 ---
 
@@ -30,12 +30,12 @@ El proyecto está diseñado como un **monorepo** para que podamos trabajar los 4
 ├── api/                  # Contrato OpenAPI de la API (openapi.yaml)
 ├── plugins/hub-connector/# Plugin de WordPress que conecta la web comercial con el sistema
 ├── infra/                # Docker Compose de desarrollo y de producción, imágenes y scripts
-├── prototipo/            # Prototipos HTML de referencia (diseño original de la UI)
+├── prototipo/            # Prototipo funcional: web comercial, panel del proveedor y portal del cliente (index.html)
 ├── backlog/              # Matriz de requerimientos e historias para Jira
 └── docs/                 # Arquitectura, reglas de negocio y fichas de módulos (docs/modulos)
 ```
 
-> 💡 **Guía visual:** Si tienes dudas de cómo debe verse una pantalla, abre con dos clics los archivos de la carpeta `prototipo/` en tu navegador (`portal.html` y `panel.html`).
+> 💡 **Guía visual:** Si tienes dudas de cómo debe verse una pantalla, abre `prototipo/index.html` en tu navegador: entra a la landing (`prototipo/web/`) y desde ahí llegas al registro, al panel del proveedor (`panel.html`) y al portal del cliente (`portal.html`), enlazados entre sí. El mapa de todas las pantallas está en `prototipo/recorrido.html` y con los colores y el logo de NubeConecta (azul `#0056B2`, verde `#439B01`; logos en `frontend/apps/*/src/assets/brand/`).
 
 ---
 
@@ -43,8 +43,8 @@ El proyecto está diseñado como un **monorepo** para que podamos trabajar los 4
 
 ### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/Mbachi258/AlojamientoPlus-lINTELECTALAB.git
-cd AlojamientoPlus-lINTELECTALAB
+git clone https://github.com/intelectalab/nubeconecta.intelectalab.git
+cd nubeconecta.intelectalab
 ```
 
 ### 2. Levantar el Frontend (React + Vite)

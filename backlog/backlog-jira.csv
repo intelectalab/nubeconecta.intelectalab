@@ -1373,7 +1373,7 @@ Criterios de aceptación:
 
 Criterios de aceptación:
 - La identidad sale de `portal.central_identity` de la marca
-- Por defecto, AlojamientoPlus con la marca de origen en el encabezado
+- Por defecto, NubeConecta con la marca de origen en el encabezado
 - El portal y el carrito usan el tema de la marca de origen solo con `origin_brand`",391,bloque-D,WebConnector,High
 318,Epic,"Apariencia del portal, panel y correos","Épica del módulo Brands (BRD), bloque D: temas por marca con tokens de diseño, contraste mínimo, vista previa, publicación y reversión, aplicados al portal y el carrito, al panel y a los correos (la web pública usa su tema de WordPress). Ver docs/00 §25 y §26 y docs/modulos/M-BRD.md.",,bloque-D,Brands,High
 319,Story,Tokens de diseño por marca,"Como ventas, quiero definir logo, favicon, colores, tipografías, botones, bordes, encabezado y pie de cada marca para el portal, el panel y los correos, para cambiar la apariencia sin programar.

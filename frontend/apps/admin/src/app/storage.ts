@@ -48,7 +48,7 @@ export function useViewState<T>(key: string, initial: T | (() => T)): [T, (v: T 
   return [v, set];
 }
 
-/** Estado persistido en localStorage como JSON (clave con prefijo 'ap.'). */
+/** Estado persistido en localStorage como JSON (clave con prefijo 'nc.'). */
 export function useLocalPref<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
   const [v, setV] = useState<T>(() => {
     const raw = lsGet(key);

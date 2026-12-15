@@ -16,9 +16,9 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f1b2e; margin: 0; padding: 32px; background: #f4f6fb; line-height: 1.5; }
-  .sheet { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #d9e0ec; border-top: 4px solid #0a3fc4; border-radius: 10px; padding: 32px 36px; }
+  .sheet { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #d6e1ed; border-top: 4px solid #0056b2; border-radius: 10px; padding: 32px 36px; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e9eef7; padding-bottom: 16px; margin-bottom: 20px; }
-  .brand { font-size: 20px; font-weight: 800; color: #0a3fc4; }
+  .brand { font-size: 20px; font-weight: 800; color: #0056b2; }
   .doc-no { text-align: right; }
   .doc-no .label { font-size: 11px; letter-spacing: .04em; color: #5d6b84; text-transform: uppercase; }
   .doc-no .no { font-size: 18px; font-weight: 800; }

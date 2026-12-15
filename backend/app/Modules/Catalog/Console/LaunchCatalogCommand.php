@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 final class LaunchCatalogCommand extends AbstractCatalogLoader
 {
-    protected $signature = 'hub:catalog:launch {--brand=alojamientoplus : Código de la marca destino}';
+    protected $signature = 'hub:catalog:launch {--brand=nubeconecta : Código de la marca destino}';
 
     protected $description = 'Carga el catálogo de lanzamiento (idempotente; no modifica lo ya existente)';
 

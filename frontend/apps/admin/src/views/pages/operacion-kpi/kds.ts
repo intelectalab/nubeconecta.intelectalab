@@ -305,7 +305,7 @@ export function kdRows(k: KpiDef, F: KpiFilter): KdRow[] {
         a += BRAND_SHARE[b.id];
         if (t <= a) return b.id;
       }
-      return 'ap';
+      return 'nc';
     },
     d: () => addD(st, ri(0, span)),
     past: (a, b) => addD(TODAY, -ri(a, b)),

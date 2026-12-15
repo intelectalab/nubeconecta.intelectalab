@@ -1,0 +1,27 @@
+{
+  "description": "Biblioteca inicial de condiciones para propuestas de proyecto a medida (docs/00 §30, historia 531). Se carga en la organización del proveedor al activarse la función custom_projects; cada proveedor la edita a su gusto. Texto genérico, sin datos de clientes.",
+  "clauses": [
+    {"kind": "includes", "tags": ["cloud", "implementacion"], "body": "Diseño e implementación de la arquitectura descrita en el informe técnico de referencia."},
+    {"kind": "includes", "tags": ["cloud", "implementacion"], "body": "Configuración de los servicios detallados en el alcance de cada fase."},
+    {"kind": "includes", "tags": ["documentacion"], "body": "Documentación técnica de cada fase implementada."},
+    {"kind": "includes", "tags": ["capacitacion"], "body": "Una sesión de transferencia de conocimiento al equipo del cliente por fase."},
+    {"kind": "includes", "tags": ["alcance"], "body": "Una ronda de ajustes técnicos por fase, dentro del alcance original."},
+    {"kind": "includes", "tags": ["entrega"], "body": "Acta de aceptación al término de cada fase."},
+    {"kind": "includes", "tags": ["soporte"], "body": "Soporte por correo durante los días indicados después de entregar cada fase, para consultas sobre lo entregado."},
+    {"kind": "excludes", "tags": ["cloud", "costos"], "body": "Consumo de servicios del proveedor de nube (servidores, bases de datos, almacenamiento, transferencia y otros), que el proveedor factura directamente al cliente."},
+    {"kind": "excludes", "tags": ["desarrollo"], "body": "Desarrollo de aplicaciones o software. Se asume que el código lo entrega un tercero listo para desplegar."},
+    {"kind": "excludes", "tags": ["soporte"], "body": "Soporte mensual recurrente, administración continua o monitoreo proactivo posterior a la entrega; se cotizan aparte."},
+    {"kind": "excludes", "tags": ["soporte"], "body": "Guardia 24/7 y atención de incidentes fuera del horario de oficina, salvo contrato de soporte aparte."},
+    {"kind": "excludes", "tags": ["cloud", "iac"], "body": "Infraestructura como código completa (Terraform o CloudFormation); se cotiza como entregable adicional."},
+    {"kind": "excludes", "tags": ["migracion"], "body": "Migración de datos desde sistemas anteriores, ETL o transformación de información."},
+    {"kind": "excludes", "tags": ["auditoria"], "body": "Auditorías externas formales (ISO 27001, SOC 2, PCI-DSS)."},
+    {"kind": "excludes", "tags": ["alcance"], "body": "Cambios de alcance fuera de la ronda de ajustes incluida; se cotizan por horas adicionales."},
+    {"kind": "assumption", "tags": ["cloud", "accesos"], "body": "El cliente cuenta con una cuenta activa en el proveedor de nube o autoriza crearla, y da acceso administrativo durante la implementación."},
+    {"kind": "assumption", "tags": ["plazos"], "body": "El cliente entrega a tiempo los accesos, la información y las aprobaciones que cada fase necesita."},
+    {"kind": "assumption", "tags": ["fases"], "body": "Las fases se ejecutan en orden. Las fases condicionadas se activan solo cuando se cumple la condición documentada."},
+    {"kind": "assumption", "tags": ["alcance"], "body": "Los cambios mayores de arquitectura durante la implementación requieren acuerdo formal y pueden generar costos adicionales."},
+    {"kind": "clarification", "tags": ["cloud", "costos"], "body": "Los montos de consumo del proveedor son referenciales y bajo demanda en la región indicada; los factura el proveedor según el uso real."},
+    {"kind": "clarification", "tags": ["recuperacion"], "body": "La recuperación sin pérdida cubre fallas de instancia o de zona dentro de la región; la protección ante la caída de una región completa se cotiza aparte."},
+    {"kind": "condition", "tags": ["pago"], "body": "Cada fase se factura al firmarse su acta de aceptación."}
+  ]
+}

@@ -158,7 +158,7 @@ function AuthFrame({ children }: { children: ReactNode }) {
       <main className="auth-card card" aria-labelledby="authTtl">
         <div className="auth-brand">
           <span className="auth-logo">
-            <LogoMark />
+            <LogoMark variant="color" />
           </span>
           <div>
             <b>NubeConecta</b>

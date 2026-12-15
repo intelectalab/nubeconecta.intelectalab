@@ -133,7 +133,7 @@ function CrmDemo({ param }: { param?: string | null }) {
         { id: 'ch', label: 'Canal de origen', type: 'select', options: CHANNELS, value: 'WhatsApp' },
         { id: 'prod', label: 'Interés', type: 'select', options: LPROD, value: LPROD[0] },
         { id: 'owner', label: 'Ejecutivo', type: 'select', options: EJEC, value: EJEC[0] },
-        { id: 'brand', label: 'Marca', type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'ap' : brand },
+        { id: 'brand', label: 'Marca', type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'nc' : brand },
       ],
       submit: 'Crear prospecto',
       onSubmit: (v) => {

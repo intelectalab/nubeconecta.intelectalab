@@ -7,7 +7,7 @@
 
 Las webs públicas de las marcas se construyen en **WordPress Multisite** (un sitio por marca, con su dominio, tema, logo y colores) y muestran, mediante el plugin propio **Hub Connector**, todo lo que vive en el sistema: catálogo y precios, buscador de dominios, botones de contratar, formularios, datos de contacto, documentos legales, Libro de Reclamaciones, asistente y estado de los servicios. El sistema **no tiene CMS**: páginas, menús, FAQ, blog, base de conocimientos, página 404, SEO y palabras clave, aviso de cookies, píxeles y CSS personalizado se administran en WordPress.
 
-Este módulo es el lado del sistema de esa conexión: registra los sitios WordPress de cada marca, emite sus tokens de solo lectura, avisa al plugin por webhook firmado cuando cambia lo que muestra, ofrece el generador de shortcodes y la API de lectura que consume el plugin, y guarda lo que el plugin muestra pero WordPress no debe guardar: los formularios (con sus envíos), los datos de contacto por marca y los documentos legales versionados con su aceptación registrada. El carrito, el pago y el portal siguen en el sistema central en alojamientoplus.com.
+Este módulo es el lado del sistema de esa conexión: registra los sitios WordPress de cada marca, emite sus tokens de solo lectura, avisa al plugin por webhook firmado cuando cambia lo que muestra, ofrece el generador de shortcodes y la API de lectura que consume el plugin, y guarda lo que el plugin muestra pero WordPress no debe guardar: los formularios (con sus envíos), los datos de contacto por marca y los documentos legales versionados con su aceptación registrada. El carrito, el pago y el portal siguen en el sistema central en nubeconecta.com.
 
 **Decisión de módulos:** WCN reemplaza al antiguo módulo Cms (código WEB). Los temas por marca pasan a BRD y solo aplican al portal y el carrito, al panel y a los correos (`docs/modulos/M-BRD.md`); el Libro de Reclamaciones sigue en LRC; el catálogo, los servicios personalizados y sus categorías en CAT. El plugin es un entregable aparte del área de desarrollo (`docs/13`), con su propio repositorio de código PHP para WordPress.
 
@@ -54,6 +54,9 @@ Este módulo es el lado del sistema de esa conexión: registra los sitios WordPr
 | `legal_documents` | brand_id, kind (`terms`/`privacy`/`refunds`/`sla`/`acceptable_use`/`legal_notice`), product_category_id, locale, title, slug, published_version_id, deleted_at | Uno por marca, tipo, idioma y tipo de servicio |
 | `legal_document_versions` | legal_document_id, version_number, version_label, body, change_summary, legal_reviewed_by, legal_reviewed_at, effective_at, status (`draft`/`published`/`superseded`), published_at, published_by, superseded_at | Una sola vigente; publicar exige validación legal |
 | `legal_acceptances` | legal_document_version_id, customer_id, user_id, context (`checkout`/`signup`/`portal`), checkout_session_id, ip_hash, user_agent_hash | Solo inserción |
+| `site_templates` | code, name, segment (`smb_b2b`/`cloud_vps`/`entrepreneurs`/`education`/`agency`/`enterprise`), description, preview_file_id, status (`draft`/`published`/`retired`), sort_order | Biblioteca de plantillas de sitio WordPress por segmento |
+| `site_template_versions` | site_template_id, version_label, manifest, package_file_id, changelog, status (`draft`/`published`/`superseded`), published_at, published_by | Versión con manifiesto y paquete del tema; una sola publicada |
+| `site_template_installs` | brand_id, site_template_version_id, wp_site_id, brand_theme_version_id, status (`queued`/`provisioning`/`preview_ready`/`published`/`failed`/`cancelled`), preview_url, steps, attempts, error_message, started_at, finished_at, published_at, idempotency_key | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación |
 
 ## 4. Casos de uso y flujos
 
@@ -301,9 +304,33 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 - Documentos legales de cada marca y validación de la asesoría legal (D-27).
 - Conservación de los envíos de formularios (`web_connector.forms.submission_retention_days`) con la política de privacidad.
 
+## 15. Ampliación de docs/00 §28: plantillas de sitio
+
+- **Propósito:** ofrecer a cada marca (y a cada proveedor de NubeConecta cuyo plan lo incluya) sitios WordPress listos por segmento, instalados en minutos y conectados al sistema por shortcodes.
+- **Flujo:** el diseño sube una versión con manifiesto y paquete → `admin` la publica (RN-WCN-021) → ventas instala la plantilla para una marca → `InstallSiteTemplate` crea el subsitio, instala tema, patrones y páginas, crea el token del Hub Connector y deja la vista previa → `admin` publica con el dominio de la marca (RN-WCN-022). Máquina 36 de `docs/03`.
+- **Permisos:** `web_connector.site_template.view` / `create` / `update`, `web_connector.site_template_version.view` / `create` / `approve` (admin); `web_connector.site_template_install.view` / `create` / `update` (admin, sales) y `web_connector.site_template_install.approve` (admin).
+- **Pantallas:** P-WCN-14 Plantillas de sitio; P-WCN-15 Detalle de plantilla y versiones; P-WCN-16 Instalar plantilla para una marca.
+- **Jobs y eventos:** `InstallSiteTemplate`; `SiteTemplateVersionPublished`, `SiteTemplateInstallPreviewReady`, `SiteTemplateInstallFailed`, `SiteTemplateInstallPublished`.
+- **Ajustes:** `web_connector.site_templates.preview_hours`, `web_connector.site_templates.max_attempts`, `web_connector.site_templates.network_url` (por definir, D-39).
+- **Pruebas obligatorias:** una sola versión publicada por plantilla; instalar con una versión `draft` → 422; un inquilino sin la función `site_templates` → 403; la plantilla instalada no contiene precios escritos; publicar crea el sitio en `wp_sites` y su token.
+- **Historias del backlog:**
+  - **Plantillas de sitio WordPress:** Biblioteca de plantillas de sitio; Versiones de plantilla con manifiesto; Instalación de plantilla con vista previa; Publicación del sitio instalado.
+
+## 16. Widget embebible para webs a medida
+
+- **Propósito:** que un proveedor con web a medida (no WordPress) muestre los mismos bloques que los shortcodes con un solo script (`docs/15-widget-embebible.md`).
+- **Modelo:** `wp_sites.kind` = `embed` (sin webhook, con orígenes permitidos) y claves publicables `wp_site_tokens.scope` = `embed`.
+- **Reglas:** RN-WCN-023 y RN-WCN-024.
+- **Pantallas:** P-WCN-01 (Conectar web a medida), P-WCN-02 (clave publicable, fragmento y orígenes) y P-WCN-03 (pestaña Web a medida del generador).
+- **Ajustes:** `web_connector.embed.cache_seconds`, `web_connector.embed.max_origins`, `web_connector.embed.requests_per_minute`.
+- **Historias del backlog:**
+  - **Widget embebible para webs a medida:** Sitio de tipo web a medida y clave publicable; Validación de origen y límites de la clave publicable; Script hub-embed.js con Shadow DOM; Bloques del widget equivalentes a los shortcodes; Código para web a medida en el generador; Página de prueba y pruebas del widget.
+
 ## Anexo: nombres fuera del contrato
 
 - Clave de permiso `web_connector` y código WCN (docs/00 §26), que reemplazan a `cms` y WEB.
 - Tablas `wp_sites`, `wp_site_tokens`, `wp_cache_invalidations`, `web_forms`, `web_form_fields`, `web_form_submissions` y `brand_contact_points` (docs/00 §26); `legal_documents`, `legal_document_versions` y `legal_acceptances` pasan del antiguo WEB a WCN.
 - Esquema de seguridad `wpSiteToken` del OpenAPI y endpoints `GET /public/wp/site`, `/public/wp/catalog/*`, `/public/wp/promotions/{id}`, `/public/wp/contact`, `/public/wp/legal-documents/{kind}`, `/public/wp/forms/{code}`, `/public/wp/service-status` y `POST /public/web-forms/{code}/submissions`; por docs/00 §27, `GET /public/wp/servers` (WCN), `GET /public/wp/whois` (DOM) y `GET /public/wp/complaint-form` (LRC), bloques `hub-connector/whois` y `hub-connector/servidores` y la ruta de reenvío del plugin `/wp-json/hub-connector/v1/whois`.
 - Jobs `SendWpCacheInvalidations`, `RouteWebFormSubmission`, `PurgeWebFormSubmissions`, `ExpireWpSiteTokens`; ruta REST del plugin `/wp-json/hub-connector/v1/invalidate`.
+- Alcance de docs/00 §28: tablas `site_templates`, `site_template_versions` y `site_template_installs`, job `InstallSiteTemplate`.
+- Widget embebible (docs/15): columna `wp_sites.kind`, alcance `embed` de `wp_site_tokens`, ruta `/embed/v1/hub-embed.js`, código `origin_not_allowed`.

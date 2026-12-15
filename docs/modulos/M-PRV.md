@@ -30,7 +30,7 @@ Registra a cualquier proveedor (los actuales y los que traiga el cliente) con su
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `providers` | name, type (`hosting`/`server`/`cloud`/`registrar`/`email`/`ssl`/`cdn`/`bulk_email`/`payment`/`einvoice`/`saas`/`dns`/`ai`/`other`), portal_url, cost_currency, sla_notes, origin (`company`/`customer`), customer_id (si es aportado), notes_internal, deleted_at | Datos, no código |
+| `providers` | name, type (`hosting`/`server`/`cloud`/`storage`/`registrar`/`email`/`ssl`/`cdn`/`bulk_email`/`payment`/`einvoice`/`saas`/`dns`/`ai`/`other`), portal_url, cost_currency, sla_notes, origin (`company`/`customer`), customer_id (si es aportado), notes_internal, deleted_at | Datos, no código |
 | `provider_accounts` | provider_id, label, connector (código o `manual`), capabilities (jsonb, último resultado), renewal_date, cost_minor, cost_currency, billing_cycle, status, owner (`company`/`customer`), last_tested_at, last_test_result | Una por cuenta real |
 | `provider_contacts` | provider_id, name, email, phone, role (`sales`/`support`/`billing`/`technical`) | |
 

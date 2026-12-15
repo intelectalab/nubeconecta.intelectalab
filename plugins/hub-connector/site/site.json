@@ -58,27 +58,27 @@
   },
   "templates": {
     "page": {"title": "Página NubeConecta", "description": "Página a todo el ancho con cabecera y pie de la marca.", "file": "templates/page.html"},
-    "404": {"title": "Página no encontrada", "description": "404 de la marca (prototipo/404-alojamientoplus.html).", "file": "templates/404.html"}
+    "404": {"title": "Página no encontrada", "description": "404 de la marca (prototipo/404-nubeconecta.html).", "file": "templates/404.html"}
   },
   "styles": {
     "palette": [
-      {"slug": "navy", "name": "Azul noche", "color": "#08142e"},
-      {"slug": "navy-2", "name": "Azul noche claro", "color": "#0d1d40"},
-      {"slug": "blue", "name": "Azul marca", "color": "#0a3fc4"},
-      {"slug": "blue-600", "name": "Azul marca oscuro", "color": "#0835a6"},
-      {"slug": "green", "name": "Verde marca", "color": "#5f9a32"},
-      {"slug": "green-600", "name": "Verde marca oscuro", "color": "#4e8228"},
-      {"slug": "yellow", "name": "Amarillo rayo", "color": "#f2b71a"},
-      {"slug": "bg", "name": "Fondo claro", "color": "#f4f7fc"},
-      {"slug": "ink", "name": "Texto", "color": "#0f1a33"},
-      {"slug": "muted", "name": "Texto secundario", "color": "#52607a"},
-      {"slug": "line", "name": "Borde", "color": "#dbe3f2"},
+      {"slug": "navy", "name": "Azul noche", "color": "#052a51"},
+      {"slug": "navy-2", "name": "Azul noche claro", "color": "#0a3563"},
+      {"slug": "blue", "name": "Azul marca", "color": "#0056b2"},
+      {"slug": "blue-600", "name": "Azul marca oscuro", "color": "#004085"},
+      {"slug": "green", "name": "Verde marca", "color": "#439b01"},
+      {"slug": "green-600", "name": "Verde marca oscuro", "color": "#377f01"},
+      {"slug": "yellow", "name": "Amarillo aviso", "color": "#f2b71a"},
+      {"slug": "bg", "name": "Fondo claro", "color": "#f5f9fc"},
+      {"slug": "ink", "name": "Texto", "color": "#052a51"},
+      {"slug": "muted", "name": "Texto secundario", "color": "#495969"},
+      {"slug": "line", "name": "Borde", "color": "#cdddef"},
       {"slug": "white", "name": "Blanco", "color": "#ffffff"}
     ],
     "fonts": [
-      {"slug": "poppins", "name": "Poppins", "fontFamily": "Poppins, 'Segoe UI', system-ui, sans-serif"},
-      {"slug": "jakarta", "name": "Plus Jakarta Sans", "fontFamily": "'Plus Jakarta Sans', Inter, 'Segoe UI', system-ui, sans-serif"},
-      {"slug": "mono", "name": "JetBrains Mono", "fontFamily": "'JetBrains Mono', ui-monospace, Consolas, monospace"}
+      {"slug": "poppins", "name": "Red Hat Display", "fontFamily": "'Red Hat Display', 'Segoe UI', system-ui, sans-serif"},
+      {"slug": "jakarta", "name": "Red Hat Text", "fontFamily": "'Red Hat Text', 'Segoe UI', system-ui, sans-serif"},
+      {"slug": "mono", "name": "Red Hat Mono", "fontFamily": "'Red Hat Mono', ui-monospace, Consolas, monospace"}
     ],
     "global": {
       "color": {"background": "var(--wp--preset--color--white)", "text": "var(--wp--preset--color--ink)"},

@@ -3,13 +3,13 @@
   "source": "`docs/00-requerimientos.md` secciones 5, 8, 21, 23, 25, 26 y 27; `docs/01-contrato-de-nombres.md` (Permisos y Roles). Detalle en docs/05-permisos-y-roles.md",
   "permission_format": "<module_key>.<entity>.<action>",
   "pattern_rules": {
-    "segment_wildcard": "'*' reemplaza exactamente un segmento: 'customers.*.view' = ver toda entidad del módulo customers",
-    "module_wildcard": "'<module_key>.*' equivale a '<module_key>.*.*' (todas las entidades y acciones del módulo)",
+    "segment_wildcard": "'*' reemplaza exactamente un segmento: 'customers.*.view' = ver toda entidad del mÃ³dulo customers",
+    "module_wildcard": "'<module_key>.*' equivale a '<module_key>.*.*' (todas las entidades y acciones del mÃ³dulo)",
     "global_wildcard": "'*' solo se permite en los roles admin y superadmin",
-    "resolution": "Se expanden los patrones contra permissions.json (generado desde OpenAPI). 'deny' se aplica después de 'permissions' y siempre gana. Un patrón que no coincide con ningún permiso existente hace fallar el seeder.",
+    "resolution": "Se expanden los patrones contra permissions.json (generado desde OpenAPI). 'deny' se aplica despuÃ©s de 'permissions' y siempre gana. Un patrÃ³n que no coincide con ningÃºn permiso existente hace fallar el seeder.",
     "scope_values": {
-      "organization": "Todos los registros de la organización operadora (organization_id)",
-      "assigned": "Solo registros asignados al usuario (tareas, tickets, recursos o concesiones de bóveda) y vigentes",
+      "organization": "Todos los registros de la organizaciÃ³n operadora (organization_id)",
+      "assigned": "Solo registros asignados al usuario (tareas, tickets, recursos o concesiones de bÃ³veda) y vigentes",
       "own_created": "Solo registros creados por el usuario",
       "customer": "Solo registros del cliente (customer_id) al que pertenece el contacto del usuario"
     }
@@ -44,7 +44,7 @@
       "restrictions": [
         {
           "code": "break_glass_privileged",
-          "description": "Acceso total (comodín '*'); cuenta break-glass de uso excepcional. Sus acciones se auditan igual que las demás y se marcan como privilegiadas (actor_privileged); su registro de auditoría es visible solo para superadmin. Único rol con gestión de roles y permisos (identity.role.*, identity.permission.*), política de seguridad (identity.security_policy.*) y suplantación de clientes (customers.customer.impersonate)."
+          "description": "Acceso total (comodÃ­n '*'); cuenta break-glass de uso excepcional. Sus acciones se auditan igual que las demÃ¡s y se marcan como privilegiadas (actor_privileged); su registro de auditorÃ­a es visible solo para superadmin. Ãšnico rol con gestiÃ³n de roles y permisos (identity.role.*, identity.permission.*), polÃ­tica de seguridad (identity.security_policy.*) y suplantaciÃ³n de clientes (customers.customer.impersonate)."
         }
       ]
     },
@@ -71,47 +71,55 @@
       "restrictions": [
         {
           "code": "no_self_validation",
-          "description": "No valida un pago (billing.payment.validate) que registró él mismo; si es el único usuario disponible, la validación queda en auditoría con motivo obligatorio."
+          "description": "No valida un pago (billing.payment.validate) que registrÃ³ Ã©l mismo; si es el Ãºnico usuario disponible, la validaciÃ³n queda en auditorÃ­a con motivo obligatorio."
         },
         {
           "code": "approves_suspensions_refunds_exemptions",
-          "description": "Único rol que aprueba suspensiones manuales, reembolsos (billing.refund.authorize), exenciones de suspensión y terminación tras suspensión."
+          "description": "Ãšnico rol que aprueba suspensiones manuales, reembolsos (billing.refund.authorize), exenciones de suspensiÃ³n y terminaciÃ³n tras suspensiÃ³n."
         },
         {
           "code": "approves_contracts",
-          "description": "Único rol que aprueba contratos antes de enviarlos (contracts.contract.approve)."
+          "description": "Ãšnico rol que aprueba contratos antes de enviarlos (contracts.contract.approve)."
         },
         {
           "code": "general_settings_only_admin",
-          "description": "Único rol que cambia ajustes generales (settings.setting.update)."
+          "description": "Ãšnico rol que cambia ajustes generales (settings.setting.update)."
         },
         {
           "code": "vault_reveal_requires_grant",
-          "description": "Revelar exige además una concesión vigente en secret_grants sobre ese secreto."
+          "description": "Revelar exige ademÃ¡s una concesiÃ³n vigente en secret_grants sobre ese secreto."
         },
         {
           "code": "configures_assistant",
-          "description": "Único rol que configura el asistente con IA (assistant.profile.*), los ajustes de compra en línea y los tipos de servicio personalizados (catalog.service_type.create, catalog.service_type.update, catalog.service_type.delete)."
+          "description": "Ãšnico rol que configura el asistente con IA (assistant.profile.*), los ajustes de compra en lÃ­nea y los tipos de servicio personalizados (catalog.service_type.create, catalog.service_type.update, catalog.service_type.delete)."
         },
         {
           "code": "publishes_themes",
-          "description": "Único rol que publica o revierte el tema de una marca para el portal, el panel y los correos (brands.theme.approve), siempre con la verificación de contraste mínimo vigente."
+          "description": "Ãšnico rol que publica o revierte el tema de una marca para el portal, el panel y los correos (brands.theme.approve), siempre con la verificaciÃ³n de contraste mÃ­nimo vigente."
         },
         {
           "code": "connects_wordpress_sites",
-          "description": "Único rol que registra o da de baja sitios WordPress (web_connector.site.create, web_connector.site.delete) y crea, ve o revoca los tokens de solo lectura del plugin (web_connector.site_token.*), con MFA reciente para crear tokens."
+          "description": "Ãšnico rol que registra o da de baja sitios WordPress (web_connector.site.create, web_connector.site.delete) y crea, ve o revoca los tokens de solo lectura del plugin (web_connector.site_token.*), con MFA reciente para crear tokens."
         },
         {
           "code": "answers_complaints",
-          "description": "Responde hojas del Libro de Reclamaciones y solicitudes de datos personales junto con documentación (complaints.*)."
+          "description": "Responde hojas del Libro de Reclamaciones y solicitudes de datos personales junto con documentaciÃ³n (complaints.*)."
         },
         {
           "code": "security_policy_and_roles",
-          "description": "Único rol que cambia la política de seguridad (identity.security_policy.update), crea, copia o edita roles y su matriz de permisos (identity.role.*) y revoca dispositivos de confianza de otros usuarios (identity.trusted_device.delete)."
+          "description": "Ãšnico rol que cambia la polÃ­tica de seguridad (identity.security_policy.update), crea, copia o edita roles y su matriz de permisos (identity.role.*) y revoca dispositivos de confianza de otros usuarios (identity.trusted_device.delete)."
         },
         {
           "code": "deletes_test_complaints",
-          "description": "Único rol que marca una hoja del Libro de Reclamaciones como prueba y elimina hojas de prueba (complaints.complaint.delete), con MFA reciente; las hojas reales no se eliminan."
+          "description": "Ãšnico rol que marca una hoja del Libro de Reclamaciones como prueba y elimina hojas de prueba (complaints.complaint.delete), con MFA reciente; las hojas reales no se eliminan."
+        },
+        {
+          "code": "operates_tenants",
+          "description": "Ãšnico rol que crea, suspende, cancela, cierra y exporta proveedores (tenancy.tenant_account.*), administra los planes y complementos de NubeConecta (tenancy.saas_plan.*, tenancy.saas_addon.*) y los dominios de proveedores; suspender, cerrar y exportar exigen MFA reciente. Solo tiene efecto en la organizaciÃ³n operadora."
+        },
+        {
+          "code": "runs_external_migrations_and_templates",
+          "description": "Ãšnico rol que crea y ejecuta migraciones desde otros sistemas (automation.external_migration.*), crea plantillas de sitio y publica sus versiones y los sitios instalados (web_connector.site_template_version.approve, web_connector.site_template_install.approve)."
         }
       ]
     },
@@ -165,7 +173,10 @@
         "dashboard.kpi_web.view",
         "dashboard.kpi_target.view",
         "automation.rich_text.*",
-        "automation.rich_text_version.view"
+        "automation.rich_text_version.view",
+        "tenancy.saas_plan.view",
+        "tenancy.tenant_account.view",
+        "tenancy.tenant_signup.*"
       ],
       "deny": [
         "vault.*",
@@ -182,7 +193,11 @@
         "customers.customer.impersonate",
         "web_connector.site_template.*",
         "web_connector.site_template_version.*",
-        "web_connector.site_template_install.approve"
+        "web_connector.site_template_install.approve",
+        "web_connector.site_template.create",
+        "web_connector.site_template.update",
+        "web_connector.site_template_version.create",
+        "web_connector.site_template_version.approve"
       ],
       "restrictions": [
         {
@@ -195,7 +210,7 @@
             "helpdesk.ticket.view"
           ],
           "scope": "own_created",
-          "description": "Ve los tickets que creó."
+          "description": "Ve los tickets que creÃ³."
         },
         {
           "code": "service_map_customer_view",
@@ -203,7 +218,7 @@
         },
         {
           "code": "web_connector_editor",
-          "description": "Administra formularios, datos de contacto por marca y documentos legales (publica versiones validadas por la asesoría legal), usa el generador de shortcodes y pide renovar la caché de los sitios (web_connector.*); no registra ni da de baja sitios ni ve o maneja los tokens del plugin."
+          "description": "Administra formularios, datos de contacto por marca y documentos legales (publica versiones validadas por la asesorÃ­a legal), usa el generador de shortcodes y pide renovar la cachÃ© de los sitios (web_connector.*); no registra ni da de baja sitios ni ve o maneja los tokens del plugin."
         },
         {
           "code": "assistant_conversations",
@@ -215,11 +230,11 @@
         },
         {
           "code": "catalog_packages_editor",
-          "description": "Administra fichas por marca, fichas técnicas de hosting y VPS y extensiones de dominio (catalog.product_listing.*, catalog.hosting_package_spec.*, catalog.vps_plan_spec.*, catalog.domain_extension.* salvo delete); no ve costos sin finance.cost.view ni cambia precios (catalog.plan_price.*, catalog.domain_tld_price.*), que quedan en admin."
+          "description": "Administra fichas por marca, fichas tÃ©cnicas de hosting y VPS y extensiones de dominio (catalog.product_listing.*, catalog.hosting_package_spec.*, catalog.vps_plan_spec.*, catalog.domain_extension.* salvo delete); no ve costos sin finance.cost.view ni cambia precios (catalog.plan_price.*, catalog.domain_tld_price.*), que quedan en admin."
         },
         {
           "code": "crm_board",
-          "description": "Mueve prospectos entre etapas en la lista o arrastrándolos en el Kanban (sales.lead.update); cada cambio queda en el historial de etapas."
+          "description": "Mueve prospectos entre etapas en la lista o arrastrÃ¡ndolos en el Kanban (sales.lead.update); cada cambio queda en el historial de etapas."
         },
         {
           "code": "kpi_groups",
@@ -259,7 +274,11 @@
         "dashboard.kpi_collections.view",
         "dashboard.kpi_target.view",
         "automation.rich_text.*",
-        "automation.rich_text_version.view"
+        "automation.rich_text_version.view",
+        "tenancy.saas_plan.view",
+        "tenancy.tenant_account.view",
+        "tenancy.tenant_usage_snapshot.view",
+        "tenancy.tenant_lifecycle_event.view"
       ],
       "deny": [
         "billing.refund.authorize",
@@ -271,11 +290,11 @@
       "restrictions": [
         {
           "code": "validates_vouchers",
-          "description": "Único rol, junto con admin, que pasa pagos de 'reported' a 'validated' (billing.payment.validate)."
+          "description": "Ãšnico rol, junto con admin, que pasa pagos de 'reported' a 'validated' (billing.payment.validate)."
         },
         {
           "code": "no_self_validation",
-          "description": "No valida un pago que registró él mismo."
+          "description": "No valida un pago que registrÃ³ Ã©l mismo."
         },
         {
           "code": "billing_tickets_only",
@@ -283,11 +302,11 @@
             "helpdesk.ticket.view",
             "helpdesk.ticket.update"
           ],
-          "description": "Solo tickets de tipo facturación o asignados a finanzas."
+          "description": "Solo tickets de tipo facturaciÃ³n o asignados a finanzas."
         },
         {
           "code": "dunning_settings_only",
-          "description": "Administra ajustes de cobranza y medios de pago; no cambia exenciones de suspensión ni ajustes generales."
+          "description": "Administra ajustes de cobranza y medios de pago; no cambia exenciones de suspensiÃ³n ni ajustes generales."
         },
         {
           "code": "infra_costs_read_only",
@@ -295,7 +314,7 @@
         },
         {
           "code": "online_checkout_review",
-          "description": "Revisa las compras en línea atípicas (orders.checkout_session.approve) y valida los vouchers de compras en línea."
+          "description": "Revisa las compras en lÃ­nea atÃ­picas (orders.checkout_session.approve) y valida los vouchers de compras en lÃ­nea."
         },
         {
           "code": "kpi_groups",
@@ -349,7 +368,11 @@
         "dashboard.kpi_complaints.view",
         "dashboard.kpi_target.view",
         "automation.rich_text.*",
-        "automation.rich_text_version.view"
+        "automation.rich_text_version.view",
+        "tenancy.tenant_account.view",
+        "tenancy.tenant_domain.view",
+        "automation.external_migration.view",
+        "automation.external_migration_item.view"
       ],
       "deny": [
         "billing.*",
@@ -363,7 +386,7 @@
       "restrictions": [
         {
           "code": "vault_reveal_requires_grant",
-          "description": "Revelar exige concesión vigente en secret_grants, MFA reciente y respeta el límite de revelaciones por hora."
+          "description": "Revelar exige concesiÃ³n vigente en secret_grants, MFA reciente y respeta el lÃ­mite de revelaciones por hora."
         },
         {
           "code": "server_execute_mfa",
@@ -371,26 +394,26 @@
         },
         {
           "code": "no_self_approval_domain_operation",
-          "description": "No aprueba (domains.operation.approve) una operación de dominio que él mismo solicitó en nombre del cliente."
+          "description": "No aprueba (domains.operation.approve) una operaciÃ³n de dominio que Ã©l mismo solicitÃ³ en nombre del cliente."
         },
         {
           "code": "write_enablement_by_admin",
-          "description": "La habilitación de escritura en una cuenta de proveedor la aprueba el administrador."
+          "description": "La habilitaciÃ³n de escritura en una cuenta de proveedor la aprueba el administrador."
         },
         {
           "code": "no_self_approval_restore",
-          "description": "No aprueba (monitoring.restore_request.approve) una restauración que él mismo registró en nombre del cliente."
+          "description": "No aprueba (monitoring.restore_request.approve) una restauraciÃ³n que Ã©l mismo registrÃ³ en nombre del cliente."
         },
         {
           "code": "kpi_groups",
-          "description": "Ve en el panel de indicadores los grupos Soporte, Operación y Reclamos (dashboard.kpi_support.view, dashboard.kpi_operations.view, dashboard.kpi_complaints.view) y sus metas; no crea ni cambia metas."
+          "description": "Ve en el panel de indicadores los grupos Soporte, OperaciÃ³n y Reclamos (dashboard.kpi_support.view, dashboard.kpi_operations.view, dashboard.kpi_complaints.view) y sus metas; no crea ni cambia metas."
         }
       ]
     },
     {
       "code": "documentation",
       "name": {
-        "es": "Documentación y tramitación",
+        "es": "DocumentaciÃ³n y tramitaciÃ³n",
         "en": "Documentation and filings"
       },
       "type": "staff",
@@ -427,19 +450,19 @@
       "restrictions": [
         {
           "code": "contracts_need_admin_approval",
-          "description": "Redacta plantillas, cláusulas, contratos, actas de entrega y autorizaciones; el administrador aprueba antes de enviar."
+          "description": "Redacta plantillas, clÃ¡usulas, contratos, actas de entrega y autorizaciones; el administrador aprueba antes de enviar."
         },
         {
           "code": "complaints_owner",
-          "description": "Atiende el Libro de Reclamaciones y las solicitudes de datos personales: toma, responde dentro del plazo, cierra y exporta para fiscalización (complaints.*); no marca hojas como prueba ni las elimina (complaints.complaint.delete es del administrador)."
+          "description": "Atiende el Libro de Reclamaciones y las solicitudes de datos personales: toma, responde dentro del plazo, cierra y exporta para fiscalizaciÃ³n (complaints.*); no marca hojas como prueba ni las elimina (complaints.complaint.delete es del administrador)."
         },
         {
           "code": "signed_contract_locked",
-          "description": "Un contrato firmado no se edita; los cambios van como adenda (nueva versión)."
+          "description": "Un contrato firmado no se edita; los cambios van como adenda (nueva versiÃ³n)."
         },
         {
           "code": "kpi_groups",
-          "description": "Ve en el panel de indicadores solo el grupo Reclamos (dashboard.kpi_complaints.view); redacta con el editor enriquecido y restaura versiones de plantillas, cláusulas y cartas (automation.rich_text_version.*)."
+          "description": "Ve en el panel de indicadores solo el grupo Reclamos (dashboard.kpi_complaints.view); redacta con el editor enriquecido y restaura versiones de plantillas, clÃ¡usulas y cartas (automation.rich_text_version.*)."
         }
       ]
     },
@@ -463,30 +486,67 @@
       "restrictions": [
         {
           "code": "read_and_export_only",
-          "description": "Solo lectura y exportación de facturación y pagos."
+          "description": "Solo lectura y exportaciÃ³n de facturaciÃ³n y pagos."
         },
         {
           "code": "account_expiry_recommended",
-          "description": "Se recomienda fecha de vencimiento del usuario y revisión periódica de su acceso."
+          "description": "Se recomienda fecha de vencimiento del usuario y revisiÃ³n periÃ³dica de su acceso."
         }
       ]
     },
     {
       "code": "temp_technician",
       "name": {
-        "es": "Técnico temporal",
+        "es": "TÃ©cnico temporal",
         "en": "Temporary technician"
       },
       "type": "staff",
       "system": true,
       "deletable": false,
       "scope": "assigned",
-      "permissions": [],
-      "deny": [],
+      "permissions": [
+        "service_map.*.view",
+        "inventory.*.view",
+        "inventory.server.execute",
+        "cloud.*.view",
+        "domains.domain.view",
+        "mail.*.view",
+        "saas.*.view",
+        "monitoring.*.view",
+        "helpdesk.ticket.view",
+        "helpdesk.ticket.update",
+        "work.task.view",
+        "work.task.update",
+        "work.time_entry.create",
+        "vault.secret.view",
+        "vault.secret.reveal"
+      ],
+      "deny": [
+        "billing.*",
+        "finance.*",
+        "customers.*",
+        "sales.*",
+        "settings.*",
+        "vault.one_time_link.*",
+        "*.*.delete",
+        "*.*.export"
+      ],
       "restrictions": [
         {
-          "code": "disabled_pending_scope",
-          "description": "Rol deshabilitado (sin permisos) hasta implementar en el código el alcance 'assigned'. Hoy ese filtro NO existe: con permisos, un técnico externo vería/alteraría toda la organización en vez de solo lo asignado. No reactivar sus permisos sin forzar where assignee_id en tareas/tickets/recursos."
+          "code": "assigned_only",
+          "description": "Todas las consultas filtran por lo asignado (tareas, tickets o recursos) y vigente."
+        },
+        {
+          "code": "user_expiry_required",
+          "description": "El usuario se crea con fecha de vencimiento obligatoria; al vencer se desactiva solo."
+        },
+        {
+          "code": "vault_grants_expiring",
+          "description": "Las concesiones de bÃ³veda son temporales (expires_at obligatorio) y caducan solas."
+        },
+        {
+          "code": "rotate_on_exit",
+          "description": "Al darlo de baja se genera la lista de accesos que vio para rotarlos."
         }
       ]
     },
@@ -515,7 +575,7 @@
         },
         {
           "code": "portal_resources",
-          "description": "Respuestas con clases de recurso del portal: sin costos, márgenes, proveedor (salvo ajuste habilitado), notas internas ni accesos."
+          "description": "Respuestas con clases de recurso del portal: sin costos, mÃ¡rgenes, proveedor (salvo ajuste habilitado), notas internas ni accesos."
         },
         {
           "code": "action_flags",
@@ -523,15 +583,15 @@
         },
         {
           "code": "domain_ops_email_confirmation",
-          "description": "Las operaciones de dominio pasan por confirmación por correo y revisión de soporte."
+          "description": "Las operaciones de dominio pasan por confirmaciÃ³n por correo y revisiÃ³n de soporte."
         },
         {
           "code": "restore_requires_support_approval",
-          "description": "Una restauración pedida desde el portal (portal.restore_request.create) queda en 'requested' con ticket hasta que soporte la aprueba."
+          "description": "Una restauraciÃ³n pedida desde el portal (portal.restore_request.create) queda en 'requested' con ticket hasta que soporte la aprueba."
         },
         {
           "code": "online_checkout",
-          "description": "Compra en línea (portal.order.create) solo con correo verificado, captcha y términos aceptados; el pedido se crea cuando el pago queda validado."
+          "description": "Compra en lÃ­nea (portal.order.create) solo con correo verificado, captcha y tÃ©rminos aceptados; el pedido se crea cuando el pago queda validado."
         },
         {
           "code": "payment_created_as_reported",
@@ -615,7 +675,7 @@
         },
         {
           "code": "billing_by_grant",
-          "description": "Facturación solo si el cliente administrador le otorga los permisos de grantable_by_customer_admin."
+          "description": "FacturaciÃ³n solo si el cliente administrador le otorga los permisos de grantable_by_customer_admin."
         }
       ]
     }

@@ -1,3 +1,4 @@
+import isotipoColor from '../assets/brand/isotipo-nubeconecta.png';
 import { useEffect, useState } from 'react';
 import type { FC, FormEvent, ReactNode } from 'react';
 import { Icon } from '@hub/ui';
@@ -257,6 +258,15 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
   };
 
   const submitLabel = (busy: boolean, children: ReactNode) => (busy ? <span className="spin" /> : children);
+
+  const logo = (
+    <span className="auth-logo">
+      <img className="logo-mark" src={isotipoColor} alt="" aria-hidden="true" />
+      <b>
+        Nube<span>Conecta</span>
+      </b>
+    </span>
+  );
 
   return (
     <div className="auth open" style={{ display: 'grid', position: 'fixed', inset: 0, zIndex: 100 }}>

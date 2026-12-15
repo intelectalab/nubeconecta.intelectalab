@@ -32,7 +32,7 @@ Mantiene la cartera única de clientes (personas y empresas de cualquier país),
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `customers` | code (`CLI-000123`), type (`company`/`individual`), legal_name, trade_name, tax_id_type, tax_id, country, currency, locale, timezone, status, origin_brand_id, account_manager_id, invoice_consolidation (`per_service`/`consolidated`), tax_treatment (`taxed`/`export`), is_withholding_agent, merged_into_id, custom, deleted_at | Único por (organization_id, tax_id_type, tax_id) entre no borrados |
+| `customers` | code (`CLI-000123`), type (`company`/`individual`), legal_name, trade_name, tax_id_type, tax_id, country, currency, locale, timezone, status, origin_brand_id, account_manager_id, invoice_consolidation (`per_service`/`consolidated`/`unified_date`), billing_anchor_month, billing_anchor_day, tax_treatment (`taxed`/`export`), is_withholding_agent, merged_into_id, custom, deleted_at | Único por (organization_id, tax_id_type, tax_id) entre no borrados |
 | `contacts` | customer_id, name, email, phone, roles (array: `technical`/`administrative`/`billing`/`authorized`), user_id, locale, is_primary, deleted_at | Acceso al portal por contacto |
 | `communication_consents` | contact_id, channel (`all`/`email`/`whatsapp`/`sms`/`phone`), purpose (`marketing`), granted, source, recorded_at, evidence | Solo se agrega; la última fila manda |
 | `customer_notes` | customer_id, body, is_pinned, created_by | Nunca viajan al portal |
@@ -80,7 +80,7 @@ Un cliente es único en todo el sistema y puede tener servicios de varias marcas
 ### P-CUS-02 · Formulario de cliente
 - **Propósito:** dar de alta o editar un cliente con detección de duplicados.
 - **Rol principal:** sales
-- **Campos:** tipo, documento (tipo y número), país, razón social, nombre comercial, moneda, idioma, zona horaria, marca de origen, responsable, modo de facturación, gravado o exportación, agente de retención, campos personalizados, etiquetas.
+- **Campos:** tipo, documento (tipo y número), país, razón social, nombre comercial, moneda, idioma, zona horaria, marca de origen, responsable, modo de facturación (por servicio, agrupada o fecha única con día y mes; `customers.invoice_consolidation`, `customers.billing_anchor_month`, `customers.billing_anchor_day`), gravado o exportación, agente de retención, campos personalizados, etiquetas.
 - **Filtros:** no aplica.
 - **Acciones:** Guardar → `customers.customer.create` o `customers.customer.update`; Abrir posible duplicado → `customers.customer.view`.
 - **Vacío / error:** panel de posibles duplicados con coincidencia por documento, correo y nombre; 422 por campo; aviso de cambios sin guardar.
@@ -90,7 +90,7 @@ Un cliente es único en todo el sistema y puede tener servicios de varias marcas
 - **Rol principal:** support
 - **Campos:** cabecera (código, nombre, marca, responsable, saldo, estado, exento de suspensión); pestañas: resumen, servicios, proyectos y mapa, dominios, infraestructura, facturas, pagos, tickets, tareas, contratos, documentos, contactos, avisos enviados, notas, rentabilidad, historial.
 - **Filtros:** por pestaña (estado, fechas).
-- **Acciones:** Editar cliente → `customers.customer.update`; Agregar nota → `customers.customer_note.create`; Nuevo ticket → `helpdesk.ticket.create`; Nuevo pedido → `orders.order.create`; Estado de cuenta PDF → `billing.invoice.view`; Marcar exento de suspensión → `settings.setting.update`; Generar ficha de traspaso → `service_map.handover_document.create`.
+- **Acciones:** Editar cliente → `customers.customer.update`; Agregar nota → `customers.customer_note.create`; Nuevo ticket → `helpdesk.ticket.create`; Nuevo pedido → `orders.order.create`; Estado de cuenta PDF → `billing.invoice.view`; Alinear a la fecha única (vista previa → `billing.invoice.view`, confirmar → `billing.invoice.create`; solo con modo fecha única); Marcar exento de suspensión → `settings.setting.update`; Generar ficha de traspaso → `service_map.handover_document.create`.
 - **Vacío / error:** cada pestaña con su estado vacío ("Sin dominios registrados" + acción de alta si hay permiso); pestaña rentabilidad oculta sin `finance.cost.view`; 404 si el cliente fue fusionado (redirige al sobreviviente).
 
 ### P-CUS-04 · Contactos y usuarios del portal

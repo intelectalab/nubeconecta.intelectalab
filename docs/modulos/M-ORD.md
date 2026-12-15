@@ -240,7 +240,7 @@ El paso a `payment_validated` lo provoca `billing.payment.validate` en BIL; la e
 - Pedido con producto "requiere contrato" sin contrato vigente no puede activarse.
 - El pedido notifica a finanzas y crea las tareas de soporte al aprobarse.
 - Un pago reportado no mueve el pedido a `payment_validated`.
-- E2E de la compra en línea: web de una marca distinta de AlojamientoPlus → carrito con hosting y dominio nuevo → cuenta → pago con tarjeta simulado → pedido `online`, factura con la marca de origen, cuenta en el nodo con capacidad, dominio registrado (simulado) y correo de bienvenida.
+- E2E de la compra en línea: web de una marca distinta de NubeConecta → carrito con hosting y dominio nuevo → cuenta → pago con tarjeta simulado → pedido `online`, factura con la marca de origen, cuenta en el nodo con capacidad, dominio registrado (simulado) y correo de bienvenida.
 - Una compra pagada genera un solo pedido aunque el webhook llegue dos veces o el job se reintente (`orders.checkout_session_id` único).
 - Un voucher `reported` no crea pedido ni factura; al validarlo sí.
 - Una compra que supera el límite de cliente nuevo o una regla de revisión queda en `manual_review` sin crear intento de pago.

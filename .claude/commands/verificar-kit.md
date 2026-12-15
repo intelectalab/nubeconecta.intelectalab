@@ -1,0 +1,1 @@
+Ejecuta `make verify` en la raíz del kit e informa el resultado de cada verificador (esquema, coherencia, ajustes, indicadores, backlog, OpenAPI). Si alguno falla, explica la causa con archivo y línea y propone la corrección mínima, sin aplicarla hasta que se confirme.

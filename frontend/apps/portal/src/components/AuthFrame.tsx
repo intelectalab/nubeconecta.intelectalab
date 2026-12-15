@@ -1,3 +1,5 @@
+import isotipoClaro from '../assets/brand/isotipo-nubeconecta-claro.png';
+import isotipoColor from '../assets/brand/isotipo-nubeconecta.png';
 import { useEffect, useState, type FC, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
 import { applyBrandPrimary, readableFill } from '../brandTheme';
@@ -77,22 +79,7 @@ export const AuthLogo: FC = () => {
   const brand = useLoginBranding();
   const [first, rest] = splitBrand(brand.brand_name);
   return <span className="auth-logo">
-    {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> : <svg viewBox="0 0 48 36" aria-hidden="true">
-      <path
-        d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z"
-        fill="none"
-        stroke="#5f9a32"
-        strokeWidth="3.2"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z"
-        fill="#f2b71a"
-        stroke="#f2b71a"
-        strokeWidth="1"
-        strokeLinejoin="round"
-      />
-    </svg>}
+    {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> : <img className="logo-mark" src={isotipoColor} alt="" aria-hidden="true" />}
     <b>
       {first ? <>{first}<span style={brand.colors.accent ? { color: brand.colors.accent } : undefined}>{rest}</span></> : brand.brand_name}
     </b>
@@ -104,7 +91,7 @@ export const AuthArt: FC = () => {
   const brand = useLoginBranding();
   const [first, rest] = splitBrand(brand.brand_name);
   const colors = brand.colors ?? FALLBACK.colors;
-  const background = `radial-gradient(ellipse at 20% 0%, ${colors.bg_from ?? '#17326b'} 0%, ${colors.bg_mid ?? '#0c1833'} 60%, ${colors.bg_to ?? '#060b18'} 100%)`;
+  const background = `radial-gradient(ellipse at 20% 0%, ${colors.bg_from ?? '#0a4a8f'} 0%, ${colors.bg_mid ?? '#052a51'} 60%, ${colors.bg_to ?? '#03142a'} 100%)`;
   // El formulario (lado derecho) toma el color de marca que se edita en el branding del
   // acceso (el acento del panel izquierdo): botón «Ingresar», enlaces y focos coinciden.
   // Al salir del login se restaura el tema por defecto (tras iniciar sesión manda el de la marca del cliente).
@@ -123,24 +110,9 @@ export const AuthArt: FC = () => {
       <div>
         <span className="auth-logo" style={{ color: '#fff' }}>
           {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> :
-          <svg viewBox="0 0 48 36" aria-hidden="true" style={{ width: 44, height: 34 }}>
-            <path
-              d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z"
-              fill="none"
-              stroke="#5f9a32"
-              strokeWidth="3.2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z"
-              fill="#f2b71a"
-              stroke="#f2b71a"
-              strokeWidth="1"
-              strokeLinejoin="round"
-            />
-          </svg>}
+          <img className="logo-mark" src={isotipoClaro} alt="" aria-hidden="true" style={{ height: 34 }} />}
           <b>
-            {first ? <>{first}<span style={{ color: colors.accent ?? '#c9d8ff' }}>{rest}</span></> : brand.brand_name}
+            {first ? <>{first}<span style={{ color: colors.accent ?? '#c3e7a6' }}>{rest}</span></> : brand.brand_name}
           </b>
         </span>
       </div>

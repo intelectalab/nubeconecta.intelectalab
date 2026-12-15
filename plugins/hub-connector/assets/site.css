@@ -1,21 +1,21 @@
-/* Web comercial NubeConecta (SiteInstaller). Estilo tomado de prototipo/404-alojamientoplus.html
+/* Web comercial NubeConecta (SiteInstaller). Estilo tomado de prototipo/404-nubeconecta.html
    y de la paleta del panel. Los colores también están como paleta global (theme.json y Kadence Blocks). */
 :root {
-    /* Colores de marca: verde nube + ámbar (las flechas) + carbón del logotipo NubeConecta. */
-    --hub-navy: #15271b; --hub-navy-2: #1d3626; --hub-navy-line: #2d4a37;
-    --hub-blue: #357a24; --hub-blue-600: #2a6019; --hub-blue-50: #ecf5e6;
-    --hub-green: #5f9a32; --hub-green-600: #4e8228; --hub-yellow: #f2b71a;
-    --hub-bg: #f3f7f0; --hub-ink: #212a23; --hub-muted-ink: #556154; --hub-line: #dde6d9;
-    --hub-on-dark: #eef5ea; --hub-on-dark-muted: #a9c0a2;
-    --hub-display: "Bricolage Grotesque", Poppins, "Segoe UI", system-ui, sans-serif;
-    --hub-body: "Hanken Grotesk", "Plus Jakarta Sans", Inter, "Segoe UI", system-ui, sans-serif;
-    --hub-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+    /* Colores de marca del logotipo NubeConecta: azul #0056B2 y verde #439B01 (ver 2-landing/assets/tokens.css). */
+    --hub-navy: #052a51; --hub-navy-2: #0a3563; --hub-navy-line: #1d4a7a;
+    --hub-blue: #0056b2; --hub-blue-600: #004085; --hub-blue-50: #e9f1f9;
+    --hub-green: #439b01; --hub-green-600: #377f01; --hub-yellow: #f2b71a;
+    --hub-bg: #f5f9fc; --hub-ink: #052a51; --hub-muted-ink: #495969; --hub-line: #cdddef;
+    --hub-on-dark: #e9f1f9; --hub-on-dark-muted: #88b1dd;
+    --hub-display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
+    --hub-body: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+    --hub-mono: "Red Hat Mono", ui-monospace, "Cascadia Code", monospace;
     --hub-gold-ink: #7a5500;
     --hub-wrap: 1180px;
     /* Paleta global de Kadence Blocks (sin el tema Kadence usa estas variables) */
-    --global-palette1: #357a24; --global-palette2: #2a6019; --global-palette3: #212a23;
-    --global-palette4: #3b4a38; --global-palette5: #556154; --global-palette6: #899a82;
-    --global-palette7: #ecf5e6; --global-palette8: #f3f7f0; --global-palette9: #ffffff;
+    --global-palette1: #0056b2; --global-palette2: #004085; --global-palette3: #052a51;
+    --global-palette4: #34475b; --global-palette5: #495969; --global-palette6: #8696a7;
+    --global-palette7: #e9f1f9; --global-palette8: #f5f9fc; --global-palette9: #ffffff;
     --global-content-width: 1180px;
 }
 html { background: var(--hub-navy); }
@@ -37,7 +37,7 @@ html { background: var(--hub-navy); }
 .kb-row-layout-wrap.hub-sec--dark { background: var(--hub-navy); color: var(--hub-on-dark); position: relative; overflow: hidden; }
 .kb-row-layout-wrap.hub-sec--dark::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(circle at 1px 1px, rgba(130, 180, 120, .16) 1px, transparent 1.5px) 0 0 / 22px 22px;
+    background: radial-gradient(circle at 1px 1px, rgba(120, 160, 220, .16) 1px, transparent 1.5px) 0 0 / 22px 22px;
 }
 .kb-row-layout-wrap.hub-sec--dark > .kt-row-column-wrap { position: relative; align-items: center; }
 .hub-sec--dark h1, .hub-sec--dark h2, .hub-sec--dark h3 { color: #fff; }
@@ -318,14 +318,14 @@ html { background: var(--hub-navy); }
 .kb-row-layout-wrap.hub-sec > .kt-row-column-wrap { padding-block: 88px !important; }
 .hub-sec--prose > .kt-row-column-wrap { max-width: calc(820px + 2 * var(--hub-gutter)) !important; }
 
-/* Tipografía: Poppins solo en títulos; cuerpo en Plus Jakarta Sans a 17px */
+/* Tipografía: Red Hat Display solo en títulos; cuerpo en Red Hat Text a 17px */
 .hub-main { font-size: 1.0625rem; line-height: 1.65; color: var(--hub-ink); }
 .hub-sec h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing: -.025em; }
 .hub-sec h2 { font-size: clamp(1.85rem, 3.4vw, 2.5rem); letter-spacing: -.02em; line-height: 1.15; }
 .hub-sec h3 { font-size: 1.2rem; line-height: 1.3; }
 .hub-sub { font-size: 1.125rem; color: var(--hub-muted-ink); margin-bottom: 40px !important; }
 .hub-lead { font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.6; }
-.hub-eyebrow { font-size: .9rem; letter-spacing: .06em; text-transform: uppercase; }
+.hub-eyebrow { font-size: .9rem;   }
 .wp-block-button .wp-block-button__link { padding: 14px 26px; font-size: 1rem; line-height: 1.3; }
 .wp-block-button .wp-block-button__link:focus-visible { outline: 3px solid var(--hub-yellow); outline-offset: 3px; }
 .hub-header .hub-portal .wp-block-button__link { padding: 10px 20px; font-size: .92rem; }
@@ -336,7 +336,7 @@ html { background: var(--hub-navy); }
     background:
         radial-gradient(60% 80% at 85% 10%, rgba(95, 154, 50, .30), transparent 70%),
         radial-gradient(50% 70% at 0% 100%, rgba(232, 163, 61, .12), transparent 70%),
-        linear-gradient(180deg, var(--hub-navy) 0%, #0f1d14 100%);
+        linear-gradient(180deg, var(--hub-navy) 0%, #03142a 100%);
 }
 .kb-row-layout-wrap.hub-sec--dark::before {
     background:
@@ -521,7 +521,7 @@ html { background: var(--hub-navy); }
 .hub-console__body p { margin: 0 0 6px; color: var(--hub-on-dark); }
 .hub-console__body p:last-child { margin-bottom: 0; }
 .hub-console__body b { color: #fff; font-weight: 700; }
-.hub-console__ok { color: #6fd34a; margin-right: 8px; }
+.hub-console__ok { color: #7cc23a; margin-right: 8px; }
 .hub-console__arrow { color: var(--hub-yellow); margin-right: 8px; letter-spacing: -1px; }
 
 /* Franja de confianza */
@@ -616,3 +616,7 @@ td.hub-cmp__us, th.hub-cmp__us { background: var(--hub-blue-50); }
     .hub-checkout__summary { position: static; }
     .hub-checkout__doc { grid-template-columns: 1fr; }
 }
+
+/* Logo NubeConecta (assets/brand; {{asset:...}} en las plantillas) */
+.hub-logo .hub-logo-img { display: block; height: 32px; width: auto; }
+@media (max-width: 760px) { .hub-logo .hub-logo-img { height: 26px; } }

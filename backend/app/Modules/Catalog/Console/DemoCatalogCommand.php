@@ -14,7 +14,7 @@ use App\Shared\Organization\CurrentOrganization;
  */
 final class DemoCatalogCommand extends AbstractCatalogLoader
 {
-    protected $signature = 'hub:demo:catalog {--brand=alojamientoplus : Código de la marca destino}';
+    protected $signature = 'hub:demo:catalog {--brand=nubeconecta : Código de la marca destino}';
 
     protected $description = 'Carga el catálogo de demostración del prototipo (no se ejecuta en producción)';
 

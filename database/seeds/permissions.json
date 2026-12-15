@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 641,
+  "count": 715,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -18,7 +18,7 @@
       "module": "TEN",
       "entity": "tenant",
       "action": "create",
-      "description": "Dar de alta un inquilino nuevo (crea su organización, sus roles de sistema y su primer administrador).",
+      "description": "Dar de alta un inquilino nuevo (crea su organizaciÃ³n, sus roles de sistema y su primer administrador).",
       "scope": "staff",
       "operations": 1
     },
@@ -38,7 +38,7 @@
       "module": "TEN",
       "entity": "plan",
       "action": "view",
-      "description": "Ver los planes de la suscripción SaaS que la operadora ofrece a los inquilinos.",
+      "description": "Ver los planes de la suscripciÃ³n SaaS que la operadora ofrece a los inquilinos.",
       "scope": "staff",
       "operations": 2
     },
@@ -48,7 +48,7 @@
       "module": "TEN",
       "entity": "plan",
       "action": "manage",
-      "description": "Crear, editar o archivar los planes de la suscripción SaaS.",
+      "description": "Crear, editar o archivar los planes de la suscripciÃ³n SaaS.",
       "scope": "staff",
       "operations": 3
     },
@@ -58,7 +58,7 @@
       "module": "AIA",
       "entity": "conversation",
       "action": "update",
-      "description": "Enlazar una conversación del asistente a prospecto, cliente o ticket, y cerrarla.",
+      "description": "Enlazar una conversaciÃ³n del asistente a prospecto, cliente o ticket, y cerrarla.",
       "scope": "staff",
       "operations": 2
     },
@@ -88,7 +88,7 @@
       "module": "AIA",
       "entity": "profile",
       "action": "update",
-      "description": "Configurar el perfil del asistente (saludo, herramientas, fuentes, derivación) y probarlo en seco.",
+      "description": "Configurar el perfil del asistente (saludo, herramientas, fuentes, derivaciÃ³n) y probarlo en seco.",
       "scope": "staff",
       "operations": 2
     },
@@ -118,7 +118,7 @@
       "module": "AUT",
       "entity": "automation_rule",
       "action": "create",
-      "description": "Crear reglas de automatización",
+      "description": "Crear reglas de automatizaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -128,7 +128,7 @@
       "module": "AUT",
       "entity": "automation_rule",
       "action": "delete",
-      "description": "Eliminar reglas de automatización",
+      "description": "Eliminar reglas de automatizaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -138,7 +138,7 @@
       "module": "AUT",
       "entity": "automation_rule",
       "action": "update",
-      "description": "Editar reglas de automatización",
+      "description": "Editar reglas de automatizaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -148,7 +148,7 @@
       "module": "AUT",
       "entity": "automation_rule",
       "action": "view",
-      "description": "Ver reglas de automatización",
+      "description": "Ver reglas de automatizaciÃ³n",
       "scope": "staff",
       "operations": 3
     },
@@ -158,7 +158,7 @@
       "module": "AUT",
       "entity": "automation_run",
       "action": "create",
-      "description": "Crear ejecuciones de automatización",
+      "description": "Crear ejecuciones de automatizaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -168,7 +168,7 @@
       "module": "AUT",
       "entity": "automation_run",
       "action": "view",
-      "description": "Ver ejecuciones de automatización",
+      "description": "Ver ejecuciones de automatizaciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -198,7 +198,7 @@
       "module": "AUT",
       "entity": "import",
       "action": "approve",
-      "description": "Confirmar la carga de una importación validada",
+      "description": "Confirmar la carga de una importaciÃ³n validada",
       "scope": "staff",
       "operations": 1
     },
@@ -308,7 +308,7 @@
       "module": "AUT",
       "entity": "rich_text",
       "action": "create",
-      "description": "Subir imágenes propias para insertarlas en el editor de texto enriquecido.",
+      "description": "Subir imÃ¡genes propias para insertarlas en el editor de texto enriquecido.",
       "scope": "staff",
       "operations": 1
     },
@@ -328,7 +328,7 @@
       "module": "AUT",
       "entity": "rich_text_version",
       "action": "create",
-      "description": "Restaurar una versión anterior de un texto enriquecido (crea una versión nueva; exige además editar el registro dueño).",
+      "description": "Restaurar una versiÃ³n anterior de un texto enriquecido (crea una versiÃ³n nueva; exige ademÃ¡s editar el registro dueÃ±o).",
       "scope": "staff",
       "operations": 1
     },
@@ -338,7 +338,7 @@
       "module": "AUT",
       "entity": "rich_text_version",
       "action": "view",
-      "description": "Ver el historial de versiones de los textos enriquecidos (plantillas, cláusulas, artículos, formularios y descripciones).",
+      "description": "Ver el historial de versiones de los textos enriquecidos (plantillas, clÃ¡usulas, artÃ­culos, formularios y descripciones).",
       "scope": "staff",
       "operations": 2
     },
@@ -508,7 +508,7 @@
       "module": "BIL",
       "entity": "einvoice_submission",
       "action": "view",
-      "description": "Ver envíos de emisión electrónica",
+      "description": "Ver envÃ­os de emisiÃ³n electrÃ³nica",
       "scope": "staff",
       "operations": 2
     },
@@ -540,7 +540,7 @@
       "action": "create",
       "description": "Crear comprobantes",
       "scope": "staff",
-      "operations": 5
+      "operations": 6
     },
     {
       "code": "billing.invoice.delete",
@@ -568,7 +568,7 @@
       "module": "BIL",
       "entity": "invoice",
       "action": "issue",
-      "description": "Emitir comprobantes (serie y número) y reenviar a emisión electrónica",
+      "description": "Emitir comprobantes (serie y nÃºmero) y reenviar a emisiÃ³n electrÃ³nica",
       "scope": "staff",
       "operations": 2
     },
@@ -590,7 +590,7 @@
       "action": "view",
       "description": "Ver comprobantes",
       "scope": "staff",
-      "operations": 5
+      "operations": 6
     },
     {
       "code": "billing.invoice.void",
@@ -598,7 +598,7 @@
       "module": "BIL",
       "entity": "invoice",
       "action": "void",
-      "description": "Descartar borradores y anular comprobantes emitidos (comunicación de baja)",
+      "description": "Descartar borradores y anular comprobantes emitidos (comunicaciÃ³n de baja)",
       "scope": "staff",
       "operations": 1
     },
@@ -1028,7 +1028,7 @@
       "module": "BRD",
       "entity": "theme",
       "action": "approve",
-      "description": "Publicar una versión del tema de la marca o volver a una anterior (portal, panel y correos).",
+      "description": "Publicar una versiÃ³n del tema de la marca o volver a una anterior (portal, panel y correos).",
       "scope": "staff",
       "operations": 2
     },
@@ -1048,7 +1048,7 @@
       "module": "BRD",
       "entity": "theme",
       "action": "update",
-      "description": "Crear, editar y descartar borradores de tema, verificar su contraste mínimo y abrir la vista previa.",
+      "description": "Crear, editar y descartar borradores de tema, verificar su contraste mÃ­nimo y abrir la vista previa.",
       "scope": "staff",
       "operations": 5
     },
@@ -1088,7 +1088,7 @@
       "module": "CAT",
       "entity": "domain_extension",
       "action": "create",
-      "description": "Agregar una extensión de dominio al catálogo.",
+      "description": "Agregar una extensiÃ³n de dominio al catÃ¡logo.",
       "scope": "staff",
       "operations": 1
     },
@@ -1098,7 +1098,7 @@
       "module": "CAT",
       "entity": "domain_extension",
       "action": "delete",
-      "description": "Dar de baja una extensión de dominio sin dominios activos.",
+      "description": "Dar de baja una extensiÃ³n de dominio sin dominios activos.",
       "scope": "staff",
       "operations": 1
     },
@@ -1108,7 +1108,7 @@
       "module": "CAT",
       "entity": "domain_extension",
       "action": "update",
-      "description": "Editar registrador por defecto, margen mínimo, venta en línea y orden de una extensión.",
+      "description": "Editar registrador por defecto, margen mÃ­nimo, venta en lÃ­nea y orden de una extensiÃ³n.",
       "scope": "staff",
       "operations": 1
     },
@@ -1118,7 +1118,7 @@
       "module": "CAT",
       "entity": "domain_extension",
       "action": "view",
-      "description": "Ver las extensiones de dominio del catálogo con su registrador por defecto, margen mínimo y precios vigentes.",
+      "description": "Ver las extensiones de dominio del catÃ¡logo con su registrador por defecto, margen mÃ­nimo y precios vigentes.",
       "scope": "staff",
       "operations": 2
     },
@@ -1128,7 +1128,7 @@
       "module": "CAT",
       "entity": "domain_tld_price",
       "action": "create",
-      "description": "Crear precios por extensión de dominio",
+      "description": "Crear precios por extensiÃ³n de dominio",
       "scope": "staff",
       "operations": 1
     },
@@ -1138,7 +1138,7 @@
       "module": "CAT",
       "entity": "domain_tld_price",
       "action": "delete",
-      "description": "Eliminar precios por extensión de dominio",
+      "description": "Eliminar precios por extensiÃ³n de dominio",
       "scope": "staff",
       "operations": 1
     },
@@ -1148,7 +1148,7 @@
       "module": "CAT",
       "entity": "domain_tld_price",
       "action": "update",
-      "description": "Editar precios por extensión de dominio",
+      "description": "Editar precios por extensiÃ³n de dominio",
       "scope": "staff",
       "operations": 2
     },
@@ -1158,7 +1158,7 @@
       "module": "CAT",
       "entity": "domain_tld_price",
       "action": "view",
-      "description": "Ver precios por extensión de dominio",
+      "description": "Ver precios por extensiÃ³n de dominio",
       "scope": "staff",
       "operations": 3
     },
@@ -1168,7 +1168,7 @@
       "module": "CAT",
       "entity": "hosting_package_spec",
       "action": "update",
-      "description": "Crear o editar la ficha técnica de un paquete de hosting.",
+      "description": "Crear o editar la ficha tÃ©cnica de un paquete de hosting.",
       "scope": "staff",
       "operations": 1
     },
@@ -1178,7 +1178,7 @@
       "module": "CAT",
       "entity": "hosting_package_spec",
       "action": "view",
-      "description": "Ver la ficha técnica de un paquete de hosting (recursos, paquete WHM y nodo preferido).",
+      "description": "Ver la ficha tÃ©cnica de un paquete de hosting (recursos, paquete WHM y nodo preferido).",
       "scope": "staff",
       "operations": 1
     },
@@ -1358,7 +1358,7 @@
       "module": "CAT",
       "entity": "product_category",
       "action": "create",
-      "description": "Crear categorías de producto",
+      "description": "Crear categorÃ­as de producto",
       "scope": "staff",
       "operations": 1
     },
@@ -1368,7 +1368,7 @@
       "module": "CAT",
       "entity": "product_category",
       "action": "delete",
-      "description": "Eliminar categorías de producto",
+      "description": "Eliminar categorÃ­as de producto",
       "scope": "staff",
       "operations": 1
     },
@@ -1378,7 +1378,7 @@
       "module": "CAT",
       "entity": "product_category",
       "action": "update",
-      "description": "Editar categorías de producto",
+      "description": "Editar categorÃ­as de producto",
       "scope": "staff",
       "operations": 1
     },
@@ -1388,7 +1388,7 @@
       "module": "CAT",
       "entity": "product_category",
       "action": "view",
-      "description": "Ver categorías de producto",
+      "description": "Ver categorÃ­as de producto",
       "scope": "staff",
       "operations": 2
     },
@@ -1418,7 +1418,7 @@
       "module": "CAT",
       "entity": "product_listing",
       "action": "update",
-      "description": "Editar nombre por marca, venta en línea, orden, destacado y vigencia de una ficha.",
+      "description": "Editar nombre por marca, venta en lÃ­nea, orden, destacado y vigencia de una ficha.",
       "scope": "staff",
       "operations": 1
     },
@@ -1428,7 +1428,7 @@
       "module": "CAT",
       "entity": "product_listing",
       "action": "view",
-      "description": "Ver las fichas por marca de los productos (nombre, venta en línea, orden, destacado y vigencia).",
+      "description": "Ver las fichas por marca de los productos (nombre, venta en lÃ­nea, orden, destacado y vigencia).",
       "scope": "staff",
       "operations": 2
     },
@@ -1478,7 +1478,7 @@
       "module": "CAT",
       "entity": "vps_plan_spec",
       "action": "update",
-      "description": "Crear o editar la ficha técnica de un plan VPS.",
+      "description": "Crear o editar la ficha tÃ©cnica de un plan VPS.",
       "scope": "staff",
       "operations": 1
     },
@@ -1488,7 +1488,7 @@
       "module": "CAT",
       "entity": "vps_plan_spec",
       "action": "view",
-      "description": "Ver la ficha técnica de un plan VPS (recursos, sistema operativo, proveedor y plan de origen).",
+      "description": "Ver la ficha tÃ©cnica de un plan VPS (recursos, sistema operativo, proveedor y plan de origen).",
       "scope": "staff",
       "operations": 1
     },
@@ -1658,7 +1658,7 @@
       "module": "LRC",
       "entity": "complaint",
       "action": "delete",
-      "description": "Marcar una hoja del Libro de Reclamaciones como prueba y eliminar solo las hojas de prueba (con MFA reciente y auditoría).",
+      "description": "Marcar una hoja del Libro de Reclamaciones como prueba y eliminar solo las hojas de prueba (con MFA reciente y auditorÃ­a).",
       "scope": "staff",
       "operations": 2
     },
@@ -1668,7 +1668,7 @@
       "module": "LRC",
       "entity": "complaint",
       "action": "export",
-      "description": "Exportar el Libro de Reclamaciones con sus respuestas para fiscalización.",
+      "description": "Exportar el Libro de Reclamaciones con sus respuestas para fiscalizaciÃ³n.",
       "scope": "staff",
       "operations": 1
     },
@@ -1728,7 +1728,7 @@
       "module": "LRC",
       "entity": "privacy_request",
       "action": "view",
-      "description": "Ver las solicitudes de acceso, rectificación, cancelación u oposición sobre datos personales.",
+      "description": "Ver las solicitudes de acceso, rectificaciÃ³n, cancelaciÃ³n u oposiciÃ³n sobre datos personales.",
       "scope": "staff",
       "operations": 2
     },
@@ -1788,7 +1788,7 @@
       "module": "CTR",
       "entity": "contract",
       "action": "approve",
-      "description": "Aprobar contratos antes del envío y terminarlos",
+      "description": "Aprobar contratos antes del envÃ­o y terminarlos",
       "scope": "staff",
       "operations": 2
     },
@@ -1848,7 +1848,7 @@
       "module": "CTR",
       "entity": "contract_clause",
       "action": "create",
-      "description": "Crear cláusulas",
+      "description": "Crear clÃ¡usulas",
       "scope": "staff",
       "operations": 1
     },
@@ -1858,7 +1858,7 @@
       "module": "CTR",
       "entity": "contract_clause",
       "action": "delete",
-      "description": "Eliminar cláusulas",
+      "description": "Eliminar clÃ¡usulas",
       "scope": "staff",
       "operations": 1
     },
@@ -1868,7 +1868,7 @@
       "module": "CTR",
       "entity": "contract_clause",
       "action": "update",
-      "description": "Editar cláusulas",
+      "description": "Editar clÃ¡usulas",
       "scope": "staff",
       "operations": 1
     },
@@ -1878,7 +1878,7 @@
       "module": "CTR",
       "entity": "contract_clause",
       "action": "view",
-      "description": "Ver cláusulas",
+      "description": "Ver clÃ¡usulas",
       "scope": "staff",
       "operations": 2
     },
@@ -1988,7 +1988,7 @@
       "module": "CUS",
       "entity": "communication_consent",
       "action": "create",
-      "description": "Crear consentimientos de comunicación",
+      "description": "Crear consentimientos de comunicaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -1998,7 +1998,7 @@
       "module": "CUS",
       "entity": "communication_consent",
       "action": "update",
-      "description": "Editar consentimientos de comunicación",
+      "description": "Editar consentimientos de comunicaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -2008,7 +2008,7 @@
       "module": "CUS",
       "entity": "communication_consent",
       "action": "view",
-      "description": "Ver consentimientos de comunicación",
+      "description": "Ver consentimientos de comunicaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -2160,7 +2160,7 @@
       "action": "export",
       "description": "Exportar en cola los valores de los indicadores de los grupos que el usuario puede ver.",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "dashboard.kpi.update",
@@ -2168,7 +2168,7 @@
       "module": "DSH",
       "entity": "kpi",
       "action": "update",
-      "description": "Activar, desactivar u ordenar indicadores del catálogo y pedir el recálculo de un periodo.",
+      "description": "Activar, desactivar u ordenar indicadores del catÃ¡logo y pedir el recÃ¡lculo de un periodo.",
       "scope": "staff",
       "operations": 2
     },
@@ -2178,9 +2178,9 @@
       "module": "DSH",
       "entity": "kpi",
       "action": "view",
-      "description": "Ver el catálogo de indicadores y el detalle (definición, fórmula, serie y meta) de los grupos que el usuario puede ver.",
+      "description": "Ver el catÃ¡logo de indicadores y el detalle (definiciÃ³n, fÃ³rmula, serie y meta) de los grupos que el usuario puede ver.",
       "scope": "staff",
-      "operations": 2
+      "operations": 3
     },
     {
       "code": "dashboard.kpi_collections.view",
@@ -2228,7 +2228,7 @@
       "module": "DSH",
       "entity": "kpi_finance",
       "action": "view",
-      "description": "Ver los valores de los indicadores de Finanzas (facturado, cobrado, reconocido, deuda, márgenes y costos).",
+      "description": "Ver los valores de los indicadores de Finanzas (facturado, cobrado, reconocido, deuda, mÃ¡rgenes y costos).",
       "scope": "staff",
       "operations": 1
     },
@@ -2238,7 +2238,7 @@
       "module": "DSH",
       "entity": "kpi_operations",
       "action": "view",
-      "description": "Ver los valores de los indicadores de Operación (vencimientos, nodos, migración, respaldos, disponibilidad e incidentes).",
+      "description": "Ver los valores de los indicadores de OperaciÃ³n (vencimientos, nodos, migraciÃ³n, respaldos, disponibilidad e incidentes).",
       "scope": "staff",
       "operations": 1
     },
@@ -2248,7 +2248,7 @@
       "module": "DSH",
       "entity": "kpi_support",
       "action": "view",
-      "description": "Ver los valores de los indicadores de Soporte (tickets, tiempos, SLA, satisfacción y carga).",
+      "description": "Ver los valores de los indicadores de Soporte (tickets, tiempos, SLA, satisfacciÃ³n y carga).",
       "scope": "staff",
       "operations": 1
     },
@@ -2298,7 +2298,7 @@
       "module": "DSH",
       "entity": "kpi_web",
       "action": "view",
-      "description": "Ver los valores de los indicadores de la Web (compra en línea, carritos, búsquedas y registros de dominio, formularios).",
+      "description": "Ver los valores de los indicadores de la Web (compra en lÃ­nea, carritos, bÃºsquedas y registros de dominio, formularios).",
       "scope": "staff",
       "operations": 1
     },
@@ -2308,7 +2308,7 @@
       "module": "DSH",
       "entity": "search",
       "action": "view",
-      "description": "Ver búsqueda global",
+      "description": "Ver bÃºsqueda global",
       "scope": "staff",
       "operations": 1
     },
@@ -2468,7 +2468,7 @@
       "module": "DOM",
       "entity": "tld_rule",
       "action": "create",
-      "description": "Crear reglas por extensión",
+      "description": "Crear reglas por extensiÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -2478,7 +2478,7 @@
       "module": "DOM",
       "entity": "tld_rule",
       "action": "delete",
-      "description": "Eliminar reglas por extensión",
+      "description": "Eliminar reglas por extensiÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -2488,7 +2488,7 @@
       "module": "DOM",
       "entity": "tld_rule",
       "action": "update",
-      "description": "Editar reglas por extensión",
+      "description": "Editar reglas por extensiÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -2498,7 +2498,7 @@
       "module": "DOM",
       "entity": "tld_rule",
       "action": "view",
-      "description": "Ver reglas por extensión",
+      "description": "Ver reglas por extensiÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -2598,7 +2598,7 @@
       "module": "HLP",
       "entity": "kb_article",
       "action": "create",
-      "description": "Crear artículos de la base de conocimientos",
+      "description": "Crear artÃ­culos de la base de conocimientos",
       "scope": "staff",
       "operations": 1
     },
@@ -2608,7 +2608,7 @@
       "module": "HLP",
       "entity": "kb_article",
       "action": "delete",
-      "description": "Eliminar artículos de la base de conocimientos",
+      "description": "Eliminar artÃ­culos de la base de conocimientos",
       "scope": "staff",
       "operations": 1
     },
@@ -2618,7 +2618,7 @@
       "module": "HLP",
       "entity": "kb_article",
       "action": "update",
-      "description": "Editar artículos de la base de conocimientos",
+      "description": "Editar artÃ­culos de la base de conocimientos",
       "scope": "staff",
       "operations": 2
     },
@@ -2628,7 +2628,7 @@
       "module": "HLP",
       "entity": "kb_article",
       "action": "view",
-      "description": "Ver artículos de la base de conocimientos",
+      "description": "Ver artÃ­culos de la base de conocimientos",
       "scope": "staff",
       "operations": 2
     },
@@ -2638,7 +2638,7 @@
       "module": "HLP",
       "entity": "kb_category",
       "action": "create",
-      "description": "Crear categorías de la base de conocimientos",
+      "description": "Crear categorÃ­as de la base de conocimientos",
       "scope": "staff",
       "operations": 1
     },
@@ -2648,7 +2648,7 @@
       "module": "HLP",
       "entity": "kb_category",
       "action": "delete",
-      "description": "Eliminar categorías de la base de conocimientos",
+      "description": "Eliminar categorÃ­as de la base de conocimientos",
       "scope": "staff",
       "operations": 1
     },
@@ -2658,7 +2658,7 @@
       "module": "HLP",
       "entity": "kb_category",
       "action": "update",
-      "description": "Editar categorías de la base de conocimientos",
+      "description": "Editar categorÃ­as de la base de conocimientos",
       "scope": "staff",
       "operations": 1
     },
@@ -2668,7 +2668,7 @@
       "module": "HLP",
       "entity": "kb_category",
       "action": "view",
-      "description": "Ver categorías de la base de conocimientos",
+      "description": "Ver categorÃ­as de la base de conocimientos",
       "scope": "staff",
       "operations": 2
     },
@@ -2678,7 +2678,7 @@
       "module": "HLP",
       "entity": "satisfaction_survey",
       "action": "view",
-      "description": "Ver encuestas de satisfacción",
+      "description": "Ver encuestas de satisfacciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -2688,7 +2688,7 @@
       "module": "HLP",
       "entity": "sla_policy",
       "action": "create",
-      "description": "Crear políticas de SLA",
+      "description": "Crear polÃ­ticas de SLA",
       "scope": "staff",
       "operations": 1
     },
@@ -2698,7 +2698,7 @@
       "module": "HLP",
       "entity": "sla_policy",
       "action": "delete",
-      "description": "Eliminar políticas de SLA",
+      "description": "Eliminar polÃ­ticas de SLA",
       "scope": "staff",
       "operations": 1
     },
@@ -2708,7 +2708,7 @@
       "module": "HLP",
       "entity": "sla_policy",
       "action": "update",
-      "description": "Editar políticas de SLA",
+      "description": "Editar polÃ­ticas de SLA",
       "scope": "staff",
       "operations": 1
     },
@@ -2718,7 +2718,7 @@
       "module": "HLP",
       "entity": "sla_policy",
       "action": "view",
-      "description": "Ver políticas de SLA",
+      "description": "Ver polÃ­ticas de SLA",
       "scope": "staff",
       "operations": 2
     },
@@ -2888,7 +2888,7 @@
       "module": "IDN",
       "entity": "api_token",
       "action": "create",
-      "description": "Crear tokens de API pública",
+      "description": "Crear tokens de API pÃºblica",
       "scope": "staff",
       "operations": 1
     },
@@ -2898,7 +2898,7 @@
       "module": "IDN",
       "entity": "api_token",
       "action": "delete",
-      "description": "Eliminar tokens de API pública",
+      "description": "Eliminar tokens de API pÃºblica",
       "scope": "staff",
       "operations": 1
     },
@@ -2908,7 +2908,7 @@
       "module": "IDN",
       "entity": "api_token",
       "action": "view",
-      "description": "Ver tokens de API pública",
+      "description": "Ver tokens de API pÃºblica",
       "scope": "staff",
       "operations": 2
     },
@@ -2918,7 +2918,7 @@
       "module": "IDN",
       "entity": "audit_event",
       "action": "export",
-      "description": "Exportar eventos de auditoría (trabajo en cola con enlace firmado)",
+      "description": "Exportar eventos de auditorÃ­a (trabajo en cola con enlace firmado)",
       "scope": "staff",
       "operations": 1
     },
@@ -2928,7 +2928,7 @@
       "module": "IDN",
       "entity": "audit_event",
       "action": "view",
-      "description": "Ver eventos de auditoría",
+      "description": "Ver eventos de auditorÃ­a",
       "scope": "staff",
       "operations": 3
     },
@@ -3078,7 +3078,7 @@
       "module": "IDN",
       "entity": "security_policy",
       "action": "update",
-      "description": "Cambiar la política de seguridad (contraseñas, segundo factor, bloqueo, sesión y dispositivos de confianza).",
+      "description": "Cambiar la polÃ­tica de seguridad (contraseÃ±as, segundo factor, bloqueo, sesiÃ³n y dispositivos de confianza).",
       "scope": "staff",
       "operations": 1
     },
@@ -3088,7 +3088,7 @@
       "module": "IDN",
       "entity": "security_policy",
       "action": "view",
-      "description": "Ver la política de seguridad vigente.",
+      "description": "Ver la polÃ­tica de seguridad vigente.",
       "scope": "staff",
       "operations": 1
     },
@@ -3248,7 +3248,7 @@
       "module": "INV",
       "entity": "hosting_account",
       "action": "login",
-      "description": "Entrar al cPanel de una cuenta de hosting con sesión temporal (soporte)",
+      "description": "Entrar al cPanel de una cuenta de hosting con sesiÃ³n temporal (soporte)",
       "scope": "staff",
       "operations": 1
     },
@@ -3358,7 +3358,7 @@
       "module": "INV",
       "entity": "migration_batch",
       "action": "create",
-      "description": "Crear lotes de migración",
+      "description": "Crear lotes de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3368,7 +3368,7 @@
       "module": "INV",
       "entity": "migration_batch",
       "action": "delete",
-      "description": "Eliminar lotes de migración",
+      "description": "Eliminar lotes de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3378,7 +3378,7 @@
       "module": "INV",
       "entity": "migration_batch",
       "action": "update",
-      "description": "Editar lotes de migración",
+      "description": "Editar lotes de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3388,7 +3388,7 @@
       "module": "INV",
       "entity": "migration_batch",
       "action": "view",
-      "description": "Ver lotes de migración",
+      "description": "Ver lotes de migraciÃ³n",
       "scope": "staff",
       "operations": 4
     },
@@ -3398,7 +3398,7 @@
       "module": "INV",
       "entity": "migration_item",
       "action": "create",
-      "description": "Crear ítems de migración",
+      "description": "Crear Ã­tems de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3408,7 +3408,7 @@
       "module": "INV",
       "entity": "migration_item",
       "action": "update",
-      "description": "Editar ítems de migración",
+      "description": "Editar Ã­tems de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3418,7 +3418,7 @@
       "module": "INV",
       "entity": "migration_item",
       "action": "view",
-      "description": "Ver ítems de migración",
+      "description": "Ver Ã­tems de migraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -3528,7 +3528,7 @@
       "module": "INV",
       "entity": "server",
       "action": "execute",
-      "description": "Ejecutar acciones sobre servidores por API (reinicio, snapshot, migración por lote, reversión); exige MFA reciente",
+      "description": "Ejecutar acciones sobre servidores por API (reinicio, snapshot, migraciÃ³n por lote, reversiÃ³n); exige MFA reciente",
       "scope": "staff",
       "operations": 4
     },
@@ -3778,7 +3778,7 @@
       "module": "MON",
       "entity": "backup_policy",
       "action": "create",
-      "description": "Crear políticas de respaldo",
+      "description": "Crear polÃ­ticas de respaldo",
       "scope": "staff",
       "operations": 1
     },
@@ -3788,7 +3788,7 @@
       "module": "MON",
       "entity": "backup_policy",
       "action": "delete",
-      "description": "Eliminar políticas de respaldo",
+      "description": "Eliminar polÃ­ticas de respaldo",
       "scope": "staff",
       "operations": 1
     },
@@ -3798,7 +3798,7 @@
       "module": "MON",
       "entity": "backup_policy",
       "action": "update",
-      "description": "Editar políticas de respaldo",
+      "description": "Editar polÃ­ticas de respaldo",
       "scope": "staff",
       "operations": 1
     },
@@ -3808,7 +3808,7 @@
       "module": "MON",
       "entity": "backup_policy",
       "action": "view",
-      "description": "Ver políticas de respaldo",
+      "description": "Ver polÃ­ticas de respaldo",
       "scope": "staff",
       "operations": 2
     },
@@ -3868,7 +3868,7 @@
       "module": "MON",
       "entity": "dr_test",
       "action": "create",
-      "description": "Registrar una prueba del plan de recuperación del sistema con su evidencia.",
+      "description": "Registrar una prueba del plan de recuperaciÃ³n del sistema con su evidencia.",
       "scope": "staff",
       "operations": 1
     },
@@ -3878,7 +3878,7 @@
       "module": "MON",
       "entity": "dr_test",
       "action": "view",
-      "description": "Ver las pruebas del plan de recuperación y su cumplimiento de objetivos.",
+      "description": "Ver las pruebas del plan de recuperaciÃ³n y su cumplimiento de objetivos.",
       "scope": "staff",
       "operations": 2
     },
@@ -4038,7 +4038,7 @@
       "module": "MON",
       "entity": "restore_request",
       "action": "approve",
-      "description": "Aprobar o rechazar solicitudes de restauración.",
+      "description": "Aprobar o rechazar solicitudes de restauraciÃ³n.",
       "scope": "staff",
       "operations": 2
     },
@@ -4048,7 +4048,7 @@
       "module": "MON",
       "entity": "restore_request",
       "action": "create",
-      "description": "Registrar una solicitud de restauración en nombre del cliente.",
+      "description": "Registrar una solicitud de restauraciÃ³n en nombre del cliente.",
       "scope": "staff",
       "operations": 1
     },
@@ -4058,7 +4058,7 @@
       "module": "MON",
       "entity": "restore_request",
       "action": "update",
-      "description": "Ejecutar una restauración aprobada y cerrarla con evidencia o como fallida.",
+      "description": "Ejecutar una restauraciÃ³n aprobada y cerrarla con evidencia o como fallida.",
       "scope": "staff",
       "operations": 3
     },
@@ -4068,7 +4068,7 @@
       "module": "MON",
       "entity": "restore_request",
       "action": "view",
-      "description": "Ver solicitudes de restauración.",
+      "description": "Ver solicitudes de restauraciÃ³n.",
       "scope": "staff",
       "operations": 2
     },
@@ -4078,7 +4078,7 @@
       "module": "MON",
       "entity": "restore_test",
       "action": "create",
-      "description": "Crear pruebas de restauración",
+      "description": "Crear pruebas de restauraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4088,7 +4088,7 @@
       "module": "MON",
       "entity": "restore_test",
       "action": "delete",
-      "description": "Eliminar pruebas de restauración",
+      "description": "Eliminar pruebas de restauraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4098,7 +4098,7 @@
       "module": "MON",
       "entity": "restore_test",
       "action": "update",
-      "description": "Editar pruebas de restauración",
+      "description": "Editar pruebas de restauraciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4108,7 +4108,7 @@
       "module": "MON",
       "entity": "restore_test",
       "action": "view",
-      "description": "Ver pruebas de restauración",
+      "description": "Ver pruebas de restauraciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -4118,7 +4118,7 @@
       "module": "ORD",
       "entity": "cart",
       "action": "view",
-      "description": "Ver carritos de la compra en línea (abiertos, abandonados, convertidos).",
+      "description": "Ver carritos de la compra en lÃ­nea (abiertos, abandonados, convertidos).",
       "scope": "staff",
       "operations": 2
     },
@@ -4128,7 +4128,7 @@
       "module": "ORD",
       "entity": "checkout_session",
       "action": "approve",
-      "description": "Aprobar o rechazar compras en línea atípicas en revisión manual.",
+      "description": "Aprobar o rechazar compras en lÃ­nea atÃ­picas en revisiÃ³n manual.",
       "scope": "staff",
       "operations": 2
     },
@@ -4138,7 +4138,7 @@
       "module": "ORD",
       "entity": "checkout_session",
       "action": "update",
-      "description": "Reintentar la creación del pedido de una compra en línea ya pagada.",
+      "description": "Reintentar la creaciÃ³n del pedido de una compra en lÃ­nea ya pagada.",
       "scope": "staff",
       "operations": 1
     },
@@ -4148,7 +4148,7 @@
       "module": "ORD",
       "entity": "checkout_session",
       "action": "view",
-      "description": "Ver compras en línea con sus controles, pago y pedido.",
+      "description": "Ver compras en lÃ­nea con sus controles, pago y pedido.",
       "scope": "staff",
       "operations": 2
     },
@@ -4228,7 +4228,7 @@
       "module": "PRT",
       "entity": "account",
       "action": "update",
-      "description": "Actualizar datos de facturación del cliente desde el portal (cliente administrador)",
+      "description": "Actualizar datos de facturaciÃ³n del cliente desde el portal (cliente administrador)",
       "scope": "customer",
       "operations": 1
     },
@@ -4248,7 +4248,7 @@
       "module": "PRT",
       "entity": "assistant_conversation",
       "action": "create",
-      "description": "Conversar con el asistente en el portal y pasar la conversación a soporte.",
+      "description": "Conversar con el asistente en el portal y pasar la conversaciÃ³n a soporte.",
       "scope": "portal",
       "operations": 3
     },
@@ -4278,7 +4278,7 @@
       "module": "PRT",
       "entity": "consent",
       "action": "update",
-      "description": "Editar preferencias de comunicación",
+      "description": "Editar preferencias de comunicaciÃ³n",
       "scope": "customer",
       "operations": 1
     },
@@ -4328,7 +4328,7 @@
       "module": "PRT",
       "entity": "contract",
       "action": "update",
-      "description": "Aceptar términos o subir el contrato firmado desde el portal",
+      "description": "Aceptar tÃ©rminos o subir el contrato firmado desde el portal",
       "scope": "customer",
       "operations": 1
     },
@@ -4348,7 +4348,7 @@
       "module": "PRT",
       "entity": "cpanel_session",
       "action": "create",
-      "description": "Entrar a cPanel desde el portal con sesión temporal (si el interruptor está activo)",
+      "description": "Entrar a cPanel desde el portal con sesiÃ³n temporal (si el interruptor estÃ¡ activo)",
       "scope": "customer",
       "operations": 1
     },
@@ -4408,7 +4408,7 @@
       "module": "PRT",
       "entity": "legal_acceptance",
       "action": "create",
-      "description": "Aceptar en el portal la versión vigente de los términos y condiciones.",
+      "description": "Aceptar en el portal la versiÃ³n vigente de los tÃ©rminos y condiciones.",
       "scope": "portal",
       "operations": 1
     },
@@ -4458,7 +4458,7 @@
       "module": "PRT",
       "entity": "order",
       "action": "create",
-      "description": "Confirmar una compra en línea y pagarla (tarjeta, PayPal o voucher).",
+      "description": "Confirmar una compra en lÃ­nea y pagarla (tarjeta, PayPal o voucher).",
       "scope": "portal",
       "operations": 6
     },
@@ -4468,7 +4468,7 @@
       "module": "PRT",
       "entity": "order",
       "action": "view",
-      "description": "Ver sus pedidos y compras en línea.",
+      "description": "Ver sus pedidos y compras en lÃ­nea.",
       "scope": "portal",
       "operations": 3
     },
@@ -4478,7 +4478,7 @@
       "module": "PRT",
       "entity": "payment",
       "action": "create",
-      "description": "Pagar en línea (tarjeta o PayPal) y enviar vouchers desde el portal",
+      "description": "Pagar en lÃ­nea (tarjeta o PayPal) y enviar vouchers desde el portal",
       "scope": "customer",
       "operations": 4
     },
@@ -4518,7 +4518,7 @@
       "module": "PRT",
       "entity": "restore_request",
       "action": "create",
-      "description": "Solicitar la restauración de un sitio, base de datos o buzón propio.",
+      "description": "Solicitar la restauraciÃ³n de un sitio, base de datos o buzÃ³n propio.",
       "scope": "portal",
       "operations": 1
     },
@@ -4528,7 +4528,7 @@
       "module": "PRT",
       "entity": "restore_request",
       "action": "update",
-      "description": "Cancelar una solicitud de restauración propia antes de que empiece.",
+      "description": "Cancelar una solicitud de restauraciÃ³n propia antes de que empiece.",
       "scope": "portal",
       "operations": 1
     },
@@ -4538,7 +4538,7 @@
       "module": "PRT",
       "entity": "restore_request",
       "action": "view",
-      "description": "Ver sus solicitudes de restauración.",
+      "description": "Ver sus solicitudes de restauraciÃ³n.",
       "scope": "portal",
       "operations": 2
     },
@@ -4548,7 +4548,7 @@
       "module": "PRT",
       "entity": "server_action",
       "action": "create",
-      "description": "Solicitar reinicio de servidor desde el portal (si el interruptor está activo)",
+      "description": "Solicitar reinicio de servidor desde el portal (si el interruptor estÃ¡ activo)",
       "scope": "customer",
       "operations": 1
     },
@@ -4730,7 +4730,7 @@
       "action": "view",
       "description": "Ver cuentas de proveedor",
       "scope": "staff",
-      "operations": 2
+      "operations": 3
     },
     {
       "code": "providers.provider_contact.create",
@@ -4868,7 +4868,7 @@
       "module": "SAL",
       "entity": "assignment_rule",
       "action": "create",
-      "description": "Crear reglas de asignación",
+      "description": "Crear reglas de asignaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4878,7 +4878,7 @@
       "module": "SAL",
       "entity": "assignment_rule",
       "action": "delete",
-      "description": "Eliminar reglas de asignación",
+      "description": "Eliminar reglas de asignaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4888,7 +4888,7 @@
       "module": "SAL",
       "entity": "assignment_rule",
       "action": "update",
-      "description": "Editar reglas de asignación",
+      "description": "Editar reglas de asignaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -4898,7 +4898,7 @@
       "module": "SAL",
       "entity": "assignment_rule",
       "action": "view",
-      "description": "Ver reglas de asignación",
+      "description": "Ver reglas de asignaciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -4998,7 +4998,7 @@
       "module": "SAL",
       "entity": "lead_channel",
       "action": "create",
-      "description": "Crear canales de captación",
+      "description": "Crear canales de captaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5008,7 +5008,7 @@
       "module": "SAL",
       "entity": "lead_channel",
       "action": "delete",
-      "description": "Eliminar canales de captación",
+      "description": "Eliminar canales de captaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5018,7 +5018,7 @@
       "module": "SAL",
       "entity": "lead_channel",
       "action": "update",
-      "description": "Editar canales de captación",
+      "description": "Editar canales de captaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5028,7 +5028,7 @@
       "module": "SAL",
       "entity": "lead_channel",
       "action": "view",
-      "description": "Ver canales de captación",
+      "description": "Ver canales de captaciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -5038,7 +5038,7 @@
       "module": "SAL",
       "entity": "lead_form",
       "action": "create",
-      "description": "Crear formularios de captación",
+      "description": "Crear formularios de captaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5048,7 +5048,7 @@
       "module": "SAL",
       "entity": "lead_form",
       "action": "delete",
-      "description": "Eliminar formularios de captación",
+      "description": "Eliminar formularios de captaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5058,7 +5058,7 @@
       "module": "SAL",
       "entity": "lead_form",
       "action": "update",
-      "description": "Editar formularios de captación",
+      "description": "Editar formularios de captaciÃ³n",
       "scope": "staff",
       "operations": 2
     },
@@ -5068,7 +5068,7 @@
       "module": "SAL",
       "entity": "lead_form",
       "action": "view",
-      "description": "Ver formularios de captación",
+      "description": "Ver formularios de captaciÃ³n",
       "scope": "staff",
       "operations": 3
     },
@@ -5220,7 +5220,7 @@
       "action": "update",
       "description": "Editar cotizaciones",
       "scope": "staff",
-      "operations": 5
+      "operations": 6
     },
     {
       "code": "sales.quote.view",
@@ -5308,7 +5308,7 @@
       "module": "SAL",
       "entity": "whatsapp_number",
       "action": "create",
-      "description": "Crear números de WhatsApp",
+      "description": "Crear nÃºmeros de WhatsApp",
       "scope": "staff",
       "operations": 1
     },
@@ -5318,7 +5318,7 @@
       "module": "SAL",
       "entity": "whatsapp_number",
       "action": "delete",
-      "description": "Eliminar números de WhatsApp",
+      "description": "Eliminar nÃºmeros de WhatsApp",
       "scope": "staff",
       "operations": 1
     },
@@ -5328,7 +5328,7 @@
       "module": "SAL",
       "entity": "whatsapp_number",
       "action": "update",
-      "description": "Editar números de WhatsApp",
+      "description": "Editar nÃºmeros de WhatsApp",
       "scope": "staff",
       "operations": 1
     },
@@ -5338,7 +5338,7 @@
       "module": "SAL",
       "entity": "whatsapp_number",
       "action": "view",
-      "description": "Ver números de WhatsApp",
+      "description": "Ver nÃºmeros de WhatsApp",
       "scope": "staff",
       "operations": 2
     },
@@ -5350,7 +5350,7 @@
       "action": "create",
       "description": "Crear proyectos del cliente",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "service_map.client_project.delete",
@@ -5428,7 +5428,7 @@
       "module": "MAP",
       "entity": "component_metric",
       "action": "create",
-      "description": "Crear métricas de componentes",
+      "description": "Crear mÃ©tricas de componentes",
       "scope": "staff",
       "operations": 1
     },
@@ -5438,7 +5438,7 @@
       "module": "MAP",
       "entity": "component_metric",
       "action": "view",
-      "description": "Ver métricas de componentes",
+      "description": "Ver mÃ©tricas de componentes",
       "scope": "staff",
       "operations": 1
     },
@@ -5758,7 +5758,7 @@
       "module": "CFG",
       "entity": "business_hours",
       "action": "update",
-      "description": "Editar horario de atención",
+      "description": "Editar horario de atenciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5768,7 +5768,7 @@
       "module": "CFG",
       "entity": "business_hours",
       "action": "view",
-      "description": "Ver horario de atención",
+      "description": "Ver horario de atenciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -5828,7 +5828,7 @@
       "module": "CFG",
       "entity": "setting",
       "action": "update",
-      "description": "Cambiar ajustes del centro de configuración y revertir cambios",
+      "description": "Cambiar ajustes del centro de configuraciÃ³n y revertir cambios",
       "scope": "staff",
       "operations": 3
     },
@@ -5898,7 +5898,7 @@
       "module": "VLT",
       "entity": "secret",
       "action": "create",
-      "description": "Crear secretos de la bóveda",
+      "description": "Crear secretos de la bÃ³veda",
       "scope": "staff",
       "operations": 1
     },
@@ -5908,7 +5908,7 @@
       "module": "VLT",
       "entity": "secret",
       "action": "delete",
-      "description": "Eliminar secretos de la bóveda",
+      "description": "Eliminar secretos de la bÃ³veda",
       "scope": "staff",
       "operations": 1
     },
@@ -5918,7 +5918,7 @@
       "module": "VLT",
       "entity": "secret",
       "action": "reveal",
-      "description": "Revelar el valor de un secreto (exige concesión vigente y MFA reciente; queda en bitácora)",
+      "description": "Revelar el valor de un secreto (exige concesiÃ³n vigente y MFA reciente; queda en bitÃ¡cora)",
       "scope": "staff",
       "operations": 1
     },
@@ -5928,7 +5928,7 @@
       "module": "VLT",
       "entity": "secret",
       "action": "update",
-      "description": "Editar secretos de la bóveda",
+      "description": "Editar secretos de la bÃ³veda",
       "scope": "staff",
       "operations": 1
     },
@@ -5938,7 +5938,7 @@
       "module": "VLT",
       "entity": "secret",
       "action": "view",
-      "description": "Ver secretos de la bóveda",
+      "description": "Ver secretos de la bÃ³veda",
       "scope": "staff",
       "operations": 2
     },
@@ -5948,7 +5948,7 @@
       "module": "VLT",
       "entity": "secret_access_log",
       "action": "view",
-      "description": "Ver bitácora de accesos",
+      "description": "Ver bitÃ¡cora de accesos",
       "scope": "staff",
       "operations": 1
     },
@@ -5988,7 +5988,7 @@
       "module": "WCN",
       "entity": "cache_invalidation",
       "action": "create",
-      "description": "Pedir que el plugin de un sitio renueve su caché y reintentar avisos fallidos.",
+      "description": "Pedir que el plugin de un sitio renueve su cachÃ© y reintentar avisos fallidos.",
       "scope": "staff",
       "operations": 2
     },
@@ -5998,7 +5998,7 @@
       "module": "WCN",
       "entity": "cache_invalidation",
       "action": "view",
-      "description": "Ver los avisos de invalidación enviados a los sitios WordPress y su resultado.",
+      "description": "Ver los avisos de invalidaciÃ³n enviados a los sitios WordPress y su resultado.",
       "scope": "staff",
       "operations": 1
     },
@@ -6008,7 +6008,7 @@
       "module": "WCN",
       "entity": "contact_point",
       "action": "create",
-      "description": "Agregar teléfonos, correos, WhatsApp, dirección u horario de una marca.",
+      "description": "Agregar telÃ©fonos, correos, WhatsApp, direcciÃ³n u horario de una marca.",
       "scope": "staff",
       "operations": 1
     },
@@ -6088,7 +6088,7 @@
       "module": "WCN",
       "entity": "form_submission",
       "action": "update",
-      "description": "Reintentar la derivación de un envío o marcarlo como spam.",
+      "description": "Reintentar la derivaciÃ³n de un envÃ­o o marcarlo como spam.",
       "scope": "staff",
       "operations": 2
     },
@@ -6098,7 +6098,7 @@
       "module": "WCN",
       "entity": "form_submission",
       "action": "view",
-      "description": "Ver los envíos recibidos de los formularios de las webs.",
+      "description": "Ver los envÃ­os recibidos de los formularios de las webs.",
       "scope": "staff",
       "operations": 2
     },
@@ -6108,7 +6108,7 @@
       "module": "WCN",
       "entity": "legal_acceptance",
       "action": "view",
-      "description": "Ver el registro de aceptaciones de términos y documentos legales (solo lectura).",
+      "description": "Ver el registro de aceptaciones de tÃ©rminos y documentos legales (solo lectura).",
       "scope": "staff",
       "operations": 1
     },
@@ -6118,7 +6118,7 @@
       "module": "WCN",
       "entity": "legal_document",
       "action": "approve",
-      "description": "Publicar una versión de un documento legal validada por la asesoría legal (reemplaza la vigente).",
+      "description": "Publicar una versiÃ³n de un documento legal validada por la asesorÃ­a legal (reemplaza la vigente).",
       "scope": "staff",
       "operations": 1
     },
@@ -6128,7 +6128,7 @@
       "module": "WCN",
       "entity": "legal_document",
       "action": "create",
-      "description": "Crear un documento legal de la marca (términos, privacidad, reembolsos, SLA, uso aceptable, aviso legal).",
+      "description": "Crear un documento legal de la marca (tÃ©rminos, privacidad, reembolsos, SLA, uso aceptable, aviso legal).",
       "scope": "staff",
       "operations": 1
     },
@@ -6138,7 +6138,7 @@
       "module": "WCN",
       "entity": "legal_document",
       "action": "delete",
-      "description": "Dar de baja un documento legal sin versión publicada.",
+      "description": "Dar de baja un documento legal sin versiÃ³n publicada.",
       "scope": "staff",
       "operations": 1
     },
@@ -6148,7 +6148,7 @@
       "module": "WCN",
       "entity": "legal_document",
       "action": "update",
-      "description": "Editar un documento legal y sus borradores de versión.",
+      "description": "Editar un documento legal y sus borradores de versiÃ³n.",
       "scope": "staff",
       "operations": 3
     },
@@ -6208,7 +6208,7 @@
       "module": "WCN",
       "entity": "site",
       "action": "view",
-      "description": "Ver los sitios WordPress conectados y su última actividad.",
+      "description": "Ver los sitios WordPress conectados y su Ãºltima actividad.",
       "scope": "staff",
       "operations": 2
     },
@@ -6248,7 +6248,7 @@
       "module": "WCN",
       "entity": "site_template",
       "action": "view",
-      "description": "Ver la biblioteca de plantillas de sitio y sus versiones.",
+      "description": "Ver la biblioteca de plantillas de sitio WordPress.",
       "scope": "staff",
       "operations": 2
     },
@@ -6258,7 +6258,7 @@
       "module": "WCN",
       "entity": "site_template",
       "action": "create",
-      "description": "Crear una plantilla de sitio en la biblioteca.",
+      "description": "Crear una plantilla de sitio WordPress en la biblioteca.",
       "scope": "staff",
       "operations": 1
     },
@@ -6268,9 +6268,9 @@
       "module": "WCN",
       "entity": "site_template",
       "action": "update",
-      "description": "Editar una plantilla de sitio, publicarla o retirarla.",
+      "description": "Editar o retirar una plantilla de sitio WordPress.",
       "scope": "staff",
-      "operations": 3
+      "operations": 1
     },
     {
       "code": "web_connector.site_template_version.view",
@@ -6280,7 +6280,7 @@
       "action": "view",
       "description": "Ver las versiones de una plantilla de sitio.",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "web_connector.site_template_version.create",
@@ -6288,9 +6288,9 @@
       "module": "WCN",
       "entity": "site_template_version",
       "action": "create",
-      "description": "Crear o editar una versión en borrador de una plantilla de sitio.",
+      "description": "Subir una versiÃ³n nueva de una plantilla de sitio con su manifiesto y paquete.",
       "scope": "staff",
-      "operations": 3
+      "operations": 1
     },
     {
       "code": "web_connector.site_template_version.approve",
@@ -6298,7 +6298,7 @@
       "module": "WCN",
       "entity": "site_template_version",
       "action": "approve",
-      "description": "Publicar una versión de plantilla de sitio (una sola vigente por plantilla).",
+      "description": "Publicar una versiÃ³n de plantilla de sitio (reemplaza a la publicada).",
       "scope": "staff",
       "operations": 1
     },
@@ -6308,7 +6308,7 @@
       "module": "WCN",
       "entity": "site_template_install",
       "action": "view",
-      "description": "Ver las instalaciones de plantillas de sitio por marca.",
+      "description": "Ver las instalaciones de plantillas de sitio y sus pasos.",
       "scope": "staff",
       "operations": 2
     },
@@ -6318,7 +6318,7 @@
       "module": "WCN",
       "entity": "site_template_install",
       "action": "create",
-      "description": "Instalar una plantilla publicada para una marca.",
+      "description": "Instalar una plantilla de sitio para una marca (vista previa).",
       "scope": "staff",
       "operations": 1
     },
@@ -6328,9 +6328,9 @@
       "module": "WCN",
       "entity": "site_template_install",
       "action": "update",
-      "description": "Avanzar el estado de una instalación de plantilla de sitio.",
+      "description": "Reintentar o cancelar la instalaciÃ³n de una plantilla de sitio.",
       "scope": "staff",
-      "operations": 1
+      "operations": 2
     },
     {
       "code": "web_connector.site_template_install.approve",
@@ -6338,7 +6338,7 @@
       "module": "WCN",
       "entity": "site_template_install",
       "action": "approve",
-      "description": "Publicar el sitio instalado con el dominio de la marca (crea el sitio y su token).",
+      "description": "Publicar con el dominio de la marca un sitio instalado desde una plantilla.",
       "scope": "staff",
       "operations": 1
     },
@@ -6458,7 +6458,7 @@
       "module": "WRK",
       "entity": "task",
       "action": "approve",
-      "description": "Aprobar o devolver tareas en revisión (incluye tareas de aprobación de otras acciones)",
+      "description": "Aprobar o devolver tareas en revisiÃ³n (incluye tareas de aprobaciÃ³n de otras acciones)",
       "scope": "staff",
       "operations": 2
     },
@@ -6518,7 +6518,7 @@
       "module": "WRK",
       "entity": "task_checklist_item",
       "action": "create",
-      "description": "Crear ítems de lista de verificación",
+      "description": "Crear Ã­tems de lista de verificaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -6528,7 +6528,7 @@
       "module": "WRK",
       "entity": "task_checklist_item",
       "action": "delete",
-      "description": "Eliminar ítems de lista de verificación",
+      "description": "Eliminar Ã­tems de lista de verificaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -6538,7 +6538,7 @@
       "module": "WRK",
       "entity": "task_checklist_item",
       "action": "update",
-      "description": "Editar ítems de lista de verificación",
+      "description": "Editar Ã­tems de lista de verificaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -6548,7 +6548,7 @@
       "module": "WRK",
       "entity": "task_checklist_item",
       "action": "view",
-      "description": "Ver ítems de lista de verificación",
+      "description": "Ver Ã­tems de lista de verificaciÃ³n",
       "scope": "staff",
       "operations": 1
     },
@@ -6663,56 +6663,6 @@
       "operations": 2
     },
     {
-      "code": "helpdesk.complaint.create",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "create",
-      "description": "Registrar hojas del Libro de Reclamaciones.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.delete",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "delete",
-      "description": "Eliminar una hoja marcada como prueba con registro de auditoría.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.respond",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "respond",
-      "description": "Registrar la respuesta oficial enviada al consumidor.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.update",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "update",
-      "description": "Actualizar el estado de una hoja del Libro de Reclamaciones.",
-      "scope": "staff",
-      "operations": 1
-    },
-    {
-      "code": "helpdesk.complaint.view",
-      "module_key": "helpdesk",
-      "module": "HLP",
-      "entity": "complaint",
-      "action": "view",
-      "description": "Ver hojas del Libro de Reclamaciones y sus respuestas.",
-      "scope": "staff",
-      "operations": 2
-    },
-    {
       "code": "blog.post.view",
       "module_key": "blog",
       "module": "BLG",
@@ -6731,6 +6681,476 @@
       "description": "Crear, editar, publicar y eliminar entradas del blog",
       "scope": "staff",
       "operations": 3
+    },
+    {
+      "code": "automation.external_migration.create",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "create",
+      "description": "Crear una migraciÃ³n desde otro sistema (WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV) con su archivo o credenciales de origen.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.execute",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "execute",
+      "description": "Ejecutar la importaciÃ³n de una migraciÃ³n ya simulada sin errores bloqueantes (con Idempotency-Key).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.update",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "update",
+      "description": "Editar el mapeo de una migraciÃ³n, analizar el origen, simular la importaciÃ³n y cancelarla.",
+      "scope": "staff",
+      "operations": 4
+    },
+    {
+      "code": "automation.external_migration.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "view",
+      "description": "Ver las migraciones desde otros sistemas, sus conteos por entidad y su reporte.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "automation.external_migration_item.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration_item",
+      "action": "view",
+      "description": "Ver cada registro de origen de una migraciÃ³n con su destino y su error.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "catalog.storage_plan_spec.update",
+      "module_key": "catalog",
+      "module": "CAT",
+      "entity": "storage_plan_spec",
+      "action": "update",
+      "description": "Crear o editar la ficha de un plan de almacenamiento de objetos.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "catalog.storage_plan_spec.view",
+      "module_key": "catalog",
+      "module": "CAT",
+      "entity": "storage_plan_spec",
+      "action": "view",
+      "description": "Ver la ficha de un plan de almacenamiento de objetos (proveedor, cuenta, regiÃ³n, cuota y polÃ­ticas del proveedor).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.create",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "create",
+      "description": "Crear condiciones en la biblioteca de propuestas de proyecto.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.delete",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "delete",
+      "description": "Eliminar condiciones de la biblioteca de propuestas.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.update",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "update",
+      "description": "Editar condiciones de la biblioteca de propuestas.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.view",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "view",
+      "description": "Ver la biblioteca de condiciones de propuestas (incluye, no incluye, supuestos, aclaraciones).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.create",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "create",
+      "description": "Crear arquitecturas de referencia que combinan proveedores.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.delete",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "delete",
+      "description": "Eliminar arquitecturas de referencia.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.update",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "update",
+      "description": "Editar arquitecturas de referencia y sus componentes.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "service_map.architecture_template.view",
+      "module_key": "service_map",
+      "module": "MAP",
+      "entity": "architecture_template",
+      "action": "view",
+      "description": "Ver arquitecturas de referencia y su costo estimado (el costo exige ademÃ¡s finance.cost.view).",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "tenancy.saas_addon.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "create",
+      "description": "Crear complementos del plan de NubeConecta (bloques de clientes, marcas, usuarios, migraciÃ³n asistida).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_addon.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "update",
+      "description": "Editar o retirar complementos del plan de NubeConecta.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_addon.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_addon",
+      "action": "view",
+      "description": "Ver los complementos del plan de NubeConecta.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.saas_plan.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "create",
+      "description": "Crear planes comerciales de NubeConecta con precio, lÃ­mites y funciones.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_plan.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "update",
+      "description": "Editar, destacar, publicar o retirar planes comerciales de NubeConecta.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.saas_plan.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "saas_plan",
+      "action": "view",
+      "description": "Ver los planes comerciales de NubeConecta.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_account.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "create",
+      "description": "Crear a mano la cuenta de un proveedor (inquilino) sin pasar por el registro de la web.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "export",
+      "description": "Generar la exportaciÃ³n completa de los datos de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.suspend",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "suspend",
+      "description": "Suspender a un proveedor: su panel queda en solo lectura (MFA reciente).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.terminate",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "terminate",
+      "description": "Cerrar la cuenta de un proveedor cancelado y fijar la fecha de purga de sus datos (MFA reciente).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_account.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "update",
+      "description": "Editar la cuenta de un proveedor, cambiar su plan o ciclo, activarla y cancelarla con motivo.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "tenancy.tenant_account.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_account",
+      "action": "view",
+      "description": "Ver los proveedores que usan NubeConecta, su plan, estado, consumo y facturaciÃ³n.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_addon.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "create",
+      "description": "Agregar un complemento contratado a un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_addon.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "update",
+      "description": "Cambiar la cantidad o terminar un complemento contratado por un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_addon.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_addon",
+      "action": "view",
+      "description": "Ver los complementos contratados por cada proveedor.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_domain.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "create",
+      "description": "Agregar un dominio propio para el panel o el portal de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.delete",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "delete",
+      "description": "Quitar un dominio propio de un proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "update",
+      "description": "Volver a verificar el DNS y el certificado de un dominio de proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "view",
+      "description": "Ver los dominios de los proveedores con su estado DNS y SSL.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_lifecycle_event.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_lifecycle_event",
+      "action": "view",
+      "description": "Ver el historial inalterable del ciclo de vida de los proveedores.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.approve",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "approve",
+      "description": "Aprobar un registro de prueba y aprovisionar al proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "update",
+      "description": "Rechazar un registro de prueba con motivo.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_signup.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_signup",
+      "action": "view",
+      "description": "Ver los registros de prueba recibidos desde la web comercial.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "export",
+      "description": "Exportar todos los datos de la propia organizaciÃ³n del proveedor.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_subscription.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "update",
+      "description": "Cambiar el plan, el ciclo o los complementos de la propia suscripciÃ³n del proveedor y cancelarla al final del periodo.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "view",
+      "description": "Ver la propia suscripciÃ³n del proveedor: plan, consumo contra lÃ­mites, prÃ³xima factura y dominios.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "create",
+      "description": "Abrir y responder tickets a NubeConecta desde el panel del proveedor (Soporte de NubeConecta).",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "view",
+      "description": "Ver los tickets que la propia cuenta del proveedor abriÃ³ a NubeConecta, con sus mensajes pÃºblicos.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_usage_snapshot.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_usage_snapshot",
+      "action": "view",
+      "description": "Ver el consumo diario de cada proveedor frente a los lÃ­mites de su plan.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "work.work_milestone.accept",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "accept",
+      "description": "Registrar la aceptaciÃ³n de un hito con su acta, lo que emite su factura.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "work.work_milestone.update",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "update",
+      "description": "Activar, entregar o descartar hitos de un proyecto a medida.",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "work.work_milestone.view",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "view",
+      "description": "Ver los hitos de un proyecto a medida.",
+      "scope": "staff",
+      "operations": 1
     }
   ]
 }

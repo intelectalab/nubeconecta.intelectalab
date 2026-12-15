@@ -13,7 +13,7 @@ Este archivo manda sobre cualquier nombre inventado. Si un documento necesita un
 - Dinero: `<campo>_minor bigint` + `currency char(3)` con CHECK `currency IN ('PEN','USD')` (salvo costos de proveedores, que admiten cualquier ISO 4217 en `cost_currency`).
 - Fechas en UTC (`timestamptz`); fechas de negocio sin hora como `date`.
 - Estados: columnas `text` con CHECK contra la lista de abajo (el código usa enums de PHP respaldados).
-- Tablas solo de inserción: `audit_events`, `secret_access_logs`, `setting_changes`, `notification_deliveries`, `webhook_events`, más las agregadas `notification_delivery_events` y `webhook_event_processings`, `ai_messages` (registro de conversaciones del asistente, docs/00 §25), `legal_acceptances` (aceptación de documentos legales, docs/00 §25), y `lead_stage_changes` (historial de etapas del CRM) y `complaint_deletions` (constancia de hojas de prueba eliminadas del Libro de Reclamaciones), docs/00 §26. y `rich_text_versions` (historial del editor de textos enriquecido, docs/00 §27). `complaint_responses` no se edita y solo se borra junto con una hoja de prueba; `whois_lookups` no se edita y solo la borra la purga por retención; `complaints` solo admite `DELETE` de hojas con `is_test = true` (trigger): el Libro de Reclamaciones real se conserva para fiscalización.
+- Tablas solo de inserción: `audit_events`, `secret_access_logs`, `setting_changes`, `notification_deliveries`, `webhook_events`, más las agregadas `notification_delivery_events` y `webhook_event_processings`, `ai_messages` (registro de conversaciones del asistente, docs/00 §25), `legal_acceptances` (aceptación de documentos legales, docs/00 §25), y `lead_stage_changes` (historial de etapas del CRM) y `complaint_deletions` (constancia de hojas de prueba eliminadas del Libro de Reclamaciones), docs/00 §26. y `rich_text_versions` (historial del editor de textos enriquecido, docs/00 §27), y `tenant_lifecycle_events` (historial del ciclo de vida de cada inquilino, docs/00 §28). `complaint_responses` no se edita y solo se borra junto con una hoja de prueba; `whois_lookups` no se edita y solo la borra la purga por retención; `complaints` solo admite `DELETE` de hojas con `is_test = true` (trigger): el Libro de Reclamaciones real se conserva para fiscalización.
 - Monto, días, porcentajes y textos de aviso NUNCA en el código: van en `settings` o en tablas de configuración.
 
 ## Módulos de código (backend, `app/Modules/<Nombre>`), clave de permiso y código corto
@@ -43,6 +43,7 @@ Este archivo manda sobre cualquier nombre inventado. Si un documento necesita un
 | Monitoring | monitoring | MON | monitores, incidentes, mantenimientos, backups, solicitudes de restauración, herramienta de respaldos de los nodos, plan de recuperación del sistema |
 | Automation | automation | AUT | reglas, plantillas (avisos, respuestas predefinidas, cartas de respuesta del Libro y confirmaciones de formularios), editor de textos enriquecido con saneado e historial de versiones, avisos, webhooks, sincronizaciones, importaciones, exportaciones, auditoría |
 | WebConnector | web_connector | WCN | conector con las webs de WordPress Multisite (docs/00 §26): sitios conectados por marca, tokens de solo lectura revocables, webhooks firmados de invalidación de caché, generador de shortcodes, constructor de formularios con sus envíos, datos de contacto por marca, documentos legales versionados con aceptación registrada y la API pública que consume el plugin Hub Connector. El sistema no tiene CMS: páginas, menús, blog, SEO, página 404, cookies, píxeles y CSS viven en WordPress |
+| Tenancy | tenancy | TEN | NubeConecta como SaaS comercial (docs/00 §28): planes y complementos, proveedores que usan el sistema (inquilinos) con su organización propia, registro desde la web comercial con verificación de correo, prueba gratuita, límites y consumo, dominios del panel y del portal con verificación DNS y SSL, ciclo de vida (prueba, activo, moroso, suspendido, cancelado, cerrado), exportación y purga de datos, y autoservicio de la suscripción del inquilino |
 | Complaints | complaints | LRC | Libro de Reclamaciones virtual por marca (correlativo, constancia, plazo, respuesta, exportación para fiscalización, hojas de prueba eliminables con constancia) y solicitudes de derechos sobre datos personales de la Ley 29733 (docs/00 §25 y §26) |
 | Assistant | assistant | AIA | asistente con IA (API de Claude) en la web WordPress de cada marca (`[hub_asistente]`) y en el portal: perfiles por marca, conversaciones, consumo (docs/00 §25) |
 | Dashboard | dashboard | DSH | panel de indicadores (KPI) con catálogo, metas y valores calculados (docs/14), vencimientos, capacidad y búsqueda global (no es módulo de negocio: lee a los demás y solo escribe sus tablas `kpi_*`) |
@@ -55,11 +56,11 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - CFG: settings (key, scope_type: global|brand|product|customer|contract, scope_id, value jsonb), setting_changes, holidays, business_hours
 - BRD: brands, legal_entities, bank_accounts, document_series, brand_themes, brand_theme_versions
 - CUS: customers, contacts, communication_consents, customer_notes
-- SAL: lead_channels, lead_forms, pipeline_stages, leads, lead_stage_changes, lead_activities, assignment_rules, referral_links, whatsapp_numbers, whatsapp_conversations, whatsapp_messages, mailing_lists, mailing_list_members, quotes, quote_versions, quote_items
-- CAT: product_categories, products, plans, plan_prices, product_addons, bundle_items, domain_tld_prices, domain_extensions, product_listings, hosting_package_specs, vps_plan_specs, service_types, service_type_fields
+- SAL: lead_channels, lead_forms, pipeline_stages, leads, lead_stage_changes, lead_activities, assignment_rules, referral_links, whatsapp_numbers, whatsapp_conversations, whatsapp_messages, mailing_lists, mailing_list_members, quotes, quote_versions, quote_items, quote_phases, quote_phase_items, quote_scenarios, quote_clauses, proposal_clauses
+- CAT: product_categories, products, plans, plan_prices, product_addons, bundle_items, domain_tld_prices, domain_extensions, product_listings, hosting_package_specs, vps_plan_specs, storage_plan_specs, service_types, service_type_fields
 - PRV: providers, provider_accounts, provider_contacts
 - SRV: service_modalities, services, service_resources, subscriptions, service_status_history, customer_action_flags, service_field_values
-- MAP: client_projects, project_components, component_dependencies, component_metrics, project_procedures, handover_documents
+- MAP: client_projects, project_components, component_dependencies, component_metrics, project_procedures, handover_documents, architecture_templates, architecture_template_components
 - INV: resources, hosting_nodes, hosting_accounts, servers, server_software, maintenances, migration_batches, migration_items, resource_dependencies
 - CLD: cloud_accounts, cloud_projects, cloud_resources, cloud_budgets
 - DOM: domains, domain_contacts, domain_operations, tld_rules, domain_regularizations, whois_lookups
@@ -70,16 +71,17 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - BIL: invoices, invoice_items, einvoice_submissions, payment_methods, payments, payment_allocations, payment_promises, credit_balances, coupons, tax_rates, exchange_rates, provider_bills, dunning_sequences, dunning_stages, dunning_events
 - FIN: costs, cost_allocations
 - HLP: sla_policies, sla_targets, tickets, ticket_messages, ticket_links, kb_categories, kb_articles, satisfaction_surveys
-- WRK: work_projects, tasks, task_checklist_items, task_dependencies, time_entries, change_requests, problems
+- WRK: work_projects, work_milestones, tasks, task_checklist_items, task_dependencies, time_entries, change_requests, problems
 - VLT: secrets, secret_grants, secret_access_logs, one_time_links
 - MON: monitors, monitor_results, incidents, incident_affected, maintenance_windows, backup_policies, backup_runs, restore_tests, alerts, backup_tool_accounts, restore_requests, dr_tests
-- AUT: automation_rules, automation_runs, notification_templates, notification_deliveries, webhook_endpoints, webhook_events, outbound_webhook_deliveries, sync_runs, imports, exports, rich_text_versions
-- WCN: wp_sites, wp_site_tokens, wp_cache_invalidations, web_forms, web_form_fields, web_form_submissions, brand_contact_points, legal_documents, legal_document_versions, legal_acceptances
+- AUT: automation_rules, automation_runs, notification_templates, notification_deliveries, webhook_endpoints, webhook_events, outbound_webhook_deliveries, sync_runs, imports, exports, rich_text_versions, external_migrations, external_migration_items
+- WCN: wp_sites, wp_site_tokens, wp_cache_invalidations, web_forms, web_form_fields, web_form_submissions, brand_contact_points, legal_documents, legal_document_versions, legal_acceptances, site_templates, site_template_versions, site_template_installs
 - LRC: complaints, complaint_responses, complaint_deletions, privacy_requests
 - AIA: ai_assistant_profiles, ai_conversations, ai_messages, ai_usage
 - DSH: kpi_definitions, kpi_targets, kpi_snapshots
+- TEN: saas_plans, saas_addons, tenant_accounts, tenant_addons, tenant_signups, tenant_domains, tenant_usage_snapshots, tenant_lifecycle_events
 
-Las tablas de LRC, AIA, el carrito y el checkout de ORD, las de restauración y recuperación de MON, los temas de BRD (`brand_themes`, `brand_theme_versions`) y las de administración de paquetes de CAT (`domain_extensions`, `product_listings`, `hosting_package_specs`, `vps_plan_specs`) se agregaron al contrato con el alcance de docs/00 §25. Con docs/00 §26 el sistema deja de tener CMS: se eliminaron las tablas de páginas, bloques, versiones, menús, novedades, redirecciones, URLs 404, medios, CSS propio, Search Console, fuentes y caché de WordPress, consentimiento de cookies y scripts de marketing (cms_*, seo_search_console_stats, wordpress_sources, wp_categories, wp_posts_cache, cookie_consents, marketing_scripts), y se agregaron las de WCN, los servicios personalizados de CAT y SRV (`service_types`, `service_type_fields`, `service_field_values`), la seguridad de IDN (`email_login_codes`, `trusted_devices`, `password_histories`), el historial de etapas de SAL (`lead_stage_changes`) y la constancia de hojas de prueba de LRC (`complaint_deletions`). Con docs/00 §27 se agregaron las tablas del panel de indicadores de DSH (`kpi_definitions`, `kpi_targets`, `kpi_snapshots`), el historial del editor de textos enriquecido de AUT (`rich_text_versions`) y el registro de consultas WHOIS de DOM (`whois_lookups`).
+Las tablas de LRC, AIA, el carrito y el checkout de ORD, las de restauración y recuperación de MON, los temas de BRD (`brand_themes`, `brand_theme_versions`) y las de administración de paquetes de CAT (`domain_extensions`, `product_listings`, `hosting_package_specs`, `vps_plan_specs`) se agregaron al contrato con el alcance de docs/00 §25. Con docs/00 §26 el sistema deja de tener CMS: se eliminaron las tablas de páginas, bloques, versiones, menús, novedades, redirecciones, URLs 404, medios, CSS propio, Search Console, fuentes y caché de WordPress, consentimiento de cookies y scripts de marketing (cms_*, seo_search_console_stats, wordpress_sources, wp_categories, wp_posts_cache, cookie_consents, marketing_scripts), y se agregaron las de WCN, los servicios personalizados de CAT y SRV (`service_types`, `service_type_fields`, `service_field_values`), la seguridad de IDN (`email_login_codes`, `trusted_devices`, `password_histories`), el historial de etapas de SAL (`lead_stage_changes`) y la constancia de hojas de prueba de LRC (`complaint_deletions`). Con docs/00 §27 se agregaron las tablas del panel de indicadores de DSH (`kpi_definitions`, `kpi_targets`, `kpi_snapshots`), el historial del editor de textos enriquecido de AUT (`rich_text_versions`) y el registro de consultas WHOIS de DOM (`whois_lookups`). Con docs/00 §28 (v1.6) se agregaron el módulo TEN (`saas_plans`, `saas_addons`, `tenant_accounts`, `tenant_addons`, `tenant_signups`, `tenant_domains`, `tenant_usage_snapshots`, `tenant_lifecycle_events`), la migración desde otros sistemas de AUT (`external_migrations`, `external_migration_items`), las plantillas de sitio de WCN (`site_templates`, `site_template_versions`, `site_template_installs`) y la columna `organizations.kind`.
 
 ### Tablas agregadas (fuera de la lista canónica)
 
@@ -139,6 +141,8 @@ Las tablas de LRC, AIA, el carrito y el checkout de ORD, las de restauración y 
 | `complaint_responses.body_html`, `template_id`, `previewed_at`, `preview_sha256` | Carta de respuesta escrita con el editor enriquecido a partir de una plantilla; se envía exactamente lo que se previsualizó (CHECK del hash) y queda con responsable (`responded_by`) y fecha (`sent_at`). `body` guarda el texto plano para la exportación. |
 | `complaints.sheet_token_hash` | Hash del token del enlace a la hoja de reclamación pública (constancia); el token no se guarda. |
 | `vps_plan_specs.location`, `cpu_model`, `disk_type` | Ubicación, procesador y tipo de disco de VPS y servidores dedicados para `[hub_servidores]`. |
+| `vps_plan_specs.provider_account_id`, `region_refs`, `image_refs`, `provider_billing` | Cuenta del proveedor desde la que se compra, equivalencias de ubicación y sistema operativo con los códigos del proveedor, y forma de cobro del proveedor (docs/00 §29). |
+| `provider_accounts.resale_enabled`, `purchase_limit_minor` | Cuenta propia habilitada para comprar servidores por API y revenderlos, con tope mensual de compras automáticas (RN-INV-010 y RN-INV-011). |
 | `whois_lookups.visitor_hash` | HMAC de la IP del visitante: base del límite `web_connector.whois.limit_per_visitor_per_hour` y del captcha; la IP no se guarda. |
 | `kpi_definitions.target_setting_key`, `kpi_targets.target_value`, `kpi_targets.target_minor` | Meta por defecto del indicador (`dashboard.targets.*`) y meta por marca y periodo, en la unidad del indicador o en dinero con moneda. |
 | `rich_text_versions.sanitizer_profile`, `html_sha256` | Huella de la lista de etiquetas y atributos aplicada (`editor.html.*`) y hash del HTML saneado de cada versión. |
@@ -152,6 +156,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 ### IDN
 
 - `organizations.status`: `active`, `suspended`
+- `organizations.kind`: `operator`, `tenant`
 - `users.type`: `staff`, `customer`
 - `users.status`: `active`, `disabled`
 - `users.mfa_method`: `totp`, `email`
@@ -181,7 +186,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `customers.tax_id_type`: `ruc`, `dni`, `ce`, `passport`, `foreign_tax_id`, `other`
 - `customers.status`: `active`, `inactive`
 - `customers.tax_treatment`: `taxed`, `export`
-- `customers.invoice_consolidation`: `consolidated`, `per_service`
+- `customers.invoice_consolidation`: `consolidated`, `per_service`, `unified_date`
 - `contacts.roles`: `billing`, `administrative`, `technical`, `authorized`
 - `communication_consents.channel`: `all`, `email`, `whatsapp`, `sms`, `phone`
 - `communication_consents.purpose`: `marketing`, `terms`, `privacy`
@@ -217,10 +222,14 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `service_type_fields.field_type`: `text`, `number`, `select`, `date`, `file`, `checkbox`
 - `service_type_fields.filled_by`: `customer`, `staff`
 - `vps_plan_specs.disk_type`: `ssd`, `nvme`, `hdd`
+- `vps_plan_specs.provider_billing`: `hourly`, `monthly`, `yearly`, `own_hardware`
+- `storage_plan_specs.egress_policy`: `free`, `free_to_partners`, `free_up_to_storage`, `metered`
+- `architecture_templates.status`: `draft`, `published`, `archived`
+- `architecture_template_components.kind`: `server`, `hosting`, `domain`, `dns`, `cdn`, `email`, `bulk_email`, `ssl_certificate`, `database`, `storage`, `wordpress_site`, `custom_system`, `moodle_platform`, `license`, `other`
 
 ### PRV
 
-- `providers.type`: `hosting`, `server`, `cloud`, `registrar`, `email`, `ssl`, `cdn`, `bulk_email`, `payment`, `einvoice`, `saas`, `dns`, `ai`, `other`
+- `providers.type`: `hosting`, `server`, `cloud`, `storage`, `registrar`, `email`, `ssl`, `cdn`, `bulk_email`, `payment`, `einvoice`, `saas`, `dns`, `ai`, `other`
 - `providers.origin`: `company`, `customer`
 - `providers.status`: `active`, `inactive`
 - `provider_accounts.owner`: `company`, `customer`
@@ -271,7 +280,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 
 ### CLD
 
-- `cloud_accounts.platform`: `aws`, `azure`, `gcp`, `digitalocean`, `other`
+- `cloud_accounts.platform`: `aws`, `azure`, `gcp`, `digitalocean`, `ovhcloud`, `hetzner`, `vultr`, `akamai`, `oracle`, `other`
 - `cloud_accounts.owner`: `company`, `customer`
 - `cloud_accounts.modality`: `dedicated_company_account`, `managed_customer_account`, `shared_saas`, `managed_new_account_handover`
 - `cloud_accounts.tagging_status`: `pending`, `in_progress`, `done`
@@ -436,6 +445,12 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 
 ### AUT
 
+- `external_migrations.source_system`: `whmcs`, `blesta`, `boxbilling`, `hostbill`, `clientexec`, `csv`
+- `external_migrations.source_kind`: `database_dump`, `api`, `csv_bundle`
+- `external_migrations.entities`: `customers`, `contacts`, `products`, `services`, `domains`, `invoices`, `payments`, `tickets`
+- `external_migrations.status`: `draft`, `analyzing`, `mapped`, `dry_run_ready`, `importing`, `completed`, `failed`, `cancelled`
+- `external_migration_items.entity`: `customers`, `contacts`, `products`, `services`, `domains`, `invoices`, `payments`, `tickets`
+- `external_migration_items.status`: `pending`, `imported`, `skipped`, `error`
 - `automation_runs.status`: `running`, `succeeded`, `failed`, `skipped`
 - `notification_templates.channel`: `email`, `portal`, `whatsapp`
 - `notification_templates.category`: `notice`, `canned_reply`, `complaint_response`, `form_confirmation`
@@ -457,8 +472,13 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 
 ### WCN
 
+- `site_templates.segment`: `smb_b2b`, `cloud_vps`, `entrepreneurs`, `education`, `agency`, `enterprise`
+- `site_templates.status`: `draft`, `published`, `retired`
+- `site_template_versions.status`: `draft`, `published`, `superseded`
+- `site_template_installs.status`: `queued`, `provisioning`, `preview_ready`, `published`, `failed`, `cancelled`
 - `wp_sites.status`: `pending`, `active`, `disabled`
-- `wp_site_tokens.scope`: `read`
+- `wp_sites.kind`: `wordpress`, `embed`
+- `wp_site_tokens.scope`: `read`, `embed`
 - `wp_cache_invalidations.scope`: `catalog`, `plan`, `bundle`, `domain_prices`, `promotion`, `contact`, `legal_document`, `form`, `service_status`, `all`
 - `wp_cache_invalidations.status`: `pending`, `delivered`, `failed`
 - `web_forms.status`: `draft`, `active`, `inactive`
@@ -493,6 +513,37 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `ai_messages.role`: `user`, `assistant`, `tool`
 - `ai_messages.tool_name`: `recommend_plan`, `check_domain`, `create_lead`, `create_ticket`, `handoff`
 
+### TEN
+
+- `saas_plans.currency`: `PEN`, `USD`
+- `saas_plans.features`: `wordpress_connector`, `site_templates`, `ai_assistant`, `service_map`, `vault`, `api_access`, `outbound_webhooks`, `kpi_dashboard`, `priority_support`, `custom_portal_domain`, `custom_projects`
+- `saas_plans.status`: `draft`, `active`, `retired`
+- `saas_addons.kind`: `extra_customers_block`, `extra_brand`, `extra_staff_user`, `assisted_migration`, `feature`, `other`
+- `saas_addons.feature_code`: los mismos valores de `saas_plans.features`
+- `quotes.kind`: `standard`, `project`
+- `quote_phases.activation`: `always`, `on_trigger`, `optional`
+- `quote_scenarios.provider_period`: `monthly`, `one_time`
+- `proposal_clauses.kind`: `includes`, `excludes`, `assumption`, `clarification`, `condition`
+- `quote_clauses.kind`: `includes`, `excludes`, `assumption`, `clarification`, `condition`
+- `work_milestones.activation`: `always`, `on_trigger`, `optional`
+- `work_milestones.status`: `pending`, `active`, `delivered`, `accepted`, `skipped`
+- `saas_addons.currency`: `PEN`, `USD`
+- `saas_addons.billing_period`: `monthly`, `one_time`
+- `saas_addons.status`: `active`, `retired`
+- `tenant_accounts.billing_cycle`: `monthly`, `annual`
+- `tenant_accounts.status`: `trial`, `active`, `past_due`, `suspended`, `cancelled`, `closed`
+- `tenant_addons.status`: `active`, `ended`
+- `tenant_signups.source`: `website`, `sales`
+- `tenant_signups.customer_count_range`: `lt_100`, `from_100_to_500`, `from_500_to_2000`, `gt_2000`
+- `tenant_signups.billing_cycle`: `monthly`, `annual`
+- `tenant_signups.status`: `received`, `email_pending`, `provisioning`, `provisioned`, `rejected`, `duplicate`
+- `tenant_domains.kind`: `platform_subdomain`, `custom_portal`, `custom_panel`
+- `tenant_domains.status`: `pending_dns`, `verifying`, `active`, `failed`, `removed`
+- `tenant_domains.ssl_status`: `pending`, `issued`, `failed`
+- `tenant_lifecycle_events.from_status`: `trial`, `active`, `past_due`, `suspended`, `cancelled`, `closed`
+- `tenant_lifecycle_events.to_status`: `trial`, `active`, `past_due`, `suspended`, `cancelled`, `closed`
+- `tenant_lifecycle_events.actor_type`: `system`, `staff`, `tenant`
+
 ### DSH
 
 - `kpi_definitions.kpi_group`: `commercial`, `crm`, `finance`, `collections`, `operations`, `support`, `complaints`, `web`
@@ -522,6 +573,7 @@ Formato `<clave_modulo>.<entidad>.<accion>` en inglés, minúsculas, entidad en 
 - Entidades de permiso de la administración de paquetes (CAT): `catalog.product_listing`, `catalog.hosting_package_spec`, `catalog.vps_plan_spec` y `catalog.domain_extension`; los cambios de precio programados de una extensión usan `catalog.domain_tld_price.update`.
 - Entidades de permiso de docs/00 §27 cuyo nombre omite el prefijo o el plural de la tabla: `dashboard.kpi` (`kpi_definitions` y `kpi_snapshots`), `dashboard.kpi_target` (`kpi_targets`), `automation.rich_text_version` (`rich_text_versions`) y `domains.whois_lookup` (`whois_lookups`).
 - Entidades de permiso de LRC: `complaints.complaint` (`complaints`), `complaints.complaint_response` (`complaint_responses`), `complaints.privacy_request` (`privacy_requests`).
+- Espacio `tenancy.*` (TEN, docs/00 §28): solo tiene efecto en la organización operadora, salvo `tenancy.tenant_subscription.view`, `tenancy.tenant_subscription.update` y `tenancy.tenant_subscription.export`, que usa el personal del inquilino para ver y cambiar su propia suscripción (`tenant_subscription` no es tabla: es la vista de su `tenant_accounts`, `tenant_addons` y `tenant_usage_snapshots`), y `tenancy.tenant_support_ticket.view` y `tenancy.tenant_support_ticket.create`, con que pide soporte a NubeConecta (`tenant_support_ticket` no es tabla: son los `tickets` de la operadora con su `tenant_account_id`). Acciones especiales: `tenancy.tenant_account.suspend`, `tenancy.tenant_account.terminate` (cerrar), `tenancy.tenant_account.export`, `tenancy.tenant_signup.approve`. En AUT, `automation.external_migration.execute` ejecuta una migración; en WCN, `web_connector.site_template_version.approve` publica una versión de plantilla y `web_connector.site_template_install.approve` publica un sitio instalado.
 - Espacios `assistant.*` (AIA) y `complaints.*` (LRC): claves de permiso de los módulos agregados por docs/00 §25; `web_connector.*` (WCN), del módulo de docs/00 §26, que reemplaza al antiguo `cms.*`.
 
 ## Roles (códigos)
@@ -534,7 +586,7 @@ Base `/api/v1`. Prefijos: `/api/v1/admin/...` (panel), `/api/v1/portal/...` (cli
 
 ## Eventos de dominio
 
-Nombres en inglés, PascalCase, en pasado; se emiten después del commit de la transición (ver `docs/03-maquinas-de-estado.md`). Los jobs programados que actúan como sistema son clases, no eventos: `CheckSlaBreaches`, `GenerateRenewalInvoices`, `SuspendOverdueServices`, `SyncDomains`, y los de docs/00 §25 y §26: `DetectAbandonedCarts`, `ExpireCheckoutSessions`, `CompletePaidCheckout`, `CloseIdleAiConversations`, `SyncBackupTools`, `CheckDrTestDue`, `SendDomainPriceChangeNotices`, `CheckComplaintDeadlines`, `CheckPrivacyRequestDeadlines`, `SendWpCacheInvalidations`, `RouteWebFormSubmission`, `PurgeWebFormSubmissions`, `PurgeEmailLoginCodes`, `PurgePasswordHistories`, y los de docs/00 §27: `ComputeKpiSnapshots` y `PurgeWhoisLookups`.
+Nombres en inglés, PascalCase, en pasado; se emiten después del commit de la transición (ver `docs/03-maquinas-de-estado.md`). Los jobs programados que actúan como sistema son clases, no eventos: `CheckSlaBreaches`, `GenerateRenewalInvoices`, `SuspendOverdueServices`, `SyncDomains`, y los de docs/00 §25 y §26: `DetectAbandonedCarts`, `ExpireCheckoutSessions`, `CompletePaidCheckout`, `CloseIdleAiConversations`, `SyncBackupTools`, `CheckDrTestDue`, `SendDomainPriceChangeNotices`, `CheckComplaintDeadlines`, `CheckPrivacyRequestDeadlines`, `SendWpCacheInvalidations`, `RouteWebFormSubmission`, `PurgeWebFormSubmissions`, `PurgeEmailLoginCodes`, `PurgePasswordHistories`, y los de docs/00 §27: `ComputeKpiSnapshots` y `PurgeWhoisLookups`, y los de docs/00 §28: `ExpireTenantTrials`, `MarkPastDueTenants`, `SuspendPastDueTenants`, `CloseCancelledTenants`, `PurgeClosedTenants`, `ComputeTenantUsage`, `CheckTenantDomains`, `ProvisionTenant`, `RunExternalMigration` y `InstallSiteTemplate`.
 
 - AccountHandover: `AccountHandoverCompleted`, `AccountHandoverScheduled`, `AccountHandoverStarted`
 - AiConversation: `AiConversationClosed`, `AiConversationHandedOff`, `AiConversationLimitReached`, `AiConversationStarted`

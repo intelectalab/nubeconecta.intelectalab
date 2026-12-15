@@ -118,9 +118,9 @@ Roles del contrato cargados por seeder: `admin`, `sales`, `finance`, `support`, 
 ### P-IDN-03 · Detalle de usuario
 - **Propósito:** ver roles, sesiones, vencimiento y accesos revelados de un usuario.
 - **Rol principal:** admin
-- **Campos:** datos básicos, idioma, zona horaria, roles con vencimiento, segundo factor (método y fecha), bloqueo e intentos fallidos, dispositivos de confianza, sesiones activas, secretos revelados (desde VLT), historial de auditoría.
+- **Campos:** datos básicos, idioma, zona horaria, roles con vencimiento, departamentos de soporte que atiende (`users.helpdesk_departments`, para la asignación automática de tickets), segundo factor (método y fecha), bloqueo e intentos fallidos, dispositivos de confianza, sesiones activas, secretos revelados (desde VLT), historial de auditoría.
 - **Filtros:** no aplica.
-- **Acciones:** Asignar rol → `identity.user.update`; Cerrar sesión remota → `identity.session.delete`; Restablecer MFA → `identity.user.update`; Desbloquear → `identity.user.update`; Revocar dispositivo de confianza → `identity.trusted_device.delete`; Deshabilitar y generar tareas de rotación → `identity.user.delete`.
+- **Acciones:** Asignar rol → `identity.user.update`; Cambiar departamentos de soporte → `identity.user.update`; Cerrar sesión remota → `identity.session.delete`; Restablecer MFA → `identity.user.update`; Desbloquear → `identity.user.update`; Revocar dispositivo de confianza → `identity.trusted_device.delete`; Deshabilitar y generar tareas de rotación → `identity.user.delete`.
 - **Vacío / error:** sin sesiones activas; sin revelaciones registradas; 404 si el usuario no existe.
 
 ### P-IDN-04 · Roles y permisos

@@ -194,6 +194,11 @@ erDiagram
 | `quotes` | Cotización con número, estado y versión vigente | `customers` o `leads`; genera `contracts` u `orders` |
 | `quote_versions` | Historial de versiones con totales únicos y recurrentes | `quotes` |
 | `quote_items` | Líneas únicas o recurrentes | `quote_versions`, `plans` |
+| `quote_phases` | Fases de una propuesta de proyecto (`quotes.kind = project`): duración, horas, monto y activación (siempre, por condición u opcional) (docs/00 §30) | `quote_versions` |
+| `quote_phase_items` | Alcance detallado de una fase: componente, actividades y horas | `quote_phases` |
+| `quote_scenarios` | Escenarios a elegir con precio del servicio y consumo estimado del proveedor, que no suma al total | `quote_versions`, `quotes.accepted_scenario_id` |
+| `quote_clauses` | Condiciones de una versión (incluye, no incluye, supuestos, aclaraciones), copiadas de la biblioteca | `quote_versions`, `proposal_clauses` |
+| `proposal_clauses` | Biblioteca de condiciones reutilizables para propuestas | — |
 
 ### Catalog (CAT)
 
@@ -209,7 +214,8 @@ erDiagram
 | `domain_extensions` | Ficha comercial de la extensión: registrador por defecto, margen mínimo con alerta, venta en línea, orden y destacado | `providers`; 1:N `domain_tld_prices`; reglas en `tld_rules` (DOM) |
 | `product_listings` | Ficha de un producto en una marca: nombre por marca, venta en línea, orden, destacado y vigencia en la web | `products`, `brands` |
 | `hosting_package_specs` | Ficha técnica de un paquete de hosting: recursos, paquete de WHM y nodo preferido | `products` (1:1), `hosting_nodes` |
-| `vps_plan_specs` | Ficha técnica de un plan VPS: CPU, RAM, disco, transferencia, sistemas operativos, administrado, proveedor y plan de origen | `products` (1:1), `providers` |
+| `vps_plan_specs` | Ficha técnica de un plan VPS o dedicado: CPU, RAM, disco, transferencia, sistemas operativos, administrado; proveedor, cuenta, plan, regiones e imágenes de origen y forma de cobro del proveedor (docs/00 §29) | `products` (1:1), `providers`, `provider_accounts` |
+| `storage_plan_specs` | Ficha de un plan de almacenamiento de objetos que se revende: proveedor, cuenta, región, cuota, bloqueo de objetos, duración mínima y política de salida de datos (docs/00 §29) | `products` (1:1), `providers`, `provider_accounts` |
 | `service_types` | Tipo de servicio personalizado creado sin programar: identidad, categoría, marcas, tareas de entrega, contrato, componente del mapa, datos del portal y modo de venta | `product_categories`, `providers`; 1:N `service_type_fields`, `products` |
 | `service_type_fields` | Campos propios del tipo (texto, número, lista, fecha, archivo, casilla) | `service_types`; 1:N `service_field_values` |
 
@@ -243,6 +249,8 @@ erDiagram
 | `component_metrics` | Consumo leído por API o manual, marcado público o interno | `project_components` |
 | `project_procedures` | Procedimientos por proyecto | `client_projects` |
 | `handover_documents` | Ficha de traspaso generada (instantánea y PDF) | `customers`, `client_projects`, `files` |
+| `architecture_templates` | Arquitectura de referencia que combina componentes de varios proveedores para cotizar y aplicar a un proyecto del cliente (docs/00 §29) | `client_projects.architecture_template_id` |
+| `architecture_template_components` | Componente de una arquitectura: tipo, rol, proveedor y producto sugeridos, tamaño, costo estimado, salida de datos y conexiones | `architecture_templates`, `providers`, `products` |
 
 ### Inventory (INV)
 
@@ -366,7 +374,8 @@ erDiagram
 
 | Tabla | Para qué sirve | Relaciones clave |
 | --- | --- | --- |
-| `work_projects` | Proyectos internos | `customers`, `client_projects` |
+| `work_projects` | Proyectos internos; los de una propuesta aceptada guardan `quote_id` y el fin del soporte posterior | `customers`, `client_projects`, `quotes` |
+| `work_milestones` | Hitos de un proyecto a medida, uno por fase: activación, entrega, acta, factura y fin del soporte de la fase (docs/00 §30) | `work_projects`, `quote_phases`, `files`, `invoices` |
 | `tasks` | Tareas con origen (ticket, alerta, renovación, conector sin API…) | `work_projects`, `customers`, `services` |
 | `task_checklist_items` | Pasos de la tarea | `tasks` |
 | `task_dependencies` | Dependencias entre tareas | `tasks` |
@@ -417,12 +426,14 @@ erDiagram
 | `imports` | Asistente de importación CSV con vista previa y reporte de errores | `files` |
 | `exports` | Exportaciones en cola con enlace firmado | `files` |
 | `rich_text_versions` | Historial de solo inserción de los textos del editor enriquecido (plantillas, cláusulas, artículos, mensajes de formularios, descripciones): HTML saneado, hash, perfil de saneado, autor y versión restaurada | `users`; dueño polimórfico (`owner_type`, `owner_id`) |
+| `external_migrations` | Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV: análisis, mapeo, simulación, importación y reporte | `tenant_accounts`, `files`, `secrets`; 1:N `external_migration_items` |
+| `external_migration_items` | Cada registro de origen con su destino: migración reanudable e idempotente | `external_migrations` |
 
 ### WebConnector (WCN)
 
 | Tabla | Para qué sirve | Relaciones clave |
 | --- | --- | --- |
-| `wp_sites` | Sitio de WordPress Multisite conectado por marca: URL (única, solo HTTPS), ruta del plugin para el webhook, secreto de firma en la bóveda, orígenes permitidos, página de agradecimiento y última actividad | `brands`, `secrets`; 1:N `wp_site_tokens`, `wp_cache_invalidations` |
+| `wp_sites` | Sitio conectado por marca, de tipo `wordpress` (plugin Hub Connector) o `embed` (web a medida con el widget, docs/15): URL (única, solo HTTPS), ruta del plugin para el webhook, secreto de firma en la bóveda, orígenes permitidos, página de agradecimiento y última actividad | `brands`, `secrets`; 1:N `wp_site_tokens`, `wp_cache_invalidations` |
 | `wp_site_tokens` | Tokens de solo lectura del plugin (solo hash), revocables y con vencimiento | `wp_sites`, `users` |
 | `wp_cache_invalidations` | Avisos firmados al plugin cuando cambia lo que muestra, con reintentos | `wp_sites`, `users` |
 | `web_forms` | Formularios del constructor: destino prospecto, ticket o correo, responsable, consentimiento, captcha y mensaje | `brands`, `lead_channels`, `users`; 1:N `web_form_fields` |
@@ -432,6 +443,9 @@ erDiagram
 | `legal_documents` | Documentos legales por marca, tipo, idioma y (en términos) tipo de servicio | `brands`, `product_categories`; vigente → `legal_document_versions` |
 | `legal_document_versions` | Versiones con fecha, validación de la asesoría legal y una sola vigente | `legal_documents`, `users` |
 | `legal_acceptances` | Aceptación de una versión por un usuario (al comprar, al registrarse o en el portal); solo inserción | `legal_document_versions`, `customers`, `users`, `checkout_sessions` |
+| `site_templates` | Biblioteca de plantillas de sitio WordPress por segmento | 1:N `site_template_versions` |
+| `site_template_versions` | Versión con manifiesto y paquete del tema; una sola publicada | `site_templates`, `files`, `users` |
+| `site_template_installs` | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación | `brands`, `site_template_versions`, `wp_sites`, `brand_theme_versions` |
 
 ### Complaints (LRC)
 
@@ -458,6 +472,21 @@ erDiagram
 | `kpi_definitions` | Catálogo de indicadores (docs/14) sembrado desde `database/seeds/kpis.json`: código, grupo, fórmula, unidad, dirección deseada, frecuencia, dimensiones, meta por defecto y pantalla de detalle | 1:N `kpi_targets`, `kpi_snapshots` |
 | `kpi_targets` | Metas por indicador, marca (o todas) y periodo (mes, trimestre o año), en la unidad del indicador o en dinero | `kpi_definitions`, `brands` |
 | `kpi_snapshots` | Valores calculados por día o mes y por marca, moneda, categoría y responsable, con numerador y denominador de las razones | `kpi_definitions`, `brands`, `product_categories`, `users` |
+
+### Tenancy (TEN)
+
+| Tabla | Para qué sirve | Relaciones clave |
+| --- | --- | --- |
+| `saas_plans` | Planes comerciales de NubeConecta: precio, meses gratis en pago anual, límites de clientes, marcas y usuarios, funciones habilitadas; uno solo destacado | 1:N `tenant_accounts`, `tenant_signups` |
+| `saas_addons` | Complementos del plan: bloques de clientes, marcas y usuarios adicionales, migración asistida y funciones concedidas a un proveedor (`kind = feature`) | 1:N `tenant_addons` |
+| `tenant_accounts` | Proveedor que usa NubeConecta (inquilino): organización propia, subdominio, plan, ciclo, estado del ciclo de vida, cliente y servicio del operador con que se le factura, exportación y purga | `organizations` (operador e inquilino), `saas_plans`, `customers`, `services`, `files` |
+| `tenant_addons` | Complementos contratados con cantidad y vigencia | `tenant_accounts`, `saas_addons` |
+| `tenant_signups` | Registros de prueba desde la web comercial o cargados por ventas, con verificación de correo, aceptación legal, UTM y HMAC de la IP | `saas_plans`, `tenant_accounts` |
+| `tenant_domains` | Subdominio de NubeConecta y dominios propios del inquilino verificados por DNS con certificado ACME | `tenant_accounts` |
+| `tenant_usage_snapshots` | Consumo diario frente a los límites del plan | `tenant_accounts` |
+| `tenant_lifecycle_events` | Historial de solo inserción de los cambios de estado del inquilino | `tenant_accounts` |
+
+`organizations.kind` distingue la organización operadora (una sola, índice único parcial) de las organizaciones inquilinas. Las tablas de TEN son de la organización operadora (`organization_id`) y apuntan a la organización del inquilino (`tenant_accounts.tenant_organization_id`); el trigger `tenant_accounts_guard` impide cruzarlas. Todos los datos del negocio de un inquilino (clientes, servicios, facturas) viven en su propia organización.
 
 ## Reglas que el esquema garantiza
 

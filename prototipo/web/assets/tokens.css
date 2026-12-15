@@ -1,0 +1,69 @@
+/* NubeConecta — paleta de marca
+   Fuente de verdad: el logo (assets/logo-nubeconecta.png).
+   Azul de marca #0056B2 (tono 211°) · Verde de marca #439B01 (tono 94°)
+
+   Todo azul y todo verde del sitio es un escalón de estas dos escalas, y los
+   grises comparten el mismo tono 211 para que no se vean de familias distintas.
+   No agregues colores fuera de esta escala. */
+
+:root {
+  /* ---- Escala azul (tono 211) ---- */
+  --nc-azul-50:   #F5F9FC;  /* fondo de sección */
+  --nc-azul-100:  #E9F1F9;  /* tarjetas tonales, cabecera de tabla, chips */
+  --nc-azul-150:  #DBE8F5;  /* separadores suaves, fondo de campo */
+  --nc-azul-200:  #CDDDEF;  /* bordes de 1px */
+  --nc-azul-300:  #B3CBE6;  /* bordes marcados */
+  --nc-azul-400:  #88B1DD;  /* texto y filetes sobre fondo navy */
+  --nc-azul-500:  #2275CE;  /* acento secundario */
+  --nc-azul-600:  #0056B2;  /* PRIMARIO: botones, enlaces, foco. 7.06:1 en blanco */
+  --nc-azul-700:  #004085;  /* hover del primario. 10.13:1 */
+  --nc-azul-900:  #052A51;  /* base oscura: cabecera, pie, bloques de contraste */
+
+  /* ---- Escala verde (tono 94) ---- */
+  --nc-verde-100: #E3F5D6;  /* fondo de chip de estado correcto */
+  --nc-verde-200: #C3E7A6;  /* verde sobre fondo navy */
+  --nc-verde-logo-oscuro: #8FD14F; /* verde del logo sobre fondos oscuros: 7.8:1 en navy, 3.8:1 en #0056B2 */
+  --nc-verde-500: #439B01;  /* VERDE DE MARCA: solo el logo y rellenos grandes */
+  --nc-verde-600: #377F01;  /* verde para texto e iconos. 5.00:1 en blanco */
+  --nc-verde-700: #2C6501;  /* relleno con texto blanco encima. 7.07:1 */
+  --nc-verde-900: #1F4700;
+
+  /* ---- Neutros (mismo tono 211, baja saturación) ---- */
+  --nc-blanco:         #FFFFFF;
+  --nc-gris-borde:     #DAE0E7;
+  --nc-gris-apagado:   #8696A7;  /* etiquetas y metadatos */
+  --nc-gris-texto:     #495969;  /* texto corrido largo */
+
+  /* ---- Estados ---- */
+  --nc-error:        #BA1A1A;
+  --nc-error-tinte:  #FFDAD6;
+  --nc-aviso:        #F5A524;
+  --nc-aviso-texto:  #B45309;
+  --nc-aviso-tinte:  #FEF6E9;
+
+  /* ---- Alias por función (los que conviene usar al escribir componentes) ---- */
+  --nc-primario:        var(--nc-azul-600);
+  --nc-primario-hover:  var(--nc-azul-700);
+  --nc-superficie:      var(--nc-azul-50);
+  --nc-superficie-alta: var(--nc-azul-100);
+  --nc-borde:           var(--nc-azul-200);
+  --nc-navy:            var(--nc-azul-900);
+  --nc-exito:           var(--nc-verde-600);
+  --nc-exito-tinte:     var(--nc-verde-100);
+  --nc-texto:           var(--nc-azul-900);
+  --nc-texto-cuerpo:    var(--nc-gris-texto);
+  --nc-texto-apagado:   var(--nc-gris-apagado);
+
+  /* ---- Tipografía ---- */
+  --nc-fuente-titular: 'Red Hat Display', system-ui, sans-serif;
+  --nc-fuente-cuerpo:  'Red Hat Text', system-ui, sans-serif;
+  --nc-fuente-mono:    'Red Hat Mono', ui-monospace, monospace;
+}
+
+/* Reglas de contraste que hay que respetar al construir componentes:
+   - El verde de marca #439B01 da 3.67:1 sobre blanco. Sirve para iconos y
+     rellenos (un elemento de interfaz necesita 3:1), pero NO para texto.
+     Para texto verde usa --nc-verde-600, que da 5.00:1.
+   - Sobre --nc-azul-900 usa --nc-azul-400 o más claro para texto.
+   - Los puntos de ventana del simulador de navegador (#FF5F56, #FFBD2E,
+     #27C93F) y los colores del logo de Google no son de marca: no los cambies. */

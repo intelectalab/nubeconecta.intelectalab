@@ -56,7 +56,7 @@ function ComplaintInbox() {
   };
 
   return <>
-    <PageHead crumbs={ [['Soporte', 'tickets'], ['Libro de Reclamaciones', 'reclamos']] } title="Libro de Reclamaciones" sub="Hojas recibidas y respuestas oficiales." actions={can('helpdesk.complaint.create') ? <button className="btn primary" type="button" onClick={() => setCreating((v) => !v)}><Icon name="plus" size="sm" /> Nueva hoja</button> : null} />
+    <PageHead crumbs={ [['Soporte', 'tickets'], ['Libro de Reclamaciones', 'reclamos']] } title="Libro de Reclamaciones" sub="Hojas recibidas y respuestas oficiales." actions={can('complaints.complaint.create') ? <button className="btn primary" type="button" onClick={() => setCreating((v) => !v)}><Icon name="plus" size="sm" /> Nueva hoja</button> : null} />
     {creating ? <form className="card card-b" onSubmit={create} style={{ display: 'grid', gap: 14, marginBottom: 16 }}>
       <h2 className="sec">Datos de la hoja</h2>
       <div className="grid g-3">
@@ -95,7 +95,7 @@ function ComplaintInbox() {
             <td><button type="button" className="rowlink mono" onClick={() => navigate('reclamos', c.id)}>{c.code}</button>{c.is_test ? <div><Chip kind="warn">Prueba</Chip></div> : null}</td>
             <td>{c.complaint_type === 'claim' ? 'Reclamo' : 'Queja'}</td><td>{c.consumer_name}<div className="sub">{c.consumer_document_type.toUpperCase()} {c.consumer_document_number}</div></td>
             <td className="sub">{c.detail}</td><td className="nw">{dateTime(c.received_at)}<div className="sub">Vence {dateTime(c.due_at)}</div></td><td><Chip kind={c.status === 'answered' || c.status === 'closed' ? 'ok' : c.status === 'received' ? 'info' : 'warn'}>{statusLabel(c.status)}</Chip></td>
-            <td>{can('helpdesk.complaint.view') ? <button className="btn sm" type="button" onClick={() => navigate('reclamos', c.id)}>Ver</button> : null}</td>
+            <td>{can('complaints.complaint.view') ? <button className="btn sm" type="button" onClick={() => navigate('reclamos', c.id)}>Ver</button> : null}</td>
           </tr>)}</tbody></table></div> : <EmptyState title="Sin hojas" text="No hay hojas que coincidan con este estado." />}
     </section>
   </>;
@@ -147,11 +147,11 @@ function ComplaintDetail({ id }: { id: string }) {
       : detail.loading || !c ? <Skeleton variant="table" rows={5} /> : <>
         <section className="card" style={{ marginBottom: 16 }}><div className="card-h"><h2 className="sec">Estado y gestión</h2><Chip kind={c.status === 'answered' || c.status === 'closed' ? 'ok' : 'warn'}>{statusLabel(c.status)}</Chip></div>
           <div className="card-b" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
-            {can('helpdesk.complaint.update') ? <label className="field">Cambiar estado<select className="select" value={c.status} disabled={busy} onChange={(e) => void update({ status: e.target.value as ComplaintStatus }, 'Estado actualizado')}>
+            {can('complaints.complaint.update') ? <label className="field">Cambiar estado<select className="select" value={c.status} disabled={busy} onChange={(e) => void update({ status: e.target.value as ComplaintStatus }, 'Estado actualizado')}>
               <option value={c.status}>{statusLabel(c.status)}</option>{c.status === 'received' ? <option value="in_progress">En atención</option> : null}{c.status === 'answered' ? <option value="closed">Cerrar</option> : null}</select></label> : null}
             {c.is_test ? <Chip kind="warn">Registro de prueba{c.test_reason ? `: ${c.test_reason}` : ''}</Chip> : null}
-            {can('helpdesk.complaint.update') && !c.is_test ? <><label className="field">Motivo para marcar como prueba<input className="input" value={testReason} onChange={(e) => setTestReason(e.target.value)} maxLength={1000} /></label><button className="btn" type="button" disabled={busy || !testReason.trim()} onClick={() => void update({ is_test: true, test_reason: testReason.trim() }, 'Marcada como prueba')}>Marcar como prueba</button></> : null}
-            {c.is_test && can('helpdesk.complaint.delete') ? <button className="btn danger" type="button" disabled={busy} onClick={() => void remove()}><Icon name="trash" size="sm" /> Eliminar prueba</button> : null}
+            {can('complaints.complaint.update') && !c.is_test ? <><label className="field">Motivo para marcar como prueba<input className="input" value={testReason} onChange={(e) => setTestReason(e.target.value)} maxLength={1000} /></label><button className="btn" type="button" disabled={busy || !testReason.trim()} onClick={() => void update({ is_test: true, test_reason: testReason.trim() }, 'Marcada como prueba')}>Marcar como prueba</button></> : null}
+            {c.is_test && can('complaints.complaint.delete') ? <button className="btn danger" type="button" disabled={busy} onClick={() => void remove()}><Icon name="trash" size="sm" /> Eliminar prueba</button> : null}
             <span className="sub">Plazo: {c.response_days} días · vence {dateTime(c.due_at)} · ticket {c.ticket_id}</span>
           </div>
         </section>
@@ -161,7 +161,7 @@ function ComplaintDetail({ id }: { id: string }) {
         </div></section>
         <section className="card" style={{ marginBottom: 16 }}><div className="card-h"><h2 className="sec">Respuestas oficiales</h2></div>
           {c.responses.length ? <ol className="thread" aria-label="Respuestas oficiales">{c.responses.map((r) => <li key={r.id} className="msg agente"><div className="mh"><b>Respuesta oficial</b><time>{dateTime(r.sent_at)}</time></div><p style={{ whiteSpace: 'pre-wrap' }}>{r.body}</p><div className="sub">Enviada a {r.sent_to_email}{r.is_final ? ' · Final' : ''}{r.file_id ? <> · <button type="button" className="rowlink" onClick={() => void openFile(r.file_id!)}>Ver adjunto</button></> : ''}</div></li>)}</ol> : <div className="card-b sub">Todavía no hay respuestas registradas.</div>}
-          {can('helpdesk.complaint.respond') && c.status !== 'answered' && c.status !== 'closed' ? <form className="composer" onSubmit={(e) => { e.preventDefault(); setPreview({ body: reply.trim(), previewedAt: new Date().toISOString() }); }}><label className="field">Respuesta al consumidor<textarea className="textarea" rows={5} required value={reply} onChange={(e) => { setReply(e.target.value); setPreview(null); }} /></label>{canAttach ? <label className="field">Evidencia adjunta (opcional · imagen o PDF, máx. 10 MB)<input className="input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setEvidence(e.target.files?.[0] ?? null)} /></label> : null}<div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn" type="submit" disabled={!reply.trim()}>Previsualizar respuesta</button></div></form> : null}
+          {can('complaints.complaint_response.create') && c.status !== 'answered' && c.status !== 'closed' ? <form className="composer" onSubmit={(e) => { e.preventDefault(); setPreview({ body: reply.trim(), previewedAt: new Date().toISOString() }); }}><label className="field">Respuesta al consumidor<textarea className="textarea" rows={5} required value={reply} onChange={(e) => { setReply(e.target.value); setPreview(null); }} /></label>{canAttach ? <label className="field">Evidencia adjunta (opcional · imagen o PDF, máx. 10 MB)<input className="input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setEvidence(e.target.files?.[0] ?? null)} /></label> : null}<div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn" type="submit" disabled={!reply.trim()}>Previsualizar respuesta</button></div></form> : null}
           {preview ? <div className="card-b" style={{ borderTop: '1px solid var(--line)' }}><h3 className="sec">Vista previa · {dateTime(preview.previewedAt)}</h3><p style={{ whiteSpace: 'pre-wrap' }}>{preview.body}</p>{evidence ? <p className="sub">Se adjuntará: {evidence.name}</p> : null}<button className="btn primary" type="button" disabled={busy} onClick={() => void sendResponse()}>{busy ? 'Registrando…' : 'Registrar y enviar respuesta oficial'}</button>{' '}<button className="btn" type="button" onClick={() => setPreview(null)}>Editar</button></div> : null}
         </section>
       </>}

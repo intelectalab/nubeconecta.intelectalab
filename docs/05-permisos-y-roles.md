@@ -101,6 +101,14 @@ Lista exacta de patrones y exclusiones por rol: `database/seeds/roles.json`.
 - Interpretación tomada: "finanzas, ventas y soporte ven su grupo" se traduce en Finanzas y Cobranza para `finance`; Comercial, CRM y Web para `sales` (la web es canal de venta); Soporte y Operación para `support`, más Reclamos porque ya ve el Libro (`complaints.complaint.view`); `documentation`, que atiende el Libro, ve Reclamos. Las metas (`dashboard.kpi_target.create`, `update` y `delete`) quedan en `admin`.
 - El editor de textos enriquecido (`automation.rich_text.*`) lo usan todos los roles internos que redactan; restaurar versiones (`automation.rich_text_version.create`) es de `admin` y `documentation`, y siempre exige además poder editar el registro dueño.
 
+### SaaS comercial, migraciones y plantillas (docs/00 §28)
+
+- `tenancy.*` solo tiene efecto en la organización operadora: administrar planes, complementos, cuentas de proveedores y sus dominios es de `admin`; `sales` ve planes y cuentas y revisa, aprueba o rechaza registros (`tenancy.tenant_signup.*`); `finance` ve planes, cuentas, consumo e historial del ciclo de vida; `support` ve cuentas y dominios.
+- Suspender, cerrar y exportar un proveedor (`tenancy.tenant_account.suspend`, `tenancy.tenant_account.terminate`, `tenancy.tenant_account.export`) exigen MFA reciente.
+- En la organización de cada inquilino, su `admin` (comodín `*`) usa `tenancy.tenant_subscription.view`, `tenancy.tenant_subscription.update` y `tenancy.tenant_subscription.export` para su propia suscripción, y `tenancy.tenant_support_ticket.view` y `tenancy.tenant_support_ticket.create` para pedir soporte a NubeConecta (puede darlos a otros roles de su organización); ningún otro permiso `tenancy.*` tiene efecto ahí.
+- Las migraciones desde otros sistemas (`automation.external_migration.*`) son de `admin`; `support` las ve.
+- Las plantillas de sitio: `admin` crea plantillas, sube y publica versiones y publica sitios instalados; `sales` instala, reintenta y cancela instalaciones (`web_connector.site_template_install.create`, `web_connector.site_template_install.update`) pero recibe 403 al publicar.
+
 ## 4. Separación de funciones
 
 Con cuatro usuarios internos la separación se aplica con aprobaciones del administrador (docs/00, secciones 5 y 14).
@@ -190,6 +198,8 @@ Una prueba de serialización por recurso del portal verifica que estos campos no
 - `finance` recibe 403 en `/admin/kpi-values/commercial` y `sales` en `/admin/kpi-values/finance`; `support` ve Soporte, Operación y Reclamos; la exportación de indicadores solo incluye los grupos del rol; solo `admin` crea o cambia metas (`/admin/kpi-targets`).
 - `sales` usa el editor y ve el historial pero recibe 403 al restaurar una versión; `documentation` restaura una versión de una cláusula; nadie restaura una versión de un registro que no puede editar.
 - `GET /public/wp/whois` no acepta tokens de otra marca ni funciona sin token de sitio; `/admin/whois-lookups` lo ven `admin`, `support` y `documentation` (lectura); `sales` y `finance` reciben 403.
+- Un usuario de un inquilino recibe 403 en `/admin/tenancy/tenants` y en todo `/admin/tenancy/*` salvo `/admin/tenancy/my-subscription` y `/admin/tenancy/my-support-tickets`; un usuario de la operadora recibe 404 en `/admin/tenancy/my-support-tickets`; `sales` aprueba un registro pero recibe 403 al suspender o cerrar un proveedor; suspender sin MFA reciente → 403 `mfa_required`.
+- `sales` instala una plantilla de sitio pero recibe 403 al publicar el sitio o una versión; `support` ve una migración pero recibe 403 al ejecutarla.
 
 ## Nombres usados fuera del contrato
 
@@ -201,3 +211,4 @@ Una prueba de serialización por recurso del portal verifica que estos campos no
 - Por docs/00 §27: `dashboard.kpi.view`, `dashboard.kpi.update`, `dashboard.kpi.export`, los ocho permisos de valores por grupo (`dashboard.kpi_commercial.view` … `dashboard.kpi_web.view`), `dashboard.kpi_target.*`, `automation.rich_text.*` (no es tabla), `automation.rich_text_version.*` y `domains.whois_lookup.view`; restricción `kpi_groups` en `roles.json`. El catálogo queda en 641 permisos.
 - Claves de `roles.json`: `scope` (`organization`, `assigned`, `own_created`, `customer`), `deny`, `restrictions`, `grantable_by_customer_admin`, `mfa_recent`.
 - Ajuste: `security.sensitive_action_mfa_max_age_minutes` (lo cita `roles.json` en `mfa_recent.max_age_setting_key`). Código de problema: `mfa_required`.
+- Por docs/00 §28: espacio `tenancy.*` (TEN) con `tenancy.tenant_subscription.*` para el propio inquilino; `automation.external_migration.*`, `automation.external_migration_item.view` y `web_connector.site_template*.*`; restricciones `operates_tenants` y `runs_external_migrations_and_templates` de `roles.json`; código de problema `feature_not_in_plan` y `plan_limit_reached`.

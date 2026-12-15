@@ -42,7 +42,7 @@ Registra chequeos de disponibilidad, DNS y SSL sobre objetivos autorizados (inte
 | `incidents` | number, title, status, severity, started_at, resolved_at, public_summary, notes_internal, problem_id | |
 | `incident_affected` | incident_id, affected_type (`resource`/`project_component`/`service`/`saas_instance`/`customer`), affected_id, auto_detected (bool), notified_at | Derivado de dependencias |
 | `maintenance_windows` | title, description, starts_at, ends_at, status, resource_id, change_request_id, notify_customers | |
-| `backup_policies` | resource_id, frequency, retention_days, destination, encrypted, rpo_minutes, rto_minutes, responsible_user_id, is_active | Por recurso |
+| `backup_policies` | resource_id, frequency, retention_days, destination, destination_provider_account_id, destination_bucket, immutable_days, encrypted, rpo_minutes, rto_minutes, responsible_user_id, is_active | Por recurso; destino en el almacenamiento de objetos de cualquier proveedor, idealmente distinto del servidor (RN-MON-012) |
 | `backup_runs` | backup_policy_id, started_at, finished_at, status, size_bytes, location, error, backup_tool_account_id, external_id | Manual o leído de la herramienta del nodo |
 | `restore_tests` | backup_policy_id, backup_run_id, tested_at, result (`passed`/`failed`), tested_by, notes | |
 | `alerts` | type, severity, source_type, source_id, title, detail, status, dedupe_key, acknowledged_by, resolved_at, task_id | Única por dedupe_key abierta |
@@ -228,6 +228,7 @@ Solo se monitorean objetivos autorizados y registrados en el inventario. Los afe
 - Mantenimientos programados
 - Portal de estado público
 - Políticas y ejecuciones de backup
+- Respaldos en el almacenamiento de otro proveedor (527)
 - Pruebas de restauración
 - Impacto de incidentes en recursos compartidos
 - Problemas recurrentes e incidentes de seguridad

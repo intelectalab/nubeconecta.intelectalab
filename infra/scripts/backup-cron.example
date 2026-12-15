@@ -2,7 +2,7 @@
 #
 # 1) Programar (crontab -e, como root), una línea:
 #
-#    17 3 * * * cd /var/www/alojamientoplus/infra && set -a && . ./.env.production && set +a && ./scripts/backup-production.sh >> /var/log/hub-backup.log 2>&1
+#    17 3 * * * cd /var/www/nubeconecta/infra && set -a && . ./.env.production && set +a && ./scripts/backup-production.sh >> /var/log/hub-backup.log 2>&1
 #
 #    Corre todos los días a las 03:17. Carga las variables de .env.production
 #    (DB_DATABASE, DB_OWNER_USERNAME, WP_DB_NAME, retención, y las de off-site si existen)

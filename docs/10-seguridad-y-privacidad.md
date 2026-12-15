@@ -270,3 +270,8 @@ El editor de textos enriquecido (AUT) es la única vía para escribir HTML en el
 - Claves de redacción de logs para pagos con tarjeta: `card`, `pan`, `cvv`, `cvc`, `expiry`.
 - Secciones 11 a 14 del alcance de docs/00 §25 y §26: columna `ai_messages.injection_flagged`, tablas `legal_acceptances`, `privacy_requests`, `complaints`, `complaint_deletions`, `wp_site_tokens`, `web_form_submissions`, `email_login_codes`, `trusted_devices` y `password_histories`.
 - Secciones 15 y 16 del alcance de docs/00 §27: tablas `rich_text_versions` y `whois_lookups`, columnas `complaint_responses.preview_sha256` y `notification_templates.content_format`, cabecera `X-Hub-Visitor-Ip`, ajustes `editor.html.*`, `editor.images.max_mb` y `web_connector.whois.*`.
+
+## Widget embebible (docs/15)
+
+- La clave publicable del widget (alcance `embed`) es visible en la página por diseño: solo lee datos públicos de la marca, consulta WHOIS y envía formularios, y solo desde los orígenes declarados (RN-WCN-024). Se revoca desde P-WCN-02.
+- Las respuestas al widget son las mismas de `/public/wp/*`: sin costos, proveedor de origen ni datos de otra marca.

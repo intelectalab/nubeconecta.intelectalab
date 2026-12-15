@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link rel="icon" type="image/png" href="../assets/favicon-64.png"/><title>NubeConecta - Plataforma de Hosting y Cloud para Agencias</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.85);}}.animate-pulse-dot{animation:pulse-dot 2s cubic-bezier(0.4,0,0.6,1) infinite;}</style><style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(34, 117, 206,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(34, 117, 206,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #DAE0E7}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#8696A7}input::placeholder,textarea::placeholder{opacity:1;color:#8696A7}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.invisible{visibility:hidden}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.bottom-6{bottom:1.5rem}.left-0{left:0}.left-3{left:.75rem}.right-6{right:1.5rem}.top-0{top:0}.top-3{top:.75rem}.top-full{top:100%}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-space-sm{margin-bottom:.5rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-4{margin-top:1rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-16{height:4rem}.h-2{height:.5rem}.h-20{height:5rem}.h-4{height:1rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.min-h-\[calc\(100vh-120px\)\]{min-height:calc(100vh - 120px)}.w-14{width:3.5rem}.w-16{width:4rem}.w-2{width:.5rem}.w-4{width:1rem}.w-72{width:18rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.max-w-5xl{max-width:64rem}.max-w-\[1280px\]{max-width:1280px}.max-w-sm{max-width:24rem}.shrink-0{flex-shrink:0}.translate-y-1{--tw-translate-y:0.25rem;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-default{cursor:default}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.resize-y{resize:vertical}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\.5{gap:.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.gap-8{gap:2rem}.gap-space-md{gap:1rem}.gap-space-sm{gap:.5rem}.gap-space-xl{gap:2.5rem}.overflow-hidden{overflow:hidden}.rounded{border-radius:.125rem}.rounded-full{border-radius:.75rem}.rounded-lg{border-radius:.25rem}.rounded-xl{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-secondary\/40{border-color:rgba(73, 89, 105,.4)}.border-surface-container{--tw-border-opacity:1;border-color:rgb(233 241 249/var(--tw-border-opacity,1))}.border-surface-variant\/40{border-color:rgba(205, 221, 239,.4)}.border-tertiary-fixed\/30{border-color:rgba(227, 245, 214,.3)}.bg-on-secondary-fixed{--tw-bg-opacity:1;background-color:rgb(5 42 81/var(--tw-bg-opacity,1))}.bg-primary,.bg-primary-container{--tw-bg-opacity:1;background-color:rgb(0 86 178/var(--tw-bg-opacity,1))}.bg-secondary\/20{background-color:rgba(73, 89, 105,.2)}.bg-surface{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-surface-container{--tw-bg-opacity:1;background-color:rgb(233 241 249/var(--tw-bg-opacity,1))}.bg-surface-container-low{--tw-bg-opacity:1;background-color:rgb(245 249 252/var(--tw-bg-opacity,1))}.bg-surface-container-lowest{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-tertiary-container{--tw-bg-opacity:1;background-color:rgb(55 127 1/var(--tw-bg-opacity,1))}.bg-tertiary-fixed{--tw-bg-opacity:1;background-color:rgb(227 245 214/var(--tw-bg-opacity,1))}.bg-tertiary\/60{background-color:rgba(44, 101, 1,.6)}.bg-transparent{background-color:transparent}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-space-sm{padding:.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8,.px-margin{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.py-8{padding-top:2rem;padding-bottom:2rem}.pb-3{padding-bottom:.75rem}.pb-4{padding-bottom:1rem}.pb-6,.pb-space-lg{padding-bottom:1.5rem}.pb-space-xl{padding-bottom:2.5rem}.pl-10{padding-left:2.5rem}.pr-3\.5{padding-right:.875rem}.pt-2{padding-top:.5rem}.pt-4{padding-top:1rem}.pt-6{padding-top:1.5rem}.pt-\[120px\]{padding-top:120px}.pt-space-md{padding-top:1rem}.pt-space-xl{padding-top:2.5rem}.text-center{text-align:center}.font-body-md,.font-body-sm{font-family:"Red Hat Text"}.font-code-md,.font-code-sm{font-family:"Red Hat Mono"}.font-eyebrow{font-family:"Red Hat Text"}.font-headline-lg,.font-headline-md,.font-headline-sm{font-family:"Red Hat Display"}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[16px\]{font-size:16px}.text-\[18px\]{font-size:18px}.text-\[20px\]{font-size:20px}.text-\[22px\]{font-size:22px}.text-\[24px\]{font-size:24px}.text-\[28px\]{font-size:28px}.text-\[32px\]{font-size:32px}.text-\[36px\]{font-size:36px}.text-body-md{font-size:15px;line-height:24px;font-weight:400}.text-body-sm{font-size:13px;line-height:20px;font-weight:400}.text-code-md{font-size:14px;line-height:20px;font-weight:500}.text-code-sm{font-size:12px;line-height:16px;font-weight:500}.text-eyebrow{font-size:13px;line-height:18px;letter-spacing:.08em;font-weight:600}.text-headline-lg{font-size:40px;line-height:48px;letter-spacing:-.025em;font-weight:700}.text-headline-md{font-size:28px;line-height:36px;letter-spacing:-.02em;font-weight:700}.text-headline-sm{font-size:20px;line-height:28px;letter-spacing:-.015em;font-weight:600}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.tracking-wider{letter-spacing:.05em}.text-error{--tw-text-opacity:1;color:rgb(186 26 26/var(--tw-text-opacity,1))}.text-on-primary{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-on-secondary-fixed,.text-on-surface{--tw-text-opacity:1;color:rgb(5 42 81/var(--tw-text-opacity,1))}.text-on-surface-variant{--tw-text-opacity:1;color:rgb(73 89 105/var(--tw-text-opacity,1))}.text-outline{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.text-outline-variant{--tw-text-opacity:1;color:rgb(205 221 239/var(--tw-text-opacity,1))}.text-primary-container{--tw-text-opacity:1;color:rgb(0 86 178/var(--tw-text-opacity,1))}.text-primary-fixed-dim{--tw-text-opacity:1;color:rgb(136 177 221/var(--tw-text-opacity,1))}.text-secondary{--tw-text-opacity:1;color:rgb(73 89 105/var(--tw-text-opacity,1))}.text-surface-container-lowest{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-surface-variant{--tw-text-opacity:1;color:rgb(205 221 239/var(--tw-text-opacity,1))}.text-tertiary-container{--tw-text-opacity:1;color:rgb(55 127 1/var(--tw-text-opacity,1))}.text-tertiary-fixed{--tw-text-opacity:1;color:rgb(227 245 214/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-90{opacity:.9}.shadow-\[0_10px_25px_-5px_rgba\(11\2c 26\2c 58\2c 0\.1\)\]{--tw-shadow:0 10px 25px -5px rgba(5, 42, 81,.1);--tw-shadow-colored:0 10px 25px -5px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_1px_8px_rgba\(11\2c 26\2c 58\2c 0\.06\)\]{--tw-shadow:0 1px 8px rgba(5, 42, 81,.06);--tw-shadow-colored:0 1px 8px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_2px_8px_rgba\(36\2c 80\2c 240\2c 0\.25\)\]{--tw-shadow:0 2px 8px rgba(0, 86, 178,.25);--tw-shadow-colored:0 2px 8px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_4px_12px_rgba\(36\2c 80\2c 240\2c 0\.2\)\]{--tw-shadow:0 4px 12px rgba(0, 86, 178,.2);--tw-shadow-colored:0 4px 12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_4px_12px_rgba\(36\2c 80\2c 240\2c 0\.25\)\]{--tw-shadow:0 4px 12px rgba(0, 86, 178,.25);--tw-shadow-colored:0 4px 12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_8px_20px_rgba\(11\2c 26\2c 58\2c 0\.25\)\]{--tw-shadow:0 8px 20px rgba(5, 42, 81,.25);--tw-shadow-colored:0 8px 20px var(--tw-shadow-color)}.shadow-\[0_8px_20px_rgba\(11\2c 26\2c 58\2c 0\.25\)\],.shadow-inner{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgba(0,0,0,.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.placeholder\:text-outline::-moz-placeholder{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.placeholder\:text-outline::placeholder{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-primary-container:hover,.hover\:bg-primary:hover{--tw-bg-opacity:1;background-color:rgb(0 86 178/var(--tw-bg-opacity,1))}.hover\:bg-secondary\/40:hover{background-color:rgba(73, 89, 105,.4)}.hover\:bg-surface-container:hover{--tw-bg-opacity:1;background-color:rgb(233 241 249/var(--tw-bg-opacity,1))}.hover\:bg-surface-container-low:hover{--tw-bg-opacity:1;background-color:rgb(245 249 252/var(--tw-bg-opacity,1))}.hover\:text-error:hover{--tw-text-opacity:1;color:rgb(186 26 26/var(--tw-text-opacity,1))}.hover\:text-on-primary:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:text-on-surface:hover{--tw-text-opacity:1;color:rgb(5 42 81/var(--tw-text-opacity,1))}.hover\:text-primary-container:hover{--tw-text-opacity:1;color:rgb(0 86 178/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:bg-surface-container-lowest:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.focus\:shadow-\[0_0_0_2px_rgba\(36\2c 80\2c 240\2c 0\.3\)\]:focus{--tw-shadow:0 0 0 2px rgba(0, 86, 178,.3);--tw-shadow-colored:0 0 0 2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-0:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}.active\:scale-95:active,.active\:scale-\[0\.99\]:active{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99}.group:hover .group-hover\:visible{visibility:visible}.group:hover .group-hover\:translate-y-0{--tw-translate-y:0px}.group:hover .group-hover\:rotate-180,.group:hover .group-hover\:translate-y-0{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:rotate-180{--tw-rotate:180deg}.group:hover .group-hover\:opacity-100{opacity:1}@media (min-width:640px){.sm\:inline-block{display:inline-block}.sm\:w-auto{width:auto}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}}@media (min-width:768px){.md\:col-span-2{grid-column:span 2/span 2}.md\:col-span-3{grid-column:span 3/span 3}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-end{align-items:flex-end}.md\:items-center{align-items:center}.md\:p-10{padding:2.5rem}.md\:p-8{padding:2rem}.md\:py-12{padding-top:3rem;padding-bottom:3rem}.md\:text-left{text-align:left}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (min-width:1280px){.xl\:flex{display:flex}}</style><style id="nc-tipografia">
+/* Tipografía NubeConecta: Red Hat Display en títulos, Red Hat Text en el texto, Red Hat Mono solo para datos técnicos. */
+body{font-feature-settings:"kern" 1,"liga" 1;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{text-wrap:balance;font-feature-settings:"kern" 1,"ss01" 1}
+h1{letter-spacing:-.022em;line-height:1.04}
+h2{letter-spacing:-.016em;line-height:1.12}
+h3,h4{letter-spacing:-.008em}
+p,li,dd{text-wrap:pretty}
+.nc-etiqueta{letter-spacing:0;font-weight:600}
+table,.font-code-sm,[class*="text-headline"],[class*="text-display"]{font-variant-numeric:tabular-nums lining-nums}
+.font-code-sm{letter-spacing:0}
+/* Demo en video: el reproductor llena su columna sin encimarse con los capítulos */
+@media (min-width:1024px){#demo-video .aspect-video{aspect-ratio:auto;width:100%;min-height:100%}}
+</style>
+</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 w-full z-50 shadow-[0_1px_8px_rgba(5, 42, 81,0.06)]"><aside class="h-10 w-full bg-on-secondary-fixed text-on-primary flex items-center justify-center px-4 font-body-sm text-body-sm"><div class="max-w-[1280px] w-full mx-auto flex items-center justify-center gap-space-sm text-center"><span class="opacity-90">Nuevo: plantillas de sitio listas para vender con tu marca</span><a class="font-medium text-tertiary-fixed underline hover:text-on-primary transition-colors flex items-center gap-1" data-path="plantillas" href="#">Ver plantillas <span class="text-[14px]">→</span></a></div></aside><nav class="h-20 w-full bg-surface-container-lowest border-b border-surface-container" data-active-classes="text-primary-container font-semibold"><div class="max-w-[1280px] h-full mx-auto px-margin flex items-center justify-between"><div class="flex items-center gap-space-xl"><a class="flex items-center gap-space-sm group" data-path="inicio" href="#"><img src="../assets/logo-nubeconecta.png" alt="NubeConecta" class="h-7 xl:h-8 w-auto shrink-0" width="176" height="32"/></a><div class="hidden xl:flex items-center gap-space-md"><div class="relative group"><button class="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant hover:text-on-surface py-2 transition-colors" type="button"><span>Producto</span><span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180">expand_more</span></button><div class="absolute left-0 top-full pt-2 opacity-0 translate-y-1 invisible group-hover:opacity-100 group-hover:translate-y-0 group-hover:visible transition-all duration-200 z-50 w-72"><div class="bg-surface-container-lowest rounded-xl p-space-sm border border-surface-container shadow-[0_10px_25px_-5px_rgba(5, 42, 81,0.1)] flex flex-col gap-1"><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="facturacion-y-cobranza" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">receipt_long</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Facturación y cobranza</div><div class="font-body-sm text-body-sm text-on-surface-variant">Sincronización con SUNAT y pasarelas</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="portal-del-cliente" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">dashboard_customize</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Portal del cliente</div><div class="font-body-sm text-body-sm text-on-surface-variant">Marca blanca integral para tus usuarios</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="soporte-y-sla" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">support_agent</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Soporte y SLA</div><div class="font-body-sm text-body-sm text-on-surface-variant">Mesa de ayuda y tiempos de garantía</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="mapa-de-servicios" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">lan</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Mapa de servicios</div><div class="font-body-sm text-body-sm text-on-surface-variant">Monitoreo de nodos y latencia local</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="asistente-ia" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">smart_toy</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Asistente IA</div><div class="font-body-sm text-body-sm text-on-surface-variant">Resolución automática L1 de hosting</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="webs-conectadas" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">dns</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Webs conectadas</div><div class="font-body-sm text-body-sm text-on-surface-variant">Gestión multi-tenant de dominios</div></div></a></div></div></div><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="que-puedes-vender" href="#">Qué puedes vender</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="precios" href="#">Precios</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="videos" href="#">Videos</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="blog" href="#">Blog</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="ayuda" href="#">Ayuda</a></div></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-low border border-surface-container rounded-xl p-1 font-code-sm text-code-sm"><button class="px-2.5 py-1 rounded bg-surface-container-lowest text-primary-container font-semibold shadow-sm" type="button">S/</button><span class="text-outline px-1">|</span><button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors" type="button">US$</button></div><a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" data-path="login" href="#">Iniciar sesión</a><a class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center transition-colors shadow-[0_4px_12px_rgba(0, 86, 178,0.2)] active:scale-[0.99]" data-path="registro" href="#">Prueba gratis</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></nav></header><main class="w-full pt-[120px] bg-surface min-h-[calc(100vh-120px)]"><div class="flex flex-col w-full">
+<!-- Top Navigation & Legal Protocol Header -->
+<div class="w-full bg-surface-container-low py-6 shadow-sm">
+<div class="max-w-5xl mx-auto px-margin flex flex-col md:flex-row md:items-center justify-between gap-4">
+<!-- Breadcrumb -->
+<nav aria-label="Ruta de navegación" class="flex items-center gap-2 font-body-sm text-body-sm text-secondary">
+<a class="hover:text-primary-container transition-colors" data-path="inicio" href="#">Inicio</a>
+<span class="text-outline-variant font-code-sm">/</span>
+<span class="hover:text-on-surface transition-colors cursor-default">Legal</span>
+<span class="text-outline-variant font-code-sm">/</span>
+<span class="text-on-secondary-fixed font-medium">Libro de Reclamaciones</span>
+</nav>
+<!-- INDECOPI Regulatory Seal Badge -->
+<div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest shadow-sm text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[18px] text-tertiary-container" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<span class="font-body-sm text-body-sm font-medium">
+          D.S. 011-2011-PCM &amp; Ley N.º 29571 · <strong class="text-primary-container font-semibold">INDECOPI</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Primary Stage Container -->
+<div class="max-w-5xl w-full mx-auto px-margin py-8 md:py-12">
+<!-- View Switcher Tabs (Inspection Utility) -->
+<div class="flex items-center justify-between pb-6 flex-wrap gap-4">
+<div class="flex items-center gap-2 bg-surface-container-low p-1.5 rounded-xl shadow-inner">
+<button class="px-4 py-2 rounded-lg text-body-sm font-semibold transition-all duration-200 bg-surface-container-lowest text-primary-container shadow-sm flex items-center gap-2" id="tabFormBtn" onclick="switchView('form')" type="button">
+<span class="material-symbols-outlined text-[18px]">edit_document</span>
+<span>Formulario de Hoja Virtual</span>
+</button>
+<button class="px-4 py-2 rounded-lg text-body-sm font-medium text-secondary hover:text-on-surface transition-all duration-200 flex items-center gap-2" id="tabSuccessBtn" onclick="switchView('success')" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Vista Previa Constancia (PDF/Éxito)</span>
+</button>
+</div>
+<div class="flex items-center gap-2 font-code-sm text-code-sm text-secondary bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-container animate-pulse-dot"></span>
+<span>Sistema de Radicación: Sincronizado</span>
+</div>
+</div>
+<!-- MAIN FORM VIEW -->
+<div class="flex flex-col gap-8" id="viewForm">
+<!-- Institutional Header & Clarification Banner -->
+<section class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm">
+<div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6">
+<div class="flex items-start gap-4">
+<div class="w-14 h-14 rounded-xl bg-on-secondary-fixed text-surface-container-lowest flex items-center justify-center shrink-0 shadow-md">
+<span class="material-symbols-outlined text-[32px] text-tertiary-fixed">menu_book</span>
+</div>
+<div>
+<div class="font-eyebrow text-eyebrow text-primary-container font-semibold nc-etiqueta">Registro formal virtual</div>
+<h1 class="font-headline-lg text-headline-lg text-on-secondary-fixed tracking-tight">Libro de Reclamaciones</h1>
+<p class="font-body-md text-body-md text-secondary mt-1">Conforme a lo establecido en el Código de Protección y Defensa del Consumidor de la República del Perú.</p>
+</div>
+</div>
+<div class="flex flex-col items-start md:items-end bg-surface-container-low px-4 py-3 rounded-lg shrink-0">
+<span class="font-eyebrow text-eyebrow text-secondary nc-etiqueta">Identificador correlativo</span>
+<span class="font-code-md text-code-md font-semibold text-primary-container mt-0.5">2026-XXXXXX</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Generado automáticamente</span>
+</div>
+</div>
+<!-- Clarification Box: Reclamo vs Queja -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-6 bg-surface-container-low p-5 rounded-xl">
+<div class="flex items-start gap-3 bg-surface-container-lowest p-4 rounded-lg shadow-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">assignment_late</span>
+</div>
+<div>
+<span class="font-body-md text-body-md font-semibold text-on-secondary-fixed block">Reclamo</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
+                Disconformidad relacionada a los productos o servicios de infraestructura cloud, hosting o dominios contratados.
+              </p>
+</div>
+</div>
+<div class="flex items-start gap-3 bg-surface-container-lowest p-4 rounded-lg shadow-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[20px]">record_voice_over</span>
+</div>
+<div>
+<span class="font-body-md text-body-md font-semibold text-on-secondary-fixed block">Queja</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
+                Malestar o descontento respecto a la atención al cliente recibida, no vinculada a una falla directa del producto provisto.
+              </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Ficha del Proveedor (Establecimiento Virtual) -->
+<section class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm">
+<div class="flex items-center justify-between pb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[22px]">corporate_fare</span>
+<h2 class="font-headline-sm text-headline-sm text-on-secondary-fixed">Ficha Técnica del Proveedor</h2>
+</div>
+<span class="px-2.5 py-1 rounded bg-surface-container text-primary-container font-code-sm text-code-sm font-semibold">RUC Verificado</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
+<div class="bg-surface-container-low p-4 rounded-lg">
+<span class="font-eyebrow text-eyebrow text-secondary nc-etiqueta">Razón social</span>
+<p class="font-body-md text-body-md font-semibold text-on-secondary-fixed mt-1">Grupo de Soluciones Creativas S.A.C.</p>
+</div>
+<div class="bg-surface-container-low p-4 rounded-lg">
+<span class="font-eyebrow text-eyebrow text-secondary nc-etiqueta">Número de RUC</span>
+<p class="font-code-md text-code-md font-semibold text-on-secondary-fixed mt-1 tracking-wide">20607431117</p>
+</div>
+<div class="bg-surface-container-low p-4 rounded-lg lg:col-span-2">
+<span class="font-eyebrow text-eyebrow text-secondary nc-etiqueta">Domicilio fiscal</span>
+<p class="font-body-sm text-body-sm font-medium text-on-secondary-fixed mt-1">
+              Av. Víctor Andrés Belaúnde 147, Vía Principal 140, Edificio Real Seis, San Isidro, Lima - Perú
+            </p>
+</div>
+</div>
+<div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-secondary font-code-sm text-code-sm bg-surface p-3 rounded-lg">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">schedule</span>
+<span>Fecha y hora oficial de emisión: <strong class="text-on-secondary-fixed">14 de marzo de 2026 · 15:42 (PET - UTC-5)</strong></span>
+</div>
+<div>Portal Web: <span class="text-primary-container font-semibold">https://nubeconecta.pe</span></div>
+</div>
+</section>
+<!-- REGULATORY FORM PROPER -->
+<form class="flex flex-col gap-8" id="complaintForm" onsubmit="event.preventDefault(); switchView('success');">
+<!-- STEP 1: CONSUMIDOR -->
+<div class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center gap-3 pb-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-body-md font-bold">1</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed">Identificación del Consumidor Reclamante</h3>
+<p class="font-body-sm text-body-sm text-secondary">Ingrese sus datos fidedignos tal como figuran en su documento oficial de identidad.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="nombres">
+                Nombres Completos <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="nombres" placeholder="Ej. Juan Carlos" required="" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="primer_apellido">
+                Primer Apellido <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="primer_apellido" placeholder="Ej. Mendoza" required="" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="segundo_apellido">
+                Segundo Apellido <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="segundo_apellido" placeholder="Ej. Ruiz" required="" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="tipo_doc">
+                Tipo de Documento <span class="text-error">*</span>
+</label>
+<select class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all cursor-pointer" id="tipo_doc" required="">
+<option selected="" value="DNI">DNI (Documento Nacional de Identidad)</option>
+<option value="CE">Carné de Extranjería (CE)</option>
+<option value="PAS">Pasaporte</option>
+<option value="RUC">R.U.C. (Persona Natural / Jurídica)</option>
+</select>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="num_doc">
+                Número de Documento <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-code-md text-code-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="num_doc" placeholder="8 u 11 dígitos" required="" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="telefono">
+                Teléfono de Contacto / Móvil <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-code-md text-code-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="telefono" placeholder="Ej. +51 987 654 321" required="" type="tel"/>
+</div>
+<div class="md:col-span-3">
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="correo">
+                Correo Electrónico Notificable <span class="text-error">*</span>
+</label>
+<div class="relative">
+<input class="w-full h-11 pl-10 pr-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="correo" placeholder="ejemplo@agencia.pe" required="" type="email"/>
+<span class="material-symbols-outlined absolute left-3 top-3 text-secondary text-[18px]">mail</span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary mt-1 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary-container">info</span>
+                A esta casilla postal remitiremos la copia formal de este folio y el informe de respuesta dentro del plazo legal.
+              </p>
+</div>
+<div class="md:col-span-3">
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="domicilio">
+                Domicilio Legal / Residencia <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="domicilio" placeholder="Av., Calle, Jirón, Urbanización, Manzana y Lote" required="" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="departamento">
+                Departamento <span class="text-error">*</span>
+</label>
+<select class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all cursor-pointer" id="departamento">
+<option selected="" value="LIMA">Lima</option>
+<option value="AREQUIPA">Arequipa</option>
+<option value="LA_LIBERTAD">La Libertad</option>
+<option value="CUSCO">Cusco</option>
+<option value="PIURA">Piura</option>
+<option value="LAMBAYEQUE">Lambayeque</option>
+<option value="JUNIN">Junín</option>
+</select>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="provincia">
+                Provincia <span class="text-error">*</span>
+</label>
+<select class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all cursor-pointer" id="provincia">
+<option selected="" value="LIMA">Lima</option>
+<option value="BARRANCA">Barranca</option>
+<option value="CANETE">Cañete</option>
+<option value="HUARAL">Huaral</option>
+</select>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="distrito">
+                Distrito <span class="text-error">*</span>
+</label>
+<select class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all cursor-pointer" id="distrito">
+<option selected="" value="SAN_ISIDRO">San Isidro</option>
+<option value="MIRAFLORES">Miraflores</option>
+<option value="SANTIAGO_DE_SURCO">Santiago de Surco</option>
+<option value="SAN_BORJA">San Borja</option>
+<option value="LIMA_CERCADO">Lima Cercado</option>
+<option value="MAGDALENA">Magdalena del Mar</option>
+</select>
+</div>
+</div>
+<!-- Apoderado / Minor Expandable Section -->
+<div class="pt-2">
+<label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+<input class="w-4 h-4 rounded text-primary-container focus:ring-0 cursor-pointer" id="checkMenor" onchange="document.getElementById('seccionApoderado').classList.toggle('hidden')" type="checkbox"/>
+<span class="font-body-md text-body-md font-medium text-on-secondary-fixed">El consumidor es menor de edad</span>
+</label>
+<div class="hidden mt-4 p-5 bg-surface-container-low rounded-xl" id="seccionApoderado">
+<div class="flex items-center gap-2 mb-3 text-primary-container">
+<span class="material-symbols-outlined text-[20px]">family_restroom</span>
+<span class="font-body-md text-body-md font-semibold text-on-secondary-fixed">Datos del Padre, Madre o Tutor Legal</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div class="md:col-span-2">
+<label class="block font-body-sm text-body-sm font-medium text-on-secondary-fixed mb-1" for="apoderado_nombre">Nombre Completo del Apoderado</label>
+<input class="w-full h-10 px-3 rounded-lg bg-surface-container-lowest text-on-secondary-fixed font-body-md text-body-md shadow-sm" id="apoderado_nombre" placeholder="Ej. Carlos Mendoza Paredes" type="text"/>
+</div>
+<div>
+<label class="block font-body-sm text-body-sm font-medium text-on-secondary-fixed mb-1" for="apoderado_dni">DNI / CE del Apoderado</label>
+<input class="w-full h-10 px-3 rounded-lg bg-surface-container-lowest text-on-secondary-fixed font-code-md text-code-md shadow-sm" id="apoderado_dni" placeholder="Número de Documento" type="text"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 2: BIEN CONTRATADO -->
+<div class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center gap-3 pb-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-body-md font-bold">2</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed">Identificación del Bien Contratado</h3>
+<p class="font-body-sm text-body-sm text-secondary">Indique la naturaleza del servicio o producto digital objeto del reclamo.</p>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- Tipo de Bien Selector -->
+<div>
+<span class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-2">
+                Naturaleza de la Contratación <span class="text-error">*</span>
+</span>
+<div class="grid grid-cols-2 gap-3">
+<label class="flex items-center gap-3 p-3.5 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all">
+<input class="w-4 h-4 text-primary-container cursor-pointer" name="tipo_bien" type="radio" value="PRODUCTO"/>
+<span class="font-body-md text-body-md font-medium text-on-secondary-fixed">Producto</span>
+</label>
+<label class="flex items-center gap-3 p-3.5 rounded-lg bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all">
+<input checked="" class="w-4 h-4 text-primary-container cursor-pointer" name="tipo_bien" type="radio" value="SERVICIO"/>
+<span class="font-body-md text-body-md font-semibold text-primary-container">Servicio Cloud / SaaS</span>
+</label>
+</div>
+</div>
+<!-- Monto Reclamado -->
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-2" for="monto">
+                Monto Reclamado (Opcional)
+              </label>
+<div class="flex items-center rounded-lg bg-surface-container-low overflow-hidden">
+<select class="h-11 px-3 bg-surface-container text-on-secondary-fixed font-code-sm text-code-sm font-semibold focus:outline-none cursor-pointer">
+<option value="PEN">S/ (PEN)</option>
+<option value="USD">US$ (USD)</option>
+</select>
+<input class="w-full h-11 px-3.5 bg-transparent font-code-md text-code-md text-on-secondary-fixed focus:outline-none placeholder:text-outline" id="monto" placeholder="0.00" step="0.01" type="number"/>
+</div>
+</div>
+<div class="md:col-span-2">
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="desc_bien">
+                Descripción del Producto o Servicio Contratado <span class="text-error">*</span>
+</label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="desc_bien" placeholder="Ej. Plan Reseller cPanel NVMe 100GB, Servidor Cloud Dedicado o Registro Dominio .PE" required="" type="text"/>
+</div>
+<div class="md:col-span-2">
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5" for="comprobante_id">
+                Identificador de Comprobante / Ticket / Factura / Pedido
+              </label>
+<input class="w-full h-11 px-3.5 rounded-lg bg-surface-container-low text-on-secondary-fixed font-code-md text-code-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline" id="comprobante_id" placeholder="Ej. Factura F001-0004812, Boleta B001-001290 o Ticket de Soporte #TK-4821" type="text"/>
+</div>
+</div>
+</div>
+<!-- STEP 3: DETALLE DE LA RECLAMACIÓN -->
+<div class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center gap-3 pb-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-body-md font-bold">3</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed">Detalle de la Reclamación y Pedido del Consumidor</h3>
+<p class="font-body-sm text-body-sm text-secondary">Especifique con precisión los hechos y la solución esperada.</p>
+</div>
+</div>
+<!-- Selector Reclamo vs Queja -->
+<div>
+<span class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-2">
+              Tipo de Radicación <span class="text-error">*</span>
+</span>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<label class="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all">
+<input checked="" class="mt-1 w-4 h-4 text-primary-container cursor-pointer" name="tipo_radicacion" type="radio" value="RECLAMO"/>
+<div>
+<span class="font-body-md text-body-md font-semibold text-on-secondary-fixed block">Reclamo</span>
+<span class="font-body-sm text-body-sm text-secondary">Disconformidad con el servicio de hosting, DNS, uptime o facturación cloud.</span>
+</div>
+</label>
+<label class="flex items-start gap-3 p-4 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-all">
+<input class="mt-1 w-4 h-4 text-primary-container cursor-pointer" name="tipo_radicacion" type="radio" value="QUEJA"/>
+<div>
+<span class="font-body-md text-body-md font-semibold text-on-secondary-fixed block">Queja</span>
+<span class="font-body-sm text-body-sm text-secondary">Descontento o malestar referente al trato recibido por el personal de soporte.</span>
+</div>
+</label>
+</div>
+</div>
+<!-- Textareas -->
+<div class="flex flex-col gap-5">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-body-sm text-body-sm font-semibold text-on-secondary-fixed" for="detalle_hechos">
+                  Detalle de la Reclamación o Queja <span class="text-error">*</span>
+</label>
+<span class="font-code-sm text-code-sm text-secondary">Mínimo 50 caracteres</span>
+</div>
+<textarea class="w-full p-4 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline resize-y" id="detalle_hechos" placeholder="Describa de manera cronológica y objetiva los hechos ocurridos, fechas relevantes, incidencias de disponibilidad o comunicaciones previas con nuestra central técnica..." required="" rows="5"></textarea>
+</div>
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<label class="font-body-sm text-body-sm font-semibold text-on-secondary-fixed" for="pedido_concreto">
+                  Pedido Concreto del Consumidor <span class="text-error">*</span>
+</label>
+<span class="font-code-sm text-code-sm text-secondary">Requerimiento específico</span>
+</div>
+<textarea class="w-full p-4 rounded-lg bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:shadow-[0_0_0_2px_rgba(0, 86, 178,0.3)] transition-all placeholder:text-outline resize-y" id="pedido_concreto" placeholder="Indique de forma puntual qué solicita para solucionar su caso (ejemplo: nota de crédito por horas de indisponibilidad según SLA, reemisión de comprobante, migración sin costo o reintegro)..." required="" rows="3"></textarea>
+</div>
+<!-- Sustentos Dropzone -->
+<div>
+<label class="block font-body-sm text-body-sm font-semibold text-on-secondary-fixed mb-1.5">
+                Documentos de Sustento (Opcional)
+              </label>
+<div class="p-6 rounded-xl bg-surface-container-low flex flex-col items-center justify-center text-center cursor-pointer hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined text-[36px] text-primary-container mb-2">upload_file</span>
+<p class="font-body-md text-body-md font-semibold text-on-secondary-fixed">
+                  Haga clic para adjuntar o arrastre archivos aquí
+                </p>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">
+                  Capturas de pantalla, boletas, logs de ping o correos en formato PDF, PNG o JPG (máx. 10MB por archivo)
+                </p>
+<!-- Attached File Pill Mockup -->
+<div class="mt-4 flex items-center gap-2 bg-surface-container-lowest px-3.5 py-1.5 rounded-lg shadow-sm">
+<span class="material-symbols-outlined text-primary-container text-[18px]">draft</span>
+<span class="font-code-sm text-code-sm text-on-secondary-fixed font-medium">evidencia-uptime-ping-sla.pdf (245 KB)</span>
+<span class="material-symbols-outlined text-secondary text-[16px] hover:text-error cursor-pointer">close</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STEP 4: MARCO LEGAL Y ENVÍO -->
+<div class="bg-surface-container-lowest p-6 md:p-8 rounded-xl shadow-sm flex flex-col gap-6">
+<div class="flex items-center gap-3 pb-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-sm text-body-md font-bold">4</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed">Disposiciones Legales y Conformidad</h3>
+<p class="font-body-sm text-body-sm text-secondary">Aviso vinculante conforme a los preceptos legales vigentes en el Perú.</p>
+</div>
+</div>
+<!-- Legal Box Notices -->
+<div class="bg-surface-container-low p-5 rounded-xl flex flex-col gap-3">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5">gavel</span>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed leading-relaxed">
+<strong>1. Vía independiente:</strong> La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual (<strong>INDECOPI</strong>).
+              </p>
+</div>
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-tertiary-container text-[20px] shrink-0 mt-0.5">schedule</span>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed leading-relaxed">
+<strong>2. Plazo máximo de atención:</strong> Conforme al D.S. 011-2011-PCM y sus modificatorias, el proveedor responderá a su reclamo o queja a través del correo electrónico consignado en un plazo no mayor a <strong>quince (15) días hábiles improrrogables</strong>.
+              </p>
+</div>
+</div>
+<!-- Checkboxes Under Oath -->
+<div class="flex flex-col gap-3.5 pt-2">
+<label class="flex items-start gap-3 cursor-pointer">
+<input class="mt-1 w-4 h-4 rounded text-primary-container focus:ring-0 cursor-pointer" required="" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-secondary-fixed leading-relaxed">
+                Declaro bajo juramento que los datos consignados en la presente hoja de reclamación son verdaderos y acepto la
+                <a class="text-primary-container font-semibold hover:underline" href="#">Política de Tratamiento de Datos Personales</a>
+                (Ley N.º 29733 de la República del Perú). <span class="text-error">*</span>
+</span>
+</label>
+<label class="flex items-start gap-3 cursor-pointer">
+<input checked="" class="mt-1 w-4 h-4 rounded text-primary-container focus:ring-0 cursor-pointer" required="" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-secondary-fixed leading-relaxed">
+                Autorizo el envío de la copia de la presente hoja de reclamación y posteriores resoluciones administrativas al correo electrónico registrado. <span class="text-error">*</span>
+</span>
+</label>
+</div>
+<!-- Security Badge / Anti-spam -->
+<div class="flex flex-col sm:flex-row items-center justify-between p-4 bg-surface-container-low rounded-lg gap-4">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary-container text-[24px]">lock</span>
+<div>
+<span class="font-body-sm text-body-sm font-semibold text-on-secondary-fixed block">Validación Criptográfica y Antispam</span>
+<span class="font-code-sm text-code-sm text-secondary">Token reCAPTCHA v3 &amp; Huella SHA-256 de servidor activa</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded bg-surface-container-lowest text-secondary font-code-sm text-code-sm shadow-sm">
+              Sesión IP: 190.237.45.18 (PE)
+            </span>
+</div>
+<!-- Submission Action Bar -->
+<div class="pt-4 flex flex-col sm:flex-row items-center justify-end gap-4">
+<button class="w-full sm:w-auto px-6 h-12 rounded-xl text-on-secondary-fixed font-body-md text-body-md font-semibold hover:bg-surface-container transition-colors" onclick="document.getElementById('complaintForm').reset()" type="button">
+              Limpiar Campos
+            </button>
+<button class="w-full sm:w-auto px-8 h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-headline-sm text-body-md font-semibold flex items-center justify-center gap-2.5 transition-all shadow-[0_4px_12px_rgba(0, 86, 178,0.25)] active:scale-[0.99]" type="submit">
+<span class="material-symbols-outlined text-[20px]">send</span>
+<span>Enviar Hoja de Reclamación Virtual</span>
+</button>
+</div>
+</div>
+</form>
+</div>
+<!-- SUCCESS STATE PREVIEW CARD -->
+<div class="hidden flex-col gap-6" id="viewSuccess">
+<div class="bg-surface-container-lowest p-6 md:p-10 rounded-xl shadow-md flex flex-col gap-8">
+<!-- Top Status Banner -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 bg-surface-container-low p-6 rounded-xl">
+<div class="flex items-center gap-4">
+<div class="w-16 h-16 rounded-full bg-tertiary-container text-on-primary flex items-center justify-center shrink-0 shadow-lg">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">task_alt</span>
+</div>
+<div>
+<div class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-surface-container-lowest text-tertiary-container font-code-sm text-code-sm font-semibold mb-1 shadow-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-container"></span>
+<span>Registro Oficial Radicado</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-secondary-fixed font-bold tracking-tight">
+                Hoja de Reclamación N.º 2026-000124
+              </h2>
+<p class="font-body-sm text-body-sm text-secondary">
+                Su trámite formal ha sido registrado conforme al D.S. 011-2011-PCM.
+              </p>
+</div>
+</div>
+<div class="flex flex-col items-start md:items-end">
+<span class="font-eyebrow text-eyebrow text-secondary nc-etiqueta">Plazo máximo legal</span>
+<span class="font-headline-sm text-headline-sm font-bold text-primary-container">15 Días Hábiles</span>
+<span class="font-code-sm text-code-sm text-on-surface-variant">Vence: 06 de abril de 2026</span>
+</div>
+</div>
+<!-- Official Summary Data Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="bg-surface-container-low p-5 rounded-xl flex flex-col gap-3">
+<span class="font-eyebrow text-eyebrow text-secondary font-semibold nc-etiqueta">Datos del consumidor</span>
+<div class="flex flex-col gap-1.5 font-body-sm text-body-sm">
+<div class="flex justify-between">
+<span class="text-secondary">Nombre Completo:</span>
+<span class="font-semibold text-on-secondary-fixed">Juan Carlos Mendoza Ruiz</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Documento Identidad:</span>
+<span class="font-code-md text-code-md font-semibold text-on-secondary-fixed">DNI 45892147</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Correo Notificado:</span>
+<span class="font-semibold text-primary-container">jcmendoza@agenciaweb.pe</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Teléfono:</span>
+<span class="font-code-md text-code-md text-on-secondary-fixed">+51 987 654 321</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Ubicación:</span>
+<span class="text-on-secondary-fixed">San Isidro, Lima - Perú</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low p-5 rounded-xl flex flex-col gap-3">
+<span class="font-eyebrow text-eyebrow text-secondary font-semibold nc-etiqueta">Datos del proveedor y radicación</span>
+<div class="flex flex-col gap-1.5 font-body-sm text-body-sm">
+<div class="flex justify-between">
+<span class="text-secondary">Razón Social:</span>
+<span class="font-semibold text-on-secondary-fixed">Grupo de Soluciones Creativas S.A.C.</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">R.U.C.:</span>
+<span class="font-code-md text-code-md font-semibold text-on-secondary-fixed">20607431117</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Naturaleza:</span>
+<span class="px-2 py-0.5 rounded bg-surface-container text-primary-container font-semibold">Reclamo (Servicio)</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Fecha y Hora:</span>
+<span class="font-code-md text-code-md text-on-secondary-fixed">14/03/2026 - 15:42 PET</span>
+</div>
+<div class="flex justify-between">
+<span class="text-secondary">Monto Declarado:</span>
+<span class="font-code-md text-code-md font-bold text-on-secondary-fixed">S/ 450.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Extract of Claim & Relief -->
+<div class="bg-surface-container-low p-5 rounded-xl flex flex-col gap-3">
+<span class="font-eyebrow text-eyebrow text-secondary font-semibold nc-etiqueta">Extracto del detalle registrado</span>
+<div class="bg-surface-container-lowest p-4 rounded-lg shadow-sm">
+<span class="font-eyebrow text-eyebrow text-secondary block mb-1 nc-etiqueta">Bien contratado:</span>
+<p class="font-body-md text-body-md font-semibold text-on-secondary-fixed mb-3">Plan Reseller cPanel NVMe Pro y Registro de Dominio .PE (FAC F001-0004812)</p>
+<span class="font-eyebrow text-eyebrow text-secondary block mb-1 nc-etiqueta">Detalle de la disconformidad:</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed mb-3">
+              Indisponibilidad imprevista de los servidores DNS secundarios durante un periodo prolongado, lo que generó interrupción temporal en la propagación de zonas de clientes finales de la agencia, sin comunicación preventiva en el panel de estado.
+            </p>
+<span class="font-eyebrow text-eyebrow text-secondary block mb-1 nc-etiqueta">Pedido concreto:</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Aplicación de la compensación de crédito por vulneración de SLA del mes de marzo 2026 y emisión de la respectiva nota de crédito electrónica sobre la factura de referencia.
+            </p>
+</div>
+</div>
+<!-- Notification Note -->
+<div class="p-4 rounded-lg bg-surface flex items-start gap-3">
+<span class="material-symbols-outlined text-primary-container text-[20px] shrink-0 mt-0.5">mark_email_read</span>
+<p class="font-body-sm text-body-sm text-on-secondary-fixed leading-relaxed">
+            Se ha remitido automáticamente un archivo descargable en formato <strong>PDF oficial firmado digitalmente</strong> al correo <strong>jcmendoza@agenciaweb.pe</strong>. Conserve este documento y su número de correlativo para cualquier gestión ante INDECOPI.
+          </p>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+<button class="w-full sm:w-auto px-6 h-12 rounded-xl text-on-secondary-fixed font-body-md text-body-md font-semibold hover:bg-surface-container transition-colors flex items-center justify-center gap-2" onclick="switchView('form')" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Registrar otra hoja</span>
+</button>
+<div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+<button class="w-full sm:w-auto px-5 h-12 rounded-xl bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md font-semibold hover:bg-surface-container transition-colors flex items-center justify-center gap-2" onclick="window.print()" type="button">
+<span class="material-symbols-outlined text-[18px]">print</span>
+<span>Imprimir Hoja Oficial</span>
+</button>
+<button class="w-full sm:w-auto px-6 h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center gap-2 transition-all shadow-[0_4px_12px_rgba(0, 86, 178,0.25)]" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>Descargar Constancia (PDF)</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  function switchView(viewName) {
+    var formView = document.getElementById('viewForm');
+    var successView = document.getElementById('viewSuccess');
+    var tabForm = document.getElementById('tabFormBtn');
+    var tabSuccess = document.getElementById('tabSuccessBtn');
+
+    if (viewName === 'success') {
+      formView.classList.add('hidden');
+      formView.classList.remove('flex');
+      successView.classList.remove('hidden');
+      successView.classList.add('flex');
+
+      tabSuccess.classList.add('bg-surface-container-lowest', 'text-primary-container', 'shadow-sm', 'font-semibold');
+      tabSuccess.classList.remove('text-secondary');
+      tabForm.classList.remove('bg-surface-container-lowest', 'text-primary-container', 'shadow-sm', 'font-semibold');
+      tabForm.classList.add('text-secondary');
+    } else {
+      successView.classList.add('hidden');
+      successView.classList.remove('flex');
+      formView.classList.remove('hidden');
+      formView.classList.add('flex');
+
+      tabForm.classList.add('bg-surface-container-lowest', 'text-primary-container', 'shadow-sm', 'font-semibold');
+      tabForm.classList.remove('text-secondary');
+      tabSuccess.classList.remove('bg-surface-container-lowest', 'text-primary-container', 'shadow-sm', 'font-semibold');
+      tabSuccess.classList.add('text-secondary');
+    }
+
+    window.scrollTo({ top: 120, behavior: 'smooth' });
+  }
+</script></main><a aria-label="Contactar por WhatsApp" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-on-secondary-fixed hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_20px_rgba(5, 42, 81,0.25)] transition-all duration-200 hover:scale-105 active:scale-95" href="https://wa.me/51999999999" rel="noopener noreferrer" target="_blank"><span class="material-symbols-outlined text-[28px]">chat</span></a><footer class="w-full bg-on-secondary-fixed text-on-primary"><div class="max-w-[1280px] mx-auto px-margin pt-space-xl pb-space-lg"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-space-xl pb-space-xl border-b border-secondary/40"><div class="lg:col-span-2 flex flex-col items-start gap-space-md"><div class="flex items-center gap-space-sm"><img src="../assets/logo-nubeconecta-claro.png" alt="NubeConecta" class="h-8 w-auto" width="176" height="32"/></div><p class="font-body-md text-body-md text-surface-variant max-w-sm">Tu negocio de hosting, con tu marca. Infraestructura soberana y automatización cloud para agencias y MSPs en Perú y la región andina.</p><div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-tertiary/60 border border-tertiary-fixed/30 text-tertiary-fixed font-code-sm text-code-sm"><span class="w-2 h-2 rounded-full bg-tertiary-fixed animate-pulse-dot"></span><span>Todos los sistemas operativos</span></div></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Producto</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="facturacion-y-cobranza" href="#">Facturación y cobranza</a></li><li class="hover:text-on-primary transition-colors"><a data-path="portal-del-cliente" href="#">Portal del cliente</a></li><li class="hover:text-on-primary transition-colors"><a data-path="soporte-y-sla" href="#">Soporte y SLA</a></li><li class="hover:text-on-primary transition-colors"><a data-path="mapa-de-servicios" href="#">Mapa de servicios</a></li><li class="hover:text-on-primary transition-colors"><a data-path="asistente-ia" href="#">Asistente IA</a></li><li class="hover:text-on-primary transition-colors"><a data-path="webs-conectadas" href="#">Webs conectadas</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Qué vender</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="reseller-cpanel" href="#">Reseller cPanel NVMe</a></li><li class="hover:text-on-primary transition-colors"><a data-path="vps-administrados" href="#">VPS administrados</a></li><li class="hover:text-on-primary transition-colors"><a data-path="cloud-empresarial" href="#">Cloud empresarial</a></li><li class="hover:text-on-primary transition-colors"><a data-path="dominios-pe" href="#">Dominios .PE y gTLD</a></li><li class="hover:text-on-primary transition-colors"><a data-path="certificados-ssl" href="#">Certificados SSL / TLS</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Recursos</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="videos" href="#">Videos y tutoriales</a></li><li class="hover:text-on-primary transition-colors"><a data-path="blog" href="#">Blog de infraestructura</a></li><li class="hover:text-on-primary transition-colors"><a data-path="documentacion" href="#">API y documentación</a></li><li class="hover:text-on-primary transition-colors"><a data-path="estado-servicios" href="#">Estado de red en vivo</a></li><li class="hover:text-on-primary transition-colors"><a data-path="ayuda" href="#">Centro de ayuda</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Legal y empresa</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant mb-space-sm"><li class="hover:text-on-primary transition-colors"><a data-path="sobre-nosotros" href="#">Sobre NubeConecta</a></li><li class="hover:text-on-primary transition-colors"><a data-path="terminos-servicio" href="#">Términos del servicio</a></li><li class="hover:text-on-primary transition-colors"><a data-path="politica-privacidad" href="#">Privacidad de datos</a></li><li class="hover:text-on-primary transition-colors"><a data-path="sla-garantia" href="#">Acuerdos SLA 99.9%</a></li></ul><a class="p-3 border border-surface-variant/40 rounded-xl bg-secondary/20 hover:bg-secondary/40 transition-colors flex items-center gap-space-sm" data-path="libro-de-reclamaciones" href="#"><span class="material-symbols-outlined text-surface-variant text-[24px]">menu_book</span><div class="flex flex-col"><span class="font-body-sm text-body-sm font-semibold text-on-primary leading-tight">Libro de</span><span class="font-body-sm text-body-sm text-surface-variant leading-tight">Reclamaciones</span></div></a></div></div><div class="pt-space-md flex flex-col md:flex-row items-center justify-between gap-space-sm font-code-sm text-code-sm text-surface-variant"><div class="text-center md:text-left"><span>© 2026 NubeConecta · Grupo de Soluciones Creativas S.A.C. · RUC 20607431117</span></div><div class="flex items-center gap-space-md"><a aria-label="LinkedIn" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">share</span></a><a aria-label="GitHub de integración" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">code</span></a><a aria-label="Canal de soporte" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">forum</span></a><a aria-label="RSS de estado" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">rss_feed</span></a></div></div></div></footer><script>
+(function(){
+ var rules=[
+  [/^(precios|ver planes|comparar todos los planes|ver comparaci[oó]n completa)/i,'precios.html'],
+  [/^(videos|ver todos los videos|ver demo en video|videos y tutoriales)/i,'videos.html'],
+  [/^(blog|ver todos los art[ií]culos)$/i,'blog.html'],
+  [/^(ayuda|centro de ayuda|ver el centro de ayuda)/i,'ayuda.html'],
+  [/libro de reclamaciones/i,'libro-de-reclamaciones.html'],
+  [/^(prueba gratis|empieza gratis|empezar gratis|empezar|crear mi cuenta|probar gratis|comenzar prueba)/i,'registro.html'],
+  [/^(inicio|nubeconecta|nube ?conecta)$/i,'inicio.html']
+ ];
+ function txt(el){return (el.innerText||el.textContent||'').replace(/\s+/g,' ').replace(/^(arrow_\w+|play_circle|menu_book|chat|expand_more|hub|cloud)\s*/,'').replace(/\s*(arrow_forward|arrow_right_alt|expand_more|east|north_east)$/,'').trim();}
+ document.querySelectorAll('a,button').forEach(function(el){
+  if(el.closest('form')&&el.type==='submit')return;
+  var h=el.getAttribute('href'); if(h&&h!=='#'&&!/^#/.test(h))return;
+  var t=txt(el), dest=null;
+  for(var i=0;i<rules.length;i++){if(rules[i][0].test(t)){dest=rules[i][1];break;}}
+  if(!dest && el.closest('header') && /nubeconecta/i.test(t)) dest='inicio.html';
+  if(!dest && el.closest('article') && /blog|recursos/i.test(document.title)) dest='articulo.html';
+  if(!dest)return;
+  if(el.tagName==='A'){el.setAttribute('href',dest);}else{el.addEventListener('click',function(e){e.preventDefault();location.href=dest;});}
+ });
+ document.querySelectorAll('article').forEach(function(a){ if(!/art[ií]culo|blog|recursos/i.test(document.title+a.closest('section')?.innerText.slice(0,80)))return; a.style.cursor='pointer'; a.addEventListener('click',function(){ if(!/articulo/.test(location.pathname)) location.href='articulo.html';}); });
+})();
+</script>
+
+<script>
+/* Prototipo unificado NubeConecta: conecta la web comercial con el panel y el portal.
+   La web vende NubeConecta a proveedores: registrarse o iniciar sesión lleva al panel del proveedor. */
+(function(){
+  var PANEL='../../panel.html', PORTAL='../../portal.html';
+  function go(el,dest){ if(el.tagName==='A'){el.setAttribute('href',dest);} else {el.addEventListener('click',function(e){e.preventDefault();location.href=dest;});} }
+  document.querySelectorAll('a,button').forEach(function(el){
+    var p=el.getAttribute('data-path')||'', t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(el.closest('form')&&el.type==='submit')return;
+    if(p==='login'||/^(iniciar sesi[oó]n|ingresar|acceder al panel)$/i.test(t)) go(el,PANEL);
+    else if(p==='portal-del-cliente') go(el,PORTAL);
+  });
+  document.querySelectorAll('form').forEach(function(f){
+    if(!/registro/.test(location.pathname))return;
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.checkValidity()){f.reportValidity();return;}
+      try{sessionStorage.setItem('nc-proto-registro','1');}catch(_){}
+      location.href=PANEL+'#inicio';
+    });
+  });
+})();
+</script>
+</body></html>

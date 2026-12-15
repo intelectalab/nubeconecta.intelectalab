@@ -56,7 +56,7 @@ export function HpSheet({ id, cat, brand, onClose, askPrice }: { id: string; cat
   const ref = useRef<HTMLDivElement>(null);
   const p: HostingPlan =
     HPLANS.find((x) => x.id === id) ||
-    ({ id: '', brand: brand === 'all' ? 'ap' : brand, name: '', disk: 10, bw: 0, mails: 10, dbs: 2, sites: 1, whm: '', node: 'VPS-AP-03', p: { PEN: { m: 0, a: 0 }, USD: { m: 0, a: 0 } }, online: false, feat: false, active: true, clients: 0 } as HostingPlan);
+    ({ id: '', brand: brand === 'all' ? 'nc' : brand, name: '', disk: 10, bw: 0, mails: 10, dbs: 2, sites: 1, whm: '', node: 'VPS-AP-03', p: { PEN: { m: 0, a: 0 }, USD: { m: 0, a: 0 } }, online: false, feat: false, active: true, clients: 0 } as HostingPlan);
   const [f, setF] = useState({
     brand: p.brand as string, name: p.name, disk: S(p.disk), bw: S(p.bw), mails: S(p.mails), dbs: S(p.dbs), sites: S(p.sites), whm: p.whm, node: p.node,
     pm: S(p.p.PEN.m), pa: S(p.p.PEN.a), um: S(p.p.USD.m), ua: S(p.p.USD.a), online: p.online, feat: p.feat, active: p.active,
@@ -265,7 +265,7 @@ export function VpSheet({ id, onClose, askPrice }: { id: string; onClose: () => 
 export function BdSheet({ id, brand, onClose, askPrice }: { id: string; brand: BrandFilter; onClose: () => void; askPrice: AskPrice }) {
   const { toast, refresh } = useApp();
   const ref = useRef<HTMLDivElement>(null);
-  const b = BUNDLES.find((x) => x.id === id) || { id: '', brand: (brand === 'all' ? 'ap' : brand) as BrandId, name: '', items: [] as string[], list: 0, price: 0, online: false, active: true, clients: 0 };
+  const b = BUNDLES.find((x) => x.id === id) || { id: '', brand: (brand === 'all' ? 'nc' : brand) as BrandId, name: '', items: [] as string[], list: 0, price: 0, online: false, active: true, clients: 0 };
   const opts: [string, number][] = [
     ...HPLANS.filter((p) => p.active).map((p) => [`Hosting ${p.name} (anual)`, p.p.PEN.a] as [string, number]),
     ...VPLANS.map((v) => [`${v.name} (anual)`, v.p.a] as [string, number]),
