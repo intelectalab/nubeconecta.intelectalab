@@ -1,6 +1,6 @@
 @php($apUrl = config('hub.commercial.alojamientoplus_url') ?: 'https://alojamientoplus.com')
 <!-- 3. DEMO VIDEO SECTION -->
-<section class="w-full bg-surface-container-low py-[96px]" id="demo-video">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="demo-video">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">DEMO</span>
@@ -75,7 +75,7 @@
 </div>
 </section>
 <!-- 4. WHAT YOU CAN SELL -->
-<section class="w-full bg-surface-container-lowest py-[96px]" id="que-puedes-vender">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="que-puedes-vender">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">CATÁLOGO</span>
@@ -171,7 +171,7 @@
 </section>
 <!-- 5. FEATURE BLOCKS (6 blocks alternating backgrounds & sides) -->
 <!-- 5a. Facturación y cobranza (White, Text Left, Mockup Right) -->
-<section class="w-full bg-surface-container-lowest py-[96px]" id="facturacion-y-cobranza">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="facturacion-y-cobranza">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">COBRANZA SIN FRICCIÓN</span>
@@ -247,7 +247,7 @@
 </div>
 </section>
 <!-- 5b. Portal del cliente (Sky, Mockup Left, Text Right) -->
-<section class="w-full bg-surface-container-low py-[96px]" id="portal-del-cliente">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="portal-del-cliente">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup with Teal/Emerald Branding -->
 <div class="lg:col-span-7 order-2 lg:order-1">
@@ -332,7 +332,7 @@
 </div>
 </section>
 <!-- 5c. Soporte con SLA (White, Text Left, Mockup Right) -->
-<section class="w-full bg-surface-container-lowest py-[96px]" id="soporte-y-sla">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="soporte-y-sla">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">ATENCIÓN AL CLIENTE</span>
@@ -404,7 +404,7 @@
 </div>
 </section>
 <!-- 5d. Mapa de servicios (Sky, Mockup Left, Text Right) -->
-<section class="w-full bg-surface-container-low py-[96px]" id="mapa-de-servicios">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="mapa-de-servicios">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup Node Diagram -->
 <div class="lg:col-span-7 order-2 lg:order-1">
@@ -491,7 +491,7 @@
 </div>
 </section>
 <!-- 5e. Webs conectadas (White, Text Left, Mockup Right) -->
-<section class="w-full bg-surface-container-lowest py-[96px]" id="webs-conectadas">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="webs-conectadas">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">INTEGRACIÓN WORDPRESS</span>
@@ -552,7 +552,7 @@
 </div>
 </section>
 <!-- 5f. Asistente con IA (Sky, Mockup Left, Text Right) -->
-<section class="w-full bg-surface-container-low py-[96px]" id="asistente-ia">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="asistente-ia">
 <div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup AI Chat -->
 <div class="lg:col-span-7 order-2 lg:order-1">
@@ -620,7 +620,7 @@
 </div>
 </section>
 <!-- 6. BRAND CUSTOMIZATION -->
-<section class="w-full bg-surface-container-lowest py-[96px]">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">PERSONALIZACIÓN TOTAL</span>
@@ -696,7 +696,7 @@
 </div>
 </section>
 <!-- 7. NUMBERS BAND -->
-<section class="w-full bg-on-secondary-fixed py-[96px] text-on-primary">
+<section class="w-full bg-on-secondary-fixed py-16 md:py-[96px] text-on-primary">
 <div class="max-w-[1200px] mx-auto px-margin">
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
 <div class="flex flex-col items-center">
@@ -719,7 +719,7 @@
 </div>
 </section>
 <!-- 8. LOCAL COMPLIANCE -->
-<section class="w-full bg-surface-container-low py-[96px]">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">NORMATIVA LOCAL</span>
@@ -755,7 +755,7 @@
 </div>
 </section>
 <!-- 9. COMPARISON TABLE -->
-<section class="w-full bg-surface-container-lowest py-[96px]">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">COMPARATIVA</span>
@@ -766,11 +766,14 @@
           Diseñado específicamente para el mercado peruano y la realidad de los proveedores de infraestructura.
         </p>
 </div>
+<p class="lg:hidden -mt-6 flex items-center justify-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">swipe_left</span> Desliza para comparar las columnas
+</p>
 <div class="rounded-2xl bg-surface-container-lowest shadow-lg overflow-x-auto">
 <table class="w-full text-left border-collapse min-w-[700px]">
 <thead>
 <tr class="bg-surface-container-low text-on-secondary-fixed">
-<th class="p-4 font-headline-sm text-[15px] font-bold">Característica</th>
+<th class="p-4 font-headline-sm text-[15px] font-bold sticky left-0 z-20 bg-surface-container-low border-r border-surface-container">Característica</th>
 <th class="p-4 font-headline-sm text-[15px] font-bold bg-surface-container text-primary-container">
 <div class="flex items-center gap-2">
 <span>NubeConecta</span>
@@ -783,43 +786,43 @@
 </thead>
 <tbody class="divide-y divide-surface-container font-body-sm text-body-sm">
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Factura electrónica SUNAT</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Factura electrónica SUNAT</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Nativo incluido sin costo adicional</td>
 <td class="p-4 text-on-surface-variant">✗ Requiere módulo externo costoso</td>
 <td class="p-4 text-on-surface-variant">Manual en portal SUNAT</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Precios y cobros en soles (S/)</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Precios y cobros en soles (S/)</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Nativo multimoneda con TC SUNAT</td>
 <td class="p-4 text-on-surface-variant">Diseñado solo para USD</td>
 <td class="p-4 text-on-surface-variant">Manual</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Portal con tu marca completa</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Portal con tu marca completa</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Marca blanca 100% en tu dominio</td>
 <td class="p-4 text-on-surface-variant">Parcial / branding difícil de quitar</td>
 <td class="p-4 text-on-surface-variant">✗ No tiene</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Libro de Reclamaciones INDECOPI</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Libro de Reclamaciones INDECOPI</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Módulo oficial integrado</td>
 <td class="p-4 text-on-surface-variant">✗ No existe</td>
 <td class="p-4 text-on-surface-variant">✗ No tiene</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Soporte en español local</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Soporte en español local</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Soporte en Lima en tu zona horaria</td>
 <td class="p-4 text-on-surface-variant">Tickets en inglés con demora</td>
 <td class="p-4 text-on-surface-variant">Auto-gestión solitaria</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Mapa de servicios por cliente</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Mapa de servicios por cliente</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Topología visual integrada</td>
 <td class="p-4 text-on-surface-variant">Listas planas inconexas</td>
 <td class="p-4 text-on-surface-variant">Hojas desactualizadas</td>
 </tr>
 <tr>
-<td class="p-4 font-medium text-on-secondary-fixed">Asistente con IA de catálogo</td>
+<td class="p-4 font-medium text-on-secondary-fixed sticky left-0 z-10 bg-surface-container-lowest border-r border-surface-container">Asistente con IA de catálogo</td>
 <td class="p-4 bg-surface-container/40 font-semibold text-tertiary-container">✓ Entrenado en tus planes</td>
 <td class="p-4 text-on-surface-variant">✗ No disponible nativo</td>
 <td class="p-4 text-on-surface-variant">✗ No tiene</td>
@@ -830,7 +833,7 @@
 </div>
 </section>
 <!-- 10. TESTIMONIALS -->
-<section class="w-full bg-surface-container-low py-[96px]">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">CASOS DE ÉXITO</span>
@@ -882,7 +885,7 @@
 </div>
 </section>
 <!-- 11. PRICING -->
-<section class="w-full bg-surface-container-lowest py-[96px]" id="precios">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="precios">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">PRECIOS TRANSPARENTES</span>
@@ -1052,7 +1055,7 @@
 </div>
 </section>
 <!-- 12. FAQ -->
-<section class="w-full bg-surface-container-low py-[96px]" id="faq">
+<section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="faq">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">RESOLUCIÓN DE DUDAS</span>
@@ -1154,7 +1157,7 @@
 </div>
 </section>
 <!-- 13. BLOG PREVIEW -->
-<section class="w-full bg-surface-container-lowest py-[96px]">
+<section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
 <div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">ACTUALIDAD Y GUÍAS</span>
