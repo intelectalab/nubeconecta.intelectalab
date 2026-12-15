@@ -11,6 +11,7 @@ use App\Modules\Inventory\Connectors\WhmConnector;
 use App\Modules\Providers\Integrations\ProviderConnectorCatalog;
 use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Vault\Services\VaultService;
+use App\Shared\Mail\ElasticEmailConnector;
 
 /**
  * Despacha las operaciones de "Servicios externos" al conector que corresponde al
@@ -53,6 +54,7 @@ final class ProviderIntegrationManager
             'whm' => $this->whmFor($account)->testConnection(),
             'contabo' => $this->contaboFor($account)->testConnection(),
             'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
+            'elastic_email' => ElasticEmailConnector::withCredentials($this->credentials($account))->testConnection(),
             default => ['ok' => false, 'error' => 'La cuenta no tiene un conector por API configurado.'],
         };
     }

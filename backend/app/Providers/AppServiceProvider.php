@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Modules\Identity\Auth\TenantUserProvider;
+use App\Modules\Providers\Models\ProviderAccount;
+use App\Modules\Vault\Services\VaultService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,5 +36,32 @@ class AppServiceProvider extends ServiceProvider
         if ($alwaysTo = config('mail.always_to')) {
             Mail::alwaysTo($alwaysTo);
         }
+
+        // Correo saliente desde "Servicios externos": si el operador cargó las
+        // credenciales SMTP en la Bóveda (conector elastic_email), sustituyen a
+        // MAIL_USERNAME/MAIL_PASSWORD del .env. Perezoso: solo se lee la Bóveda
+        // cuando se va a enviar correo (al resolver el gestor de correo), no en
+        // cada arranque. Sin credenciales en la Bóveda, sigue el .env (sin corte).
+        $this->app->afterResolving('mail.manager', function ($manager, $app): void {
+            try {
+                $account = ProviderAccount::withoutGlobalScope('organization')
+                    ->where('connector', 'elastic_email')
+                    ->where('connector_enabled', true)
+                    ->orderByDesc('last_tested_at')
+                    ->first();
+                if ($account === null) {
+                    return;
+                }
+                $creds = $app->make(VaultService::class)->connectorCredentials('provider_account', (string) $account->id);
+                if (is_array($creds) && ! empty($creds['username']) && ! empty($creds['password'])) {
+                    config([
+                        'mail.mailers.smtp.username' => (string) $creds['username'],
+                        'mail.mailers.smtp.password' => (string) $creds['password'],
+                    ]);
+                }
+            } catch (Throwable) {
+                // Ante cualquier fallo (p. ej. BD no disponible), se usa el .env.
+            }
+        });
     }
 }

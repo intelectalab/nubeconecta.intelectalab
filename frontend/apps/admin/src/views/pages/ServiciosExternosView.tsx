@@ -8,10 +8,10 @@ import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { providersApi } from './proveedores/shared';
 import { domainsApi } from './dominios/shared';
 
-const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server', 'payment'];
-const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias', payment: 'pagos' };
-const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago' };
-const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook' };
+const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server', 'payment', 'email', 'bulk_email'];
+const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias', payment: 'pagos', email: 'correos', bulk_email: 'correos' };
+const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago', elastic_email: 'Elastic Email (SMTP)' };
+const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook', password: 'Contraseña SMTP' };
 const connLabel = (c: string) => CONNECTOR_LABEL[c] ?? c;
 const noList = { data: [] as ProviderAccount[], meta: { next_cursor: null, prev_cursor: null, has_more: false, page_size: 100 }, links: { next: null, prev: null } };
 
@@ -20,7 +20,7 @@ export default function ServiciosExternosView(_: ViewProps) {
   const canView = can('providers.provider_account.view');
   const res = useLoad(() => providersApi.list({ size: 200, sort: 'name' }), []);
   const rows = (res.data?.data ?? []).filter(p => CONNECTED_TYPES.includes(p.type));
-  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registradores, hosting (WHM/cPanel), servidores (Contabo) y pagos (Mercado Pago) para probar la conexión y mantenerlas al día."/>
+  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registradores, hosting (WHM/cPanel), servidores (Contabo), pagos (Mercado Pago) y correo (Elastic Email) para probar la conexión y mantenerlas al día."/>
     {!canView ? <Note kind="warn">No tiene permiso para ver las cuentas de servicios externos.</Note> : res.error ? <Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
       : res.loading && !res.data ? <Skeleton variant="table" rows={3}/>
       : !rows.length ? <EmptyState title="Sin servicios externos" text="Aún no hay proveedores de registrador, hosting o servidores. Créelos primero en Proveedores."/>

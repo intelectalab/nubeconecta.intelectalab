@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Providers\Models\ProviderAccount;
+use App\Shared\Mail\ElasticEmailConnector;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -193,6 +194,42 @@ final class ProviderIntegrationTest extends IdentityTestCase
 
         app(CardGatewayConnector::class)->getTransaction('123');
         Http::assertSent(fn ($r) => $r->hasHeader('Authorization', 'Bearer VAULT-TOKEN'));
+    }
+
+    public function test_email_account_connects_elastic_email_and_overrides_smtp_from_vault(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'EE', 'name' => 'Elastic Email', 'type' => 'email'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Elastic Email'])->assertCreated()->json('data');
+
+        // El catálogo ofrece el conector elastic_email para un proveedor de correo.
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")
+            ->assertOk()->assertJsonPath('meta.supported.elastic_email', ['username', 'password']);
+
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'], 'connector' => 'elastic_email', 'connector_enabled' => true,
+            'credentials' => ['username' => 'smtp-user@nube', 'password' => 'SMTP-SECRET'],
+        ])->assertOk()->assertJsonPath('data.connector', 'elastic_email');
+
+        // Credencial en la Bóveda, sin filtrar la clave.
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'api_token',
+        ]);
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('SMTP-SECRET', json_encode($shown));
+
+        // Al resolver el gestor de correo (envío), la Bóveda sustituye al .env.
+        config(['mail.mailers.smtp.username' => 'ENV-USER', 'mail.mailers.smtp.password' => 'ENV-PASS']);
+        $this->app->forgetInstance('mail.manager');
+        $this->app->make('mail.manager');
+        $this->assertSame('smtp-user@nube', config('mail.mailers.smtp.username'));
+        $this->assertSame('SMTP-SECRET', config('mail.mailers.smtp.password'));
+    }
+
+    public function test_email_connector_reports_missing_credentials_without_network(): void
+    {
+        // Sin host/usuario/clave: falla limpio, sin abrir ninguna conexión.
+        $this->assertFalse((new ElasticEmailConnector([]))->testConnection()['ok']);
     }
 
     public function test_connector_must_match_provider_type(): void
