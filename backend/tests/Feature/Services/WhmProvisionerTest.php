@@ -152,4 +152,49 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         }
         $this->assertGreaterThan(0, DB::table('hosting_accounts')->count());
     }
+
+    private function orderedHostingService(?string $domain): Service
+    {
+        $this->putJson("/api/v1/admin/products/{$this->hostingProduct}/hosting-spec", ['whm_package' => 'plan-basico'])->assertSuccessful();
+        $line = ['plan_id' => $this->monthly, 'quantity' => 1] + ($domain !== null ? ['config' => ['domain' => $domain]] : []);
+        $this->approvedOrder(null, [$line]);
+
+        return Service::query()->where('product_id', $this->hostingProduct)->firstOrFail();
+    }
+
+    public function test_order_line_domain_reaches_service_and_whm_creates_account(): void
+    {
+        $this->node('n1', ['accounts_limit' => 5]);
+        $service = $this->orderedHostingService('  Tienda-Pedido.Example.TEST ');
+        $this->assertSame('tienda-pedido.example.test', $service->custom['order']['domain']);
+
+        config(['hub.provisioning.hosting.driver' => 'whm']);
+        $whm = new FakeWhmGateway;
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
+        $result = $router->provision($service);
+
+        $this->assertSame('succeeded', $result['status']);
+        $this->assertSame('tienda-pedido.example.test', $whm->created[0]['domain']);
+        $this->assertSame('tiendapedido', $whm->created[0]['username']);
+        $this->assertSame(1, HostingAccount::query()->where('service_id', $service->id)->count());
+        $router->provision($service);
+        $this->assertCount(1, $whm->created);
+    }
+
+    public function test_order_line_without_domain_leaves_null_and_whm_fails_clearly(): void
+    {
+        $this->node('n1', ['accounts_limit' => 5]);
+        $service = $this->orderedHostingService(null);
+        $this->assertNull($service->custom['order']['domain']);
+
+        config(['hub.provisioning.hosting.driver' => 'whm']);
+        $whm = new FakeWhmGateway;
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
+        $result = $router->provision($service);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertStringContainsString('no tiene un dominio', $result['message']);
+        $this->assertCount(0, $whm->created);
+        $this->assertSame(0, HostingAccount::query()->count());
+    }
 }
