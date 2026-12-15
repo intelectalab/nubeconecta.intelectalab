@@ -87,8 +87,12 @@ const Requirements: FC<{ policy: PasswordPolicy | null; value: string }> = ({ po
   const items = useMemo(() => {
     const c = (policy?.complexity ?? {}) as Record<string, boolean>;
     const list: Array<[string, boolean]> = [[`Mínimo ${policy?.min_length ?? 10} caracteres`, value.length >= (policy?.min_length ?? 10)]];
-    if (c.uppercase || c.lowercase) {
+    if (c.uppercase && c.lowercase) {
       list.push(['Mayúsculas y minúsculas', /[a-zñ]/.test(value) && /[A-ZÑ]/.test(value)]);
+    } else if (c.uppercase) {
+      list.push(['Al menos una mayúscula', /[A-ZÑ]/.test(value)]);
+    } else if (c.lowercase) {
+      list.push(['Al menos una minúscula', /[a-zñ]/.test(value)]);
     }
     if (c.number) list.push(['Al menos un número', /\d/.test(value)]);
     if (c.symbol) list.push(['Al menos un símbolo', /[^\p{L}\p{N}\s]/u.test(value)]);

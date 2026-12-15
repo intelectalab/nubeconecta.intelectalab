@@ -85,6 +85,12 @@ const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
+/** "Ahora" en hora local con formato datetime-local (YYYY-MM-DDTHH:mm); no usar toISOString (es UTC). */
+const nowLocalIso = () => {
+  const d = new Date();
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
+};
 function parseMinor(text: string): number | null {
   const m = /^(\d{1,12})(?:[.,](\d{0,2}))?$/.exec(text.trim());
   return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : null;
@@ -545,8 +551,9 @@ function VpsAccessCard({ service }: { service: Service }) {
       } else {
         setError('No pudimos revelar la contraseña. Vuelve a intentarlo.');
       }
-    } catch {
-      setError('El código no es válido o ya venció. Pide uno nuevo.');
+    } catch (err) {
+      // Solo un código inválido/vencido (422) sugiere pedir otro; 429/5xx/red muestran su motivo real.
+      setError(isProblem(err) && err.status === 422 ? 'El código no es válido o ya venció. Pide uno nuevo.' : errorText(err));
     } finally {
       setLoading(false);
     }
@@ -779,7 +786,7 @@ function DomainsPage() {
       <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       <Card title="Dominios" icon="globe" sub={res.data ? `${rows.length} dominio(s)` : undefined}>
-        {res.loading ? (
+        {res.loading && !res.data ? (
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="globe">
@@ -1176,7 +1183,7 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
                     </select>
                   ) : (
                     <>
-                      <input className="input" type="datetime-local" value={point} max={new Date().toISOString().slice(0, 16)} onChange={(e) => setPoint(e.target.value)} required />
+                      <input className="input" type="datetime-local" value={point} max={nowLocalIso()} onChange={(e) => setPoint(e.target.value)} required />
                       {serviceId ? <small className="sub">No hay respaldos registrados para este servicio; indica la fecha y hora aproximada y el equipo buscará el punto más cercano.</small> : null}
                     </>
                   )}
@@ -2096,7 +2103,7 @@ function SecurityPage() {
   const [current,setCurrent]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState(''); const [totpCode,setTotpCode]=useState('');
   const [enrollment,setEnrollment]=useState<{secret:string;otpauth_uri:string}|null>(null); const [recovery,setRecovery]=useState<string[]|null>(null); const [errors,setErrors]=useState<Record<string,string>>({}); const [msg,setMsg]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const p: PasswordPolicy | null = policyRes.data; const me: Me | null = meRes.data;
-  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password='Ingrese su contraseña actual.'; if(password.length<(p?.min_length??8))local.password=`Use al menos ${p?.min_length??8} caracteres.`; if((rules.uppercase||rules.lowercase)&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password='Incluya al menos una mayúscula y una minúscula.'; if(rules.number&&!/\d/.test(password))local.password='Incluya al menos un número.'; if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password='Incluya al menos un símbolo.'; if(password!==confirm)local.password_confirmation='Las contraseñas no coinciden.'; setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg('Actualizamos su contraseña.');}catch(err){if(isProblem(err)&&err.status===422)setMsg('Revise los campos indicados.');else if(isProblem(err)&&err.status===409){setMsg('La sesión o política cambió. Actualizamos los datos.');policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
+  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password='Ingrese su contraseña actual.'; if(password.length<(p?.min_length??8))local.password=`Use al menos ${p?.min_length??8} caracteres.`; if(rules.uppercase&&rules.lowercase&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password='Incluya al menos una mayúscula y una minúscula.';else if(rules.uppercase&&!/[A-Z]/.test(password))local.password='Incluya al menos una mayúscula.';else if(rules.lowercase&&!/[a-z]/.test(password))local.password='Incluya al menos una minúscula.'; if(rules.number&&!/\d/.test(password))local.password='Incluya al menos un número.'; if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password='Incluya al menos un símbolo.'; if(password!==confirm)local.password_confirmation='Las contraseñas no coinciden.'; setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg('Actualizamos su contraseña.');}catch(err){if(isProblem(err)&&err.status===422)setMsg('Revise los campos indicados.');else if(isProblem(err)&&err.status===409){setMsg('La sesión o política cambió. Actualizamos los datos.');policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
   const start = async()=>{setBusy(true);setMsg(null);try{setEnrollment(await hub.auth.startTotp());setRecovery(null);}catch(err){setMsg(isProblem(err)&&err.status===409?'La verificación en dos pasos ya está activa. Actualizamos el estado.':errorText(err));meRes.reload();}finally{setBusy(false);}};
   const confirmTotp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMsg(null);try{const r=await hub.auth.confirmTotp(totpCode);setRecovery(r.recovery_codes);setEnrollment(null);setTotpCode('');setMsg('La verificación en dos pasos quedó activada. Guarde sus códigos de recuperación.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===422?'Revise el código indicado.':errorText(err));if(isProblem(err))setErrors({code:err.errors.code?.[0]??''});}finally{setBusy(false);}};
   const disable=async()=>{const code=window.prompt('Para desactivar MFA, confirme con un código TOTP actual.');if(!code)return;setBusy(true);setMsg(null);try{await hub.auth.stepUp(code);await hub.auth.disableTotp();setMsg('Desactivamos MFA.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===403?'La política de seguridad exige mantener MFA.':isProblem(err)&&err.status===409?'MFA ya no está activo.':isProblem(err)&&err.status===422?'El código no es válido.':errorText(err));meRes.reload();}finally{setBusy(false);}};

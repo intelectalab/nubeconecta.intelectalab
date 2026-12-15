@@ -28,8 +28,13 @@ function splitBrand(name: string): [string, string] {
   const clean = name.trim();
   const words = clean.split(/\s+/);
   if (words.length > 1) return [words[0], ` ${words.slice(1).join(' ')}`];
-  const camel = clean.search(/(?<=[a-záéíóúñ])[A-ZÁÉÍÓÚÑ]/);
-  return camel > 0 ? [clean.slice(0, camel), clean.slice(camel)] : ['', clean];
+  // Corte camelCase sin lookbehind (Safari < 16.4 no lo compila y rompería todo el módulo).
+  const lower = /[a-záéíóúñ]/;
+  const upper = /[A-ZÁÉÍÓÚÑ]/;
+  for (let i = 1; i < clean.length; i++) {
+    if (upper.test(clean[i]) && lower.test(clean[i - 1])) return [clean.slice(0, i), clean.slice(i)];
+  }
+  return ['', clean];
 }
 let brandingCache: LoginBranding | null = null;
 let brandingRequest: Promise<LoginBranding> | null = null;

@@ -73,19 +73,23 @@ function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => v
   const [items, setItems] = useState<SearchItem[]>([]);
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // loadItems puede recrearse en cada render del padre (p. ej. el sondeo de avisos cada 60s);
+  // por eso el efecto depende solo de `open` y lee loadItems por ref, para no borrar lo tecleado.
+  const loadItemsRef = useRef(loadItems);
+  loadItemsRef.current = loadItems;
   useEffect(() => {
     if (!open) return;
     setQ('');
     setSel(0);
     let alive = true;
-    loadItems()
+    loadItemsRef.current()
       .then((r) => alive && setItems(r))
       .catch(() => alive && setItems([]));
     setTimeout(() => inputRef.current?.focus(), 0);
     return () => {
       alive = false;
     };
-  }, [open, loadItems]);
+  }, [open]);
   const found = useMemo(() => {
     const t = q.trim().toLowerCase();
     return items.filter((i) => !t || `${i.label} ${i.sub ?? ''} ${i.kind}`.toLowerCase().includes(t)).slice(0, 30);

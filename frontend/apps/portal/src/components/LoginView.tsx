@@ -124,7 +124,9 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     } catch (err) {
       // Fallos de credenciales: un único mensaje, sin revelar si el correo existe ni qué campo falló.
       const p = problemOf(err);
-      if (p && p.status !== 0 && p.status !== 429 && p.status < 500) {
+      // Solo credenciales/validación se enmascaran (anti-enumeración); 403 (bloqueo/deshabilitado),
+      // 419 (sesión) y demás muestran su motivo real para no confundir al usuario.
+      if (p && (p.status === 401 || p.status === 422)) {
         setFieldErrors({});
         setError('Credenciales incorrectas.');
       } else {
