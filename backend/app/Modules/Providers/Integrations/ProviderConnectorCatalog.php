@@ -36,6 +36,7 @@ final class ProviderConnectorCatalog
             'contabo' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['client_id', 'client_secret', 'api_user', 'api_password']],
             'mercadopago' => ['types' => ['payment'], 'kind' => 'api_token', 'fields' => ['access_token', 'webhook_secret']],
             'elastic_email' => ['types' => ['email', 'bulk_email'], 'kind' => 'api_token', 'fields' => ['username', 'password']],
+            'sunat' => ['types' => ['einvoice'], 'kind' => 'app_admin', 'fields' => ['ruc', 'sol_user', 'sol_password']],
         ];
     }
 

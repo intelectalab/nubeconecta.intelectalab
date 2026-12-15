@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Providers;
 
 use App\Models\User;
+use App\Modules\Billing\Connectors\SunatCredentialConnector;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Domains\Models\Domain;
 use App\Modules\Providers\Models\ProviderAccount;
@@ -230,6 +231,39 @@ final class ProviderIntegrationTest extends IdentityTestCase
     {
         // Sin host/usuario/clave: falla limpio, sin abrir ninguna conexión.
         $this->assertFalse((new ElasticEmailConnector([]))->testConnection()['ok']);
+    }
+
+    public function test_einvoice_account_stores_sunat_credentials_and_validates_format(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'SUNAT', 'name' => 'SUNAT', 'type' => 'einvoice'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'SUNAT (SOL)'])->assertCreated()->json('data');
+
+        // El catálogo ofrece el conector sunat para un proveedor de facturación electrónica.
+        $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")
+            ->assertOk()->assertJsonPath('meta.supported.sunat', ['ruc', 'sol_user', 'sol_password']);
+
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'], 'connector' => 'sunat', 'connector_enabled' => true,
+            'credentials' => ['ruc' => '20100070970', 'sol_user' => 'MODDATOS', 'sol_password' => 'SOL-SECRET'],
+        ])->assertOk()->assertJsonPath('data.connector', 'sunat');
+
+        // Credencial en la Bóveda (kind app_admin), sin filtrar la clave SOL.
+        $this->assertDatabaseHas('secrets', [
+            'owner_type' => 'provider_account', 'owner_id' => $account['id'],
+            'is_connector_credential' => true, 'kind' => 'app_admin',
+        ]);
+        $shown = $this->getJson("/api/v1/admin/provider-accounts/{$account['id']}/integration")->json();
+        $this->assertStringNotContainsString('SOL-SECRET', json_encode($shown));
+
+        // Prueba: valida el formato (no emite ni contacta a SUNAT).
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/test-connection")
+            ->assertOk()->assertJsonPath('data.ok', true);
+    }
+
+    public function test_sunat_connector_rejects_bad_ruc(): void
+    {
+        $r = (new SunatCredentialConnector(['ruc' => '123', 'sol_user' => 'u', 'sol_password' => 'p']))->testConnection();
+        $this->assertFalse($r['ok']);
     }
 
     public function test_connector_must_match_provider_type(): void
