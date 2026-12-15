@@ -22,7 +22,7 @@ import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
-import { Chip, EmptyState, Note, PageHead, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
+import { Chip, EmptyState, Note, PageHead, Select, StatLine, Toolbar } from '../../components/ui';
 import { hub } from '../../auth/client';
 import { errorText, moneyMinor, useCan, useLoad } from './clientes/shared';
 
