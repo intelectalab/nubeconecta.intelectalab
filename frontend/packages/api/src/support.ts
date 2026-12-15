@@ -200,6 +200,10 @@ export interface SlaPolicy {
 export interface SlaPolicyInput { name?: string; warn_at_percent?: number; is_active?: boolean; alert_recipients?: string[]; holiday_country?: string | null; }
 export interface SlaTargetInput { priority: SlaPriority; first_response_minutes: number; resolution_minutes: number; }
 
+export interface Macro { id: string; title: string; body: string; category: string | null; is_active: boolean; sort_order: number; version: number; created_at: string; updated_at: string; }
+export interface MacroInput { title?: string; body?: string; category?: string | null; is_active?: boolean; sort_order?: number; }
+export interface MacroFilters { is_active?: boolean | ''; category?: string; }
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
@@ -239,6 +243,14 @@ export function createSupportApi(http: HttpClient) {
     update: (id: string, version: number, input: SlaPolicyInput) => http.patch<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}`, { ...input, version }).then((r) => r.data),
     setTargets: (id: string, targets: SlaTargetInput[]) => http.put<Envelope<SlaPolicy>>(`/api/v1/admin/sla-policies/${enc(id)}/targets`, { targets }).then((r) => r.data),
   };
+  const macros = {
+    list: (params: ListParams & { filter?: MacroFilters } = {}) =>
+      http.get<CursorPage<Macro>>(`/api/v1/admin/macros${toQuery({ q: params.q, sort: params.sort, page: { size: params.size ?? 50, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    get: (id: string) => http.get<Envelope<Macro>>(`/api/v1/admin/macros/${enc(id)}`).then((r) => r.data),
+    create: (input: MacroInput) => http.post<Envelope<Macro>>('/api/v1/admin/macros', input).then((r) => r.data),
+    update: (id: string, version: number, input: MacroInput) => http.patch<Envelope<Macro>>(`/api/v1/admin/macros/${enc(id)}`, { ...input, version }).then((r) => r.data),
+    remove: (id: string) => http.delete<void>(`/api/v1/admin/macros/${enc(id)}`),
+  };
   const privacyRequests = {
     list: (params: ListParams & { filter?: PrivacyRequestFilters } = {}) => {
       const f = params.filter;
@@ -255,6 +267,7 @@ export function createSupportApi(http: HttpClient) {
     complaints,
     privacyRequests,
     sla,
+    macros,
     messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage>>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => r.data) },
     portalTickets: {
       list: (params: ListParams & { status?: PortalTicketStatus | '' } = {}) =>

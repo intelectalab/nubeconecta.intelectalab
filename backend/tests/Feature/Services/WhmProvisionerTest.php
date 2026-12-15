@@ -58,11 +58,10 @@ final class WhmProvisionerTest extends SalesFlowTestCase
     {
         $spec = ['whm_package' => 'plan-basico'] + ($preferredNode ? ['preferred_node_id' => $preferredNode] : []);
         $this->putJson("/api/v1/admin/products/{$this->hostingProduct}/hosting-spec", $spec)->assertSuccessful();
-        $this->approvedOrder(null, [['plan_id' => $this->monthly, 'quantity' => 1]]);
-        $service = Service::query()->where('product_id', $this->hostingProduct)->firstOrFail();
-        $service->forceFill(['custom' => array_merge((array) $service->custom, ['domain' => $domain])])->save();
+        // El dominio se captura en el pedido (checkout) y llega al servicio vía custom.order.domain.
+        $this->approvedOrder(null, [['plan_id' => $this->monthly, 'quantity' => 1, 'config' => ['domain' => $domain]]]);
 
-        return $service->refresh();
+        return Service::query()->where('product_id', $this->hostingProduct)->firstOrFail();
     }
 
     public function test_creates_account_on_least_loaded_node_and_links_service(): void
@@ -181,20 +180,15 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $this->assertCount(1, $whm->created);
     }
 
-    public function test_order_line_without_domain_leaves_null_and_whm_fails_clearly(): void
+    public function test_hosting_order_without_domain_is_rejected(): void
     {
         $this->node('n1', ['accounts_limit' => 5]);
-        $service = $this->orderedHostingService(null);
-        $this->assertNull($service->custom['order']['domain']);
+        $this->putJson("/api/v1/admin/products/{$this->hostingProduct}/hosting-spec", ['whm_package' => 'plan-basico'])->assertSuccessful();
 
-        config(['hub.provisioning.hosting.driver' => 'whm']);
-        $whm = new FakeWhmGateway;
-        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
-        $result = $router->provision($service);
-
-        $this->assertSame('failed', $result['status']);
-        $this->assertStringContainsString('no tiene un dominio', $result['message']);
-        $this->assertCount(0, $whm->created);
-        $this->assertSame(0, HostingAccount::query()->count());
+        // Un producto de hosting exige el dominio en el pedido (captura en checkout); sin él, 422.
+        $res = $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->rucCustomer, 'items' => [['plan_id' => $this->monthly, 'quantity' => 1]]], $this->key());
+        $this->assertProblem($res, 422, 'validation_failed');
+        $this->assertArrayHasKey('items.0.domain', $res->json('errors') ?? []);
+        $this->assertSame(0, Service::query()->where('product_id', $this->hostingProduct)->count());
     }
 }

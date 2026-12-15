@@ -8,7 +8,7 @@ import { Modal } from '../../components/Modal';
 import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
 import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { CustomerSearch } from './clientes/CustomerSearch';
-import { errorText, fDate, fDateTime, moneyMinor, useCan, useLoad, useLookups } from './clientes/shared';
+import { downloadBlob, errorText, fDate, fDateTime, moneyMinor, useCan, useLoad, useLookups } from './clientes/shared';
 import { quotesApi, QUOTE_CHIP } from './cotizaciones/shared';
 import { hub } from '../../auth/client';
 
@@ -106,12 +106,18 @@ function QuoteDetail({ id, onBack }: { id: string; onBack: () => void }) {
       else toast(isProblem(e) && e.status === 422 ? 'Revise los campos' : 'No se pudo actualizar', errorText(e), 'err');
     } finally { setBusy(false); }
   };
+  const downloadPdf = async () => {
+    if (!quote) return;
+    try { downloadBlob(await quotesApi.documentPdf(id), `${quote.number}.pdf`); }
+    catch (e) { toast('No se pudo descargar el PDF', errorText(e), 'err'); }
+  };
   if (res.error) return <><PageHead title="Cotización" /><Note kind="warn" role="alert">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button> <button className="btn sm" onClick={onBack}>Volver</button></Note></>;
   if (res.loading || !quote) return <><PageHead title="Cotización" /><Skeleton variant="detail" rows={5} /></>;
   const party = quote.customer?.name ?? quote.lead?.name ?? 'Sin nombre';
   return <>
     <PageHead crumbs={[[ 'Comercial', 'cotizaciones' ], ['Cotizaciones', 'cotizaciones'], [quote.number]]} title={quote.number} sub={`${party} · ${quote.brand?.name ?? ''} · v${quote.current_version} · válida hasta ${fDate(quote.valid_until)}`}
       actions={<><Chip kind={QUOTE_CHIP[quote.status]}>{QUOTE_STATUS_LABELS[quote.status]}</Chip>
+        {can('sales.quote.view') ? <button className="btn" onClick={() => void downloadPdf()}>Descargar PDF</button> : null}
         {quote.status === 'draft' && can('sales.quote.update') ? <button className="btn" onClick={() => setEditing(true)}>Editar borrador</button> : null}
         {quote.status === 'draft' && can('sales.quote.update') ? <button className="btn primary" disabled={busy} onClick={() => void doAction('send')}>Enviar</button> : null}
         {quote.status === 'draft' && can('sales.quote.delete') ? <button className="btn danger" disabled={busy} onClick={() => void doAction('remove')}>Eliminar</button> : null}

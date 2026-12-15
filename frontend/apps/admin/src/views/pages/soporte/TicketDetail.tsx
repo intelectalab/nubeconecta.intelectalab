@@ -31,6 +31,13 @@ export default function TicketDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const canMacros = can('helpdesk.macro.view');
+  const macros = useLoad(() => (canMacros ? supportApi.macros.list({ size: 100, filter: { is_active: true } }) : Promise.resolve(null)), [canMacros]);
+  const macroList = macros.data?.data ?? [];
+  const insertMacro = (macroId: string) => {
+    const m = macroList.find((x) => x.id === macroId);
+    if (m) setBody((b) => (b.trim() ? `${b.replace(/\s+$/, '')}\n\n${m.body}` : m.body));
+  };
   const write = can('helpdesk.ticket.update');
   const messageWrite = can('helpdesk.ticket_message.create');
   const fileWrite = can('identity.file.create');
@@ -101,7 +108,13 @@ export default function TicketDetail({ id }: { id: string }) {
             </div>
             <form onSubmit={send} style={{ display: 'grid', gap: 10 }}>
               <label className="field">{internal ? 'Nota visible solo para el equipo' : 'Respuesta para el cliente'}<textarea className={`textarea${internal ? ' rte-note' : ''}`} required rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder={internal ? 'Nota interna…' : 'Escriba la respuesta para el cliente…'} /></label>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn primary" disabled={busy || !body.trim()}><Icon name={internal ? 'lock' : 'send'} size="sm" /> {busy ? 'Enviando…' : internal ? 'Guardar nota' : 'Enviar respuesta'}</button></div>
+              <div style={{ display: 'flex', justifyContent: macroList.length ? 'space-between' : 'flex-end', gap: 8 }}>
+                {macroList.length ? <select className="select" aria-label="Insertar macro" value="" onChange={(e) => insertMacro(e.target.value)} style={{ maxWidth: 240 }}>
+                  <option value="">Insertar macro…</option>
+                  {macroList.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+                </select> : null}
+                <button className="btn primary" disabled={busy || !body.trim()}><Icon name={internal ? 'lock' : 'send'} size="sm" /> {busy ? 'Enviando…' : internal ? 'Guardar nota' : 'Enviar respuesta'}</button>
+              </div>
             </form>
           </div> : null}
         </section>

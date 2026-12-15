@@ -7,7 +7,7 @@ export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'reportes'
-  | 'tickets' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
+  | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'mi-suscripcion'
@@ -49,6 +49,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   facturas: { t: 'Facturas y pagos', g: 'Finanzas', ic: 'file' },
   reportes: { t: 'Finanzas', g: 'Finanzas', ic: 'chart' },
   tickets: { t: 'Tickets', g: 'Soporte', ic: 'msg' },
+  macros: { t: 'Macros de respuesta', g: 'Soporte', ic: 'msg' },
   reclamos: { t: 'Libro de Reclamaciones', g: 'Soporte', ic: 'book' },
   privacidad: { t: 'Datos personales (ARCO)', g: 'Soporte', ic: 'shield' },
   ayuda: { t: 'Centro de ayuda', g: 'Soporte', ic: 'info' },

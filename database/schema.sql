@@ -4251,6 +4251,25 @@ CREATE UNIQUE INDEX site_template_installs_idem_uq ON site_template_installs (or
 CREATE INDEX site_template_installs_brand_idx ON site_template_installs (organization_id, brand_id, status);
 COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación; al publicar fija la URL del sitio (renderizado por NubeConecta, sin WordPress).';
 
+-- Macros de respuesta del Soporte (M-HLP): respuestas enlatadas que el agente inserta al
+-- responder un ticket; texto reutilizable por organización, con categoría opcional y orden.
+CREATE TABLE support_macros (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    title            text NOT NULL,
+    body             text NOT NULL,
+    category         text NULL,
+    is_active        boolean NOT NULL DEFAULT true,
+    sort_order       integer NOT NULL DEFAULT 0,
+    version          integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    deleted_at timestamptz NULL
+);
+CREATE UNIQUE INDEX support_macros_org_title_live ON support_macros (organization_id, title) WHERE deleted_at IS NULL;
+CREATE INDEX support_macros_org_active_idx ON support_macros (organization_id, is_active, sort_order);
+COMMENT ON TABLE support_macros IS 'Macros de respuesta (respuestas enlatadas) que el agente inserta al responder un ticket.';
+
 -- ===== Módulo Brands (BRD, continuación: apariencia del portal, el panel y los correos) =====
 -- Tokens de diseño por marca con vista previa, historial y reversión (docs/00 §25, "Apariencia administrable").
 -- Desde docs/00 §26 el tema de la web pública vive en WordPress: estos temas solo aplican al portal y carrito,
