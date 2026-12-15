@@ -101,7 +101,7 @@
                     </div>
                     <p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Elige el nombre con el que entrarás a tu panel. Podrás usar tu propio dominio más adelante.</p>
                     <div class="flex items-stretch rounded-lg bg-surface-container-lowest shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary-container">
-                        <input class="w-full h-11 px-3 text-on-surface font-code-md text-code-md lowercase focus:outline-none" id="subdomain" name="subdomain" type="text" required minlength="3" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tuempresa" value="{{ old('subdomain') }}">
+                        <input class="w-full h-11 px-3 text-on-surface font-code-md text-code-md lowercase focus:outline-none" id="subdomain" name="subdomain" type="text" required minlength="3" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tuempresa" value="{{ old('subdomain') }}" data-check-url="{{ route('landing.registro.subdominio') }}">
                         <span class="px-3 flex items-center bg-surface-container-high text-on-surface-variant font-code-sm text-code-sm font-semibold select-none">.nubeconecta.com</span>
                     </div>
                     @if($err('subdomain'))<p class="mt-2 text-error font-body-sm text-body-sm">{{ $err('subdomain') }}</p>@endif
@@ -176,52 +176,3 @@
 </section>
 @endsection
 
-@push('scripts')
-<script>
-(function () {
-    var input = document.getElementById('subdomain');
-    var status = document.getElementById('subdomain-status');
-    if (!input || !status) return;
-    var form = input.form;
-    var timer = null;
-    var available = null; // null = sin verificar, true/false = resultado
-    var messages = {
-        invalid_format: 'Usa de 3 a 30 letras, números o guiones',
-        reserved: 'Ese nombre no está disponible',
-        taken: 'Ya está en uso'
-    };
-    function show(ok, text) {
-        status.className = 'inline-flex items-center gap-1 font-code-sm text-code-sm font-semibold ' + (ok ? 'text-tertiary-container' : 'text-error');
-        status.textContent = text;
-        input.setAttribute('aria-invalid', ok ? 'false' : 'true');
-    }
-    input.addEventListener('input', function () {
-        input.value = input.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
-        status.textContent = '';
-        available = null;
-        clearTimeout(timer);
-        if (input.value.length < 3) return;
-        timer = setTimeout(function () {
-            fetch(@json(route('landing.registro.subdominio')) + '?valor=' + encodeURIComponent(input.value), { headers: { 'Accept': 'application/json' } })
-                .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (d) {
-                    if (!d) return;
-                    available = d.available;
-                    show(d.available, d.available ? 'Disponible' : (messages[d.reason] || 'No disponible'));
-                })
-                .catch(function () {});
-        }, 350);
-    });
-    // No dejar enviar si ya sabemos que el subdominio no está disponible.
-    if (form) {
-        form.addEventListener('submit', function (e) {
-            if (available === false) {
-                e.preventDefault();
-                show(false, 'Elige otra dirección disponible');
-                input.focus();
-            }
-        });
-    }
-})();
-</script>
-@endpush
