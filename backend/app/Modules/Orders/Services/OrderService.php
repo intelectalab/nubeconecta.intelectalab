@@ -113,7 +113,7 @@ final class OrderService
         $currency = $data['currency'] ?? $customer->currency;
         $brand = $data['brand_id'] ?? $customer->origin_brand_id;
         $rate = $this->taxRate();
-        $lines = $this->resolveLines($data['items'], $customer, $currency, $brand, $rate);
+        $lines = $this->resolveLines($data['items'], $customer, $currency, $brand, $rate, requireDomain: false);
         $totals = OrderTotals::compute($lines, $rate);
 
         return ['currency' => trim((string) $currency), 'tax_rate_percent' => $rate, 'items' => $lines] + $totals;
@@ -160,7 +160,7 @@ final class OrderService
     }
 
     /** @param list<array<string, mixed>> $items @return list<array<string, mixed>> */
-    private function resolveLines(array $items, Customer $customer, string $currency, ?string $brand, string $rate): array
+    private function resolveLines(array $items, Customer $customer, string $currency, ?string $brand, string $rate, bool $requireDomain = true): array
     {
         $export = $customer->tax_treatment === 'export';
         $lines = [];
@@ -181,8 +181,11 @@ final class OrderService
             if ($product->requiresDomain()) {
                 $domain = strtolower(trim((string) ($item['config']['domain'] ?? '')));
                 if (preg_match('/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $domain) !== 1) {
-                    $errors["items.{$i}.domain"] = ['Indica el dominio del hosting (ej. midominio.com).'];
-                    continue;
+                    if ($requireDomain) {
+                        $errors["items.{$i}.domain"] = ['Indica el dominio del hosting (ej. midominio.com).'];
+                        continue;
+                    }
+                    $domain = null; // preview: solo calcula precio/IGV, no exige dominio
                 }
             }
             $price = $this->prices->current($plan->id, $currency);

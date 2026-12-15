@@ -263,6 +263,13 @@ final class OrdersTest extends IdentityTestCase
         $this->assertNull($this->order()['items'][0]['config']['domain'] ?? null);
     }
 
+    public function test_preview_does_not_require_domain_for_whm_hosting(): void
+    {
+        [, $plan] = $this->whmPlan();
+        $this->postJson('/api/v1/admin/orders/totals-preview', ['customer_id' => $this->customer, 'items' => [['plan_id' => $plan]]])
+            ->assertOk()->assertJsonPath('data.subtotal_minor', 2990);
+    }
+
     public function test_product_exposes_requires_domain(): void
     {
         [$whm] = $this->whmPlan();
