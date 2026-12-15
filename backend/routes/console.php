@@ -3,6 +3,7 @@
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\RunDunningSequence;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
+use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
@@ -40,3 +41,6 @@ Schedule::job(new CheckPrivacyRequestDeadlines, 'default')->dailyAt('07:30')->on
 
 // Monitoreo: sondea cada minuto los monitores vencidos y actualiza su estado (heartbeat es push, no se sondea).
 Schedule::job(new RunMonitorChecks, 'default')->everyMinute()->onOneServer()->withoutOverlapping();
+
+// Sincronización de dominios con el registrador (solo lectura): vencimiento, bloqueo y nameservers.
+Schedule::job(new SyncDomains, 'default')->dailyAt('05:30')->onOneServer()->withoutOverlapping();
