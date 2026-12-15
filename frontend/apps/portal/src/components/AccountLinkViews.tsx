@@ -332,7 +332,7 @@ const ForgotForm: FC<{ onLogin: () => void }> = ({ onLogin }) => {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete="username"
+              autoComplete="email"
               placeholder="usuario@empresa.com"
               aria-invalid={error ? true : undefined}
               autoFocus
