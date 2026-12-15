@@ -95,6 +95,13 @@ return [
     // es un único buzón global; a futuro podría resolverse por marca/inquilino.
     'support' => [
         'company_inbox' => env('HUB_COMPANY_INBOX'),
+        // Correo entrante → ticket (webhook de Elastic Email). Elastic Email NO firma el
+        // inbound: la única protección es un token secreto imposible de adivinar, que viaja
+        // en la URL (?token=) o en la cabecera X-Inbound-Token. Deshabilitado por defecto.
+        'inbound_mail' => [
+            'enabled' => (bool) env('HUB_INBOUND_MAIL_ENABLED', false),
+            'secret' => env('HUB_INBOUND_MAIL_SECRET'),
+        ],
     ],
 
     'files' => [

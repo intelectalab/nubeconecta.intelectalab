@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Support\Http\Controllers\ComplaintController;
+use App\Modules\Support\Http\Controllers\InboundMailController;
 use App\Modules\Support\Http\Controllers\KbArticleController;
 use App\Modules\Support\Http\Controllers\KbCategoryController;
 use App\Modules\Support\Http\Controllers\MacroController;
@@ -13,6 +14,10 @@ use App\Modules\Support\Http\Controllers\PrivacyRequestController;
 use App\Modules\Support\Http\Controllers\SlaPolicyController;
 use App\Modules\Support\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
+
+// Webhook público de correo entrante (Elastic Email): sin sesión; token secreto en
+// la URL (?token=) o cabecera X-Inbound-Token. Convierte el correo en ticket/respuesta.
+Route::post('webhooks/inbound-mail', InboundMailController::class)->middleware('throttle:120,1')->name('webhooks.inbound-mail');
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
     $crud = static function (string $path, string $controller, string $permission): void {
