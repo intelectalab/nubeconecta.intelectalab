@@ -2070,13 +2070,16 @@ function ProfilePage() {
         <Field label="Idioma" error={errors.locale}><select className="input" value={form.locale ?? 'es'} onChange={(e) => set('locale', e.target.value)}><option value="es">Español</option><option value="en">English</option></select></Field>
         <Field label="Zona horaria" error={errors.timezone}><input className="input" value={form.timezone ?? ''} onChange={(e) => set('timezone', e.target.value)} /></Field>
       </FormGrid>
-      <Kv cols="180px 1fr" rows={[
-        ["País", (({ PE: 'Perú' } as Record<string, string>)[a.country ?? ''] ?? a.country ?? '—')],
-        ["Moneda", (({ PEN: 'Soles (PEN)', USD: 'Dólares (USD)' } as Record<string, string>)[a.currency ?? ''] ?? a.currency ?? '—')],
-        ["Tratamiento tributario", (({ taxed: 'Afecto a IGV', export: 'Exportación (sin IGV)' } as Record<string, string>)[a.tax_treatment ?? ''] ?? a.tax_treatment ?? '—')],
-        ["Facturación", (({ consolidated: 'Una sola factura (consolidada)', per_service: 'Una factura por servicio' } as Record<string, string>)[a.invoice_consolidation ?? ''] ?? a.invoice_consolidation ?? '—')],
-      ]} />
-      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 14 }}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+      <div className="ro-block">
+        <span className="ro-cap">Configuración de facturación · la gestiona su proveedor</span>
+        <Kv cols="180px 1fr" rows={[
+          ["País", (({ PE: 'Perú' } as Record<string, string>)[a.country ?? ''] ?? a.country ?? '—')],
+          ["Moneda", (({ PEN: 'Soles (PEN)', USD: 'Dólares (USD)' } as Record<string, string>)[a.currency ?? ''] ?? a.currency ?? '—')],
+          ["Tratamiento tributario", (({ taxed: 'Afecto a IGV', export: 'Exportación (sin IGV)' } as Record<string, string>)[a.tax_treatment ?? ''] ?? a.tax_treatment ?? '—')],
+          ["Facturación", (({ consolidated: 'Una sola factura (consolidada)', per_service: 'Una factura por servicio' } as Record<string, string>)[a.invoice_consolidation ?? ''] ?? a.invoice_consolidation ?? '—')],
+        ]} />
+      </div>
+      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
     </form></Card> : null}
   </div>;
 }

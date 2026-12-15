@@ -372,9 +372,12 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .note{font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border)}
 .note.warn{background:var(--warn-bg);color:var(--warn-text);border-color:transparent}
 .daychip{min-width:64px;justify-content:center}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;font-size:13px;line-height:1.45;align-items:baseline;margin:0}
 .kv dt{color:var(--muted)}
 .kv dd{margin:0;font-weight:600;min-width:0;overflow-wrap:anywhere}
+/* Bloque de datos de solo lectura separado del formulario editable de arriba. */
+.ro-block{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.ro-block .ro-cap{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-bottom:12px}
 .lines td,.lines th{padding:8px 10px}
 .tot{display:grid;justify-content:end;gap:4px;font-size:13px}
 .tot div{display:flex;justify-content:space-between;gap:30px}
@@ -560,7 +563,7 @@ button.nav-item{width:100%;border:0;cursor:pointer;text-align:left;font:inherit;
 .soon .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .soon .row .btn[disabled]{flex:none}
 .soon small{color:var(--muted);font-size:12.5px}
-.kv{font-size:13.5px;gap:8px 16px}
+.kv{font-size:13.5px;gap:12px 20px}
 
 .dom-card{padding:16px 18px;display:grid;gap:12px}
 .dom-h{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
