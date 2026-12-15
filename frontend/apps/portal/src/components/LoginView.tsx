@@ -4,7 +4,7 @@ import { Icon } from '@hub/ui';
 import { isProblem } from '@hub/api';
 import type { Me, MfaVerifyMethod, ProblemError } from '@hub/api';
 import { hub } from '../auth/client';
-import { AuthArt } from './AuthFrame';
+import { AuthArt, AuthLogo } from './AuthFrame';
 
 /**
  * Acceso al portal contra /api/v1/auth (Sanctum SPA por cookie):
@@ -63,6 +63,9 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
   const [email, setEmail] = useState(remembered);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showCur, setShowCur] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showNew2, setShowNew2] = useState(false);
   const [remember, setRemember] = useState(remembered !== '');
   const [methods, setMethods] = useState<string[]>(['totp', 'recovery']);
   const [authMethod, setAuthMethod] = useState<MfaVerifyMethod>('totp');
@@ -253,30 +256,6 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
   const submitLabel = (busy: boolean, children: ReactNode) => (busy ? <span className="spin" /> : children);
 
-  const logo = (
-    <span className="auth-logo">
-      <svg viewBox="0 0 48 36" aria-hidden="true">
-        <path
-          d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z"
-          fill="none"
-          stroke="#5f9a32"
-          strokeWidth="3.2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z"
-          fill="#f2b71a"
-          stroke="#f2b71a"
-          strokeWidth="1"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <b>
-        Nube<span>Conecta</span>
-      </b>
-    </span>
-  );
-
   return (
     <div className="auth open" style={{ display: 'grid', position: 'fixed', inset: 0, zIndex: 100 }}>
       <AuthArt />
@@ -286,7 +265,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
         {authStep === 1 ? (
           <form className="card auth-card" onSubmit={handleStep1Submit} noValidate>
             <div className="auth-top">
-              {logo}
+              <AuthLogo />
               <span className="badge-client">Portal del Cliente</span>
             </div>
 
@@ -379,7 +358,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
         ) : authStep === 3 ? (
           <form className="card auth-card" onSubmit={handleStep3Submit} noValidate>
             <div className="auth-top">
-              {logo}
+              <AuthLogo />
               <span className="badge-client">Portal del Cliente</span>
             </div>
 
@@ -391,34 +370,44 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
             <div style={{ display: 'grid', gap: 14 }}>
               <label className="field" htmlFor="auPwCur">
                 <span>Contraseña actual</span>
-                <input
-                  className="input"
-                  id="auPwCur"
-                  type="password"
-                  value={currentPw}
-                  onChange={(e) => setCurrentPw(e.target.value)}
-                  autoComplete="current-password"
-                  aria-invalid={fieldErrors.current_password ? true : undefined}
-                  autoFocus
-                  required
-                />
+                <div className="pw">
+                  <input
+                    className="input"
+                    id="auPwCur"
+                    type={showCur ? 'text' : 'password'}
+                    value={currentPw}
+                    onChange={(e) => setCurrentPw(e.target.value)}
+                    autoComplete="current-password"
+                    aria-invalid={fieldErrors.current_password ? true : undefined}
+                    autoFocus
+                    required
+                  />
+                  <button type="button" onClick={() => setShowCur(!showCur)} aria-label={showCur ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                    <Icon name={showCur ? 'eyeOff' : 'eye'} className="sm" />
+                  </button>
+                </div>
                 <FieldError msg={fieldErrors.current_password} />
               </label>
 
               <label className="field" htmlFor="auPwNew">
                 <span>Contraseña nueva</span>
-                <input
-                  className="input"
-                  id="auPwNew"
-                  type="password"
-                  value={newPw}
-                  onChange={(e) => setNewPw(e.target.value)}
-                  autoComplete="new-password"
-                  minLength={minLength ?? undefined}
-                  aria-invalid={fieldErrors.password ? true : undefined}
-                  aria-describedby="auPwHelp"
-                  required
-                />
+                <div className="pw">
+                  <input
+                    className="input"
+                    id="auPwNew"
+                    type={showNew ? 'text' : 'password'}
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={minLength ?? undefined}
+                    aria-invalid={fieldErrors.password ? true : undefined}
+                    aria-describedby="auPwHelp"
+                    required
+                  />
+                  <button type="button" onClick={() => setShowNew(!showNew)} aria-label={showNew ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                    <Icon name={showNew ? 'eyeOff' : 'eye'} className="sm" />
+                  </button>
+                </div>
                 {fieldErrors.password ? (
                   <FieldError msg={fieldErrors.password} />
                 ) : (
@@ -430,16 +419,21 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
               <label className="field" htmlFor="auPwNew2">
                 <span>Repite la contraseña nueva</span>
-                <input
-                  className="input"
-                  id="auPwNew2"
-                  type="password"
-                  value={newPw2}
-                  onChange={(e) => setNewPw2(e.target.value)}
-                  autoComplete="new-password"
-                  aria-invalid={fieldErrors.password_confirmation ? true : undefined}
-                  required
-                />
+                <div className="pw">
+                  <input
+                    className="input"
+                    id="auPwNew2"
+                    type={showNew2 ? 'text' : 'password'}
+                    value={newPw2}
+                    onChange={(e) => setNewPw2(e.target.value)}
+                    autoComplete="new-password"
+                    aria-invalid={fieldErrors.password_confirmation ? true : undefined}
+                    required
+                  />
+                  <button type="button" onClick={() => setShowNew2(!showNew2)} aria-label={showNew2 ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                    <Icon name={showNew2 ? 'eyeOff' : 'eye'} className="sm" />
+                  </button>
+                </div>
                 <FieldError msg={fieldErrors.password_confirmation} />
               </label>
 
@@ -464,7 +458,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
         ) : (
           <form className="card auth-card" onSubmit={handleStep2Submit} noValidate>
             <div className="auth-top">
-              {logo}
+              <AuthLogo />
               <span className="chip ok" style={{ gap: 4 }}>
                 <Icon name="shield" className="sm" /> Verificación en dos pasos activa
               </span>
