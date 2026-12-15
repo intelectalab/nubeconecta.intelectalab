@@ -27,7 +27,9 @@ use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Billing\Services\ProofStorage;
 use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Orders\Events\OrderCancelled;
+use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Services\Events\ServiceCancelled;
+use App\Modules\Vault\Services\VaultService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -53,7 +55,23 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->scoped(CollectionsService::class);
         $this->app->scoped(ProofStorage::class);
         $this->app->scoped(CardPaymentService::class);
-        $this->app->bind(CardGatewayConnector::class, fn (): CardGatewayConnector => MercadoPagoConnector::fromConfig());
+        // Credenciales de Mercado Pago: primero la Bóveda (si el operador las cargó
+        // en "Servicios externos"), con respaldo al .env para no cortar el cobro vivo.
+        $this->app->bind(CardGatewayConnector::class, function ($app): CardGatewayConnector {
+            $account = ProviderAccount::withoutGlobalScope('organization')
+                ->where('connector', 'mercadopago')
+                ->where('connector_enabled', true)
+                ->orderByDesc('last_tested_at')
+                ->first();
+            if ($account !== null) {
+                $creds = $app->make(VaultService::class)->connectorCredentials('provider_account', (string) $account->id);
+                if (is_array($creds) && ! empty($creds['access_token'])) {
+                    return MercadoPagoConnector::withCredentials($creds);
+                }
+            }
+
+            return MercadoPagoConnector::fromConfig();
+        });
         $this->app->bind(EInvoiceConnector::class, function (): EInvoiceConnector {
             $driver = (string) config('hub.billing.einvoice.driver', 'fake');
 

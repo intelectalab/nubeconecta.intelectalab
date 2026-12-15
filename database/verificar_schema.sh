@@ -135,6 +135,13 @@ INSERT INTO contacts (organization_id, customer_id, name, email, roles)
 VALUES ('$ORG','00000000-0000-0000-0000-0000000000f1','Luis Pagos','pagos@turismo.test','{billing,administrative}');"
 [ "$(q "select code from customers where id='00000000-0000-0000-0000-0000000000f1'")" = "CLI-000001" ] \
     && ok "correlativo legible generado: CLI-000001" || bad "correlativo legible incorrecto"
+expect_fail "fecha única de facturación sin día ni mes" "23514" "
+UPDATE customers SET invoice_consolidation='unified_date' WHERE id='00000000-0000-0000-0000-0000000000f1';"
+expect_fail "fecha única el día 29" "23514" "
+UPDATE customers SET invoice_consolidation='unified_date', billing_anchor_month=2, billing_anchor_day=29 WHERE id='00000000-0000-0000-0000-0000000000f1';"
+expect_ok "fecha única de facturación cada 15 de marzo" "
+UPDATE customers SET invoice_consolidation='unified_date', billing_anchor_month=3, billing_anchor_day=15 WHERE id='00000000-0000-0000-0000-0000000000f1';
+UPDATE customers SET invoice_consolidation='consolidated' WHERE id='00000000-0000-0000-0000-0000000000f1';"
 
 expect_ok "insertar catálogo, servicio activo, suscripción y recurso enlazado" "
 INSERT INTO product_categories (id, organization_id, code, name) VALUES ('00000000-0000-0000-0000-000000000101','$ORG','hosting','Hosting');
@@ -978,6 +985,209 @@ VALUES ('$ORG','00000000-0000-0000-0000-000000027302',8,65536,1000,20000,'{almal
         '00000000-0000-0000-0000-000000000b01','DED-EPYC-1');"
 expect_fail "ficha de servidor con un tipo de disco fuera de lista" "23514" "
 UPDATE vps_plan_specs SET disk_type='tape' WHERE product_id='00000000-0000-0000-0000-000000027302';"
+
+log ""
+log "== Proveedores de servidores y VPS: cualquier proveedor como origen (docs/00 §29)"
+expect_ok "cuenta Hetzner de reventa con tope mensual y plan por hora con regiones e imágenes del proveedor" "
+INSERT INTO providers (id, organization_id, code, name, type, connector) VALUES
+ ('00000000-0000-0000-0000-000000029001','$ORG','hetzner','Hetzner','server','hetzner');
+INSERT INTO provider_accounts (id, organization_id, provider_id, label, owner, connector, connector_enabled, write_enabled, resale_enabled, purchase_limit_minor, cost_currency, cost_minor)
+VALUES ('00000000-0000-0000-0000-000000029002','$ORG','00000000-0000-0000-0000-000000029001','Proyecto reventa','company','hetzner',true,true,true,150000,'EUR',0);
+INSERT INTO products (id, organization_id, code, category_id, name, billing_type)
+VALUES ('00000000-0000-0000-0000-000000029003','$ORG','vps-hz-2','00000000-0000-0000-0000-000000000101','VPS HZ 2','recurring');
+INSERT INTO vps_plan_specs (organization_id, product_id, vcpu, ram_mb, disk_gb, os_options, provider_id, provider_plan_ref, provider_account_id, region_refs, image_refs, provider_billing)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029003',2,4096,80,'{ubuntu-24.04}','00000000-0000-0000-0000-000000029001','cx32',
+        '00000000-0000-0000-0000-000000029002','{\"Ashburn\": \"ash\"}','{\"ubuntu-24.04\": \"ubuntu-24.04\"}','hourly');"
+expect_fail "cuenta del cliente habilitada para comprar servidores de reventa" "23514" "
+INSERT INTO provider_accounts (organization_id, provider_id, label, owner, customer_id, write_enabled, resale_enabled)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029001','Cuenta del cliente','customer','00000000-0000-0000-0000-0000000000f1',true,true);"
+expect_fail "reventa habilitada sin escritura habilitada" "23514" "
+INSERT INTO provider_accounts (organization_id, provider_id, label, owner, resale_enabled)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029001','Sin escritura','company',true);"
+expect_fail "imágenes del proveedor como lista en lugar de tabla de equivalencias" "23514" "
+UPDATE vps_plan_specs SET image_refs='[\"ubuntu-24.04\"]' WHERE product_id='00000000-0000-0000-0000-000000029003';"
+expect_fail "forma de cobro del proveedor fuera de lista" "23514" "
+UPDATE vps_plan_specs SET provider_billing='weekly' WHERE product_id='00000000-0000-0000-0000-000000029003';"
+
+log ""
+log "== Almacenamiento de objetos, respaldos en otro proveedor y arquitecturas mixtas (docs/00 §29)"
+expect_ok "Backblaze B2 como proveedor de almacenamiento, plan de 250 GB y respaldo inmutable del cPanel en B2" "
+INSERT INTO providers (id, organization_id, code, name, type, connector) VALUES
+ ('00000000-0000-0000-0000-000000029101','$ORG','backblaze-b2','Backblaze B2','storage','backblaze_b2'),
+ ('00000000-0000-0000-0000-000000029105','$ORG','bunny','Bunny.net','cdn',NULL);
+INSERT INTO provider_accounts (id, organization_id, provider_id, label, owner, cost_currency, cost_minor)
+VALUES ('00000000-0000-0000-0000-000000029102','$ORG','00000000-0000-0000-0000-000000029101','B2 reventa','company','USD',0);
+INSERT INTO products (id, organization_id, code, category_id, name, billing_type)
+VALUES ('00000000-0000-0000-0000-000000029103','$ORG','obj-250','00000000-0000-0000-0000-000000000101','Objetos 250 GB','recurring');
+INSERT INTO storage_plan_specs (organization_id, product_id, provider_id, provider_account_id, region_ref, quota_gb, object_lock_days, egress_policy)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029103','00000000-0000-0000-0000-000000029101','00000000-0000-0000-0000-000000029102','us-west-004',250,30,'free_to_partners');
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_provider_account_id, destination_bucket, immutable_days)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','cPanel turismo a B2','daily',35,'00000000-0000-0000-0000-000000029102','nc-respaldos-turismo',14);"
+expect_fail "respaldo con bucket pero sin cuenta del proveedor" "23514" "
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_bucket)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','Sin cuenta','daily',35,'otro-bucket');"
+expect_fail "bloqueo de objetos más largo que la retención" "23514" "
+INSERT INTO backup_policies (organization_id, resource_id, name, frequency, retention_days, destination_provider_account_id, destination_bucket, immutable_days)
+VALUES ('$ORG','00000000-0000-0000-0000-000000000105','Bloqueo largo','daily',7,'00000000-0000-0000-0000-000000029102','b',30);"
+expect_fail "plan de almacenamiento con política de salida fuera de lista" "23514" "
+UPDATE storage_plan_specs SET egress_policy='unlimited' WHERE product_id='00000000-0000-0000-0000-000000029103';"
+expect_ok "arquitectura publicada: VPS en Hetzner, medios en B2 y CDN Bunny, aplicada a un proyecto del cliente" "
+INSERT INTO architecture_templates (id, organization_id, code, name, use_case, status, estimate_currency)
+VALUES ('00000000-0000-0000-0000-000000029201','$ORG','woo-mixta','WooCommerce mixta','Tienda WooCommerce con medios en almacenamiento de objetos','published','USD');
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role, provider_id, est_cost_minor, est_cost_currency, est_egress_gb, est_egress_cost_minor, connects_to, sort_order) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000029201','web','server','Servidor de la tienda','00000000-0000-0000-0000-000000029001',1200,'EUR',50,0,'{medios}',1),
+ ('$ORG','00000000-0000-0000-0000-000000029201','medios','storage','Imágenes y respaldos','00000000-0000-0000-0000-000000029101',150,'USD',300,0,'{cdn}',2),
+ ('$ORG','00000000-0000-0000-0000-000000029201','cdn','cdn','Entrega de imágenes','00000000-0000-0000-0000-000000029105',300,'USD',NULL,NULL,'{}',3);
+INSERT INTO client_projects (organization_id, customer_id, name, architecture_template_id)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000f1','Tienda en línea','00000000-0000-0000-0000-000000029201');"
+expect_fail "dos componentes con la misma clave en una arquitectura" "23505" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','web','server','Otro servidor');"
+expect_fail "componente con clave inválida" "23514" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','Web Server','server','Servidor');"
+expect_fail "costo de salida sin moneda" "23514" "
+INSERT INTO architecture_template_components (organization_id, architecture_template_id, key, kind, role, est_egress_cost_minor)
+VALUES ('$ORG','00000000-0000-0000-0000-000000029201','dns','dns','DNS',100);"
+
+log ""
+log "== Proyectos a medida: propuesta por fases, escenarios, condiciones, plano e hitos (docs/00 §30)"
+expect_ok "función custom_projects concedida por complemento sin cambiar el plan" "
+INSERT INTO saas_addons (organization_id, code, name, kind, feature_code, price_minor, billing_period)
+VALUES ('$ORG','proyectos-a-medida','Proyectos a medida','feature','custom_projects',0,'monthly');"
+expect_fail "complemento de función sin indicar cuál" "23514" "
+INSERT INTO saas_addons (organization_id, code, name, kind, price_minor, billing_period)
+VALUES ('$ORG','funcion-vacia','Función','feature',0,'monthly');"
+expect_ok "propuesta de proyecto con tres fases, alcance, escenarios, condiciones y plano" "
+INSERT INTO quotes (id, organization_id, number, brand_id, customer_id, currency, kind)
+VALUES ('00000000-0000-0000-0000-000000030001','$ORG','C-PRJ-1','00000000-0000-0000-0000-0000000000d1','00000000-0000-0000-0000-0000000000f1','PEN','project');
+INSERT INTO quote_versions (id, organization_id, quote_id, version_number, currency, one_time_total_minor, architecture_template_id, support_days_per_phase, golive_support_months)
+VALUES ('00000000-0000-0000-0000-000000030002','$ORG','00000000-0000-0000-0000-000000030001',1,'PEN',600000,'00000000-0000-0000-0000-000000029201',7,3);
+INSERT INTO quote_phases (id, organization_id, quote_version_id, code, name, min_weeks, max_weeks, hours, amount_minor, currency, activation, trigger_description) VALUES
+ ('00000000-0000-0000-0000-000000030003','$ORG','00000000-0000-0000-0000-000000030002',1,'Implementación base',3,4,40,300000,'PEN','always',NULL),
+ ('00000000-0000-0000-0000-000000030004','$ORG','00000000-0000-0000-0000-000000030002',2,'Protección de borde',1,2,12,150000,'PEN','on_trigger','Tráfico sostenido sobre el umbral del informe técnico'),
+ ('00000000-0000-0000-0000-000000030005','$ORG','00000000-0000-0000-0000-000000030002',3,'Alta disponibilidad',1,2,14,150000,'PEN','on_trigger','Exigencia de recuperación inmediata');
+INSERT INTO quote_phase_items (organization_id, quote_phase_id, component, activities, hours)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030003','Red','Red privada con 6 subredes en 2 zonas',3);
+INSERT INTO quote_scenarios (organization_id, quote_version_id, name, service_amount_minor, currency, provider_estimate_min_minor, provider_estimate_max_minor, provider_currency, is_recommended)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','Hasta 2 horas de pérdida',330000,'PEN',19500,NULL,'USD',true),
+       ('$ORG','00000000-0000-0000-0000-000000030002','Recuperación inmediata',460000,'PEN',29500,33000,'USD',false);
+INSERT INTO proposal_clauses (id, organization_id, kind, body, tags)
+VALUES ('00000000-0000-0000-0000-000000030006','$ORG','excludes','Consumo de servicios del proveedor de nube, que el proveedor factura directamente al cliente.','{cloud}');
+INSERT INTO quote_clauses (organization_id, quote_version_id, proposal_clause_id, kind, body)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','00000000-0000-0000-0000-000000030006','excludes','Consumo de servicios del proveedor de nube, que el proveedor factura directamente al cliente.');"
+expect_fail "fase condicionada sin la condición que la activa" "23514" "
+INSERT INTO quote_phases (organization_id, quote_version_id, code, name, amount_minor, currency, activation)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002',4,'Fase sin condición',100000,'PEN','on_trigger');"
+expect_fail "dos escenarios recomendados en la misma versión" "23505" "
+INSERT INTO quote_scenarios (organization_id, quote_version_id, name, service_amount_minor, currency, is_recommended)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030002','Otro recomendado',100,'PEN',true);"
+expect_fail "condición de un tipo fuera de lista" "23514" "
+INSERT INTO proposal_clauses (organization_id, kind, body) VALUES ('$ORG','warranty','Garantía');"
+expect_ok "proyecto de trabajo con hitos desde las fases; fase 2 activada con motivo" "
+INSERT INTO work_projects (id, organization_id, code, name, customer_id, quote_id, status)
+VALUES ('00000000-0000-0000-0000-000000030007','$ORG','PRJ-AWS-1','Implementación AWS','00000000-0000-0000-0000-0000000000f1','00000000-0000-0000-0000-000000030001','active');
+INSERT INTO work_milestones (organization_id, work_project_id, quote_phase_id, name, activation, status, hours_budget, amount_minor, currency, activated_at) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000030007','00000000-0000-0000-0000-000000030003','Implementación base','always','active',40,300000,'PEN',now());
+INSERT INTO work_milestones (organization_id, work_project_id, quote_phase_id, name, activation, status, amount_minor, currency, activated_at, activation_reason) VALUES
+ ('$ORG','00000000-0000-0000-0000-000000030007','00000000-0000-0000-0000-000000030004','Protección de borde','on_trigger','active',150000,'PEN',now(),'Tráfico sobre el umbral dos semanas seguidas');"
+expect_fail "hito aceptado sin acta" "23514" "
+UPDATE work_milestones SET status='accepted', accepted_at=now() WHERE name='Implementación base';"
+expect_fail "fase condicionada activada sin motivo" "23514" "
+INSERT INTO work_milestones (organization_id, work_project_id, name, activation, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000030007','Alta disponibilidad','on_trigger','active');"
+
+log ""
+log "== NubeConecta como SaaS: operadora, inquilinos, registros y dominios (docs/00 §28)"
+TPL=00000000-0000-0000-0000-000000028001
+TAC=00000000-0000-0000-0000-000000028002
+expect_ok "marcar la organización de prueba como operadora" "
+UPDATE organizations SET kind='operator' WHERE id='$ORG';"
+expect_fail "segunda organización operadora" "23505" "
+UPDATE organizations SET kind='operator' WHERE id='$ORG2';"
+expect_ok "planes de NubeConecta con un plan destacado activo" "
+INSERT INTO saas_plans (id, organization_id, code, name, monthly_price_minor, max_customers, features, is_featured, status) VALUES
+ ('$TPL','$ORG','crecimiento','Crecimiento',9900,500,'{wordpress_connector,site_templates}',true,'active'),
+ ('00000000-0000-0000-0000-000000028003','$ORG','inicio','Inicio',4900,100,'{}',false,'active');"
+expect_fail "segundo plan destacado activo" "23505" "
+UPDATE saas_plans SET is_featured=true WHERE id='00000000-0000-0000-0000-000000028003';"
+expect_fail "plan con una función fuera de lista" "23514" "
+UPDATE saas_plans SET features='{teleport}' WHERE id='$TPL';"
+expect_ok "cuenta de inquilino en prueba: fila de la operadora que apunta a la organización inquilina" "
+INSERT INTO tenant_accounts (id, organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$TAC','$ORG','$ORG2','Otra Empresa SAC','Rosa Admin','rosa@otra.test','otraempresa','$TPL','trial', now() + interval '14 days');"
+expect_fail "cuenta de inquilino guardada en una organización inquilina" "debe ser la organización operadora" "
+INSERT INTO tenant_accounts (organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$ORG2','$ORG2','X','X','x@x.test','xx1','$TPL','trial', now());"
+expect_fail "cuenta de inquilino que apunta a la organización operadora" "debe ser una organización inquilina" "
+INSERT INTO tenant_accounts (organization_id, tenant_organization_id, legal_name, contact_name, contact_email, subdomain, saas_plan_id, status, trial_ends_at)
+VALUES ('$ORG','$ORG','X','X','x@x.test','xx2','$TPL','trial', now());"
+expect_fail "cuenta cerrada sin fecha de purga" "23514" "
+UPDATE tenant_accounts SET status='closed', cancelled_at=now(), closed_at=now() WHERE id='$TAC';"
+expect_fail "subdominio con mayúsculas" "23514" "
+UPDATE tenant_accounts SET subdomain='Otra' WHERE id='$TAC';"
+expect_ok "registro desde la web con su clave de idempotencia" "
+INSERT INTO tenant_signups (organization_id, contact_name, contact_email, contact_phone, company_name, customer_count_range, subdomain, saas_plan_id, status, idempotency_key)
+VALUES ('$ORG','Rosa Admin','rosa@otra.test','+51 999 000 111','Otra Empresa SAC','from_100_to_500','otraempresa','$TPL','email_pending','idem-28-1');"
+expect_fail "mismo registro con la misma clave de idempotencia" "23505" "
+INSERT INTO tenant_signups (organization_id, contact_name, contact_email, contact_phone, company_name, customer_count_range, subdomain, status, idempotency_key)
+VALUES ('$ORG','Rosa Admin','rosa@otra.test','+51 999 000 111','Otra Empresa SAC','from_100_to_500','otraempresa','received','idem-28-1');"
+expect_fail "registro aprovisionado sin cuenta" "23514" "
+UPDATE tenant_signups SET status='provisioned' WHERE idempotency_key='idem-28-1';"
+expect_ok "subdominio de NubeConecta activo con certificado" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, status, verification_token, dns_target, verified_at, ssl_status)
+VALUES ('$ORG','$TAC','otraempresa.nubeconecta.com','platform_subdomain','active','tok-1','edge.nubeconecta.com', now(),'issued');"
+expect_fail "mismo dominio vivo en otra fila" "23505" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, verification_token, dns_target)
+VALUES ('$ORG','$TAC','otraempresa.nubeconecta.com','custom_portal','tok-2','edge.nubeconecta.com');"
+expect_fail "dominio propio activo sin certificado emitido" "23514" "
+INSERT INTO tenant_domains (organization_id, tenant_account_id, hostname, kind, status, verification_token, dns_target, verified_at)
+VALUES ('$ORG','$TAC','clientes.otra.pe','custom_portal','active','tok-3','edge.nubeconecta.com', now());"
+expect_ok "evento del ciclo de vida del inquilino" "
+INSERT INTO tenant_lifecycle_events (organization_id, tenant_account_id, from_status, to_status, actor_type)
+VALUES ('$ORG','$TAC',NULL,'trial','system');"
+expect_fail "UPDATE de un evento del ciclo de vida" "42501" "
+UPDATE tenant_lifecycle_events SET reason='x' WHERE tenant_account_id='$TAC';"
+expect_ok "ticket de soporte de un proveedor a nombre de su cliente en la operadora" "
+INSERT INTO tickets (organization_id, number, customer_id, channel, type, department, subject, tenant_account_id)
+VALUES ('$ORG','TCK-TEN-1','00000000-0000-0000-0000-0000000000f1','portal','incident','support','No carga el panel','$TAC');"
+expect_fail "ticket de un proveedor sin cliente en la operadora" "23514" "
+INSERT INTO tickets (organization_id, number, channel, subject, tenant_account_id)
+VALUES ('$ORG','TCK-TEN-2','portal','Sin cliente','$TAC');"
+
+log ""
+log "== Migración desde otros sistemas y plantillas de sitio (docs/00 §28)"
+expect_ok "migración desde WHMCS por volcado y un registro importado" "
+INSERT INTO files (id, organization_id, path, original_name, mime_type, size_bytes)
+VALUES ('00000000-0000-0000-0000-000000028101','$ORG','$ORG/migraciones/whmcs.sql','whmcs.sql','application/sql',1048576);
+INSERT INTO external_migrations (id, organization_id, tenant_account_id, source_system, source_kind, file_id, status)
+VALUES ('00000000-0000-0000-0000-000000028102','$ORG','$TAC','whmcs','database_dump','00000000-0000-0000-0000-000000028101','mapped');
+INSERT INTO external_migration_items (organization_id, external_migration_id, entity, external_id, target_table, target_id, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000028102','customers','17','customers','00000000-0000-0000-0000-0000000000f1','imported');"
+expect_fail "mismo registro de origen importado dos veces" "23505" "
+INSERT INTO external_migration_items (organization_id, external_migration_id, entity, external_id, status)
+VALUES ('$ORG','00000000-0000-0000-0000-000000028102','customers','17','pending');"
+expect_fail "migración por API sin credenciales en la bóveda" "23514" "
+INSERT INTO external_migrations (organization_id, source_system, source_kind) VALUES ('$ORG','blesta','api');"
+
+log ""
+log "== Widget embebible para webs a medida (docs/15)"
+expect_ok "sitio de tipo embed activo sin webhook, con un origen permitido y clave publicable" "
+INSERT INTO wp_sites (id, organization_id, brand_id, name, base_url, kind, status, allowed_origins)
+VALUES ('00000000-0000-0000-0000-000000015001','$ORG','00000000-0000-0000-0000-0000000000d1','Web a medida','https://www.miweb-a-medida.pe','embed','active','{https://www.miweb-a-medida.pe}');
+INSERT INTO wp_site_tokens (organization_id, wp_site_id, name, token_hash, token_last_four, scope)
+VALUES ('$ORG','00000000-0000-0000-0000-000000015001','Widget',repeat('d',64),'abcd','embed');"
+expect_fail "sitio embed sin orígenes permitidos" "23514" "
+INSERT INTO wp_sites (organization_id, brand_id, name, base_url, kind, status)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000d1','Sin origen','https://sin-origen.pe','embed','pending');"
+expect_fail "sitio embed con ruta de webhook" "23514" "
+UPDATE wp_sites SET webhook_url='https://www.miweb-a-medida.pe/hook' WHERE id='00000000-0000-0000-0000-000000015001';"
+expect_fail "sitio WordPress activo sin webhook" "23514" "
+INSERT INTO wp_sites (organization_id, brand_id, name, base_url, status)
+VALUES ('$ORG','00000000-0000-0000-0000-0000000000d1','WP sin hook','https://wp-sin-hook.pe','active');"
+expect_fail "token con un alcance fuera de lista" "23514" "
+INSERT INTO wp_site_tokens (organization_id, wp_site_id, name, token_hash, token_last_four, scope)
+VALUES ('$ORG','00000000-0000-0000-0000-000000015001','X',repeat('f',64),'ffff','write');"
 
 # ---------------------------------------------------------------------
 log ""

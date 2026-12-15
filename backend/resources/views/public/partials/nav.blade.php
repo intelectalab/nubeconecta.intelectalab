@@ -18,10 +18,10 @@
     </aside>
     <nav class="relative h-20 w-full bg-surface-container-lowest border-b border-surface-container">
         <input type="checkbox" id="navToggle" class="peer sr-only">
-        <div class="max-w-[1280px] h-full mx-auto px-margin flex items-center justify-between">
-            <div class="flex items-center gap-space-xl">
-                <a class="flex items-center gap-space-sm group" href="{{ $home }}">
-                    <img src="/img/logo-nubeconecta.png" alt="NubeConecta" width="882" height="160" class="h-8 w-auto">
+        <div class="max-w-[1280px] h-full mx-auto px-margin-mobile sm:px-margin flex items-center justify-between gap-space-sm">
+            <div class="flex items-center gap-space-xl min-w-0">
+                <a class="flex items-center gap-space-sm group shrink-0" href="{{ $home }}">
+                    <img src="/img/logo-nubeconecta.png" alt="NubeConecta" width="882" height="160" class="h-7 sm:h-8 w-auto">
                 </a>
                 <div class="hidden xl:flex items-center gap-space-md">
                     <div class="relative group">
@@ -49,9 +49,9 @@
                     <a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" href="{{ route('landing.ayuda') }}">Ayuda</a>
                 </div>
             </div>
-            <div class="flex items-center gap-space-md">
+            <div class="flex items-center gap-space-sm sm:gap-space-md shrink-0">
                 <a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" href="{{ $portalUrl ?? '/portal/' }}">Iniciar sesión</a>
-                <a class="h-11 sm:h-12 px-4 sm:px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center whitespace-nowrap transition-colors shadow-[0_4px_12px_rgba(0,86,178,0.2)] active:scale-[0.99]" href="{{ route('landing.registro') }}">Prueba gratis</a>
+                <a class="h-10 sm:h-12 px-3.5 sm:px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-sm sm:font-body-md text-body-sm sm:text-body-md font-semibold flex items-center justify-center whitespace-nowrap transition-colors shadow-[0_4px_12px_rgba(0,86,178,0.2)] active:scale-[0.99]" href="{{ route('landing.registro') }}">Prueba gratis</a>
                 <label for="navToggle" aria-label="Abrir menú" class="xl:hidden w-11 h-11 -mr-1 rounded-xl flex items-center justify-center text-on-surface hover:bg-surface-container-low cursor-pointer transition-colors">
                     <span class="material-symbols-outlined text-[26px] peer-checked:hidden">menu</span>
                 </label>

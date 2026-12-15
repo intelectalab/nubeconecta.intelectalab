@@ -1,10 +1,10 @@
 <?php
 /**
  * Plugin Name: Hub Connector
- * Plugin URI: https://alojamientoplus.pe
+ * Plugin URI: https://nubeconecta.com
  * Description: Conecta los sitios web WordPress de las marcas con el sistema central Hub (catálogo, precios y contacto de la marca, con caché y avisos de invalidación firmados).
  * Version: 1.5.0
- * Author: AlojamientoPlus Core Team
+ * Author: NubeConecta
  * License: Proprietary
  * Requires at least: 6.2
  * Requires PHP: 8.1

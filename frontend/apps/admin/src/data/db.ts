@@ -59,14 +59,14 @@ import type {
 
 /* ================= Marcas y catálogos de nombres ================= */
 export const BRANDS: Brand[] = [
-  { id: 'ap', n: 'NubeConecta', c: 'var(--brand)' },
+  { id: 'nc', n: 'NubeConecta', c: 'var(--brand)' },
   { id: 'sc', n: 'ServerCreativo', c: 'var(--ok)' },
   { id: 'ha', n: 'HostAndino', c: 'var(--high)' },
   { id: 'ns', n: 'NubeSur Cloud', c: 'var(--faint)' },
 ];
 export const BR: Record<BrandId, Brand> = Object.fromEntries(BRANDS.map((b) => [b.id, b])) as Record<BrandId, Brand>;
 /** Participación de cada marca (se usa para escalar cifras agregadas). */
-export const BRAND_SHARE: Record<'all' | BrandId, number> = { all: 1, ap: 0.56, sc: 0.24, ha: 0.12, ns: 0.08 };
+export const BRAND_SHARE: Record<'all' | BrandId, number> = { all: 1, nc: 0.56, sc: 0.24, ha: 0.12, ns: 0.08 };
 
 export const EJEC = ['Lucía Paredes', 'Jorge Quispe', 'Valeria Ccori'];
 /** Agentes de soporte. Tras la generación se añade ME ('Renzo Vargas'). */
@@ -95,7 +95,7 @@ for (let i = 0; i < 412; i++) {
   const person = rnd() < 0.12;
   const name = person ? `${pick(PERS)} ${pick(APE)} ${pick(APE)}` : mkName();
   const country = wpick(COUNTRIES);
-  const brand = wpick<BrandId>([['ap', 55], ['sc', 25], ['ha', 12], ['ns', 8]]);
+  const brand = wpick<BrandId>([['nc', 55], ['sc', 25], ['ha', 12], ['ns', 8]]);
   const status = wpick<ClientStatus>([['Activo', 84], ['Moroso', 7], ['Suspendido', 4], ['Inactivo', 5]]);
   const doc = person
     ? country === 'Perú'
@@ -112,7 +112,7 @@ for (let i = 0; i < 412; i++) {
   clients.push({ id: 'CL-' + String(1001 + i), name, person, country, brand, status, doc, cur, since, exec, contact, phone, email: '', services: [], domains: [], invoices: [], tickets: [], mrr: 0 });
 }
 // Cliente vitrina
-Object.assign(clients[0], { name: 'Andes Travel Experience S.A.C.', person: false, country: 'Perú', brand: 'ap', status: 'Activo', doc: 'RUC 20604418827', cur: 'PEN', since: new Date(2021, 2, 15), exec: 'Lucía Paredes', contact: 'Mariela Choque', phone: '+51 984 221 640' });
+Object.assign(clients[0], { name: 'Andes Travel Experience S.A.C.', person: false, country: 'Perú', brand: 'nc', status: 'Activo', doc: 'RUC 20604418827', cur: 'PEN', since: new Date(2021, 2, 15), exec: 'Lucía Paredes', contact: 'Mariela Choque', phone: '+51 984 221 640' });
 Object.assign(clients[1], { name: 'Clínica Dental Sonríe E.I.R.L.', person: false, country: 'Perú', brand: 'sc', status: 'Moroso', doc: 'RUC 20601992315', cur: 'PEN' });
 clients.forEach((c, i) => {
   c.email =
@@ -438,7 +438,7 @@ for (let k = 0; k < 38; k++) {
   const ch = wpick([['Landing', 30], ['WhatsApp', 32], ['Mailing', 12], ['Referidos', 18], ['Redes sociales', 8]]);
   const owner = pick(EJEC);
   const prod = pick(LPROD);
-  const brand = wpick<BrandId>([['ap', 60], ['sc', 25], ['ha', 10], ['ns', 5]]);
+  const brand = wpick<BrandId>([['nc', 60], ['sc', 25], ['ha', 10], ['ns', 5]]);
   const next = k < 7 ? new Date(2026, 9, 8, 9 + k, k % 2 ? 30 : 0) : addD(TODAY, ri(1, 12));
   const act = pick(['Llamada de seguimiento', 'Enviar propuesta', 'Responder por WhatsApp', 'Agendar demo', 'Confirmar datos de facturación']);
   leads.push({ id: 'LD-' + (880 + k), co, contact, stage: st, val, ch, owner, prod, brand, next, done: false, act });
@@ -510,7 +510,7 @@ export const notifs: Notif[] = [
 
 /* ================= Libro de Reclamaciones (l.2191) ================= */
 /** Correlativo actual por marca. */
-export const RCOUNT: Record<BrandId, number> = { ap: 40, sc: 17, ha: 8, ns: 3 };
+export const RCOUNT: Record<BrandId, number> = { nc: 40, sc: 17, ha: 8, ns: 3 };
 export const RECL: Reclamo[] = [];
 (
   [
@@ -530,7 +530,7 @@ export const RECL: Reclamo[] = [];
     ['Queja', 'Cambio de precio sin aviso previo', 0, 'Mantener el precio anterior'],
   ] as ['Reclamo' | 'Queja', string, number, string][]
 ).forEach((r, k) => {
-  const b = (['ap', 'ap', 'sc', 'ap', 'ha', 'ap', 'sc', 'ns', 'ap', 'sc', 'ap', 'ha', 'ap', 'sc'] as BrandId[])[k];
+  const b = (['nc', 'nc', 'sc', 'nc', 'ha', 'nc', 'sc', 'ns', 'nc', 'sc', 'nc', 'ha', 'nc', 'sc'] as BrandId[])[k];
   RCOUNT[b]++;
   const date = addD(TODAY, -[1, 2, 13, 4, 6, 9, 12, 3, 19, 7, 0, 18, 20, 23][k]);
   const c = clients.find((x) => x.brand === b && x.person) || clients.find((x) => x.brand === b);
@@ -595,7 +595,7 @@ export function tkConv(t: Ticket): TicketMsg[] {
     ['Queja', 'PRUEBA — envío desde servercreativo.com tras actualizar el plugin'],
   ] as ['Reclamo' | 'Queja', string][]
 ).forEach((x, k) => {
-  const b: BrandId = k ? 'sc' : 'ap';
+  const b: BrandId = k ? 'sc' : 'nc';
   RCOUNT[b]++;
   RECL.push({ id: `${b.toUpperCase()}-2026-${String(RCOUNT[b]).padStart(6, '0')}`, brand: b, tipo: x[0], det: x[1], monto: 0, pedido: 'Sin pedido (registro de prueba)', date: addD(TODAY, -k - 1), st: 'Nuevo', nombre: k ? 'Diego Rojas (equipo)' : 'Ana Salazar (equipo)', dni: '00000000', dom: '—', tel: '—', mail: k ? 'diego.rojas@nubeconecta.pe' : 'ana.salazar@nubeconecta.pe', cid: null, resp: '', test: true });
 });

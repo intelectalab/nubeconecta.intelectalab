@@ -25,16 +25,40 @@ final class PortalTicketController
 {
     private const STATUSES = ['new', 'open', 'in_progress', 'waiting_customer', 'waiting_provider', 'escalated', 'resolved', 'closed', 'reopened'];
 
+    /** Estados que cuentan como «cerrado» para el cliente; el resto son «abiertos». */
+    private const CLOSED_STATUSES = ['resolved', 'closed'];
+
     public function index(Request $request): JsonResponse
     {
         $customer = $this->customer($request);
-        $request->validate(['status' => ['sometimes', Rule::in(self::STATUSES)]]);
+        $request->validate([
+            'status' => ['sometimes', Rule::in(self::STATUSES)],
+            'state' => ['sometimes', Rule::in(['open', 'closed', 'all'])],
+        ]);
         $query = Ticket::query()->where('customer_id', $customer->id)->whereNull('deleted_at');
         if ($request->query('status') !== null && $request->query('status') !== '') {
             $query->where('status', $request->query('status'));
         }
+        // Filtro de grupo en servidor (no por página): «abiertos» = no resueltos/cerrados.
+        $state = $request->query('state');
+        if ($state === 'open') {
+            $query->whereNotIn('status', self::CLOSED_STATUSES);
+        } elseif ($state === 'closed') {
+            $query->whereIn('status', self::CLOSED_STATUSES);
+        }
 
         return CursorPagination::respond($query, $request, ['number', 'created_at', 'updated_at'], PortalTicketResource::class, '-created_at');
+    }
+
+    /** Conteos globales (todas las páginas) para las pestañas del portal. */
+    public function summary(Request $request): JsonResponse
+    {
+        $customer = $this->customer($request);
+        $base = Ticket::query()->where('customer_id', $customer->id)->whereNull('deleted_at');
+        $all = (clone $base)->count();
+        $closed = (clone $base)->whereIn('status', self::CLOSED_STATUSES)->count();
+
+        return response()->json(['data' => ['all' => $all, 'open' => $all - $closed, 'closed' => $closed]]);
     }
 
     public function show(Request $request, string $id): PortalTicketResource

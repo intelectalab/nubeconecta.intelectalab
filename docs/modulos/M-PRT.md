@@ -5,7 +5,7 @@
 
 ## 1. Propósito y bloque
 
-Da al cliente, bajo la marca que contrató, una vista de consulta de sus proyectos y servicios con consumo, dominios, facturas, pagos, tickets, contratos y documentos, más las acciones permitidas: pagar en línea o enviar voucher, abrir tickets, entrar a su cPanel con un clic, operaciones de dominio con confirmación y acciones con interruptor. Desde docs/00 §25 el portal vive en el sistema central de alojamientoplus.com (subdominio en `system.central_domains`) para todas las marcas, recibe la marca de origen de cada web, lleva el pago de la compra en línea, el asistente con IA y las solicitudes de restauración con el informe de respaldos. Nunca muestra datos internos ni de otra organización.
+Da al cliente, bajo la marca que contrató, una vista de consulta de sus proyectos y servicios con consumo, dominios, facturas, pagos, tickets, contratos y documentos, más las acciones permitidas: pagar en línea o enviar voucher, abrir tickets, entrar a su cPanel con un clic, operaciones de dominio con confirmación y acciones con interruptor. Desde docs/00 §25 el portal vive en el sistema central de nubeconecta.com (subdominio en `system.central_domains`) para todas las marcas, recibe la marca de origen de cada web, lleva el pago de la compra en línea, el asistente con IA y las solicitudes de restauración con el informe de respaldos. Nunca muestra datos internos ni de otra organización.
 
 - **Bloque:** G. Portal del cliente.
 - **Depende de:** C (mapa, dominios, correo, SaaS), E (facturas y pagos), F (tickets, base de conocimientos, mantenimientos, restauraciones); además IDN, BRD, CUS, SRV, CTR, AUT, ORD (compra en línea), WCN (documentos legales por aceptar, datos de contacto de la marca, enlace a la ayuda en WordPress) y AIA (asistente).
@@ -26,7 +26,7 @@ Da al cliente, bajo la marca que contrató, una vista de consulta de sus proyect
 - Contactos y usuarios de la organización; datos de facturación (cambios fiscales auditados); consentimiento de comunicaciones.
 - Notificaciones del portal; mantenimientos e incidentes que le afectan; base de conocimientos pública.
 - Páginas públicas de confirmación de operación de dominio y de enlace de un solo uso.
-- Sistema central multimarca (docs/00 §25): el cliente que llega desde la web de otra marca ve la identidad que fija `portal.central_identity` de esa marca (por defecto, AlojamientoPlus con la marca de origen en el encabezado); la marca de origen queda en la sesión.
+- Sistema central multimarca (docs/00 §25): el cliente que llega desde la web de otra marca ve la identidad que fija `portal.central_identity` de esa marca (por defecto, NubeConecta con la marca de origen en el encabezado); la marca de origen queda en la sesión.
 - Compra en línea: confirmación y pago de la compra (tarjeta, PayPal o voucher) y "Mis pedidos" (pantallas P-ORD-10 y P-ORD-11 de M-ORD).
 - Asistente con IA de la marca, con lectura de sus propios servicios (P-AIA-07 de M-AIA).
 - Respaldos: informe de respaldos por servicio y solicitudes de restauración de sitio, base de datos o buzón con aprobación de soporte (P-PRT-23).

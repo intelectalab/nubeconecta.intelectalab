@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorrido del prototipo NubeConecta</title>
+<meta name="claude:search" content="Prototipo navegable de NubeConecta, un SaaS para empresas que venden hosting y servidores. Reúne la web comercial, el panel del proveedor y el portal del cliente, enlazados entre sí con datos de ejemplo. Página de inicio con recorrido sugerido, en azul y verde de marca.">
+<link rel="icon" type="image/png" href="web/assets/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Text:wght@400;500;600;700&display=swap">
+<style>
+/* Paleta de marca NubeConecta (web/assets/tokens.css): azul #0056B2 y verde #439B01 */
+:root{
+  --azul-50:#F5F9FC; --azul-100:#E9F1F9; --azul-200:#CDDDEF; --azul-400:#88B1DD;
+  --azul-600:#0056B2; --azul-700:#004085; --azul-900:#052A51;
+  --verde-100:#E3F5D6; --verde-200:#C3E7A6; --verde-500:#439B01; --verde-600:#377F01; --verde-700:#2C6501;
+  --texto:#052A51; --cuerpo:#495969; --apagado:#5b6b7c; --borde:#DAE0E7;
+  --titular:"Red Hat Display",system-ui,sans-serif; --base:"Red Hat Text",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--base);color:var(--cuerpo);background:var(--azul-50);line-height:1.55;font-size:16px}
+a{color:var(--azul-600)}
+:focus-visible{outline:3px solid var(--azul-600);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1160px;margin-inline:auto;padding-inline:20px}
+header.top{background:#fff;border-bottom:1px solid var(--borde)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;flex-wrap:wrap}
+header.top img{height:34px;width:auto;display:block}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--verde-700);background:var(--verde-100);border-radius:999px;padding:6px 12px}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde-500)}
+.hero{background:var(--azul-900);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 1px 1px,rgba(136,177,221,.18) 1px,transparent 1.5px) 0 0/22px 22px;pointer-events:none}
+.hero .wrap{position:relative;padding-block:56px 64px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr;padding-block:40px}}
+.eyebrow{color:var(--verde-200);font-weight:600;font-size:13px;margin:0 0 12px}
+h1{font-family:var(--titular);font-weight:800;font-size:clamp(2rem,4.2vw,3.1rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 16px;color:#fff;text-wrap:balance}
+.lead{color:var(--azul-200);font-size:1.08rem;max-width:58ch;margin:0 0 28px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none;border-radius:12px;padding:13px 20px;font-size:15px;transition:background .15s}
+.btn.prim{background:var(--verde-700);color:#fff}
+.btn.prim:hover{background:#245301}
+.btn.sec{background:transparent;color:#fff;border:1.5px solid var(--azul-400)}
+.btn.sec:hover{background:rgba(136,177,221,.14)}
+.mapa{background:rgba(255,255,255,.06);border:1px solid rgba(136,177,221,.3);border-radius:18px;padding:22px}
+.mapa h2{font-family:var(--titular);font-size:15px;color:#fff;margin:0 0 14px;font-weight:700}
+.mapa ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:p}
+.mapa li{counter-increment:p;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;color:var(--azul-200);font-size:14.5px}
+.mapa li::before{content:counter(p);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--azul-600);color:#fff;font-weight:700;font-size:13px}
+.mapa b{color:#fff;font-weight:600}
+main .wrap{padding-block:48px 24px}
+h2.sec{font-family:var(--titular);color:var(--texto);font-size:1.6rem;letter-spacing:-.01em;margin:0 0 6px}
+p.sub{margin:0 0 24px;color:var(--cuerpo)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media (max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px rgba(5,42,81,.05)}
+.card .k{display:flex;align-items:center;gap:12px}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--azul-100);color:var(--azul-600)}
+.ico.v{background:var(--verde-100);color:var(--verde-600)}
+.ico svg{width:24px;height:24px}
+.card h3{font-family:var(--titular);color:var(--texto);font-size:1.15rem;margin:0}
+.card .who{font-size:13px;color:var(--apagado);margin:2px 0 0}
+.card p{margin:0;font-size:15px}
+.card ul{margin:0;padding-left:18px;font-size:14.5px;display:grid;gap:4px}
+.card .go{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
+.card .go .btn{padding:11px 16px;font-size:14.5px}
+.btn.azul{background:var(--azul-600);color:#fff}
+.btn.azul:hover{background:var(--azul-700)}
+.btn.linea{border:1.5px solid var(--azul-200);color:var(--azul-600);background:#fff}
+.btn.linea:hover{background:var(--azul-100)}
+.pantallas{display:flex;flex-wrap:wrap;gap:8px}
+.pantallas a{font-size:13.5px;font-weight:500;text-decoration:none;color:var(--azul-700);background:var(--azul-100);border-radius:999px;padding:6px 12px}
+.pantallas a:hover{background:var(--azul-200)}
+.extra{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:860px){.extra{grid-template-columns:1fr}}
+.nota{background:#fff;border:1px dashed var(--azul-200);border-radius:14px;padding:18px 20px;font-size:14.5px}
+.nota b{color:var(--texto)}
+.swatches{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;gap:8px;font-size:13px;font-family:ui-monospace,Consolas,monospace;color:var(--texto)}
+.sw i{width:22px;height:22px;border-radius:6px;display:inline-block;border:1px solid rgba(5,42,81,.12)}
+footer{padding:28px 0 40px;font-size:13.5px;color:var(--apagado)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <img src="web/assets/logo-nubeconecta.png" alt="NubeConecta">
+    <span class="badge">Prototipo funcional · datos de ejemplo</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Plataforma NubeConecta</p>
+      <h1>Recorre NubeConecta de punta a punta</h1>
+      <p class="lead">NubeConecta es el SaaS con que las empresas que venden hosting y servidores administran su negocio. Aquí están la web que vende NubeConecta a esas empresas, el panel con que cada una opera y el portal donde sus clientes pagan, piden soporte y ven sus servicios. Todo funciona en el navegador con datos ficticios; nada se envía a un servidor.</p>
+      <div class="cta">
+        <a class="btn prim" href="web/pantallas/inicio.html">Empezar el recorrido
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn sec" href="panel.html">Ir directo al panel</a>
+      </div>
+    </div>
+    <div class="mapa">
+      <h2>Recorrido sugerido</h2>
+      <ol>
+        <li><span><b>Web comercial:</b> revisa planes y precios, y pulsa «Empezar gratis».</span></li>
+        <li><span><b>Registro:</b> completa el formulario y entras al panel con tu prueba activa.</span></li>
+        <li><span><b>Panel del proveedor:</b> clientes, cobranza, tickets, dominios, nodos y reportes. Abre «Ver portal del cliente».</span></li>
+        <li><span><b>Portal del cliente:</b> paga una factura, crea un ticket o usa el asistente. Vuelve con «Volver al panel interno».</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div class="wrap">
+    <h2 class="sec">Las tres partes de la plataforma</h2>
+    <p class="sub">Cada una se abre por separado y todas se enlazan entre sí.</p>
+    <div class="grid">
+      <article class="card">
+        <div class="k">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+          <div><h3>Web comercial</h3><p class="who">nubeconecta.com · para empresas que venden hosting y servidores</p></div>
+        </div>
+        <p>El sitio con que NubeConecta se vende. «Iniciar sesión» y el registro llevan al panel del proveedor.</p>
+        <div class="pantallas" aria-label="Pantallas de la web comercial">
+          <a href="web/pantallas/inicio.html">Inicio</a>
+          <a href="web/pantallas/precios.html">Precios</a>
+          <a href="web/pantallas/registro.html">Registro</a>
+          <a href="web/pantallas/ayuda.html">Ayuda</a>
+          <a href="web/pantallas/blog.html">Blog</a>
+          <a href="web/pantallas/articulo.html">Artículo</a>
+          <a href="web/pantallas/videos.html">Videos</a>
+          <a href="web/pantallas/libro-de-reclamaciones.html">Libro de Reclamaciones</a>
+          <a href="web/pantallas/inicio-movil.html">Inicio en móvil</a>
+        </div>
+        <div class="go"><a class="btn azul" href="web/pantallas/inicio.html">Abrir la web</a></div>
+      </article>
+
+      <article class="card">
+        <div class="k">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span>
+          <div><h3>Panel del proveedor</h3><p class="who">Panel interno · equipo del proveedor</p></div>
+        </div>
+        <p>Donde cada empresa que usa NubeConecta opera su negocio de hosting y servidores:</p>
+        <ul>
+          <li>Inicio con lo que requiere atención hoy</li>
+          <li>Clientes, CRM, cotizaciones y contratos</li>
+          <li>Facturación, cobranza y reportes</li>
+          <li>Tickets, Libro de Reclamaciones, dominios y nodos</li>
+          <li>Servidores de cualquier proveedor, almacenamiento de objetos y <a href="panel.html#arquitecturas">arquitecturas que mezclan proveedores</a></li>
+          <li>Configuración, marcas y apariencia</li>
+        </ul>
+        <div class="go"><a class="btn azul" href="panel.html">Abrir el panel</a></div>
+      </article>
+
+      <article class="card">
+        <div class="k">
+          <span class="ico v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+          <div><h3>Portal del cliente</h3><p class="who">Clientes finales del proveedor</p></div>
+        </div>
+        <p>Lo que ve cada cliente del proveedor:</p>
+        <ul>
+          <li>Resumen de servicios, dominios y respaldos</li>
+          <li>Facturas y pago en línea</li>
+          <li>Tickets de soporte y asistente automático</li>
+          <li>Contratos, usuarios y datos de facturación</li>
+          <li>Pantalla de acceso con verificación</li>
+        </ul>
+        <div class="go"><a class="btn azul" href="portal.html">Abrir el portal</a></div>
+      </article>
+    </div>
+
+    <div class="extra">
+      <div class="nota">
+        <b>Web de marca de un proveedor.</b> Ejemplo de la página 404 del sitio WordPress que cada proveedor instala con el plugin Hub Connector. Aquí lleva la marca NubeConecta; en producción, cada proveedor pone la suya.
+        <div style="margin-top:10px"><a href="404-nubeconecta.html">Abrir la página 404</a></div>
+      </div>
+      <div class="nota">
+        <b>Identidad aplicada.</b> Todo el prototipo usa el logo y la paleta de NubeConecta, con Red Hat Display en los títulos y Red Hat Text en el texto, con reglas de composición en español (mayúscula solo al inicio, sin etiquetas en mayúsculas espaciadas).
+        <div class="swatches">
+          <span class="sw"><i style="background:#0056B2"></i>#0056B2</span>
+          <span class="sw"><i style="background:#052A51"></i>#052A51</span>
+          <span class="sw"><i style="background:#439B01"></i>#439B01</span>
+          <span class="sw"><i style="background:#377F01"></i>#377F01</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">Prototipo de referencia para el equipo de desarrollo. Todos los nombres, montos y datos son ficticios.</div>
+</footer>
+</body>
+</html>

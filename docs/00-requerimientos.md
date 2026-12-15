@@ -31,7 +31,7 @@ Se solicita construir a medida una plataforma interna que centralice los servici
 | Servicio | Proveedores actuales | Se mantiene |
 | --- | --- | --- |
 | Hosting compartido | 3 cuentas reseller en BanaHosting (WHM/cPanel) | Se migra de forma progresiva a VPS propios con WHM |
-| Servidores VPS y dedicados | Contabo, DigitalOcean | Sí |
+| Servidores VPS y dedicados | Contabo y DigitalOcean al inicio; como SaaS, cualquier proveedor: Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, AWS, Azure, Google Cloud, Proxmox VE propio y otros en modo manual (sección 29) | Sí |
 | Cloud | AWS (incluye Route 53), Microsoft Azure y Google Cloud, con servidores y arquitecturas de clientes | Sí |
 | Dominios | Namecheap, PoloDomains, NameSilo (más de 150 dominios) | Sí |
 | Correo corporativo | cPanel, Google Workspace, Microsoft 365 (Azure) | Sí |
@@ -325,6 +325,9 @@ La columna "Estado de la API" refleja lo conocido al redactar este kit. Cada fil
 | Google Workspace | Correo y licencias | API de administración; si se revende, API de revendedor | Usuarios, licencias, uso de almacenamiento | Registro manual |
 | Certificados SSL | Seguridad | Sin conector por proveedor: se lee el certificado publicado en cada dominio | Emisor, fecha de expiración, dominios cubiertos | Registro manual de certificados no publicados |
 | Google Cloud | Cloud | Cloud Asset Inventory y exportación de facturación | Inventario y costos en lectura, por proyecto | Registro manual |
+| Hivelocity, OVHcloud, Vultr, Hetzner, Akamai (Linode) | Servidores | API REST de cada proveedor (sección 29 y docs/08, fichas 41 a 45) | Inventario, planes, imágenes y regiones; venta de VPS y dedicados en cuentas de reventa | Tarea manual con el procedimiento del proveedor |
+| Proxmox VE propio | Servidores | API con token (docs/08, ficha 46) | Inventario y VPS por clon de plantilla | Tarea manual |
+| Almacenamiento de objetos (AWS S3, Backblaze B2, Wasabi, Cloudflare R2, DigitalOcean Spaces y otros compatibles con S3) | Almacenamiento | API compatible con S3 más la API propia de cada proveedor para claves y uso (docs/08, ficha 48) | Buckets, uso, claves limitadas a un bucket, destino de respaldos | Registro manual del componente |
 | Global66 | Pagos del extranjero | Por confirmar si ofrece API de cobros | Enlace de cobro y confirmación del pago, si existe API | Voucher del cliente y validación de finanzas |
 | Pasarela de tarjetas local | Pagos en Perú | Por elegir; API y webhooks a verificar con el proveedor elegido | Pago con formulario alojado, confirmación por webhook, reembolso, conciliación | Transferencia con voucher |
 
@@ -367,6 +370,23 @@ Un solo motor genera todos los documentos a partir de las suscripciones y de los
 - Una factura emitida no se edita. Se corrige con nota de crédito o de débito enlazada.
 - Monedas: soles y dólares. La tasa de IGV vive en `tax_rates` con fecha de vigencia; la condición de exportación se marca por producto y por cliente, según el criterio del contador.
 - Tres importes se reportan por separado: facturado, cobrado e ingreso reconocido.
+
+### Fecha única de facturación y renovaciones con otra fecha
+
+Cada cliente elige cómo le llegan sus facturas (`customers.invoice_consolidation`):
+
+| Modo | Para quién | Cómo funciona |
+| --- | --- | --- |
+| Por servicio | El cliente que quiere cada servicio en su propia fecha | Una factura por servicio, en su fecha de vencimiento |
+| Agrupada | El cliente que prefiere menos facturas | Los servicios que vencen en la misma ventana de días van en una factura |
+| Fecha única | El cliente que quiere un solo pago al año | Todos sus servicios anuales se cobran juntos en un mismo día y mes (por ejemplo, cada 15 de marzo) |
+
+- Caso típico: un cliente trae su hosting y su dominio desde otro proveedor y cada uno vence en una fecha distinta, pero quiere pagar todo una vez al año. Se le asigna la fecha única y se alinean sus servicios a esa fecha.
+- Alinear muestra antes, servicio por servicio, la fecha actual, la nueva y el monto prorrateado del tramo que falta para llegar a la fecha única; al confirmar se emite una sola factura de ajuste con esos tramos. El operador puede no cobrar el ajuste (cortesía). Desde entonces el cliente recibe una sola factura y una sola secuencia de avisos por año.
+- Solo se alinean los servicios con ciclo anual o mayor; los mensuales y trimestrales siguen en su fecha, y la vista previa lo indica.
+- Un servicio nuevo de un cliente con fecha única se cobra primero en forma prorrateada hasta la fecha única y luego entra en la factura anual. Si faltan muy pocos días, la primera factura cubre hasta la fecha única del año siguiente.
+- Internamente, cada servicio se sigue renovando con su proveedor o registrador en su fecha real. Un dominio cuya fecha comercial ya cubre su fecha real en el registrador se renueva solo, sin factura nueva al cliente, y el costo queda registrado para la rentabilidad. Así el cliente paga una vez y NubeConecta renueva cada cosa cuando corresponde.
+- El cliente que prefiere recibir cada servicio por separado y en sus propias fechas usa el modo por servicio; cambiar de modo no mueve fechas ya alineadas: cada servicio vuelve a su propio ritmo en su siguiente renovación.
 
 ### Cobranza automática
 
@@ -503,6 +523,7 @@ Todo lo que llama a un tercero o tarda más de un segundo corre en cola; ninguna
 | `RunDunningSequence` | Diario | Envía avisos y escala la mora |
 | `SyncResellerAccounts` | Cada 6 horas | Cuentas, dominios y consumo de cada reseller |
 | `SyncDomains` | Diario | Fechas de expiración y estado en registradores |
+| `RenewCoveredDomains` | Diario | Renueva con el registrador los dominios cuya fecha comercial ya cubre la fecha real, sin factura al cliente (RN-DOM-018) |
 | `SyncServers`, `SyncCloudResources` | Diario | Inventario y costos |
 | `CheckCapacityThresholds` | Cada hora | Alertas de 70 %, 85 % y 95 % |
 | `CheckSslAndDns` | Diario | SSL por vencer y registros SPF, DKIM, DMARC, MX |
@@ -857,7 +878,7 @@ El porcentaje se define por contrato y admite mínimo mensual. Un reporte compar
 ### Reglas
 
 - **Etiquetado obligatorio.** Cada recurso cloud lleva etiquetas de cliente, proyecto y ambiente; el descubrimiento usa esas etiquetas para asignarlo. Un recurso sin etiquetas aparece como "sin cliente asignado".
-- **Solo lectura por defecto.** El sistema no crea ni borra recursos cloud; las acciones se hacen en el proveedor y el sistema las refleja al sincronizar.
+- **Solo lectura por defecto.** El sistema no crea ni borra recursos cloud; las acciones se hacen en el proveedor y el sistema las refleja al sincronizar. Única excepción: los servidores que la empresa revende desde cuentas propias de reventa (sección 29).
 - **Cuenta del cliente.** Cuando la cuenta es del cliente, se registra su autorización y el acceso de lectura puede revocarlo él en cualquier momento.
 - **Presupuesto por proyecto.** Alertas al 80 % y 100 % del presupuesto mensual.
 - **Ambientes.** Desarrollo, pruebas y producción se registran por separado y se pueden ocultar al cliente.
@@ -900,7 +921,7 @@ Con unos 400 clientes, un solo RUC, 4 marcas y cuatro usuarios internos, el sist
 | Proveedor visible al cliente | Oculto por defecto; solo se muestra si se indica | Ajuste por cliente y por servicio, apagado por defecto |
 | Cuentas cloud del cliente | Siempre con autorización expresa y documento que la sustente | No se registra la cuenta sin el documento adjunto |
 | Etiquetado cloud | Hoy no hay; los técnicos etiquetarán | Tarea de etiquetado por cuenta antes de la primera sincronización |
-| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica |
+| Respaldos del sistema | AWS S3, fuera de Contabo | Bucket de AWS S3 con versionado, cifrado y credenciales que solo pueden escribir; prueba de restauración periódica. Se mantiene AWS S3 (D-41, cerrada) |
 | Avisos de vencimiento | 30, 15, 7 y 3 días antes, y el día del vencimiento | Secuencia por defecto, editable por producto, cliente o contrato |
 | Suspensión | Apenas termina el plazo | Suspensión el día siguiente al vencimiento, editable |
 
@@ -1113,6 +1134,24 @@ El SLA se administra por prioridad y puede sobrescribirse por producto o contrat
 
 Ajustes del SLA: horario de atención por día de la semana, calendario de feriados, alertas al 75 % del tiempo y al incumplir, y destinatarios de la alerta.
 
+### Respuesta automática al recibir un ticket
+
+- Al crearse un ticket, el sistema puede responder solo al cliente para confirmar que lo recibió: número del ticket, asunto, prioridad y hasta cuándo recibirá la primera respuesta según su SLA. Si llega fuera del horario de atención, lo dice y menciona cuándo se empezará a atender.
+- Se activa o desactiva en el centro de configuración, en general o por marca (`helpdesk.auto_reply.enabled`), y se elige con qué canales de origen se envía (`helpdesk.auto_reply.channels`). El texto es la plantilla `ticket.received`, editable por marca e idioma con el editor de textos enriquecido.
+- La respuesta queda en la conversación del ticket como mensaje del sistema, visible para el cliente, y se envía por el mismo canal por el que llegó el ticket (por WhatsApp solo con una plantilla aprobada por Meta).
+- No cuenta como primera respuesta: el reloj del SLA sigue corriendo hasta que responda una persona.
+- No se envía a tickets abiertos por el personal desde el panel, a los creados por monitoreo, ni a un correo que ya es una respuesta automática (prevención de bucles).
+- En la organización operadora de NubeConecta vale también para los tickets que abren los proveedores desde su panel; cada proveedor la configura por su lado para sus propios clientes.
+
+### Asignación por departamento y aviso de ticket crítico
+
+- Cada persona del personal tiene en su ficha los departamentos que atiende (soporte, facturación, ventas u otros de `helpdesk.departments`); puede atender varios.
+- Un ticket que llega sin departamento entra al que corresponde a su tipo según `helpdesk.assignment.department_by_type` (por defecto, facturación a facturación y todo lo demás a soporte). El personal puede cambiarlo a mano.
+- Según `helpdesk.assignment.mode`, el ticket nuevo se asigna solo a una persona activa del departamento: a quien tenga menos tickets abiertos (por defecto), por turnos, o a nadie (asignación manual). Si el departamento no tiene a nadie disponible, el ticket queda sin asignar en la bandeja y se avisa a los destinatarios de las alertas de SLA.
+- La asignación automática nunca quita un ticket a quien ya lo tiene; reasignar sigue siendo manual, y toda asignación queda en auditoría y avisa al responsable.
+- Cuando entra un ticket crítico, o un ticket sube a prioridad crítica, se avisa al instante al responsable, a las personas del departamento y a los destinatarios adicionales que se configuren, por correo y dentro del panel. Se activa o desactiva con `helpdesk.critical_alert.enabled`.
+- El aviso dice el número, el asunto, el cliente (o el proveedor de NubeConecta y si tiene soporte prioritario) y el vencimiento de la primera respuesta, con un enlace al ticket. Se envía una sola vez cada vez que el ticket pasa a crítico.
+
 ### Detracciones y recargo por mora
 
 - **Detracción:** se aplica solo a facturas nacionales, según la normativa peruana vigente. El porcentaje, el monto mínimo, los productos alcanzados y la cuenta del Banco de la Nación se administran en el panel; el comprobante incluye la leyenda y el monto de la detracción. El contador valida la configuración inicial. Fuera de Perú no se aplica detracción: los impuestos, retenciones y comisiones bancarias o de pago del país del cliente corren por cuenta del cliente. Así se indica en el contrato y en una nota fija del comprobante de exportación, y el monto facturado no se reduce por esos conceptos.
@@ -1180,7 +1219,7 @@ Estados del contrato: borrador, en revisión, aprobado, enviado, firmado y vigen
 
 ## 25. Web multimarca con CMS, compra en línea, asistente con IA y respaldos ampliados
 
-Cada marca tiene su propia web administrada desde un CMS dentro del sistema, pero todas llevan al cliente al sistema central en alojamientoplus.com para comprar, pagar, consultar sus servicios y pedir soporte.
+Cada marca tiene su propia web administrada desde un CMS dentro del sistema, pero todas llevan al cliente al sistema central en nubeconecta.com para comprar, pagar, consultar sus servicios y pedir soporte.
 
 > **Actualización del 8 de octubre:** las webs públicas se harán en WordPress, no con un CMS dentro del sistema. Las subsecciones de CMS, apariencia de la web, CSS, scripts de marketing, cookies, blog, páginas de error y SEO de esta sección quedan reemplazadas por la sección 26. Siguen vigentes: dominios y sistema central, compra en línea, asistente con IA, respaldos ampliados, apariencia del portal, panel y correos, administración de paquetes y Libro de Reclamaciones.
 
@@ -1188,12 +1227,12 @@ Cada marca tiene su propia web administrada desde un CMS dentro del sistema, per
 
 | Dominio | Qué muestra | A dónde lleva |
 | --- | --- | --- |
-| www.alojamientoplus.com | Web de AlojamientoPlus administrada desde el CMS | Al sistema central en el mismo dominio |
-| Sistema central en alojamientoplus.com (por ejemplo mi.alojamientoplus.com y admin.alojamientoplus.com; subdominios por confirmar) | Portal del cliente, carrito y pago, panel interno, API | — |
-| www.servercreativo.com y los dominios de las otras marcas | Solo la web CMS de esa marca, con su logo, colores, páginas y catálogo | "Mi cuenta", "Contratar", "Pagar" y "Soporte" llevan al sistema central en alojamientoplus.com, con la marca de origen registrada |
+| www.nubeconecta.com | Web de NubeConecta administrada desde el CMS | Al sistema central en el mismo dominio |
+| Sistema central en nubeconecta.com (por ejemplo mi.nubeconecta.com y admin.nubeconecta.com; subdominios por confirmar) | Portal del cliente, carrito y pago, panel interno, API | — |
+| www.servercreativo.com y los dominios de las otras marcas | Solo la web CMS de esa marca, con su logo, colores, páginas y catálogo | "Mi cuenta", "Contratar", "Pagar" y "Soporte" llevan al sistema central en nubeconecta.com, con la marca de origen registrada |
 
 - La marca de origen viaja en cada enlace hacia el sistema central: queda en el prospecto, el cliente, el pedido y la factura, y define plantillas de correo y comprobante.
-- Cómo se ve el sistema central para un cliente que llega desde otra marca (identidad de AlojamientoPlus, o la de su marca dentro del dominio central) es un ajuste por marca; por defecto, identidad de AlojamientoPlus con la marca de origen indicada en el encabezado.
+- Cómo se ve el sistema central para un cliente que llega desde otra marca (identidad de NubeConecta, o la de su marca dentro del dominio central) es un ajuste por marca; por defecto, identidad de NubeConecta con la marca de origen indicada en el encabezado.
 - Cada dominio de marca apunta al mismo servidor; el sistema identifica el sitio por el dominio de la petición y emite su certificado SSL automáticamente.
 
 ### CMS (módulo nuevo)
@@ -1354,7 +1393,7 @@ Las webs de las marcas se construyen en WordPress y muestran, mediante un plugin
 | --- | --- |
 | Páginas y su diseño, menús, FAQ, blog, base de conocimientos, página 404, SEO y palabras clave (Rank Math o Yoast), aviso de cookies, píxeles de Google, Meta y TikTok, CSS personalizado | Catálogo y precios de todos los servicios, buscador de dominios, botones de contratar, formularios, teléfonos, correos y WhatsApp por marca, documentos legales con versión, Libro de Reclamaciones, asistente con IA, estado de los servicios |
 
-Cada marca es un sitio de **WordPress Multisite** con su propio dominio, tema, logo y colores, administrados desde un solo WordPress. El carrito, el pago y el portal del cliente siguen en el sistema central en alojamientoplus.com.
+Cada marca es un sitio de **WordPress Multisite** con su propio dominio, tema, logo y colores, administrados desde un solo WordPress. El carrito, el pago y el portal del cliente siguen en el sistema central en nubeconecta.com.
 
 ### Plugin "Hub Connector"
 
@@ -1456,3 +1495,203 @@ Los textos que redacta el equipo se escriben con un editor de texto enriquecido 
 | `[hub_servidores]` | Planes de VPS y servidores dedicados con CPU, RAM, disco, transferencia, sistema operativo, ubicación y administración; filtros y configurador de complementos (respaldos, licencia cPanel, IP adicional) con precio en vivo | tipo (vps, dedicado), ids, filtros, configurador, ciclo, moneda |
 
 La consulta WHOIS y de disponibilidad se hace en el sistema contra los registradores conectados, con límite de consultas por visitante y captcha ante abuso.
+
+
+## 28. NubeConecta como SaaS comercial, migración desde otros sistemas y plantillas de sitio
+
+La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, se vende como producto SaaS con el nombre **NubeConecta** a otros proveedores de hosting, dominios y cloud de Perú y Latinoamérica. La web comercial `nubeconecta.com` (Next.js + Payload CMS) es un repositorio aparte con su propio paquete de traspaso; este capítulo define lo que el sistema debe ofrecerle y lo que necesita para operar a cada proveedor como cliente.
+
+### Organización operadora e inquilinos
+
+- La organización que opera NubeConecta es la **organización operadora** (`organizations.kind = operator`, una sola). Cada proveedor que contrata NubeConecta es un **inquilino** con su propia organización (`organizations.kind = tenant`), donde viven todas sus marcas, clientes, servicios, facturas, tickets y ajustes.
+- El aislamiento es por `organization_id` en la misma base, ya previsto en §19; se agrega la política de seguridad de filas de PostgreSQL como segunda barrera (T-45).
+- Las tablas del módulo TEN (Tenancy) pertenecen a la organización operadora y apuntan a la organización del inquilino; un inquilino nunca ve datos de otro ni del operador.
+
+### Planes, complementos y cobro al proveedor
+
+- Planes (`saas_plans`) con precio mensual, meses gratis en pago anual, límites de clientes activos, marcas y usuarios del personal, y funciones habilitadas (conector WordPress, plantillas de sitio, asistente con IA, mapa de servicios, bóveda, API, webhooks salientes, panel de indicadores, soporte prioritario, dominio propio del portal). Uno solo puede estar destacado.
+- Complementos (`saas_addons`): bloques de 100 clientes, marca adicional, usuario adicional, migración asistida y funciones que el operador concede a un proveedor concreto aunque su plan no las tenga, con precio o sin costo (por ejemplo, proyectos a medida, sección 30).
+- Al proveedor se le factura desde la organización operadora con lo que ya existe: es un cliente (CUS) con un servicio y suscripción (SRV) del producto de NubeConecta (CAT), con facturas, cobro con tarjeta y cobranza de BIL. Ciclo mensual o anual; el anual cuesta 12 meses menos los meses gratis del plan.
+
+### Registro desde la web y prueba gratuita
+
+- La web comercial verifica el subdominio y envía el registro con el plan, el ciclo, los bloques, los datos de la empresa y la contraseña del administrador; el sistema lo recibe con token de servicio e `Idempotency-Key`, verifica el correo con un enlace firmado, registra la aceptación de términos y privacidad vigentes y aprovisiona al proveedor.
+- Aprovisionar crea la organización, la primera marca, el administrador del inquilino, su subdominio `<subdominio>.nubeconecta.com` y la cuenta en prueba por `tenancy.trial_days` días; en la organización operadora crea el cliente y el servicio del plan.
+- La aprobación es automática por defecto (`tenancy.signup.auto_approve`); ventas puede revisar y aprobar o rechazar.
+
+### Ciclo de vida, consumo y salida
+
+- Estados: prueba, activo, moroso, suspendido, cancelado y cerrado, con historial inalterable.
+- Al vencer la prueba sin pago la cuenta pasa a morosa; tras `tenancy.past_due_grace_days` días se suspende (panel en solo lectura, salvo pagar, exportar, ver la suscripción y pedir soporte a NubeConecta); un pago validado la reactiva; tras `tenancy.suspended_to_cancel_days` días suspendida se cancela.
+- El consumo se mide cada día contra los límites del plan y complementos; se avisa al acercarse y, al superarlo, se da un plazo para subir de plan; nunca se borran ni se ocultan datos por exceso.
+- Al cancelar se genera la exportación completa de los datos; al cerrar se fija la fecha de purga, que respeta los plazos legales de conservación (D-38).
+- El proveedor ve y cambia su propia suscripción desde su panel ("Mi suscripción").
+
+### Soporte de NubeConecta al proveedor
+
+- El personal del proveedor pide ayuda a NubeConecta desde su propio panel ("Soporte de NubeConecta"), sin otra cuenta ni otro inicio de sesión: abre tickets, ve su estado y responde.
+- Cada ticket vive en la mesa de ayuda de la organización operadora, a nombre del cliente con que se le factura al proveedor y marcado con su cuenta (`tickets.tenant_account_id`). El equipo de NubeConecta lo atiende en su bandeja de siempre, con SLA, asignación, escalamiento y notas internas, y ve el nombre y el plan del proveedor.
+- El proveedor elige el tipo (incidente, solicitud, consulta o facturación) y la prioridad. El departamento y la persona que lo atiende salen de las mismas reglas que cualquier ticket (sección 23, "Asignación por departamento y aviso de ticket crítico"): por defecto, facturación a facturación y lo demás a soporte. Los cambios de plan no se piden por ticket: se hacen en "Mi suscripción".
+- El proveedor ve solo los tickets de su propia cuenta y solo los mensajes públicos; nunca las notas internas del operador ni los tickets de otro proveedor.
+- Los planes con soporte prioritario usan los tiempos de `tenancy.support.priority_sla_targets`; los demás, los tiempos de siempre del operador (`helpdesk.sla.default_targets`). Ambos corren dentro del horario de atención; el soporte prioritario acorta los plazos, no agrega atención fuera de horario. Valores iniciales del soporte prioritario:
+
+| Prioridad | Primera respuesta | Solución |
+| --- | --- | --- |
+| Crítica | 30 minutos | 2 horas |
+| Alta | 2 horas | 4 horas |
+| Media | 4 horas | 1 día hábil |
+| Baja | 8 horas | 3 días hábiles |
+
+- Al abrir un ticket, el proveedor recibe la respuesta automática de la mesa de ayuda si el operador la tiene activa (sección 23, "Respuesta automática al recibir un ticket").
+- El soporte sigue abierto con la cuenta en prueba, morosa o suspendida, porque un proveedor suspendido necesita pedir ayuda para regularizarse. Con la cuenta cancelada solo ve y responde los tickets que ya tenía abiertos; al cerrarse la cuenta, sus tickets abiertos se cierran.
+
+### Dominios del proveedor
+
+- Panel y portal en el subdominio de NubeConecta; hasta `tenancy.domains.max_custom_domains` dominios propios para el portal o el panel, verificados por registros TXT y CNAME, con certificado ACME.
+
+### API pública para la web comercial
+
+| Endpoint | Para qué | Acceso |
+| --- | --- | --- |
+| `GET /public/saas/plans` | Planes y complementos públicos con precios por ciclo | Abierto, con caché |
+| `GET /public/saas/subdomain-availability` | Verificar si un subdominio es válido y está libre | Token de servicio `saas:signup` |
+| `POST /public/saas/signups` | Registrar una prueba gratuita | Token de servicio `saas:signup` e `Idempotency-Key` |
+| `POST /public/saas/signups/verify-email` | Confirmar el correo del registro | Abierto, con token firmado |
+| `GET /public/exchange-rates/latest` | Tipo de cambio vigente registrado en BIL | Abierto, con caché |
+| `GET /public/platform-status` | Estado público de la plataforma desde los incidentes de MON | Abierto, con caché |
+
+### Migración desde otros sistemas
+
+- AUT agrega la migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o un paquete CSV: análisis del origen, mapeo de productos, estados y monedas, simulación con reporte, importación por lotes reanudable e idempotente y reporte final.
+- Se importan clientes, contactos, productos, servicios, dominios, facturas históricas, pagos y tickets. No se importan contraseñas (los usuarios reciben invitación para crear la suya) ni datos de tarjeta; las facturas importadas son historial y no se reemiten a SUNAT.
+
+### Plantillas de sitio WordPress
+
+- WCN agrega una biblioteca de plantillas de sitio por segmento, con versiones (manifiesto y paquete del tema) y una sola versión publicada por plantilla.
+- Instalar una plantilla para una marca crea el subsitio en la red WordPress Multisite de plantillas, instala tema, patrones y páginas, conecta el Hub Connector con su token y deja una vista previa; al publicar se asocia el dominio de la marca con SSL. Los precios y planes nunca se escriben en la plantilla: se muestran por shortcode desde el catálogo.
+- La función se habilita por plan (`site_templates`).
+
+### Pendientes de este capítulo
+
+- Producto y entidad emisora con que el operador factura a los proveedores (D-37).
+- Plazos legales de conservación de los datos de un proveedor cerrado (D-38).
+- Hosting y URL de la red WordPress Multisite de plantillas (D-39).
+- Política de seguridad de filas en PostgreSQL (T-45).
+
+## 29. Proveedores de servidores, almacenamiento de objetos y arquitecturas mixtas
+
+NubeConecta atiende a empresas que compran infraestructura a muchos proveedores. Ninguno es especial: Contabo, Hivelocity, OVHcloud, AWS, Azure, Google Cloud, DigitalOcean, Vultr, Hetzner, Akamai, Backblaze, Wasabi, Cloudflare o un clúster propio con Proxmox VE se registran igual, como datos (sección 20). Y un mismo servicio suele mezclarlos: el servidor en uno, los archivos en otro, la CDN y el DNS en un tercero y los respaldos fuera de todos ellos. Esta sección define cómo se venden servidores de cualquier proveedor, cómo entra el almacenamiento de objetos y cómo se diseñan, cotizan y registran las arquitecturas mixtas.
+
+### Proveedores de servidores y VPS
+
+- Cualquier proveedor de servidores puede ser origen de un plan VPS o dedicado. La ficha del plan guarda el proveedor, la cuenta desde la que se compra, el plan de origen, las equivalencias de ubicación y sistema operativo con los códigos del proveedor y cómo cobra el proveedor (por hora, mensual, anual o hardware propio).
+- La ficha se llena leyendo del proveedor sus planes, imágenes y regiones (`getProviderServerCatalog`), sin copiar códigos a mano.
+- Al validarse el pago se crea el servidor con el conector del proveedor (docs/08, "Conectores de servidores"). Si el proveedor no tiene conector, la cuenta no tiene la reventa habilitada o la creación automática está apagada (`inventory.vps.auto_provisioning.enabled`, por defecto no), se crea una tarea con el procedimiento y el pedido queda en revisión manual.
+- Crear un servidor es una compra real. Solo compran las cuentas propias de la empresa habilitadas para revender, con permiso de aprobación, auditoría y un tope mensual de compras; nunca una cuenta del cliente. En AWS, Azure y Google Cloud la reventa usa una credencial aparte que solo crea, apaga y elimina instancias en cuentas de reventa: es la única excepción a la regla de solo lectura de la sección 20.
+- Las credenciales de cada cuenta están en la bóveda. La primera versión del código, atada a Contabo y con credenciales en `.env`, se adapta a este contrato.
+- Con cobro por hora, apagar no detiene el costo: la suspensión apaga y el costo sigue contando en la rentabilidad; la baja aprobada destruye el servidor después del respaldo, y al día siguiente se comprueba que ya no existe.
+- OVHcloud no crea al instante: se pide con un carrito que cobra el medio de pago de la cuenta y se espera la entrega. Proxmox VE propio clona una plantilla y su costo es la amortización del hardware.
+- Cada semana se leen los planes y costos de cada proveedor; un plan de origen que desaparece o cuyo costo sube más que el umbral genera alerta de margen.
+
+### Almacenamiento de objetos
+
+El almacenamiento de objetos (`providers.type = storage`) entra de tres formas:
+
+| Uso | Qué hace el sistema |
+| --- | --- |
+| Inventario del cliente | Los buckets del cliente aparecen en su mapa de servicios con espacio y objetos, leídos por el conector o registrados a mano. |
+| Reventa | Un plan con cuota (`storage_plan_specs`) crea un bucket y una clave limitada a ese bucket en la cuenta de reventa; la clave se entrega por enlace de un solo uso. Al cruzar el umbral de la cuota se alerta para ampliar el plan o facturar el excedente. |
+| Destino de respaldos | Las políticas de respaldo de servidores y cuentas de hosting envían las copias a un bucket de cualquier proveedor, con bloqueo de objetos opcional contra borrado. |
+
+Lo que cambia el costo entre proveedores y se registra en la ficha del plan:
+
+| Aspecto | Por qué importa | Ejemplo |
+| --- | --- | --- |
+| Salida de datos | Descargar o servir archivos puede costar más que guardarlos | Backblaze B2 no cobra la salida hacia sus CDN y servidores asociados, y la incluye gratis hasta el triple de lo guardado; Cloudflare R2 no cobra salida |
+| Duración mínima | Lo borrado antes se cobra igual | Wasabi cobra cada objeto al menos 90 días en su modalidad de pago por uso: no conviene para respaldos que rotan antes |
+| Uso razonable | Una salida "gratis" puede tener límites | En Wasabi la salida gratuita vale mientras no supere lo guardado al mes |
+| Claves por bucket | Se entrega al cliente solo lo suyo | Backblaze B2 limita claves a un bucket; su clave maestra no sirve con la API compatible con S3 |
+| Bloqueo de objetos | Protege respaldos contra borrado y ransomware | Disponible en AWS S3, Backblaze B2 y otros; se verifica por proveedor |
+
+### Respaldos en otro proveedor
+
+- Una política de respaldo elige como destino una cuenta y un bucket de cualquier proveedor de almacenamiento. Si el destino es el mismo proveedor que el servidor respaldado, el panel lo advierte: un bloqueo o un problema de esa cuenta se llevaría servidor y copias a la vez (el mismo motivo de la sección 21 para los respaldos del sistema).
+- Con bloqueo de objetos, los días de bloqueo no superan la retención. Un destino con duración mínima de cobro mayor que la retención se advierte al guardar.
+- Los respaldos del propio sistema siguen en AWS S3, en una cuenta separada de la de reventa y en un proveedor distinto del que aloja el sistema (D-41, cerrada). Backblaze B2 se reevalúa si el costo pesa.
+
+### Arquitecturas mixtas
+
+Equivalencias entre proveedores (amplía la tabla de la sección 20):
+
+| Pieza | AWS | Azure | Google Cloud | Proveedores de VPS y especializados |
+| --- | --- | --- | --- | --- |
+| Servidor | EC2 | Máquina virtual | Compute Engine | Contabo, Hivelocity, OVHcloud, DigitalOcean, Vultr, Hetzner, Akamai, Proxmox VE propio |
+| Almacenamiento de objetos | S3 | Blob Storage | Cloud Storage | Backblaze B2, Wasabi, Cloudflare R2, DigitalOcean Spaces, Contabo, Hetzner, OVHcloud, Vultr y Akamai Object Storage, MinIO propio |
+| CDN | CloudFront | Front Door | Cloud CDN | Bunny.net, Cloudflare |
+| DNS | Route 53 | Azure DNS | Cloud DNS | Cloudflare, DNS del registrador o del panel de hosting |
+| Respaldos fuera del proveedor | Otro proveedor de almacenamiento | Otro proveedor de almacenamiento | Otro proveedor de almacenamiento | Backblaze B2, Wasabi, AWS S3 u otro distinto del servidor |
+
+**Arquitecturas de referencia.** Soporte y ventas guardan combinaciones probadas como plantillas (`architecture_templates`): caso de uso, componentes con su tipo, rol, proveedor y producto sugeridos, tamaño, costo mensual estimado, datos que salen al mes y a qué componente van. Con ellas:
+
+- Se estima el costo mensual por proveedor, incluida la salida de datos, convertido a una sola moneda con el tipo de cambio del día; los componentes sin costo cargado se señalan.
+- Se aplica una plantilla publicada a un cliente: se crea su proyecto en el mapa con un componente por pieza y sus dependencias. Desde ahí cada componente se vende con su producto o se registra como servicio administrado, como cualquier otro.
+- Los cambios posteriores a la plantilla no tocan los proyectos ya creados.
+
+Ejemplos que se cargan como borradores al crear la organización (historia 528), para que cada proveedor los ajuste:
+
+| Arquitectura | Componentes | Por qué se combina así |
+| --- | --- | --- |
+| Tienda WooCommerce | VPS (Hetzner, Contabo o Vultr), medios en Backblaze B2, CDN Bunny.net, DNS, respaldos en otro proveedor | La salida de B2 hacia Bunny.net no se cobra; el servidor queda libre de servir imágenes |
+| Plataforma Moodle | VPS con más memoria, datos de Moodle respaldados en B2 o S3, correo transaccional, CDN opcional | Los respaldos grandes viven fuera del servidor y fuera de su proveedor |
+| Webs en hosting cPanel | Cuentas en el nodo de hosting, respaldos inmutables en B2, DNS | Copias que un ataque al servidor no puede borrar |
+| Sistema en AWS | Servidores y bases en AWS, copia de los respaldos en B2 o Wasabi | Un bloqueo de la cuenta de AWS no se lleva las copias; Wasabi solo si la retención es de 90 días o más |
+| Laboratorio propio | VPS en Proxmox VE, respaldos en B2, DNS | Infraestructura propia sin depender de un solo proveedor para las copias |
+
+### Orden de construcción de los conectores (D-40, cerrada)
+
+1. Contabo: la venta de VPS actual se adapta al contrato común.
+2. AWS: instancias de reventa y almacenamiento S3.
+3. DigitalOcean.
+4. Los demás proveedores de servidores y de almacenamiento, cuando un cliente lo pida. Mientras tanto se venden en modo manual, con tarea.
+
+## 30. Proyectos a medida (módulo opcional)
+
+Algunos proveedores, además de vender hosting, servidores y dominios, hacen consultoría e implementación: montar una arquitectura en AWS, migrar un sistema, darle alta disponibilidad. Cada proyecto es distinto, pero la forma de cotizarlo y ejecutarlo se repite: una propuesta por fases con alcance detallado, escenarios entre los que elige el cliente, condiciones claras y un plano de la arquitectura; luego, fases que se entregan, se aceptan con acta y se cobran una por una. Ejemplo de referencia: una implementación en AWS en tres fases (base, protección de borde y alta disponibilidad) con escenarios de recuperación de datos.
+
+### Activación por proveedor
+
+- Es la función `custom_projects`. El operador la incluye en un plan o la concede a un proveedor concreto desde la consola de proveedores, como complemento con precio o sin costo, sin cambiarle el plan.
+- Sin la función, el proveedor no ve el módulo y la API responde 403. Si se la retiran, sus propuestas y proyectos quedan en solo lectura y exportables; nunca se borran.
+
+### La propuesta es un documento, no un producto
+
+Una propuesta de proyecto es una cotización de tipo proyecto. No usa productos del catálogo, no se publica en la web, el carrito ni los shortcodes y no crea suscripciones: sirve para armar, versionar, enviar y documentar lo que se acordó con el cliente.
+
+| Parte | Qué contiene |
+| --- | --- |
+| Datos del cliente y del proyecto | Cliente, servicio, modalidad, moneda, vigencia, fechas de emisión y revisión |
+| Fases | Por fase: nombre, semanas mínimas y máximas, horas, monto y si se ejecuta siempre, al cumplirse una condición o a elección del cliente. El total suma todas y marca aparte las condicionadas |
+| Alcance detallado | Por fase: componente, actividades incluidas y horas |
+| Escenarios | Opciones entre las que elige el cliente (por ejemplo, cuánta pérdida de datos tolera): precio del servicio y consumo estimado del proveedor de nube, que factura el proveedor y no suma al total; uno recomendado |
+| Condiciones | Qué incluye, qué no incluye, supuestos, aclaraciones y condiciones, tomadas de una biblioteca reutilizable y editables en cada propuesta |
+| Plano | La arquitectura dibujada por zonas, con flechas entre componentes y color por fase |
+| Soporte posterior | Días de soporte por correo después de cada fase y meses de soporte tras la salida en vivo |
+| Empresa | Datos de la marca y cuentas bancarias, como en cualquier comprobante |
+
+Versiones, vista previa, PDF, envío y aceptación funcionan igual que en cualquier cotización.
+
+### El plano
+
+- Se genera desde una arquitectura de referencia (sección 29). Cada componente indica dónde va (por ejemplo, "AWS us-east-1 > VPC 10.0.0.0/16 > Zona a > Subred pública"), el servicio concreto ("ALB + WAF", "RDS MySQL") y en qué fase se implementa.
+- También se puede subir un plano hecho en otra herramienta.
+- Al enviar la propuesta, el plano queda congelado en esa versión: si la arquitectura cambia después, la propuesta enviada no cambia.
+
+### Del sí del cliente al cobro
+
+1. El cliente acepta la propuesta y elige un escenario.
+2. Se crea el proyecto de trabajo con un hito por fase y la bolsa de horas de cada una.
+3. Las fases condicionadas se activan cuando se cumple su condición, con el motivo escrito; si no se ejecutarán, se descartan con motivo.
+4. Cada fase se entrega, el cliente firma el acta y, al registrarla, se emite la factura de esa fase. Lo que no se acepta no se cobra.
+5. El soporte corre por fase y tras la salida en vivo; los tickets del cliente se marcan dentro o fuera de soporte para cotizar aparte lo que no está incluido.
+
+El consumo de la nube lo paga el cliente al proveedor (modalidad "arquitectura administrada en cuenta del cliente", sección 20) o se refactura con porcentaje si así se pacta.

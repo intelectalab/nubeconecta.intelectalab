@@ -11,7 +11,7 @@ Alcance de la demostración del 23-10-2026 (flujo Cliente → Catálogo → Pedi
   - `/api/v1/admin/plan-prices` (`catalog.plan_price.*`): PEN/USD con vigencia; el alta cierra la vigencia abierta anterior, superposición → 409 `price_overlap`, precio vigente no se edita ni borra → 409 `price_in_effect` (RN-CAT-002).
   - `/api/v1/admin/product-listings` (`catalog.product_listing.*`): ficha por marca; es lo que publica `/public/wp/catalog` (mismas tablas que WebConnector).
 - `PriceResolver::current($planId, $currency)`: interfaz pública para ORD/BIL.
-- `php artisan hub:demo:catalog [--brand=alojamientoplus]`: catálogo del prototipo (hosting, reseller, VPS, dedicados, dominios, combos y GENPROD) en la marca AlojamientoPlus, códigos `demo-*`, idempotente, se niega en `production`. Crea la marca si no existe y la tasa IGV 18 % en `tax_rates` si falta. La descripción de cada producto indica que es dato del prototipo.
+- `php artisan hub:demo:catalog [--brand=nubeconecta]`: catálogo del prototipo (hosting, reseller, VPS, dedicados, dominios, combos y GENPROD) en la marca NubeConecta, códigos `demo-*`, idempotente, se niega en `production`. Crea la marca si no existe y la tasa IGV 18 % en `tax_rates` si falta. La descripción de cada producto indica que es dato del prototipo.
 
 ## Pendiente
 

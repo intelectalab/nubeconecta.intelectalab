@@ -58,7 +58,7 @@ final class SiteInstaller
             if (!get_option(self::OPTION)) {
                 return;
             }
-            wp_enqueue_style('hub-site-fonts', 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Poppins:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap', [], null);
+            wp_enqueue_style('hub-site-fonts', 'https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&family=Red+Hat+Mono:wght@400;500;600&family=Red+Hat+Text:wght@400;500;600;700&display=swap', [], null);
             wp_enqueue_style('hub-site', HUB_CONNECTOR_PLUGIN_URL . 'assets/site.css', ['hub-site-fonts'], HUB_CONNECTOR_VERSION . '.' . (int) @filemtime(HUB_CONNECTOR_PLUGIN_DIR . 'assets/site.css'));
         };
         add_action('wp_enqueue_scripts', $enqueue);
@@ -350,15 +350,16 @@ final class SiteInstaller
         }
     }
 
-    /** Sustituye {{url:slug}}, {{nav:clave}}, {{portal_url}} y {{year}}. */
+    /** Sustituye {{url:slug}}, {{nav:clave}}, {{portal_url}}, {{year}} y {{asset:nombre}} (imagen de marca en assets/brand/nombre.png). */
     private function render(string $html): string
     {
-        return (string) preg_replace_callback('/\{\{(url|nav|portal_url|year)(?::([a-z0-9-]+))?\}\}/', function (array $m): string {
+        return (string) preg_replace_callback('/\{\{(url|nav|portal_url|year|asset)(?::([a-z0-9-]+))?\}\}/', function (array $m): string {
             return match ($m[1]) {
                 'url' => esc_url($this->url($m[2] ?? '')),
                 'nav' => (string) ($this->navIds[$m[2] ?? ''] ?? 0),
                 'portal_url' => esc_url(self::portalUrl()),
                 'year' => wp_date('Y'),
+                'asset' => esc_url(HUB_CONNECTOR_PLUGIN_URL . 'assets/brand/' . ($m[2] ?? '') . '.png'),
             };
         }, $html);
     }

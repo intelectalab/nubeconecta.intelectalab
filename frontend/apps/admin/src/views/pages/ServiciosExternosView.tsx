@@ -8,20 +8,22 @@ import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { providersApi } from './proveedores/shared';
 import { domainsApi } from './dominios/shared';
 
-const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo' };
-const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API' };
+const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server', 'payment', 'email', 'bulk_email', 'einvoice'];
+const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias', payment: 'pagos', email: 'correos', bulk_email: 'correos', einvoice: 'comprobantes' };
+const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago', elastic_email: 'Elastic Email (SMTP)', sunat: 'SUNAT · emisión pendiente' };
+const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook', password: 'Contraseña SMTP', ruc: 'RUC', sol_user: 'Usuario SOL', sol_password: 'Clave SOL' };
 const connLabel = (c: string) => CONNECTOR_LABEL[c] ?? c;
 const noList = { data: [] as ProviderAccount[], meta: { next_cursor: null, prev_cursor: null, has_more: false, page_size: 100 }, links: { next: null, prev: null } };
 
 export default function ServiciosExternosView(_: ViewProps) {
   const can = useCan();
   const canView = can('providers.provider_account.view');
-  const res = useLoad(() => providersApi.list({ filter: { type: 'registrar' }, size: 100, sort: 'name' }), []);
-  const rows = res.data?.data ?? [];
-  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registro de dominios para probar la conexión y mantener sus dominios al día."/>
+  const res = useLoad(() => providersApi.list({ size: 200, sort: 'name' }), []);
+  const rows = (res.data?.data ?? []).filter(p => CONNECTED_TYPES.includes(p.type));
+  return <><PageHead crumbs={[['Infraestructura', 'infra'], ['Servicios externos']]} title="Servicios externos" sub="Conecte sus cuentas de registradores, hosting (WHM/cPanel), servidores (Contabo), pagos (Mercado Pago), correo (Elastic Email) y facturación electrónica (SUNAT, emisión pendiente de activar) para probar la conexión y mantenerlas al día."/>
     {!canView ? <Note kind="warn">No tiene permiso para ver las cuentas de servicios externos.</Note> : res.error ? <Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
       : res.loading && !res.data ? <Skeleton variant="table" rows={3}/>
-      : !rows.length ? <EmptyState title="Sin servicios externos" text="Aún no hay proveedores de registro de dominios. Créelos primero en Proveedores."/>
+      : !rows.length ? <EmptyState title="Sin servicios externos" text="Aún no hay proveedores de registrador, hosting o servidores. Créelos primero en Proveedores."/>
       : <div className="stack">{rows.map(p => <ProviderBlock key={p.id} provider={p}/>)}</div>}
   </>;
 }
@@ -32,12 +34,15 @@ function ProviderBlock({ provider }: { provider: Provider }) {
   return <section className="card"><div className="card-h"><h3 className="sec">{provider.name}</h3><Chip kind={provider.status === 'active' ? 'ok' : ''}>{provider.status === 'active' ? 'Activo' : 'Inactivo'}</Chip></div>
     {res.error ? <div className="card-b"><Note kind="warn">{errorText(res.error)}</Note></div> : res.loading && !res.data ? <Skeleton variant="table" rows={2}/>
       : !accounts.length ? <EmptyState title="Sin cuentas" text="Este proveedor aún no tiene cuentas."/>
-      : <div className="stack">{accounts.map(a => <IntegrationCard key={a.id} account={a}/>)}</div>}
+      : <div className="stack">{accounts.map(a => <IntegrationCard key={a.id} account={a} providerType={provider.type}/>)}</div>}
   </section>;
 }
 
-function IntegrationCard({ account }: { account: ProviderAccount }) {
-  const { toast } = useApp(); const can = useCan(); const canEdit = can('providers.provider_account.update'); const canImport = can('domains.domain.create');
+function IntegrationCard({ account, providerType }: { account: ProviderAccount; providerType: string }) {
+  const { toast } = useApp(); const can = useCan(); const canEdit = can('providers.provider_account.update');
+  const isRegistrar = providerType === 'registrar';
+  const canImport = can('domains.domain.create') && isRegistrar;
+  const countNoun = COUNT_NOUN[providerType] ?? 'elementos';
   const [reload, setReload] = useState(0);
   const res = useLoad(() => providersApi.getIntegration(account.id), [account.id, reload]);
   const [info, setInfo] = useState<ProviderAccountIntegration | null>(null);
@@ -95,13 +100,13 @@ function IntegrationCard({ account }: { account: ProviderAccount }) {
       {showFields && !filled && Object.values(creds).some(v => v !== '') ? <Note kind="warn">Complete todos los campos para guardar las credenciales.</Note> : null}
     </div> : null}
     <div className="kv"><div>Última prueba</div><div>{fDateTime(a.last_tested_at)}</div><div>Última sincronización</div><div>{fDateTime(a.last_synced_at)}</div></div>
-    {test ? <Note kind={test.ok ? undefined : 'warn'} icon={test.ok ? 'check' : 'info'}>{test.ok ? `Conexión correcta${test.count != null ? ` (${test.count} dominios)` : ''}` : test.error || 'No se pudo conectar.'}</Note> : null}
+    {test ? <Note kind={test.ok ? undefined : 'warn'} icon={test.ok ? 'check' : 'info'}>{test.ok ? `Conexión correcta${test.count != null ? ` (${test.count} ${countNoun})` : test.version ? ` (${test.version})` : ''}` : test.error || 'No se pudo conectar.'}</Note> : null}
     {sync ? <Note kind={sync.ok ? undefined : 'warn'}>{sync.ok ? `Sincronización lista: ${sync.domains ?? 0} dominios, ${sync.updated ?? 0} actualizados, ${sync.failed ?? 0} con error.` : sync.error || 'No se pudo sincronizar.'}</Note> : null}
     {msg ? <div className="err" role="alert">{msg}</div> : null}
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       {canEdit ? <button className="btn primary" disabled={!!busy || !dirty || (showFields && Object.values(creds).some(v => v !== '') && !filled)} onClick={() => void save()}>{busy === 'save' ? 'Guardando…' : 'Guardar'}</button> : null}
       <button className="btn" disabled={!!busy || !a.connector || dirty} onClick={() => void run('test')}><Icon name="activity" size="sm"/> {busy === 'test' ? 'Probando…' : 'Probar conexión'}</button>
-      {canEdit ? <button className="btn" disabled={!!busy || !a.connector || !a.connector_enabled || dirty} onClick={() => void run('sync')}>{busy === 'sync' ? 'Sincronizando…' : 'Sincronizar'}</button> : null}
+      {canEdit && isRegistrar ? <button className="btn" disabled={!!busy || !a.connector || !a.connector_enabled || dirty} onClick={() => void run('sync')}>{busy === 'sync' ? 'Sincronizando…' : 'Sincronizar'}</button> : null}
       {canImport ? <button className="btn" disabled={!!busy || !a.connector || !a.connector_enabled || dirty} onClick={() => void importDomains()}>{busy === 'import' ? 'Importando…' : 'Importar dominios del registrador'}</button> : null}
     </div>
   </div>;

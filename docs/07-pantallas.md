@@ -40,7 +40,7 @@ Aplican a todas las pantallas del panel y del portal. Son criterio de aceptació
 Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `support`, `documentation`, `external_accountant`, `temp_technician`, `customer_admin`, `customer_user`); "público" para páginas sin sesión y "todo el personal" para pantallas comunes del panel. El permiso de cada acción está en la especificación del módulo.
 
 
-### Panel interno (204 pantallas)
+### Panel interno (217 pantallas)
 
 | Código | Pantalla | Módulo | Rol principal | Acciones clave |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-BRD-05 | Editor de tema con vista previa | BRD · Brands | sales | Guardar borrador; Verificar contraste; Enlace de vista previa; Publicar |
 | P-CUS-01 | Clientes | CUS · Customers | sales | Crear cliente; Exportar; Fusionar seleccionados |
 | P-CUS-02 | Formulario de cliente | CUS · Customers | sales | Guardar; Abrir posible duplicado |
-| P-CUS-03 | Ficha 360° del cliente | CUS · Customers | support | Editar cliente; Agregar nota; Nuevo ticket; Nuevo pedido; Estado de cuenta PDF |
+| P-CUS-03 | Ficha 360° del cliente | CUS · Customers | support | Editar cliente; Agregar nota; Nuevo ticket; Nuevo pedido; Estado de cuenta PDF; Alinear a la fecha única |
 | P-CUS-04 | Contactos y usuarios del portal | CUS · Customers | sales | Agregar contacto; Editar; Dar o quitar acceso al portal; Reenviar invitación; Eliminar |
 | P-CUS-05 | Fusión de clientes duplicados | CUS · Customers | admin | Confirmar fusión (escribiendo el código del absorbido) |
 | P-CUS-06 | Privacidad del titular | CUS · Customers | admin | Exportar datos del titular; Ejecutar eliminación/anonimización |
@@ -73,11 +73,12 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-SAL-02 | Prospectos | SAL · Sales | sales | Nuevo prospecto; Cambiar etapa; Reasignar; Ver historial de etapas; Cambiar a Kanban |
 | P-SAL-03 | Detalle de prospecto | SAL · Sales | sales | Registrar actividad; Crear cotización; Convertir a cliente y pedido; Marcar perdido; Vincular a cliente existente |
 | P-SAL-04 | Bandeja compartida de WhatsApp | SAL · Sales | sales | Responder; Crear prospecto; Crear ticket; Vincular a cliente; Asignar |
-| P-SAL-05 | Cotizaciones | SAL · Sales | sales | Nueva cotización; Duplicar; Exportar |
-| P-SAL-06 | Editor de cotización | SAL · Sales | sales | Guardar nueva versión; Vista previa PDF; Enviar por correo; Registrar aceptación o rechazo; Convertir a contrato |
+| P-SAL-05 | Cotizaciones | SAL · Sales | sales | Nueva cotización; Duplicar; Exportar; Nueva propuesta de proyecto (con la función `custom_projects`); filtro por tipo |
+| P-SAL-06 | Editor de cotización | SAL · Sales | sales | Guardar nueva versión; Vista previa PDF; Enviar por correo; Registrar aceptación o rechazo; Convertir a contrato; En propuestas de proyecto: fases con alcance, escenarios, condiciones desde la biblioteca, generar o subir plano y soporte posterior |
 | P-SAL-07 | Canales y formularios de captación | SAL · Sales | admin | Crear canal; Crear formulario; Copiar código de inserción; Rotar clave; Desactivar |
 | P-SAL-08 | Etapas del embudo y reglas de asignación | SAL · Sales | admin | Editar etapas; Crear regla; Editar regla; Borrar regla |
 | P-SAL-09 | Listas de mailing | SAL · Sales | sales | Crear lista; Editar criterio; Sincronizar ahora |
+| P-SAL-13 | Biblioteca de condiciones de propuestas | SAL · Sales | sales | Crear condición; Editar; Desactivar; Filtrar por tipo y etiqueta |
 | P-SAL-10 | Referidos y comisiones | SAL · Sales | sales | Crear enlace; Editar regla; Liquidar periodo (registra costo en FIN); Exportar |
 | P-SAL-11 | Reporte por canal | SAL · Sales | admin | Exportar; Abrir detalle de prospectos |
 | P-SAL-12 | Oportunidades sobre clientes actuales | SAL · Sales | sales | Convertir en oportunidad; Descartar |
@@ -87,7 +88,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-CAT-04 | Ajuste masivo de precios | CAT · Catalog | finance | Vista previa; Confirmar y programar avisos |
 | P-PRV-01 | Proveedores | PRV · Providers | admin | Crear proveedor; Exportar |
 | P-PRV-02 | Ficha de proveedor | PRV · Providers | admin | Editar; Agregar cuenta; Agregar contacto; Cargar factura del proveedor |
-| P-PRV-03 | Detalle de cuenta de proveedor | PRV · Providers | admin | Probar conexión; Habilitar escritura por operación (con confirmación); Sincronizar ahora; Vincular credencial; Desactivar |
+| P-PRV-03 | Detalle de cuenta de proveedor | PRV · Providers | admin | Probar conexión; Habilitar escritura por operación (con confirmación); Habilitar reventa con tope mensual (proveedores de servidores y de almacenamiento); Ver planes, imágenes y regiones del proveedor; Sincronizar ahora; Vincular credencial; Desactivar |
 | P-PRV-04 | Renovaciones de proveedores | PRV · Providers | finance | Marcar renovada (nueva fecha); Crear tarea de pago; Exportar |
 | P-SRV-01 | Servicios | SRV · Services | support | Crear servicio; Exportar |
 | P-SRV-02 | Detalle de servicio | SRV · Services | support | Editar; Cambiar plan (prorrateo); Suspender; Reactivar; Cancelar |
@@ -101,6 +102,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MAP-04 | Procedimientos del proyecto | MAP · ServiceMap | support | Crear procedimiento; Editar (nueva versión); Ver versión anterior |
 | P-MAP-05 | Ficha de traspaso | MAP · ServiceMap | support | Generar ficha; Descargar; Enviar accesos por enlace de un solo uso |
 | P-MAP-06 | Reporte de mapas incompletos | MAP · ServiceMap | support | Crear proyecto; Crear tarea de documentación; Exportar |
+| P-MAP-07 | Arquitecturas de referencia | MAP · ServiceMap | support | Crear; Editar componentes y conexiones; Ver costo estimado por proveedor; Publicar; Aplicar a un cliente; Eliminar |
 | P-INV-01 | Nodos de hosting | INV · Inventory | support | Registrar nodo; Recomendar nodo para cliente nuevo; Sincronizar ahora; Exportar |
 | P-INV-02 | Detalle de nodo de hosting | INV · Inventory | support | Editar; Ajustar umbrales del nodo; Crear tareas desde plantilla; Iniciar lote de migración desde este nodo |
 | P-INV-03 | Cuentas de hosting | INV · Inventory | support | Enlazar a servicio; Entrar a cPanel; Crear cuenta en el proveedor; Suspender o reactivar; Exportar |
@@ -179,7 +181,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-WRK-01 | Tablero de tareas | WRK · Work | support | Nueva tarea; Mover de estado; Aprobar; Exportar |
 | P-WRK-02 | Detalle de tarea | WRK · Work | support | Editar; Marcar ítem; Registrar horas; Aprobar; Completar |
 | P-WRK-03 | Plantillas y tareas recurrentes | WRK · Work | support | Crear plantilla; Editar; Programar recurrencia |
-| P-WRK-04 | Proyectos internos | WRK · Work | support | Crear proyecto; Editar |
+| P-WRK-04 | Proyectos internos | WRK · Work | support | Crear proyecto; Editar; Ver hitos del proyecto a medida: activar con motivo, entregar, aceptar con acta (emite la factura), descartar |
 | P-WRK-05 | Registro de horas y bolsas | WRK · Work | support | Registrar horas; Editar; Aprobar horas; Exportar |
 | P-WRK-06 | Cambios | WRK · Work | support | Solicitar cambio; Aprobar o rechazar; Registrar implementación; Registrar reversión; Anunciar mantenimiento |
 | P-WRK-07 | Problemas | WRK · Work | support | Crear problema; Enlazar tickets e incidentes; Registrar causa raíz |
@@ -193,7 +195,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MON-03 | Incidentes | MON · Monitoring | support | Abrir incidente |
 | P-MON-04 | Detalle de incidente | MON · Monitoring | support | Cambiar estado; Recalcular afectados; Notificar a clientes afectados; Vincular a problema |
 | P-MON-05 | Mantenimientos programados | MON · Monitoring | support | Programar; Editar; Cancelar |
-| P-MON-06 | Backups | MON · Monitoring | support | Crear política; Editar; Registrar ejecución manual |
+| P-MON-06 | Backups | MON · Monitoring | support | Crear política (destino en el almacenamiento de objetos de cualquier proveedor, con bloqueo opcional y aviso si es el mismo proveedor del servidor); Editar; Registrar ejecución manual |
 | P-MON-07 | Pruebas de restauración | MON · Monitoring | support | Registrar prueba |
 | P-MON-08 | Alertas | MON · Monitoring | support | Reconocer; Crear tarea; Resolver |
 | P-AUT-01 | Reglas de automatización | AUT · Automation | admin | Crear regla; Activar/desactivar; Duplicar |
@@ -208,6 +210,8 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-AUT-10 | Webhooks entrantes | AUT · Automation | admin | Reprocesar; Ver payload |
 | P-AUT-11 | Editor de plantillas de texto enriquecido | AUT · Automation | admin | Guardar; Vista previa; Insertar imagen; Enviar prueba a correo interno; Ver historial |
 | P-AUT-12 | Historial de versiones del texto | AUT · Automation | documentation | Ver versión; Restaurar |
+| P-AUT-13 | Migraciones desde otros sistemas | AUT · Automation | admin | Nueva migración; Abrir |
+| P-AUT-14 | Detalle de migración (mapeo, simulación y reporte) | AUT · Automation | admin | Analizar; Guardar mapeo; Simular; Ejecutar; Cancelar; Descargar reporte |
 | P-DSH-01 | Dashboard comercial | DSH · Dashboard | admin | Abrir detalle de indicador; Guardar filtros |
 | P-DSH-02 | Dashboard financiero | DSH · Dashboard | admin | Abrir antigüedad de deuda; Abrir rentabilidad; Abrir contracargos |
 | P-DSH-03 | Dashboard operativo | DSH · Dashboard | support | Abrir bandeja de tickets; Abrir alertas; Abrir nodos |
@@ -215,7 +219,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-DSH-05 | Detalle de indicador | DSH · Dashboard | admin | Filtrar registros; Ordenar; Filtrar desde el desglose; Abrir cliente o documento; Ver fórmula; Editar meta; Exportar registros; Ir al módulo dueño |
 | P-DSH-06 | Metas de indicadores | DSH · Dashboard | admin | Crear meta; Editar; Eliminar; Abrir meta por defecto en el centro de configuración |
 | P-CAT-05 | Fichas por marca | CAT · Catalog | sales | Crear ficha; Editar; Reordenar; Dar de baja |
-| P-CAT-06 | Ficha técnica de hosting o VPS | CAT · Catalog | sales | Guardar ficha de hosting; Guardar ficha VPS |
+| P-CAT-06 | Ficha técnica de hosting, VPS o almacenamiento | CAT · Catalog | sales | Guardar ficha de hosting; Guardar ficha VPS (proveedor, cuenta, plan, regiones e imágenes leídos del proveedor); Guardar ficha de almacenamiento de objetos |
 | P-CAT-07 | Extensiones de dominio | CAT · Catalog | sales | Crear extensión; Editar; Programar cambio de precios con aviso; Dar de baja |
 | P-CAT-08 | Tipos de servicio personalizados | CAT · Catalog | admin | Crear tipo; Editar; Activar; Archivar; Copiar shortcode |
 | P-CAT-09 | Editor de tipo de servicio | CAT · Catalog | admin | Guardar; Guardar campos; Crear producto con planes y precios; Activar |
@@ -226,9 +230,9 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-MON-11 | Detalle de solicitud de restauración | MON · Monitoring | support | Aprobar; Rechazar; Iniciar restauración; Cerrar con evidencia; Marcar fallida |
 | P-MON-12 | Herramientas de respaldos por nodo | MON · Monitoring | support | Registrar herramienta; Editar; Leer respaldos ahora |
 | P-MON-13 | Plan de recuperación del sistema | MON · Monitoring | admin | Registrar prueba; Abrir ajustes de objetivos |
-| P-WCN-01 | Sitios WordPress conectados | WCN · WebConnector | admin | Conectar sitio; Abrir detalle |
-| P-WCN-02 | Detalle del sitio y tokens | WCN · WebConnector | admin | Guardar; Crear token (se muestra una vez); Revocar token; Generar o rotar secreto de firma; Probar webhook |
-| P-WCN-03 | Generador de shortcodes | WCN · WebConnector | sales | Generar; Copiar shortcode; Copiar bloque |
+| P-WCN-01 | Sitios conectados (WordPress y webs a medida) | WCN · WebConnector | admin | Conectar sitio WordPress; Conectar web a medida (widget); Abrir detalle |
+| P-WCN-02 | Detalle del sitio y tokens | WCN · WebConnector | admin | Guardar; Crear token (se muestra una vez); Crear clave publicable del widget con su fragmento; Editar orígenes permitidos; Revocar token; Generar o rotar secreto de firma; Probar webhook |
+| P-WCN-03 | Generador de shortcodes | WCN · WebConnector | sales | Generar; Copiar shortcode; Copiar bloque; Copiar código para web a medida |
 | P-WCN-04 | Formularios | WCN · WebConnector | sales | Crear formulario; Editar; Activar o desactivar; Dar de baja |
 | P-WCN-05 | Editor de formulario | WCN · WebConnector | sales | Guardar; Guardar campos; Activar; Copiar shortcode |
 | P-WCN-06 | Envíos de formularios | WCN · WebConnector | sales | Ver detalle; Reintentar derivación; Marcar como spam; Abrir prospecto; Abrir ticket |
@@ -236,6 +240,9 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-WCN-08 | Documentos legales | WCN · WebConnector | sales | Crear documento; Nueva versión; Publicar; Ver aceptaciones; Copiar shortcode |
 | P-WCN-09 | Aceptaciones de documentos legales | WCN · WebConnector | admin | Exportar |
 | P-WCN-10 | Avisos de invalidación | WCN · WebConnector | admin | Renovar caché ahora; Reintentar |
+| P-WCN-14 | Plantillas de sitio | WCN · WebConnector | admin | Crear plantilla; Abrir; Retirar |
+| P-WCN-15 | Detalle de plantilla y versiones | WCN · WebConnector | admin | Subir versión; Publicar versión; Ver manifiesto |
+| P-WCN-16 | Instalar plantilla para una marca | WCN · WebConnector | sales | Instalar; Ver vista previa; Reintentar; Cancelar; Publicar (admin) |
 | P-AIA-01 | Perfiles del asistente | AIA · Assistant | admin | Crear perfil; Activar o desactivar |
 | P-AIA-02 | Editor del perfil y prueba | AIA · Assistant | admin | Guardar; Probar en seco |
 | P-AIA-03 | Conversaciones | AIA · Assistant | sales | Abrir detalle |
@@ -248,6 +255,12 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-LRC-07 | Hojas de prueba eliminadas | LRC · Complaints | documentation | Ver copia de la hoja; Exportar |
 | P-LRC-08 | Vista pública del Libro de Reclamaciones | LRC · Complaints | documentation | Cambiar de marca; Copiar shortcode |
 | P-LRC-09 | Responder hoja de reclamación | LRC · Complaints | documentation | Elegir plantilla; Vista previa de la carta; Enviar al consumidor; Subir imagen |
+| P-TEN-01 | Proveedores (inquilinos) | TEN · Tenancy | admin | Abrir; Suspender; Cancelar; Exportar |
+| P-TEN-02 | Detalle del proveedor | TEN · Tenancy | admin | Cambiar plan; Activar; Suspender; Cancelar; Cerrar; Exportar datos; Conceder o retirar funciones por complemento (por ejemplo, proyectos a medida) |
+| P-TEN-03 | Registros desde la web | TEN · Tenancy | sales | Aprobar; Rechazar |
+| P-TEN-04 | Planes y complementos de NubeConecta | TEN · Tenancy | admin | Crear plan; Editar; Destacar; Retirar; Crear complemento |
+| P-TEN-05 | Mi suscripción (panel del proveedor) | TEN · Tenancy | admin del inquilino | Cambiar plan o ciclo; Sumar bloques; Cancelar al final del periodo; Exportar mis datos; Pagar ahora |
+| P-TEN-06 | Soporte de NubeConecta (panel del proveedor) | TEN · Tenancy | admin del inquilino | Abrir ticket; Ver ticket; Responder |
 
 
 ### Portal del cliente y páginas públicas (37 pantallas)
@@ -293,4 +306,4 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
 
 
-**Total: 241 pantallas** (204 del panel interno y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).
+**Total: 254 pantallas** (217 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta, "Arquitecturas de referencia" y "Biblioteca de condiciones de propuestas", y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

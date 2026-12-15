@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  */
 final class DemoWebCommand extends Command
 {
-    protected $signature = 'hub:demo:web {--brand=alojamientoplus : Código de la marca destino} {--notify-email= : Correo que recibe los envíos de los formularios}';
+    protected $signature = 'hub:demo:web {--brand=nubeconecta : Código de la marca destino} {--notify-email= : Correo que recibe los envíos de los formularios}';
 
     protected $description = 'Carga formularios y documentos legales de ejemplo para la web (no se ejecuta en producción)';
 

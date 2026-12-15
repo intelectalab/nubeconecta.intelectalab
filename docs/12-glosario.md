@@ -18,6 +18,15 @@
 | Ficha de traspaso | PDF con todos los servicios del cliente para entregarlos si se muda; sin accesos | `handover_documents` |
 | Nodo de hosting | Cuenta reseller (BanaHosting) o VPS propio con WHM | `hosting_nodes` |
 | Proveedor / cuenta de proveedor | Empresa externa (Contabo, AWS, Namecheap…) y cada cuenta que se tiene en ella | `providers`, `provider_accounts` |
+| Cuenta de reventa | Cuenta propia de la empresa en un proveedor de servidores o de almacenamiento, habilitada para comprar por API lo que se vende, con tope mensual | `provider_accounts.resale_enabled`, `purchase_limit_minor` |
+| Proveedor de origen | Proveedor del que sale un plan VPS, dedicado o de almacenamiento que se revende | `vps_plan_specs.provider_id`, `storage_plan_specs.provider_id` |
+| Almacenamiento de objetos | Buckets compatibles con S3 (AWS S3, Backblaze B2, Wasabi, Cloudflare R2 y otros) | `providers.type = storage` |
+| Salida de datos | Tráfico que sale de un proveedor hacia internet u otro proveedor; algunos lo cobran por GB y otros no | `architecture_template_components.est_egress_gb` |
+| Arquitectura de referencia | Combinación probada de componentes de varios proveedores que se estima y se aplica a un cliente | `architecture_templates`, `architecture_template_components` |
+| Proyecto a medida | Servicio de consultoría o implementación que se cotiza por fases y se ejecuta por hitos; módulo opcional que el operador concede a cada proveedor | `quotes.kind = project`, `work_milestones`, función `custom_projects` |
+| Propuesta de proyecto | Documento de la cotización de un proyecto a medida: fases, alcance, escenarios, condiciones y plano | `quotes`, `quote_phases`, `quote_scenarios`, `quote_clauses` |
+| Plano | Dibujo de la arquitectura de una propuesta, por zonas y coloreado por fase; se congela al enviar | `quote_versions.diagram_file_id` |
+| Hito | Fase de un proyecto a medida que se activa, entrega, acepta con acta y factura | `work_milestones` |
 | Conector | Clase que habla con la API de un proveedor y declara qué operaciones soporta | `app/Modules/*/Infrastructure/Connectors` |
 | Modo manual asistido | Cuando un proveedor no tiene API para algo, el sistema crea una tarea con los pasos | `tasks` |
 | Fecha real / fecha comercial | Expiración en el registrador vs. vencimiento pactado con el cliente | `domains.registry_expires_at`, `services.commercial_due_date` |
@@ -52,7 +61,7 @@
 | Aviso de invalidación | Webhook firmado que el sistema envía al plugin cuando cambia un precio, un plan, un contacto o un documento legal, para que renueve su caché | `wp_cache_invalidations` |
 | Constructor de formularios | Formularios armados en el panel (campos, consentimiento, captcha, destino y responsable) que la web muestra con `[hub_formulario]` | `web_forms`, `web_form_fields`, `web_form_submissions` |
 | Datos de contacto de la marca | Teléfonos, correos, WhatsApp, dirección y horario de cada marca, mostrados en sus webs | `brand_contact_points` |
-| Sistema central | Portal del cliente, carrito y pago, panel y API en alojamientoplus.com, al que llevan todas las webs de marca | `system.central_domains` |
+| Sistema central | Portal del cliente, carrito y pago, panel y API en nubeconecta.com, al que llevan todas las webs de marca | `system.central_domains` |
 | Marca de origen | Marca de la web desde la que llegó el cliente; queda en el prospecto, el cliente, el pedido y la factura | `customers.origin_brand_id` |
 | Tema de marca | Conjunto versionado de tokens de diseño (colores, tipografías, radios) de una marca para el portal, el panel y los correos, publicado con contraste verificado | `brand_themes`, `brand_theme_versions` |
 | Documento legal | Términos y condiciones, privacidad, reembolsos, SLA, uso aceptable o aviso legal de una marca, con versiones; la web lo muestra con `[hub_documento_legal]` (la política de cookies vive en WordPress) | `legal_documents`, `legal_document_versions` |
@@ -89,3 +98,16 @@
 | WHOIS / RDAP | Datos públicos de registro de un dominio (registrador, fechas, estado, servidores de nombres); el sistema nunca muestra datos personales del titular | `[hub_whois]`, `web_connector.whois.public_fields` |
 | Consulta WHOIS | Cada búsqueda de un visitante en la web; base del límite por visitante y del captcha | `whois_lookups` |
 | Configurador de servidores | Parte de `[hub_servidores]` donde el visitante elige ciclo, sistema operativo y complementos y ve el total al instante | `product_addons`, `vps_plan_specs` |
+| NubeConecta | Nombre comercial del sistema cuando se vende como SaaS a otros proveedores | docs/00 §28 |
+| Organización operadora | La organización que opera NubeConecta y factura a los proveedores; una sola | `organizations.kind` = `operator` |
+| Inquilino (proveedor) | Empresa que usa NubeConecta con su propia organización y datos aislados | `tenant_accounts`, `organizations.kind` = `tenant` |
+| Plan de NubeConecta | Lo que paga un proveedor: precio, límites y funciones habilitadas | `saas_plans` |
+| Complemento del plan | Bloque de clientes, marca o usuario adicional, o migración asistida | `saas_addons`, `tenant_addons` |
+| Registro de prueba | Alta de un proveedor desde la web comercial, con verificación de correo | `tenant_signups` |
+| Aprovisionar | Crear la organización, marca, administrador, subdominio y cuenta de prueba de un proveedor | Job `ProvisionTenant` |
+| Consumo del plan | Clientes activos, marcas, usuarios y almacenamiento de un proveedor contra sus límites | `tenant_usage_snapshots` |
+| Dominio propio del proveedor | Dominio del proveedor para su portal o panel, verificado por DNS | `tenant_domains` |
+| Migración desde otro sistema | Importación de datos desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec o CSV | `external_migrations` |
+| Simulación de migración | Ejecución sin escribir que muestra qué se importaría y qué errores hay | `external_migrations.status` = `dry_run_ready` |
+| Plantilla de sitio | Diseño de sitio WordPress listo para instalar en una marca | `site_templates`, `site_template_versions` |
+| Instalación de plantilla | Creación del sitio de una marca desde una plantilla, con vista previa antes de publicar | `site_template_installs` |

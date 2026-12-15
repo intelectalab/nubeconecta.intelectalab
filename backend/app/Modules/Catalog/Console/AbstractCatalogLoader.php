@@ -335,7 +335,7 @@ abstract class AbstractCatalogLoader extends Command
     protected function resolveBrand(string $code): string
     {
         $id = DB::table('brands')->where('organization_id', $this->org)->whereNull('deleted_at')
-            ->where(fn ($q) => $q->where('code', $code)->orWhereRaw('lower(name) in (?, ?)', ['alojamientoplus', 'nubeconecta']))->value('id');
+            ->where(fn ($q) => $q->where('code', $code)->orWhereRaw('lower(name) = ?', ['nubeconecta']))->value('id');
         if ($id !== null) {
             return (string) $id;
         }

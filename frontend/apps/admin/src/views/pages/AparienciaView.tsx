@@ -37,6 +37,7 @@ const COLOR_HELP: Record<string, string> = { primary: 'Botones y elementos activ
 const FONTS = ['Inter', 'Roboto', 'Open Sans', 'Montserrat', 'Source Sans 3'];
 // Estilos listos: el usuario elige uno y ya; todos pasan el contraste WCAG.
 const PRESETS: { name: string; primary: string; accent: string }[] = [
+  { name: 'NubeConecta', primary: '#0056b2', accent: '#377f01' },
   { name: 'Azul profesional', primary: '#0a3fc4', accent: '#ef9c24' },
   { name: 'Verde confianza', primary: '#0f7a4f', accent: '#f0a92e' },
   { name: 'Morado moderno', primary: '#6b2fb3', accent: '#f25f9c' },
@@ -72,9 +73,9 @@ const full = (c: string, fallback: string) => {
 function Preview({ brand, tokens, surface, mode, logoUrl }: { brand: string; tokens: Tokens; surface: BrandThemeSurface; mode: Mode; logoUrl?: string }) {
   const palette = (tokens.colors as Record<string, Record<string, string>> | undefined)?.[mode] ?? {};
   const dark = mode === 'dark';
-  const primary = full(palette.primary ?? '', '#0a3fc4');
-  const secondary = full(palette.secondary ?? '', dark ? '#9fb4e8' : '#324c75');
-  const accent = full(palette.accent ?? '', '#ef9c24');
+  const primary = full(palette.primary ?? '', '#0056b2');
+  const secondary = full(palette.secondary ?? '', dark ? '#88b1dd' : '#052a51');
+  const accent = full(palette.accent ?? '', '#377f01');
   const background = full(palette.background ?? '', dark ? '#0f172a' : '#ffffff');
   const foreground = full(palette.text ?? '', bestFg(background));
   const fonts = leaves(tokens).filter((x) => /(^|_)font(_family)?$/i.test(x.path[x.path.length - 1] ?? ''));
@@ -225,8 +226,8 @@ export default function AparienciaView({ param }: ViewProps) {
   // Edición sencilla: el usuario elige un estilo o un par de colores y derivamos el resto.
   const hasColors = colorFields.length > 0;
   const lc = (tokens.colors as Record<string, Record<string, string>> | undefined)?.light ?? {};
-  const curPrimary = full(lc.primary ?? '', '#0a3fc4');
-  const curAccent = full(lc.accent ?? '', '#ef9c24');
+  const curPrimary = full(lc.primary ?? '', '#0056b2');
+  const curAccent = full(lc.accent ?? '', '#377f01');
   const curFont = fontFields[0]?.value ?? 'Inter';
   const editable = version?.status === 'draft' && can('brands.theme.update');
   const applySimple = (p: string, a: string, f: string) => setTokens(derive(p, a, f));

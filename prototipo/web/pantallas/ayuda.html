@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link rel="icon" type="image/png" href="../assets/favicon-64.png"/><title>NubeConecta - Plataforma de Hosting y Cloud para Agencias</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700;800&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}@keyframes pulse-dot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.85);}}.animate-pulse-dot{animation:pulse-dot 2s cubic-bezier(0.4,0,0.6,1) infinite;}</style><style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(34, 117, 206,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(34, 117, 206,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #DAE0E7}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#8696A7}input::placeholder,textarea::placeholder{opacity:1;color:#8696A7}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.invisible{visibility:hidden}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.-bottom-24{bottom:-6rem}.-left-24{left:-6rem}.-right-24{right:-6rem}.-top-24{top:-6rem}.bottom-6{bottom:1.5rem}.left-0{left:0}.right-6{right:1.5rem}.top-0{top:0}.top-full{top:100%}.z-10{z-index:10}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.mb-space-md{margin-bottom:1rem}.mb-space-sm{margin-bottom:.5rem}.mb-space-xl{margin-bottom:2.5rem}.mb-space-xs{margin-bottom:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-space-md{margin-top:1rem}.mt-space-sm{margin-top:.5rem}.mt-space-xs{margin-top:.25rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-2{height:.5rem}.h-20{height:5rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-96{height:24rem}.h-full{height:100%}.min-h-\[calc\(100vh-120px\)\]{min-height:calc(100vh - 120px)}.w-12{width:3rem}.w-14{width:3.5rem}.w-2{width:.5rem}.w-72{width:18rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-96{width:24rem}.w-full{width:100%}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-\[1280px\]{max-width:1280px}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-shrink-0{flex-shrink:0}.translate-y-1{--tw-translate-y:0.25rem}.rotate-180,.translate-y-1{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-180{--tw-rotate:180deg}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-space-lg{gap:1.5rem}.gap-space-md{gap:1rem}.gap-space-sm{gap:.5rem}.gap-space-xl{gap:2.5rem}.gap-space-xs{gap:.25rem}.overflow-hidden{overflow:hidden}.rounded{border-radius:.125rem}.rounded-full{border-radius:.75rem}.rounded-lg{border-radius:.25rem}.rounded-xl{border-radius:.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-secondary\/40{border-color:rgba(73, 89, 105,.4)}.border-surface-container{--tw-border-opacity:1;border-color:rgb(233 241 249/var(--tw-border-opacity,1))}.border-surface-variant\/40{border-color:rgba(205, 221, 239,.4)}.border-tertiary-fixed\/30{border-color:rgba(227, 245, 214,.3)}.bg-on-secondary-fixed{--tw-bg-opacity:1;background-color:rgb(5 42 81/var(--tw-bg-opacity,1))}.bg-primary,.bg-primary-container{--tw-bg-opacity:1;background-color:rgb(0 86 178/var(--tw-bg-opacity,1))}.bg-primary\/20{background-color:rgba(0, 86, 178,.2)}.bg-secondary-container{--tw-bg-opacity:1;background-color:rgb(219 232 245/var(--tw-bg-opacity,1))}.bg-secondary\/20{background-color:rgba(73, 89, 105,.2)}.bg-secondary\/30{background-color:rgba(73, 89, 105,.3)}.bg-surface{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-surface-container{--tw-bg-opacity:1;background-color:rgb(233 241 249/var(--tw-bg-opacity,1))}.bg-surface-container-low{--tw-bg-opacity:1;background-color:rgb(245 249 252/var(--tw-bg-opacity,1))}.bg-surface-container-lowest{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-surface-variant\/20{background-color:rgba(205, 221, 239,.2)}.bg-tertiary{--tw-bg-opacity:1;background-color:rgb(44 101 1/var(--tw-bg-opacity,1))}.bg-tertiary-container{--tw-bg-opacity:1;background-color:rgb(55 127 1/var(--tw-bg-opacity,1))}.bg-tertiary-container\/10{background-color:rgba(55, 127, 1,.1)}.bg-tertiary-fixed{--tw-bg-opacity:1;background-color:rgb(227 245 214/var(--tw-bg-opacity,1))}.bg-tertiary\/20{background-color:rgba(44, 101, 1,.2)}.bg-tertiary\/60{background-color:rgba(44, 101, 1,.6)}.bg-transparent{background-color:transparent}.bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-surface-container-low{--tw-gradient-from:#F5F9FC var(--tw-gradient-from-position);--tw-gradient-to:rgba(245, 249, 252,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-surface-container{--tw-gradient-to:rgba(233, 241, 249,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#E9F1F9 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-surface{--tw-gradient-to:#fff var(--tw-gradient-to-position)}.to-surface-container-high{--tw-gradient-to:#DBE8F5 var(--tw-gradient-to-position)}.p-1{padding:.25rem}.p-2{padding:.5rem}.p-3{padding:.75rem}.p-space-lg{padding:1.5rem}.p-space-md{padding:1rem}.p-space-sm{padding:.5rem}.p-space-xl{padding:2.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8,.px-margin{padding-left:2rem;padding-right:2rem}.px-space-md{padding-left:1rem;padding-right:1rem}.px-space-sm{padding-left:.5rem;padding-right:.5rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-space-lg{padding-top:1.5rem;padding-bottom:1.5rem}.py-space-sm{padding-top:.5rem;padding-bottom:.5rem}.py-space-xl{padding-top:2.5rem;padding-bottom:2.5rem}.pb-space-lg{padding-bottom:1.5rem}.pb-space-md{padding-bottom:1rem}.pb-space-xl{padding-bottom:2.5rem}.pt-2{padding-top:.5rem}.pt-\[120px\]{padding-top:120px}.pt-space-md{padding-top:1rem}.pt-space-sm{padding-top:.5rem}.pt-space-xl{padding-top:2.5rem}.text-left{text-align:left}.text-center{text-align:center}.font-body-lg,.font-body-md,.font-body-sm{font-family:"Red Hat Text"}.font-code-sm{font-family:"Red Hat Mono"}.font-display{font-family:"Red Hat Display"}.font-eyebrow{font-family:"Red Hat Text"}.font-headline-lg,.font-headline-md,.font-headline-sm{font-family:"Red Hat Display"}.text-\[14px\]{font-size:14px}.text-\[16px\]{font-size:16px}.text-\[18px\]{font-size:18px}.text-\[20px\]{font-size:20px}.text-\[22px\]{font-size:22px}.text-\[24px\]{font-size:24px}.text-\[26px\]{font-size:26px}.text-\[28px\]{font-size:28px}.text-base{font-size:1rem;line-height:1.5rem}.text-body-lg{font-size:17px;line-height:27px;letter-spacing:-.005em;font-weight:400}.text-body-md{font-size:15px;line-height:24px;font-weight:400}.text-body-sm{font-size:13px;line-height:20px;font-weight:400}.text-code-sm{font-size:12px;line-height:16px;font-weight:500}.text-display{font-size:56px;line-height:64px;letter-spacing:-.03em;font-weight:800}.text-eyebrow{font-size:13px;line-height:18px;letter-spacing:.08em;font-weight:600}.text-headline-lg{font-size:40px;line-height:48px;letter-spacing:-.025em;font-weight:700}.text-headline-md{font-size:28px;line-height:36px;letter-spacing:-.02em;font-weight:700}.text-headline-sm{font-size:20px;line-height:28px;letter-spacing:-.015em;font-weight:600}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-on-primary{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.text-on-secondary-container,.text-on-secondary-fixed,.text-on-surface{--tw-text-opacity:1;color:rgb(5 42 81/var(--tw-text-opacity,1))}.text-on-surface-variant{--tw-text-opacity:1;color:rgb(73 89 105/var(--tw-text-opacity,1))}.text-outline{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.text-outline-variant{--tw-text-opacity:1;color:rgb(205 221 239/var(--tw-text-opacity,1))}.text-primary,.text-primary-container{--tw-text-opacity:1;color:rgb(0 86 178/var(--tw-text-opacity,1))}.text-primary-fixed-dim{--tw-text-opacity:1;color:rgb(136 177 221/var(--tw-text-opacity,1))}.text-secondary{--tw-text-opacity:1;color:rgb(73 89 105/var(--tw-text-opacity,1))}.text-surface-variant{--tw-text-opacity:1;color:rgb(205 221 239/var(--tw-text-opacity,1))}.text-tertiary{--tw-text-opacity:1;color:rgb(44 101 1/var(--tw-text-opacity,1))}.text-tertiary-container{--tw-text-opacity:1;color:rgb(55 127 1/var(--tw-text-opacity,1))}.text-tertiary-fixed{--tw-text-opacity:1;color:rgb(227 245 214/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-60{opacity:.6}.opacity-90{opacity:.9}.shadow-\[0_10px_25px_-5px_rgba\(11\2c 26\2c 58\2c 0\.1\)\]{--tw-shadow:0 10px 25px -5px rgba(5, 42, 81,.1);--tw-shadow-colored:0 10px 25px -5px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_1px_8px_rgba\(11\2c 26\2c 58\2c 0\.06\)\]{--tw-shadow:0 1px 8px rgba(5, 42, 81,.06);--tw-shadow-colored:0 1px 8px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_2px_8px_rgba\(36\2c 80\2c 240\2c 0\.25\)\]{--tw-shadow:0 2px 8px rgba(0, 86, 178,.25);--tw-shadow-colored:0 2px 8px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_4px_12px_rgba\(36\2c 80\2c 240\2c 0\.2\)\]{--tw-shadow:0 4px 12px rgba(0, 86, 178,.2);--tw-shadow-colored:0 4px 12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_4px_16px_rgba\(36\2c 80\2c 240\2c 0\.3\)\]{--tw-shadow:0 4px 16px rgba(0, 86, 178,.3);--tw-shadow-colored:0 4px 16px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-\[0_8px_20px_rgba\(11\2c 26\2c 58\2c 0\.25\)\]{--tw-shadow:0 8px 20px rgba(5, 42, 81,.25);--tw-shadow-colored:0 8px 20px var(--tw-shadow-color)}.shadow-\[0_8px_20px_rgba\(11\2c 26\2c 58\2c 0\.25\)\],.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline{outline-style:solid}.blur-3xl{--tw-blur:blur(64px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-shadow{transition-property:box-shadow;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.placeholder\:text-outline::-moz-placeholder{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.placeholder\:text-outline::placeholder{--tw-text-opacity:1;color:rgb(134 150 167/var(--tw-text-opacity,1))}.hover\:scale-105:hover{--tw-scale-x:1.05;--tw-scale-y:1.05;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.hover\:bg-inverse-surface:hover{--tw-bg-opacity:1;background-color:rgb(5 42 81/var(--tw-bg-opacity,1))}.hover\:bg-primary-container:hover,.hover\:bg-primary:hover{--tw-bg-opacity:1;background-color:rgb(0 86 178/var(--tw-bg-opacity,1))}.hover\:bg-secondary\/40:hover{background-color:rgba(73, 89, 105,.4)}.hover\:bg-secondary\/50:hover{background-color:rgba(73, 89, 105,.5)}.hover\:bg-surface:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.hover\:bg-surface-container-high:hover{--tw-bg-opacity:1;background-color:rgb(219 232 245/var(--tw-bg-opacity,1))}.hover\:bg-surface-container-low:hover{--tw-bg-opacity:1;background-color:rgb(245 249 252/var(--tw-bg-opacity,1))}.hover\:bg-tertiary:hover{--tw-bg-opacity:1;background-color:rgb(44 101 1/var(--tw-bg-opacity,1))}.hover\:text-on-primary:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:text-on-surface:hover{--tw-text-opacity:1;color:rgb(5 42 81/var(--tw-text-opacity,1))}.hover\:text-primary-container:hover{--tw-text-opacity:1;color:rgb(0 86 178/var(--tw-text-opacity,1))}.hover\:shadow:hover{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.hover\:shadow-md:hover,.hover\:shadow:hover{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.hover\:shadow-md:hover{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}.active\:scale-95:active,.active\:scale-\[0\.99\]:active{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99}.group:hover .group-hover\:visible{visibility:visible}.group:hover .group-hover\:translate-x-1{--tw-translate-x:0.25rem}.group:hover .group-hover\:translate-x-1,.group:hover .group-hover\:translate-y-0{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:translate-y-0{--tw-translate-y:0px}.group:hover .group-hover\:rotate-180{--tw-rotate:180deg;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.group:hover .group-hover\:bg-primary-container{--tw-bg-opacity:1;background-color:rgb(0 86 178/var(--tw-bg-opacity,1))}.group:hover .group-hover\:text-on-primary{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.group:hover .group-hover\:text-primary-container{--tw-text-opacity:1;color:rgb(0 86 178/var(--tw-text-opacity,1))}.group:hover .group-hover\:opacity-100{opacity:1}@media (min-width:640px){.sm\:inline-block{display:inline-block}.sm\:w-auto{width:auto}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:py-20{padding-top:5rem;padding-bottom:5rem}.sm\:py-24{padding-top:6rem;padding-bottom:6rem}.sm\:text-\[48px\]{font-size:48px}}@media (min-width:768px){.md\:mt-0{margin-top:0}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:flex-row{flex-direction:row}.md\:items-end{align-items:flex-end}.md\:text-left{text-align:left}}@media (min-width:1024px){.lg\:col-span-2{grid-column:span 2/span 2}.lg\:w-auto{width:auto}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:text-left{text-align:left}}@media (min-width:1280px){.xl\:flex{display:flex}}</style><style id="nc-tipografia">
+/* Tipografía NubeConecta: Red Hat Display en títulos, Red Hat Text en el texto, Red Hat Mono solo para datos técnicos. */
+body{font-feature-settings:"kern" 1,"liga" 1;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{text-wrap:balance;font-feature-settings:"kern" 1,"ss01" 1}
+h1{letter-spacing:-.022em;line-height:1.04}
+h2{letter-spacing:-.016em;line-height:1.12}
+h3,h4{letter-spacing:-.008em}
+p,li,dd{text-wrap:pretty}
+.nc-etiqueta{letter-spacing:0;font-weight:600}
+table,.font-code-sm,[class*="text-headline"],[class*="text-display"]{font-variant-numeric:tabular-nums lining-nums}
+.font-code-sm{letter-spacing:0}
+/* Demo en video: el reproductor llena su columna sin encimarse con los capítulos */
+@media (min-width:1024px){#demo-video .aspect-video{aspect-ratio:auto;width:100%;min-height:100%}}
+</style>
+</head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 w-full z-50 shadow-[0_1px_8px_rgba(5, 42, 81,0.06)]"><aside class="h-10 w-full bg-on-secondary-fixed text-on-primary flex items-center justify-center px-4 font-body-sm text-body-sm"><div class="max-w-[1280px] w-full mx-auto flex items-center justify-center gap-space-sm text-center"><span class="opacity-90">Nuevo: plantillas de sitio listas para vender con tu marca</span><a class="font-medium text-tertiary-fixed underline hover:text-on-primary transition-colors flex items-center gap-1" data-path="plantillas" href="#">Ver plantillas <span class="text-[14px]">→</span></a></div></aside><nav class="h-20 w-full bg-surface-container-lowest border-b border-surface-container"><div class="max-w-[1280px] h-full mx-auto px-margin flex items-center justify-between"><div class="flex items-center gap-space-xl"><a class="flex items-center gap-space-sm group" data-path="inicio" href="#"><img src="../assets/logo-nubeconecta.png" alt="NubeConecta" class="h-7 xl:h-8 w-auto shrink-0" width="176" height="32"/></a><div class="hidden xl:flex items-center gap-space-md" data-active-classes="text-primary-container font-semibold"><div class="relative group"><button class="flex items-center gap-1 font-body-md text-body-md text-on-surface-variant hover:text-on-surface py-2 transition-colors" type="button"><span>Producto</span><span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:rotate-180">expand_more</span></button><div class="absolute left-0 top-full pt-2 opacity-0 translate-y-1 invisible group-hover:opacity-100 group-hover:translate-y-0 group-hover:visible transition-all duration-200 z-50 w-72"><div class="bg-surface-container-lowest rounded-xl p-space-sm border border-surface-container shadow-[0_10px_25px_-5px_rgba(5, 42, 81,0.1)] flex flex-col gap-1"><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="facturacion-y-cobranza" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">receipt_long</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Facturación y cobranza</div><div class="font-body-sm text-body-sm text-on-surface-variant">Sincronización con SUNAT y pasarelas</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="portal-del-cliente" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">dashboard_customize</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Portal del cliente</div><div class="font-body-sm text-body-sm text-on-surface-variant">Marca blanca integral para tus usuarios</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="soporte-y-sla" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">support_agent</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Soporte y SLA</div><div class="font-body-sm text-body-sm text-on-surface-variant">Mesa de ayuda y tiempos de garantía</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="mapa-de-servicios" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">lan</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Mapa de servicios</div><div class="font-body-sm text-body-sm text-on-surface-variant">Monitoreo de nodos y latencia local</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="asistente-ia" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">smart_toy</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Asistente IA</div><div class="font-body-sm text-body-sm text-on-surface-variant">Resolución automática L1 de hosting</div></div></a><a class="flex items-start gap-space-sm p-space-sm rounded-lg hover:bg-surface-container-low transition-colors" data-path="webs-conectadas" href="#"><span class="material-symbols-outlined text-primary-container text-[20px] mt-0.5">dns</span><div><div class="font-body-md text-body-md font-semibold text-on-surface">Webs conectadas</div><div class="font-body-sm text-body-sm text-on-surface-variant">Gestión multi-tenant de dominios</div></div></a></div></div></div><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="que-puedes-vender" href="#">Qué puedes vender</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="precios" href="#">Precios</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="videos" href="#">Videos</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="blog" href="#">Blog</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors py-2" data-path="ayuda" href="#">Ayuda</a></div></div><div class="flex items-center gap-space-md"><div class="flex items-center bg-surface-container-low border border-surface-container rounded-xl p-1 font-code-sm text-code-sm"><button class="px-2.5 py-1 rounded bg-surface-container-lowest text-primary-container font-semibold shadow-sm" type="button">S/</button><span class="text-outline px-1">|</span><button class="px-2.5 py-1 rounded text-on-surface-variant hover:text-on-surface transition-colors" type="button">US$</button></div><a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" data-path="login" href="#">Iniciar sesión</a><a class="h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center transition-colors shadow-[0_4px_12px_rgba(0, 86, 178,0.2)] active:scale-[0.99]" data-path="registro" href="#">Prueba gratis</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></nav></header><main class="w-full pt-[120px] bg-surface min-h-[calc(100vh-120px)]"><div class="flex flex-col w-full">
+<!-- Status & Eyebrow Strip -->
+<section class="w-full bg-surface-container-low py-space-sm">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-xs">
+<div class="flex items-center gap-space-sm font-eyebrow text-eyebrow text-on-surface-variant nc-etiqueta">
+<span class="text-primary-container font-semibold">Base de conocimiento</span>
+<span class="text-outline-variant">/</span>
+<span>Soporte y documentación técnica</span>
+</div>
+<a class="inline-flex items-center gap-2.5 px-3 py-1 rounded-full bg-surface-container-lowest shadow-sm hover:shadow transition-shadow font-code-sm text-code-sm text-on-surface" data-path="estado-servicios" href="#">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse-dot"></span>
+<span class="font-medium">Red Soberana: 99.99% Uptime</span>
+<span class="text-on-surface-variant opacity-60">· Lima &amp; Miami</span>
+</a>
+</div>
+</section>
+<!-- Hero Section -->
+<section class="w-full bg-gradient-to-b from-surface-container-low via-surface-container to-surface py-space-xl sm:py-24">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col items-center text-center">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-eyebrow text-eyebrow mb-space-sm nc-etiqueta">
+<span class="material-symbols-outlined text-[16px]">support_agent</span>
+        Centro de asistencia NubeConecta
+      </div>
+<h1 class="font-display text-display sm:text-[48px] text-on-secondary-fixed tracking-tight max-w-3xl mb-space-md">
+        ¿En qué te ayudamos?
+      </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl mb-space-xl">
+        Guías operativas, resolución técnica paso a paso y arquitectura para agencias y revendedores de hosting en Perú y la región andina.
+      </p>
+<!-- Large Interactive Search Bar -->
+<div class="w-full max-w-3xl bg-surface-container-lowest rounded-xl shadow-lg p-2 flex flex-col sm:flex-row items-center gap-2">
+<div class="flex items-center gap-space-sm w-full px-space-sm">
+<span class="material-symbols-outlined text-primary-container text-[24px]">search</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none py-3" id="help-search-input" placeholder="Busca: factura SUNAT, dominio .pe, suspensión cPanel, detracciones..." type="text"/>
+</div>
+<div class="flex items-center gap-2 w-full sm:w-auto justify-end px-2">
+<span class="hidden sm:inline-block font-code-sm text-code-sm bg-surface-container px-2 py-1 rounded text-on-surface-variant">⌘K</span>
+<button class="w-full sm:w-auto h-11 px-6 rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold transition-colors flex items-center justify-center gap-1 shadow-sm" type="button">
+<span>Buscar</span>
+</button>
+</div>
+</div>
+<!-- Quick query chips -->
+<div class="flex flex-wrap items-center justify-center gap-2 mt-space-md font-body-sm text-body-sm text-on-surface-variant">
+<span class="font-medium text-on-surface">Consultas frecuentes:</span>
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-high transition-colors text-primary-container font-code-sm text-code-sm shadow-sm" onclick="setSearch('certificados SSL/TLS')" type="button">
+          certificados SSL
+        </button>
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-high transition-colors text-primary-container font-code-sm text-code-sm shadow-sm" onclick="setSearch('detracciones SPOT')" type="button">
+          detracciones SPOT
+        </button>
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-high transition-colors text-primary-container font-code-sm text-code-sm shadow-sm" onclick="setSearch('suspensión automática')" type="button">
+          suspensión cPanel
+        </button>
+<button class="px-3 py-1 rounded-full bg-surface-container-lowest hover:bg-surface-container-high transition-colors text-primary-container font-code-sm text-code-sm shadow-sm" onclick="setSearch('registro de dominios .pe')" type="button">
+          dominios .pe
+        </button>
+</div>
+</div>
+</section>
+<!-- 6 Category Cards Grid -->
+<section class="w-full py-space-xl bg-surface">
+<div class="max-w-[1280px] mx-auto px-margin">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-space-xl">
+<div>
+<span class="font-eyebrow text-eyebrow text-primary-container font-semibold block mb-1 nc-etiqueta">Módulos de soporte</span>
+<h2 class="font-headline-lg text-headline-lg text-on-secondary-fixed">Explora por área técnica</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md mt-2 md:mt-0">
+          Documentación estructurada para cada etapa de tu ciclo de provisión y soporte a clientes.
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+<!-- 1. Primeros pasos -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">terminal</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                14 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Primeros pasos
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Configuración inicial de tu marca blanca, servidores cPanel/WHM y DNS soberanos en territorio peruano.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+<!-- 2. Facturación y cobros -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">receipt_long</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                22 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Facturación y cobros
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Emisión de comprobantes SUNAT, sincronización OSE, detracciones SPOT (12%) y pasarelas de cobro locales.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+<!-- 3. Clientes y servicios -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">dns</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                18 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Clientes y servicios
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Aprovisionamiento automático en tiempo real, upgrade instantáneo de recursos y suspensión por impago.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+<!-- 4. Portal del cliente -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">dashboard_customize</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                12 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Portal del cliente
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Personalización de subdominio CNAME, identidad gráfica white-label, plantillas CSS y control de accesos.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+<!-- 5. Web y WordPress -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">integration_instructions</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                16 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Web y WordPress
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Instalación del plugin de catálogo, buscador de dominios .pe para WooCommerce y sincronización Gutenberg.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+<!-- 6. Cuenta y seguridad -->
+<a class="group bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all flex flex-col justify-between" href="#faq-section">
+<div>
+<div class="flex items-center justify-between mb-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-on-primary transition-colors">
+<span class="material-symbols-outlined text-[26px]">verified_user</span>
+</div>
+<span class="font-code-sm text-code-sm bg-surface-container-low text-primary-container font-semibold px-2.5 py-1 rounded-full">
+                10 artículos
+              </span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed group-hover:text-primary-container transition-colors mb-space-xs">
+              Cuenta y seguridad
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Autenticación 2FA, roles de operadores, certificados SSL automáticos y retención de snapshots locales.
+            </p>
+</div>
+<div class="mt-space-md pt-space-sm flex items-center text-primary font-body-sm text-body-sm font-semibold gap-1 group-hover:translate-x-1 transition-transform">
+<span>Ver artículos</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</div>
+</a>
+</div>
+</div>
+</section>
+<!-- Interactive Infrastructure Metric / Visual Strip -->
+<section class="w-full bg-surface-container-low py-space-lg">
+<div class="max-w-[1280px] mx-auto px-margin">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col lg:flex-row items-center justify-between gap-space-lg">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-tertiary-container/10 text-tertiary-container flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[28px]">speed</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-secondary-fixed">SLA de Soporte Crítico: 15 minutos</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Ingenieros de Nivel 2 y 3 basados en Perú con acceso directo al hipervisor KVM.</div>
+</div>
+</div>
+<div class="flex items-center gap-space-lg flex-wrap">
+<div class="flex flex-col">
+<span class="font-code-sm text-code-sm text-on-surface-variant nc-etiqueta">Tiempo de primera respuesta</span>
+<span class="font-headline-sm text-headline-sm font-bold text-primary-container">4 min 12s</span>
+</div>
+<div class="flex flex-col">
+<span class="font-code-sm text-code-sm text-on-surface-variant nc-etiqueta">Satisfacción CSAT</span>
+<span class="font-headline-sm text-headline-sm font-bold text-tertiary">99.4%</span>
+</div>
+<div class="flex flex-col">
+<span class="font-code-sm text-code-sm text-on-surface-variant nc-etiqueta">Resolución L1 IA</span>
+<span class="font-headline-sm text-headline-sm font-bold text-secondary">78.2%</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- FAQ Section (12 items balanced across 2 columns) -->
+<section class="w-full py-space-xl sm:py-24 bg-surface" id="faq-section">
+<div class="max-w-[1280px] mx-auto px-margin">
+<div class="text-center max-w-3xl mx-auto mb-space-xl">
+<span class="font-eyebrow text-eyebrow text-primary-container font-semibold nc-etiqueta">Base de respuestas</span>
+<h2 class="font-headline-lg text-headline-lg text-on-secondary-fixed mt-1 mb-space-xs">
+          Preguntas frecuentes por categoría
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Soluciones directas a los interrogantes técnicos y normativos más consultados por agencias asociadas.
+        </p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-space-lg items-start">
+<!-- Columna 1 -->
+<div class="flex flex-col gap-space-md">
+<!-- Accordion 1 (Default Open) -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-1')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Primeros pasos</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Cuánto tiempo toma tener mi portal de hosting white-label funcionando?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200 rotate-180" id="faq-icon-faq-1">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md block font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-1">
+<p class="mb-space-xs">
+                El aprovisionamiento del entorno se completa en menos de <strong>10 minutos</strong>. Solo requieres apuntar un registro CNAME en la zona DNS de tu dominio corporativo (por ejemplo: <code class="font-code-sm text-code-sm bg-surface-container px-1 py-0.5 rounded text-on-surface">clientes.tuempresa.pe</code>) hacia nuestros servidores en Lima.
+              </p>
+<div class="p-space-sm rounded-lg bg-surface-container-low mt-space-sm flex items-start gap-2">
+<span class="material-symbols-outlined text-tertiary text-[20px] mt-0.5">check_circle</span>
+<span class="font-body-sm text-body-sm text-on-surface">El certificado SSL Let's Encrypt Wildcard se genera y renueva en segundo plano sin intervención técnica.</span>
+</div>
+</div>
+</div>
+<!-- Accordion 2 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-2')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Facturación</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Cómo se reportan las facturas y boletas a la SUNAT de forma automática?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-2">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-2">
+<p>
+                NubeConecta incluye un conector nativo con los principales OSE autorizados (OpenFactura, Nubefact, Facturador directo). Cada vez que una pasarela liquida el cobro, el sistema valida el RUC/DNI en línea, genera el archivo XML con firma electrónica y envía el PDF timbrado al correo de tu cliente.
+              </p>
+</div>
+</div>
+<!-- Accordion 3 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-3')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Facturación</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Qué sucede si mi cliente abona con detracción SPOT del Banco de la Nación?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-3">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-3">
+<p>
+                Para facturas de servicios cloud superiores a S/ 700 sujetas a la detracción del 12% (Código de bien/servicio SUNAT 022), el portal emite la factura con la leyenda legal y habilita un botón específico para que tu cliente cargue la constancia de depósito del Banco de la Nación sin bloquear la reactivación del servicio.
+              </p>
+</div>
+</div>
+<!-- Accordion 4 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-4')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Servicios y cPanel</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿NubeConecta suspende automáticamente una cuenta de cPanel por falta de pago?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-4">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-4">
+<p>
+                Sí, puedes definir una regla de tolerancia (por defecto 3 días de gracia). Vencido el plazo, se ejecuta el comando de suspensión mediante la API de WHM sin borrar datos. En cuanto el cliente abona su factura pendiente, la reactivación es 100% instantánea.
+              </p>
+</div>
+</div>
+<!-- Accordion 5 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-5')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Dominios</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Puedo vender dominios peruanos (.pe, .com.pe) con activación inmediata?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-5">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-5">
+<p>
+                Contamos con integración EPP automatizada con el registro de Punto.pe. Los dominios con extensión territorial peruana se delegan y registran en cuestión de segundos, asignando DNS personalizados según el paquete que elija tu usuario.
+              </p>
+</div>
+</div>
+<!-- Accordion 6 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-6')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Portal marca blanca</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Mis clientes finales verán el nombre de NubeConecta en algún correo o panel?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-6">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-6">
+<p>
+                Absolutamente no. La solución es 100% white-label. Servidores de correo saliente SMTP, cabeceras técnicas, certificados SSL, URLs y plantillas transaccionales portan única y exclusivamente el logotipo y los datos fiscales de tu agencia.
+              </p>
+</div>
+</div>
+</div>
+<!-- Columna 2 -->
+<div class="flex flex-col gap-space-md">
+<!-- Accordion 7 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-7')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Portal y dominio</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Puedo utilizar mi propio certificado SSL y dominio para el portal de clientes?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-7">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-7">
+<p>
+                Sí. Puedes emplear tus propios certificados SSL de validación extendida (EV) o permitir que nuestro cluster aprovisione de manera transparente un certificado ECDSA de 256 bits sin costo adicional.
+              </p>
+</div>
+</div>
+<!-- Accordion 8 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-8')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">WordPress</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Cómo se integra el buscador de dominios en mi sitio de WordPress existente?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-8">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-8">
+<p>
+                Proveemos un plugin ligero para WordPress (disponible en el panel de NubeConecta) con shortcodes y bloques para Gutenberg/Elementor. Permite añadir una barra de consulta WHOIS conectada en vivo que redirige al checkout con la moneda correcta (S/ o US$).
+              </p>
+</div>
+</div>
+<!-- Accordion 9 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-9')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">WordPress</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Es compatible con WooCommerce o funciona de forma autónoma?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-9">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-9">
+<p>
+                Funciona tanto de forma independiente como integrado con WooCommerce. Si prefieres no mantener pasarelas complejas en WordPress, el portal gestiona el ciclo completo de pedidos, cobros recurrentes y SUNAT de forma desacoplada y veloz.
+              </p>
+</div>
+</div>
+<!-- Accordion 10 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-10')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Seguridad</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Qué nivel de acceso requiere NubeConecta sobre mi servidor cPanel/WHM?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-10">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-10">
+<p>
+                Únicamente requiere un API Token con permisos restringidos de creación de paquetes, suspensión y lectura de métricas de disco/ancho de banda. En ningún momento se requieren credenciales root de SSH para la operativa habitual.
+              </p>
+</div>
+</div>
+<!-- Accordion 11 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-11')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Seguridad y respaldo</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Dónde se almacenan las copias de seguridad y los comprobantes XML generados?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-11">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-11">
+<p>
+                Todos los comprobantes tributarios (XML y CDR) se preservan bajo almacenamiento inmutable durante un periodo mínimo de 5 años conforme al mandato legal de SUNAT. Las copias de seguridad de bases de datos se replican en dos zonas de disponibilidad andinas.
+              </p>
+</div>
+</div>
+<!-- Accordion 12 -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<button class="w-full text-left p-space-md flex items-start justify-between gap-space-sm hover:bg-surface-container-low transition-colors" onclick="toggleFaq('faq-12')" type="button">
+<div class="flex flex-col gap-1.5">
+<span class="font-code-sm text-code-sm text-primary-container font-semibold nc-etiqueta">Facturación</span>
+<span class="font-headline-sm text-headline-sm text-on-secondary-fixed text-base font-semibold">¿Se pueden emitir notas de crédito y notas de débito electrónicas ante cancelaciones?</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[22px] transition-transform duration-200" id="faq-icon-faq-12">expand_more</span>
+</button>
+<div class="px-space-md pb-space-md hidden font-body-md text-body-md text-on-surface-variant" id="faq-content-faq-12">
+<p>
+                Sí. Desde el módulo de facturación puedes revertir comprobantes emitiendo Notas de Crédito con motivo de catálogo SUNAT (anulación de la operación, descuento global o devolución), transmitiéndose de inmediato al OSE para su regularización fiscal.
+              </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Technical Assistance Visual Break / Context Panel -->
+<section class="w-full bg-surface-container-lowest py-space-xl">
+<div class="max-w-[1280px] mx-auto px-margin">
+<div class="bg-gradient-to-r from-surface-container-low to-surface-container-high rounded-xl p-space-xl flex flex-col md:flex-row items-center justify-between gap-space-lg">
+<div class="flex flex-col max-w-xl">
+<div class="flex items-center gap-2 text-primary font-semibold font-eyebrow text-eyebrow mb-1 nc-etiqueta">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+            Documentación para desarrolladores
+          </div>
+<h3 class="font-headline-md text-headline-md text-on-secondary-fixed">
+            ¿Construyes integraciones personalizadas?
+          </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-2">
+            Accede a nuestra especificación OpenAPI 3.1, SDK de Node.js/PHP y webhooks seguros para automatizar el ciclo de clientes desde tu propio backend.
+          </p>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<a class="h-11 px-5 rounded-lg bg-surface-container-lowest hover:bg-surface text-on-surface font-body-md text-body-md font-semibold flex items-center gap-2 shadow-sm transition-colors" data-path="documentacion" href="#">
+<span class="material-symbols-outlined text-[18px] text-primary-container">menu_book</span>
+<span>Ver API Docs</span>
+</a>
+<a class="h-11 px-5 rounded-lg bg-on-secondary-fixed hover:bg-inverse-surface text-on-primary font-body-md text-body-md font-semibold flex items-center gap-2 shadow-sm transition-colors" href="https://github.com" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">code</span>
+<span>Ejemplos en GitHub</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- "¿No encontraste la respuesta?" Assistance Band -->
+<section class="w-full py-space-xl bg-surface-container-low">
+<div class="max-w-[1280px] mx-auto px-margin">
+<div class="text-center max-w-2xl mx-auto mb-space-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-secondary-fixed">
+          ¿No encontraste la respuesta que buscabas?
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+          Nuestro equipo técnico de infraestructura y soporte en Lima está disponible 24/7 para asistirte en cada detalle operativo.
+        </p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+<!-- 1. Abrir un ticket -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="w-12 h-12 rounded-xl bg-surface-container text-primary-container flex items-center justify-center mb-space-md">
+<span class="material-symbols-outlined text-[26px]">confirmation_number</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed mb-space-xs">
+              Abrir un ticket
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">
+              Tiempo de respuesta promedio: menos de 15 min para prioridades de servidor y facturación.
+            </p>
+</div>
+<a class="h-11 w-full rounded-lg bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm" data-path="soporte-y-sla" href="#">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Crear ticket</span>
+</a>
+</div>
+<!-- 2. Escribir por WhatsApp -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="w-12 h-12 rounded-xl bg-surface-container text-tertiary flex items-center justify-center mb-space-md">
+<span class="material-symbols-outlined text-[26px]">chat</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed mb-space-xs">
+              Escribir por WhatsApp
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">
+              Atención directa por canal prioritario de lunes a domingo de 8:00 a 22:00 (PET - Hora de Lima).
+            </p>
+</div>
+<a class="h-11 w-full rounded-lg bg-tertiary-container hover:bg-tertiary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm" href="https://wa.me/51999999999" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[18px]">forum</span>
+<span>Chatear con soporte</span>
+</a>
+</div>
+<!-- 3. Ver videos y tutoriales -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+<div>
+<div class="w-12 h-12 rounded-xl bg-surface-container text-secondary flex items-center justify-center mb-space-md">
+<span class="material-symbols-outlined text-[26px]">smart_display</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-secondary-fixed mb-space-xs">
+              Ver videos y tutoriales
+            </h3>
+<p class="font-body-md text-body-md text-on-surface-variant mb-space-md">
+              Aprende visualmente con más de 24 lecciones guiadas de despliegue paso a paso y mejores prácticas.
+            </p>
+</div>
+<a class="h-11 w-full rounded-lg bg-surface-container hover:bg-surface-container-high text-on-secondary-fixed font-body-md text-body-md font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm" data-path="videos" href="#">
+<span class="material-symbols-outlined text-[18px]">play_circle</span>
+<span>Ir a la videoteca</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- Final CTA Banner (Navy High-Contrast) -->
+<section class="w-full bg-on-secondary-fixed text-on-primary py-space-xl sm:py-20 relative overflow-hidden">
+<!-- Subtle gradient shape background -->
+<div class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-primary/20 blur-3xl pointer-events-none"></div>
+<div class="absolute -left-24 -bottom-24 w-96 h-96 rounded-full bg-tertiary/20 blur-3xl pointer-events-none"></div>
+<div class="max-w-[1280px] mx-auto px-margin relative z-10">
+<div class="flex flex-col lg:flex-row items-center justify-between gap-space-xl">
+<div class="max-w-2xl text-center lg:text-left">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-variant/20 text-tertiary-fixed font-code-sm text-code-sm mb-space-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed animate-pulse-dot"></span>
+            Despliegue Inmediato sin Contratos Forzosos
+          </div>
+<h2 class="font-headline-lg text-headline-lg font-bold text-on-primary tracking-tight">
+            Comienza a vender hosting con tu marca hoy mismo
+          </h2>
+<p class="font-body-lg text-body-lg text-surface-variant mt-space-sm max-w-xl">
+            Prueba NubeConecta durante 14 días. Automatiza tu facturación SUNAT y conecta tus servidores cPanel en minutos.
+          </p>
+</div>
+<div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm">
+<a class="h-12 px-8 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center transition-all shadow-[0_4px_16px_rgba(0, 86, 178,0.3)]" data-path="registro" href="#">
+            Comenzar prueba gratis
+          </a>
+<a class="h-12 px-6 rounded-xl bg-secondary/30 hover:bg-secondary/50 text-on-primary font-body-md text-body-md font-medium flex items-center justify-center gap-2 transition-colors" href="https://wa.me/51999999999" rel="noopener noreferrer" target="_blank">
+<span class="material-symbols-outlined text-[20px]">chat</span>
+<span>Hablar con un asesor</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+</div>
+<script>
+  function toggleFaq(id) {
+    const content = document.getElementById('faq-content-' + id);
+    const icon = document.getElementById('faq-icon-' + id);
+    
+    if (content.classList.contains('hidden')) {
+      content.classList.remove('hidden');
+      content.classList.add('block');
+      icon.classList.add('rotate-180');
+    } else {
+      content.classList.remove('block');
+      content.classList.add('hidden');
+      icon.classList.remove('rotate-180');
+    }
+  }
+
+  function setSearch(query) {
+    const input = document.getElementById('help-search-input');
+    if (input) {
+      input.value = query;
+      input.focus();
+    }
+  }
+
+  // Keyboard shortcut listener for CMD+K / CTRL+K
+  document.addEventListener('keydown', function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      const input = document.getElementById('help-search-input');
+      if (input) {
+        input.focus();
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  });
+</script></main><a aria-label="Contactar por WhatsApp" class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-on-secondary-fixed hover:bg-primary-container text-on-primary flex items-center justify-center shadow-[0_8px_20px_rgba(5, 42, 81,0.25)] transition-all duration-200 hover:scale-105 active:scale-95" href="https://wa.me/51999999999" rel="noopener noreferrer" target="_blank"><span class="material-symbols-outlined text-[28px]">chat</span></a><footer class="w-full bg-on-secondary-fixed text-on-primary"><div class="max-w-[1280px] mx-auto px-margin pt-space-xl pb-space-lg"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-space-xl pb-space-xl border-b border-secondary/40"><div class="lg:col-span-2 flex flex-col items-start gap-space-md"><div class="flex items-center gap-space-sm"><img src="../assets/logo-nubeconecta-claro.png" alt="NubeConecta" class="h-8 w-auto" width="176" height="32"/></div><p class="font-body-md text-body-md text-surface-variant max-w-sm">Tu negocio de hosting, con tu marca. Infraestructura soberana y automatización cloud para agencias y MSPs en Perú y la región andina.</p><div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-tertiary/60 border border-tertiary-fixed/30 text-tertiary-fixed font-code-sm text-code-sm"><span class="w-2 h-2 rounded-full bg-tertiary-fixed animate-pulse-dot"></span><span>Todos los sistemas operativos</span></div></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Producto</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="facturacion-y-cobranza" href="#">Facturación y cobranza</a></li><li class="hover:text-on-primary transition-colors"><a data-path="portal-del-cliente" href="#">Portal del cliente</a></li><li class="hover:text-on-primary transition-colors"><a data-path="soporte-y-sla" href="#">Soporte y SLA</a></li><li class="hover:text-on-primary transition-colors"><a data-path="mapa-de-servicios" href="#">Mapa de servicios</a></li><li class="hover:text-on-primary transition-colors"><a data-path="asistente-ia" href="#">Asistente IA</a></li><li class="hover:text-on-primary transition-colors"><a data-path="webs-conectadas" href="#">Webs conectadas</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Qué vender</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="reseller-cpanel" href="#">Reseller cPanel NVMe</a></li><li class="hover:text-on-primary transition-colors"><a data-path="vps-administrados" href="#">VPS administrados</a></li><li class="hover:text-on-primary transition-colors"><a data-path="cloud-empresarial" href="#">Cloud empresarial</a></li><li class="hover:text-on-primary transition-colors"><a data-path="dominios-pe" href="#">Dominios .PE y gTLD</a></li><li class="hover:text-on-primary transition-colors"><a data-path="certificados-ssl" href="#">Certificados SSL / TLS</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Recursos</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant"><li class="hover:text-on-primary transition-colors"><a data-path="videos" href="#">Videos y tutoriales</a></li><li class="hover:text-on-primary transition-colors"><a data-path="blog" href="#">Blog de infraestructura</a></li><li class="hover:text-on-primary transition-colors"><a data-path="documentacion" href="#">API y documentación</a></li><li class="hover:text-on-primary transition-colors"><a data-path="estado-servicios" href="#">Estado de red en vivo</a></li><li class="hover:text-on-primary transition-colors"><a data-path="ayuda" href="#">Centro de ayuda</a></li></ul></div><div class="flex flex-col gap-space-sm"><h4 class="font-eyebrow text-eyebrow text-surface-variant font-semibold nc-etiqueta">Legal y empresa</h4><ul class="flex flex-col gap-2 font-body-sm text-body-sm text-surface-variant mb-space-sm"><li class="hover:text-on-primary transition-colors"><a data-path="sobre-nosotros" href="#">Sobre NubeConecta</a></li><li class="hover:text-on-primary transition-colors"><a data-path="terminos-servicio" href="#">Términos del servicio</a></li><li class="hover:text-on-primary transition-colors"><a data-path="politica-privacidad" href="#">Privacidad de datos</a></li><li class="hover:text-on-primary transition-colors"><a data-path="sla-garantia" href="#">Acuerdos SLA 99.9%</a></li></ul><a class="p-3 border border-surface-variant/40 rounded-xl bg-secondary/20 hover:bg-secondary/40 transition-colors flex items-center gap-space-sm" data-path="libro-de-reclamaciones" href="#"><span class="material-symbols-outlined text-surface-variant text-[24px]">menu_book</span><div class="flex flex-col"><span class="font-body-sm text-body-sm font-semibold text-on-primary leading-tight">Libro de</span><span class="font-body-sm text-body-sm text-surface-variant leading-tight">Reclamaciones</span></div></a></div></div><div class="pt-space-md flex flex-col md:flex-row items-center justify-between gap-space-sm font-code-sm text-code-sm text-surface-variant"><div class="text-center md:text-left"><span>© 2026 NubeConecta · Grupo de Soluciones Creativas S.A.C. · RUC 20607431117</span></div><div class="flex items-center gap-space-md"><a aria-label="LinkedIn" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">share</span></a><a aria-label="GitHub de integración" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">code</span></a><a aria-label="Canal de soporte" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">forum</span></a><a aria-label="RSS de estado" class="text-surface-variant hover:text-on-primary transition-colors" href="#"><span class="material-symbols-outlined text-[18px]">rss_feed</span></a></div></div></div></footer><script>
+(function(){
+ var rules=[
+  [/^(precios|ver planes|comparar todos los planes|ver comparaci[oó]n completa)/i,'precios.html'],
+  [/^(videos|ver todos los videos|ver demo en video|videos y tutoriales)/i,'videos.html'],
+  [/^(blog|ver todos los art[ií]culos)$/i,'blog.html'],
+  [/^(ayuda|centro de ayuda|ver el centro de ayuda)/i,'ayuda.html'],
+  [/libro de reclamaciones/i,'libro-de-reclamaciones.html'],
+  [/^(prueba gratis|empieza gratis|empezar gratis|empezar|crear mi cuenta|probar gratis|comenzar prueba)/i,'registro.html'],
+  [/^(inicio|nubeconecta|nube ?conecta)$/i,'inicio.html']
+ ];
+ function txt(el){return (el.innerText||el.textContent||'').replace(/\s+/g,' ').replace(/^(arrow_\w+|play_circle|menu_book|chat|expand_more|hub|cloud)\s*/,'').replace(/\s*(arrow_forward|arrow_right_alt|expand_more|east|north_east)$/,'').trim();}
+ document.querySelectorAll('a,button').forEach(function(el){
+  if(el.closest('form')&&el.type==='submit')return;
+  var h=el.getAttribute('href'); if(h&&h!=='#'&&!/^#/.test(h))return;
+  var t=txt(el), dest=null;
+  for(var i=0;i<rules.length;i++){if(rules[i][0].test(t)){dest=rules[i][1];break;}}
+  if(!dest && el.closest('header') && /nubeconecta/i.test(t)) dest='inicio.html';
+  if(!dest && el.closest('article') && /blog|recursos/i.test(document.title)) dest='articulo.html';
+  if(!dest)return;
+  if(el.tagName==='A'){el.setAttribute('href',dest);}else{el.addEventListener('click',function(e){e.preventDefault();location.href=dest;});}
+ });
+ document.querySelectorAll('article').forEach(function(a){ if(!/art[ií]culo|blog|recursos/i.test(document.title+a.closest('section')?.innerText.slice(0,80)))return; a.style.cursor='pointer'; a.addEventListener('click',function(){ if(!/articulo/.test(location.pathname)) location.href='articulo.html';}); });
+})();
+</script>
+
+<script>
+/* Prototipo unificado NubeConecta: conecta la web comercial con el panel y el portal.
+   La web vende NubeConecta a proveedores: registrarse o iniciar sesión lleva al panel del proveedor. */
+(function(){
+  var PANEL='../../panel.html', PORTAL='../../portal.html';
+  function go(el,dest){ if(el.tagName==='A'){el.setAttribute('href',dest);} else {el.addEventListener('click',function(e){e.preventDefault();location.href=dest;});} }
+  document.querySelectorAll('a,button').forEach(function(el){
+    var p=el.getAttribute('data-path')||'', t=(el.textContent||'').replace(/\s+/g,' ').trim();
+    if(el.closest('form')&&el.type==='submit')return;
+    if(p==='login'||/^(iniciar sesi[oó]n|ingresar|acceder al panel)$/i.test(t)) go(el,PANEL);
+    else if(p==='portal-del-cliente') go(el,PORTAL);
+  });
+  document.querySelectorAll('form').forEach(function(f){
+    if(!/registro/.test(location.pathname))return;
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.checkValidity()){f.reportValidity();return;}
+      try{sessionStorage.setItem('nc-proto-registro','1');}catch(_){}
+      location.href=PANEL+'#inicio';
+    });
+  });
+})();
+</script>
+</body></html>

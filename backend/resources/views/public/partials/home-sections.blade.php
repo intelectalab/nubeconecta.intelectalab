@@ -418,35 +418,35 @@
 </div>
 <!-- Nodes Flow -->
 <div class="flex flex-col gap-2 font-body-sm text-body-sm">
-<div class="p-3 rounded-lg bg-surface-container-low flex items-center justify-between">
+<div class="p-3 rounded-lg bg-surface-container-low flex items-center justify-between gap-3">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[18px]">public</span>
 <span class="font-medium text-on-secondary-fixed">Dominio .pe</span>
 </div>
 <span class="font-code-sm text-[12px] text-secondary">Punto.pe EPP</span>
 </div>
-<div class="ml-6 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between py-1">
+<div class="ml-6 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between gap-3 py-1">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[18px]">alt_route</span>
 <span class="font-medium text-on-secondary-fixed">Cloudflare DNS</span>
 </div>
 <span class="font-code-sm text-[12px] text-secondary">Anycast Pro</span>
 </div>
-<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between py-1">
+<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between gap-3 py-1">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[18px]">memory</span>
 <span class="font-medium text-on-secondary-fixed">Servidor VPS</span>
 </div>
 <span class="font-code-sm text-[12px] text-secondary">Hetzner Cloud CPX31</span>
 </div>
-<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between py-1">
+<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between gap-3 py-1">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[18px]">mail</span>
 <span class="font-medium text-on-secondary-fixed">Correo Corporativo</span>
 </div>
 <span class="font-code-sm text-[12px] text-secondary">Google Workspace (15 lic.)</span>
 </div>
-<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between py-1">
+<div class="ml-12 pl-4 border-l-2 border-primary-container/30 flex items-center justify-between gap-3 py-1">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[18px]">verified</span>
 <span class="font-medium text-on-secondary-fixed">Certificado SSL</span>

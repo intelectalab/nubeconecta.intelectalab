@@ -130,8 +130,12 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | Key | Descripción | Defecto | Niveles | Edita |
 |---|---|---|---|---|
 | `billing.invoice_generation_days` | Días de anticipación con que se genera la factura en borrador antes de la próxima fecha de facturación de la suscripción. | `30` | global, brand, product, customer, contract | admin |
+| `billing.initial_invoice_due_days` | Días de plazo de pago de la factura inicial de un pedido, contados desde su emisión (0 = vence el mismo día). Las renovaciones vencen en la fecha de renovación. | `7` | global | admin, finance |
 | `billing.invoice_generation_days_by_cycle` | Días de anticipación por ciclo de facturación (clave = ciclo del plan). Un ciclo sin valor usa billing.invoice_generation_days. | `{}` | global, brand, product, customer, contract | admin |
-| `billing.invoice_consolidation` | Consolidar los servicios del cliente que vencen en la misma ventana en una factura, o emitir una factura por servicio. | null (por definir) | global, customer | admin |
+| `billing.invoice_consolidation` | Cómo se factura al cliente: consolidar los servicios que vencen en la misma ventana, una factura por servicio en su fecha, o fecha única anual (todos los servicios anuales juntos en un mismo día y mes). | null (por definir) | global, customer | admin |
+| `billing.unified_date.cycles` | Ciclos de suscripción que entran en la factura de fecha única; los demás siguen en su propia fecha. | `["annual","biennial","triennial"]` | global, customer | admin, finance |
+| `billing.unified_date.charge_alignment` | Cobrar el tramo prorrateado al alinear los servicios a la fecha única; en falso se alinea sin cobro (cortesía). | `true` | global, customer | admin, finance |
+| `billing.unified_date.min_prorated_days` | Si a un servicio nuevo le faltan menos de estos días para la fecha única, su primera factura cubre además el año siguiente completo. | `30` | global, customer | admin, finance |
 | `billing.consolidation_window_days` | Tamaño de la ventana, en días, dentro de la cual los vencimientos se consolidan en una sola factura. | null (por definir) | global, customer | admin |
 | `billing.currencies` | Monedas activas para documentos de venta. | `["PEN","USD"]` | global | admin |
 | `billing.exchange_rate.source` | Fuente del tipo de cambio diario. | `sunat` | global | admin |
@@ -179,6 +183,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `services.suspension.exempt` | Exento de suspensión automática (sigue recibiendo avisos). | `false` | global, product, customer, contract | admin |
 | `domains.customer_notice_days` | Días antes del vencimiento comercial en que se avisa al cliente. | `[30,15,7,3]` | global, brand, product, customer, contract | admin, finance |
 | `domains.internal_notice_days` | Días antes de la expiración real en el registrador en que se avisa internamente. | `[30,15,7,3]` | global, brand, product | admin |
+| `domains.covered_renewal_days_before` | Días antes de la fecha real en el registrador en que se renueva un dominio cuya fecha comercial ya la cubre (renovación interna sin factura al cliente). | `15` | global, product | admin |
 | `domains.sync_frequency` | Frecuencia de sincronización con registradores. | `daily` | global | admin |
 | `domains.transfer_out.min_days_since_registration_or_transfer` | Días posteriores al registro o a una transferencia en que no se acepta una transferencia de salida (las reglas de tld_rules prevalecen). | `60` | global | admin |
 | `domains.owner_change.transfer_lock_days` | Días de bloqueo de transferencia que se avisan al cambiar el titular de un dominio genérico. | `60` | global | admin |
@@ -191,6 +196,12 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `mail.dns_checks.frequency` | Frecuencia de verificación de MX, SPF, DKIM y DMARC y lectura de certificados publicados. | `daily` | global | admin |
 | `providers.account_renewal_notice_days` | Días antes de la renovación de cada cuenta de proveedor en que se avisa internamente. | `[30,7]` | global | admin |
 | `inventory.capacity_thresholds` | Umbrales de uso de nodos y planes que generan alerta. | `[70,85,95]` | global, product | admin |
+| `inventory.vps.auto_provisioning.enabled` | Crear por API el VPS o dedicado vendido cuando el plan tiene proveedor con conector y cuenta de reventa; si es false, cada venta crea una tarea manual con el procedimiento. | `false` | global, product | admin |
+| `inventory.vps.ready_timeout_minutes` | Minutos que se espera a que un servidor recién comprado tenga IP y esté encendido; al vencer, el pedido pasa a revisión manual con alerta (los pedidos de OVHcloud usan el triple). | `30` | global, product | admin |
+| `inventory.vps.catalog_sync_frequency` | Frecuencia con que se leen de cada proveedor los planes, imágenes, regiones y costos de los servidores que se venden. | `weekly` | global | admin |
+| `inventory.vps.cost_change_alert_percent` | Variación del costo de un plan en el proveedor que genera alerta de margen sobre los planes vendidos con ese origen. | `5` | global, product | admin |
+| `inventory.vps.destroy_check_hours` | Horas después de la baja de un servicio en que se comprueba que su servidor ya no existe en el proveedor; si sigue, alerta (un servidor por hora apagado se sigue cobrando). | `24` | global | admin |
+| `inventory.storage.quota_alert_percent` | Porcentaje de la cuota de un plan de almacenamiento de objetos que genera alerta y una tarea para ampliar el plan o facturar el excedente. | `90` | global, product, customer | admin |
 | `cloud.budget_thresholds` | Umbrales del presupuesto mensual por proyecto cloud que generan alerta. | `[80,100]` | global, customer, contract | admin |
 | `cloud.tagging.required_keys` | Etiquetas obligatorias para asignar un recurso cloud. | `["customer","project","environment"]` | global | admin |
 | `saas.limit_alert_percent` | Porcentaje de uso del límite de un plan SaaS (usuarios, almacenamiento) que genera alerta. | null | global, product | admin |
@@ -205,7 +216,15 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `helpdesk.departments` | Departamentos a los que se asigna un ticket (columna tickets.department). | `["support","billing","sales"]` | global, brand | admin |
 | `helpdesk.categories` | Categorías de ticket para reportes (columna tickets.category). | null (por definir) | global, brand | admin |
 | `helpdesk.attachments.retention_months` | Meses de retención de adjuntos de tickets. | `12` | global | admin |
+| `helpdesk.auto_reply.enabled` | Responder automáticamente al cliente al recibir un ticket, con su número y el plazo de la primera respuesta según el SLA (plantilla ticket.received). No cuenta como primera respuesta. | `true` | global, brand | admin, support |
+| `helpdesk.auto_reply.channels` | Canales de origen del ticket que reciben la respuesta automática. Los tickets creados por el personal o por monitoreo nunca la reciben. | `["email","portal","whatsapp","web_form","assistant"]` | global, brand | admin, support |
+| `helpdesk.assignment.mode` | Asignación automática de tickets nuevos a una persona del departamento: manual (nadie, se asigna a mano), por turnos o a quien tenga menos tickets abiertos. | `least_loaded` | global, brand | admin |
+| `helpdesk.assignment.department_by_type` | Departamento al que entra un ticket según su tipo cuando llega sin departamento (correo, portal, WhatsApp, formulario web, asistente, panel del proveedor). | JSON, ver detalle | global, brand | admin |
+| `helpdesk.critical_alert.enabled` | Avisar al instante cuando entra un ticket crítico o un ticket sube a prioridad crítica. | `true` | global, brand | admin |
+| `helpdesk.critical_alert.extra_recipients` | Destinatarios adicionales del aviso de ticket crítico (roles o usuarios), además del responsable asignado y de las personas del departamento. | `[]` | global, brand | admin |
+| `helpdesk.critical_alert.channels` | Canales del aviso de ticket crítico al personal: correo y notificación dentro del panel (portal); WhatsApp exige plantilla aprobada por Meta y teléfono del usuario. | `["email","portal"]` | global | admin |
 | `service_map.metrics_frequency` | Frecuencia de lectura de consumo de los componentes. | `daily` | global | admin |
+| `portal.login_branding` | Branding del panel izquierdo del login de clientes (un solo login global): logo, textos, beneficios y colores. Los campos vacíos usan el valor por defecto; se sanea antes de servirse en el endpoint público. | JSON, ver detalle | global | admin |
 | `portal.show_provider_name` | Mostrar al cliente el nombre real del proveedor en lugar de solo la marca propia. | `false` | global, brand, customer | admin |
 | `portal.actions.cpanel_login.enabled` | Acción del cliente: entrar a su cPanel con sesión temporal. | `true` | global, customer | admin |
 | `portal.actions.usage_view.enabled` | Acción del cliente: ver consumo y características. | `true` | global, customer | admin |
@@ -213,6 +232,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `portal.actions.server_reboot.enabled` | Acción del cliente: solicitar reinicio de servidor (soporte aprueba, el sistema ejecuta). | `false` | global, customer | admin |
 | `sales.lead.followup_alert_days` | Días sin seguimiento tras los cuales un prospecto abierto genera alerta. | null (por definir) | global, brand | admin |
 | `sales.quote.validity_days` | Vigencia por defecto de una cotización. | null (por definir) | global, brand, product | admin |
+| `sales.project_quotes.support_days_per_phase` | Días de soporte por correo después de entregar cada fase de un proyecto a medida; cada propuesta puede cambiarlo. | `7` | global, brand | admin |
+| `sales.project_quotes.golive_support_months` | Meses de soporte después de la salida en vivo de un proyecto a medida; cada propuesta puede cambiarlo. | `3` | global, brand | admin |
 | `sales.referral_commission_percent` | Comisión por defecto para enlaces de referido (se copia a referral_links.commission_rate al crear el enlace). | null (por definir) | global, product | admin |
 | `contracts.expiry_notice_days` | Días antes del fin del contrato en que se avisa. | null (por definir) | global, brand, product, contract | admin, documentation |
 | `contracts.account_handover.notice_days` | Días antes del fin del periodo de una cuenta administrada en que se avisa y se programa la entrega. | null (por definir) | global, contract | admin, documentation |
@@ -220,6 +241,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `security.login_max_attempts` | Intentos fallidos de inicio de sesión antes de bloquear temporalmente la cuenta. | `5` | global | admin |
 | `security.login_lockout_minutes` | Minutos de bloqueo tras superar security.login_max_attempts. | `15` | global | admin |
 | `security.mfa.required_for_staff` | Segundo factor obligatorio para el personal (tipo de usuario staff), salvo que security.mfa.required_by_role diga otra cosa para el rol. | `true` | global | admin |
+| `security.mfa.required_for_admin` | Segundo factor obligatorio para las cuentas con rol admin. Por defecto activo; desactivarlo baja la seguridad de todos los administradores. | `true` | global | admin |
 | `security.mfa.required_for_customers` | Segundo factor obligatorio para los usuarios de clientes (tipo de usuario customer), salvo que security.mfa.required_by_role diga otra cosa para el rol. | `false` | global, customer | admin |
 | `security.vault.reveal_limit_per_hour` | Límite de revelaciones de secretos por usuario y por hora. | `10` | global | admin |
 | `security.sensitive_action_mfa_max_age_minutes` | Antigüedad máxima del MFA para revelar un acceso, ejecutar en un servidor o autorizar un reembolso. | `10` | global | admin |
@@ -276,8 +298,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `system.backup.rpo_minutes` | Objetivo de pérdida máxima de datos (RPO) del propio sistema, en minutos. | null (por definir) | global | admin |
 | `system.backup.rto_minutes` | Objetivo de tiempo de recuperación (RTO) del propio sistema en otro servidor, en minutos. | null (por definir) | global | admin |
 | `system.dr_test.frequency_days` | Cada cuántos días debe registrarse una prueba del plan de recuperación; al vencer se crea una tarea para soporte. | `90` | global | admin |
-| `portal.central_identity` | Cómo se ve el sistema central para un cliente que llega desde la web de la marca: identidad de AlojamientoPlus con la marca de origen en el encabezado (central_brand) o identidad de su marca dentro del dominio central (origin_brand). | `central_brand` | global, brand | admin |
-| `system.central_domains` | Subdominios del sistema central en alojamientoplus.com: portal y compra, panel interno y API. | `{"portal":null,"admin":null,"api":null}` | global | admin |
+| `portal.central_identity` | Cómo se ve el sistema central para un cliente que llega desde la web de la marca: identidad de NubeConecta con la marca de origen en el encabezado (central_brand) o identidad de su marca dentro del dominio central (origin_brand). | `central_brand` | global, brand | admin |
+| `system.central_domains` | Subdominios del sistema central en nubeconecta.com: portal y compra, panel interno y API. | `{"portal":null,"admin":null,"api":null}` | global | admin |
 | `web_connector.cache_ttl_seconds` | Segundos que el plugin Hub Connector guarda en caché lo que lee del sistema antes de volver a pedirlo; un aviso de invalidación la renueva al instante. | `600` | global, brand | admin |
 | `web_connector.stale_max_hours` | Horas durante las que el plugin sigue mostrando la última copia si el sistema no responde; pasado ese plazo muestra un aviso con los datos de contacto. | `72` | global | admin |
 | `web_connector.token_expiry_days` | Días de vigencia de un token de solo lectura del plugin; 0 = sin vencimiento (se revoca a mano). | `365` | global | admin |
@@ -321,6 +343,36 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `web_connector.whois.public_fields` | Campos del WHOIS público que se muestran de un dominio registrado; nunca nombre, correo, teléfono ni dirección del titular aunque el registro los publique. | JSON, ver detalle | global | admin |
 | `web_connector.whois.suggestions_max` | Máximo de sugerencias de nombres y extensiones alternativas por búsqueda. | `8` | global | admin |
 | `web_connector.whois.retention_days` | Días que se conservan las consultas WHOIS (whois_lookups) antes de purgarlas. | null (por definir) | global | admin |
+| `tenancy.trial_days` | Días de prueba gratuita de un proveedor nuevo. | `14` | global | admin |
+| `tenancy.trial_reminder_days` | Días antes del fin de la prueba en que se avisa al administrador del proveedor. | `[7,3,1]` | global | admin |
+| `tenancy.past_due_grace_days` | Días que una cuenta morosa sigue operando antes de suspenderse. | `7` | global | admin |
+| `tenancy.suspended_to_cancel_days` | Días suspendida tras los que la cuenta pasa a cancelada. | `30` | global | admin |
+| `tenancy.signup.auto_approve` | Aprovisiona la cuenta al verificar el correo, sin revisión de ventas. | `true` | global | admin |
+| `tenancy.signup.email_token_hours` | Horas de vigencia del enlace de verificación del correo del registro. | `48` | global | admin |
+| `tenancy.signup.verify_url` | Página de la web comercial a la que lleva el enlace del correo de verificación del registro (se agrega ?token=). | `https://nubeconecta.com/registro/verificar` | global | admin |
+| `tenancy.signup.reserved_subdomains` | Subdominios que nadie puede registrar. | JSON, ver detalle | global | admin |
+| `tenancy.signup.limit_per_ip_per_hour` | Registros por IP (por su HMAC) y hora desde la web comercial. | `5` | global | admin |
+| `tenancy.signup.block_disposable_emails` | Rechaza correos de dominios desechables en el registro. | `true` | global | admin |
+| `tenancy.usage.warning_percent` | Porcentaje del límite del plan desde el que se avisa al proveedor. | `90` | global | admin |
+| `tenancy.usage.over_limit_grace_days` | Días para subir de plan o sumar bloques tras superar un límite; nunca se borran ni bloquean datos. | `7` | global | admin |
+| `tenancy.platform_domain` | Dominio base de los subdominios de los proveedores. | `nubeconecta.com` | global | admin |
+| `tenancy.domains.dns_check_minutes` | Cada cuántos minutos se verifican los dominios propios pendientes. | `15` | global | admin |
+| `tenancy.domains.max_custom_domains` | Dominios propios por proveedor para el panel y el portal. | `2` | global | admin |
+| `tenancy.domains.verification_max_hours` | Horas de verificación antes de marcar un dominio propio como fallido. | `72` | global | admin |
+| `tenancy.offboarding.export_retention_days` | Días que la exportación de datos de una cuenta cancelada queda disponible antes del cierre. | `30` | global | admin |
+| `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | null (por definir) | global | admin |
+| `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
+| `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
+| `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | JSON, ver detalle | global | admin |
+| `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
+| `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
+| `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |
+| `web_connector.site_templates.preview_hours` | Horas que vive el sitio de vista previa de una plantilla sin publicar. | `72` | global | admin |
+| `web_connector.site_templates.max_attempts` | Reintentos de una instalación de plantilla fallida. | `3` | global | admin |
+| `web_connector.site_templates.network_url` | URL de la red WordPress Multisite donde se crean los sitios de plantilla. | null (por definir) | global | admin |
+| `web_connector.embed.cache_seconds` | Segundos de caché HTTP de las respuestas al widget embebible (Cache-Control y ETag). | `60` | global, brand | admin |
+| `web_connector.embed.max_origins` | Máximo de orígenes permitidos por sitio de tipo embed. | `5` | global | admin |
+| `web_connector.embed.requests_per_minute` | Límite de peticiones por minuto y por visitante (HMAC de la IP) con una clave publicable. | `120` | global | admin |
 <!-- settings-table:end -->
 
 ## 10. Validación del catálogo

@@ -24,7 +24,7 @@ const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Si
 
 export default function WpView({ param }: ViewProps) {
   const { brand } = useApp();
-  const gb: BrandId = brand === 'all' ? 'ap' : brand;
+  const gb: BrandId = brand === 'all' ? 'nc' : brand;
   const [tab, setTab] = useViewState<Tab>('wp.tab', 'sitios');
   const [scName, setScName] = useViewState('wp.scName', 'hub_planes');
   const [scVals, setScVals] = useViewState<ScVals>('wp.scVals', {});

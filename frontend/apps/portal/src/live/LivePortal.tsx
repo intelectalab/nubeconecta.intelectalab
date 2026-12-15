@@ -81,9 +81,29 @@ const fDate = (iso: string | null | undefined) => {
   const [y, m, d] = iso.slice(0, 10).split('-');
   return `${d}/${m}/${y}`;
 };
+/**
+ * Fecha de un TIMESTAMP de evento (created_at, received_at…) en la zona local del cliente.
+ * fDate corta el día del ISO en UTC, lo que para una hora de la tarde en Lima mostraría el día
+ * siguiente; aquí se formatea con new Date. Si llega una fecha pura (YYYY-MM-DD, sin hora) se corta
+ * igual que fDate para no desfasarla. Usar solo en timestamps, no en fechas puras/deadlines.
+ */
+const fDay = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  if (!iso.includes('T')) return fDate(iso);
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return fDate(iso);
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${z(dt.getDate())}/${z(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+};
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+/** "Ahora" en hora local con formato datetime-local (YYYY-MM-DDTHH:mm); no usar toISOString (es UTC). */
+const nowLocalIso = () => {
+  const d = new Date();
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`;
 };
 function parseMinor(text: string): number | null {
   const m = /^(\d{1,12})(?:[.,](\d{0,2}))?$/.exec(text.trim());
@@ -141,11 +161,14 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   );
 }
 
+const EXT_BY_MIME: Record<string, string> = { 'application/pdf': '.pdf', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  // Si el nombre no trae extensión (p. ej. "constancia-abcd1234"), derivarla del tipo del archivo
+  // para que abra al doble clic.
+  a.download = /\.[a-z0-9]{2,4}$/i.test(name) ? name : name + (EXT_BY_MIME[blob.type] ?? '');
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -246,7 +269,7 @@ function HelpPage({ go }: { go: (r: LiveRoute) => void }) {
             {rows.map((article) => <button key={article.id} type="button" className="help-card" onClick={() => setArticleId(article.id)}>
               <span className="hc-cat">{article.category?.name ?? 'General'}</span>
               <span className="hc-title">{article.title}</span>
-              <span className="hc-meta">Actualizado {fDate(article.updated_at ?? article.published_at)}</span>
+              <span className="hc-meta">Actualizado {fDay(article.updated_at ?? article.published_at)}</span>
               <span className="hc-go">Leer artículo →</span>
             </button>)}
           </div>
@@ -466,10 +489,16 @@ function CpanelCard({ service }: { service: Service }) {
   const open = async () => {
     setLoading(true);
     setError(null);
+    // Abrir la pestaña DENTRO del gesto del clic (si se abre tras el await, Safari la bloquea);
+    // luego se le fija la URL. opener=null conserva el aislamiento de noopener.
+    const tab = window.open('about:blank', '_blank');
+    if (tab) tab.opener = null;
     try {
       const res = await hub.services.portalOpenCpanel(service.id);
-      window.open(res.url, '_blank', 'noopener');
+      if (tab) tab.location.replace(res.url);
+      else window.open(res.url, '_blank', 'noopener');
     } catch (e) {
+      if (tab) tab.close();
       setError(errorText(e));
     } finally {
       setLoading(false);
@@ -545,8 +574,9 @@ function VpsAccessCard({ service }: { service: Service }) {
       } else {
         setError('No pudimos revelar la contraseña. Vuelve a intentarlo.');
       }
-    } catch {
-      setError('El código no es válido o ya venció. Pide uno nuevo.');
+    } catch (err) {
+      // Solo un código inválido/vencido (422) sugiere pedir otro; 429/5xx/red muestran su motivo real.
+      setError(isProblem(err) && err.status === 422 ? 'El código no es válido o ya venció. Pide uno nuevo.' : errorText(err));
     } finally {
       setLoading(false);
     }
@@ -779,7 +809,7 @@ function DomainsPage() {
       <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       <Card title="Dominios" icon="globe" sub={res.data ? `${rows.length} dominio(s)` : undefined}>
-        {res.loading ? (
+        {res.loading && !res.data ? (
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="globe">
@@ -1176,7 +1206,7 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
                     </select>
                   ) : (
                     <>
-                      <input className="input" type="datetime-local" value={point} max={new Date().toISOString().slice(0, 16)} onChange={(e) => setPoint(e.target.value)} required />
+                      <input className="input" type="datetime-local" value={point} max={nowLocalIso()} onChange={(e) => setPoint(e.target.value)} required />
                       {serviceId ? <small className="sub">No hay respaldos registrados para este servicio; indica la fecha y hora aproximada y el equipo buscará el punto más cercano.</small> : null}
                     </>
                   )}
@@ -1204,7 +1234,7 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
                 <td className="mono">{r.code}{r.ticket ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.ticket.number}</div> : null}</td>
                 <td>{r.service?.label ?? r.service?.code ?? '—'}</td>
                 <td>{RESTORE_TARGET[r.target_kind]}<div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.target_name}</div></td>
-                <td className="num">{fDate(r.restore_point_at)}</td>
+                <td className="num">{fDay(r.restore_point_at)}</td>
                 <td><Chip tone={RESTORE_TONE[r.status]}>{RESTORE_LABEL[r.status]}</Chip>{r.rejection_reason ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.rejection_reason}</div> : null}</td>
                 <td className="r">{(r.status === 'requested' || r.status === 'approved') ? <button type="button" className="btn sm" onClick={() => void cancel(r)}>Cancelar</button> : null}</td>
               </tr>
@@ -1428,7 +1458,7 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
                   <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Operación' }, { label: 'Estado' }, { label: 'Importe aplicado', right: true }]}>
                     {i.payments.map((p) => (
                       <tr key={p.payment_id}>
-                        <td className="num">{fDate(p.received_at)}</td>
+                        <td className="num">{fDay(p.received_at)}</td>
                         <td>{p.method ?? '—'}</td>
                         <td className="mono">{p.external_id ?? '—'}</td>
                         <td>
@@ -1734,7 +1764,7 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
           <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Comprobantes' }, { label: 'Estado' }, { label: 'Importe', right: true }, { label: 'Constancia', right: true }]}>
             {rows.map((p) => (
               <tr key={p.id}>
-                <td className="num">{fDate(p.received_at)}</td>
+                <td className="num">{fDay(p.received_at)}</td>
                 <td>
                   {p.payment_method?.name ?? '—'}
                   {p.external_id ? <div className="sub mono">{p.external_id}</div> : null}
@@ -1800,11 +1830,10 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const res = useLoad(() => hub.support.portalTickets.list({ size: 25, cursor }), [cursor]);
+  const res = useLoad(() => hub.support.portalTickets.list({ size: 25, cursor, state: ticketFilter }), [cursor, ticketFilter]);
+  const summaryRes = useLoad(() => hub.support.portalTickets.summary(), []);
   const rows = res.data?.data ?? [];
-  const openRows = rows.filter((t) => !['resolved', 'closed'].includes(t.status));
-  const closedRows = rows.filter((t) => ['resolved', 'closed'].includes(t.status));
-  const visibleRows = ticketFilter === 'open' ? openRows : ticketFilter === 'closed' ? closedRows : rows;
+  const counts = summaryRes.data ?? { all: 0, open: 0, closed: 0 };
   const meta = res.data?.meta;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null); setErrors({});
@@ -1833,10 +1862,10 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
     </form></Card> : null}
     <Card title="Mis tickets" icon="msg">
       <div className="card-b" style={{ paddingBottom: 0 }}>
-        <Seg label="Filtrar tickets" value={ticketFilter} onChange={(v) => setTicketFilter(v as typeof ticketFilter)} options={[{ id: 'open', label: `Abiertos (${openRows.length})` }, { id: 'closed', label: `Resueltos y cerrados (${closedRows.length})` }, { id: 'all', label: `Todos (${rows.length})` }]} />
+        <Seg label="Filtrar tickets" value={ticketFilter} onChange={(v) => { setTicketFilter(v as typeof ticketFilter); setCursor(null); }} options={[{ id: 'open', label: `Abiertos (${counts.open})` }, { id: 'closed', label: `Resueltos y cerrados (${counts.closed})` }, { id: 'all', label: `Todos (${counts.all})` }]} />
       </div>
-      {res.loading && !res.data ? <Loading inCard /> : !visibleRows.length ? <Empty icon="msg">{rows.length ? 'No hay tickets en esta vista.' : 'Aún no tiene tickets de soporte.'}</Empty> : <Table cols={[{ label: 'C\u00f3digo' }, { label: 'Asunto' }, { label: 'Tipo' }, { label: 'Prioridad' }, { label: '\u00daltima actividad' }, { label: 'Estado' }, { label: 'Acci\u00f3n', right: true }]}>
-        {visibleRows.map((t) => <tr key={t.id}><td className="mono nw" style={{ fontWeight: 700 }}>{t.number}</td><td><b>{t.subject}</b></td><td>{TICKET_TYPE_LABELS[t.type]}</td><td><Chip tone={t.priority === 'critical' || t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'info' : ''}>{TICKET_PRIORITY_LABELS[t.priority]}</Chip></td><td className="nw">{fDate(t.updated_at)}</td><td><TicketStatusChip status={t.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(t.id)}>Ver conversaci&#243;n &#8594;</button></td></tr>)}
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">{counts.all ? 'No hay tickets en esta vista.' : 'Aún no tiene tickets de soporte.'}</Empty> : <Table cols={[{ label: 'C\u00f3digo' }, { label: 'Asunto' }, { label: 'Tipo' }, { label: 'Prioridad' }, { label: '\u00daltima actividad' }, { label: 'Estado' }, { label: 'Acci\u00f3n', right: true }]}>
+        {rows.map((t) => <tr key={t.id}><td className="mono nw" style={{ fontWeight: 700 }}>{t.number}</td><td><b>{t.subject}</b></td><td>{TICKET_TYPE_LABELS[t.type]}</td><td><Chip tone={t.priority === 'critical' || t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'info' : ''}>{TICKET_PRIORITY_LABELS[t.priority]}</Chip></td><td className="nw">{fDay(t.updated_at)}</td><td><TicketStatusChip status={t.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(t.id)}>Ver conversaci&#243;n &#8594;</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -1887,7 +1916,7 @@ function SupportTicketPage({ id, back }: { id: string; back: () => void }) {
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a soporte', onClick: back }} title={ticket?.subject ?? 'Ticket'} lead={ticket ? `${ticket.number} \u00b7 Creado el ${fDate(ticket.created_at)}` : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>Prioridad {TICKET_PRIORITY_LABELS[ticket.priority]}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
+    <PageHead back={{ label: 'Volver a soporte', onClick: back }} title={ticket?.subject ?? 'Ticket'} lead={ticket ? `${ticket.number} \u00b7 Creado el ${fDay(ticket.created_at)}` : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>Prioridad {TICKET_PRIORITY_LABELS[ticket.priority]}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {msg ? <Alert tone={msg.startsWith('Enviamos') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
     {res.loading && !ticket ? <Loading /> : null}
@@ -1979,7 +2008,7 @@ function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) =
     </form></Card> : null}
     <Card title="Mis reclamos" icon="msg">
       {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">Aún no tiene reclamos registrados.</Empty> : <Table cols={[{ label: 'Código' }, { label: 'Tipo' }, { label: 'Estado' }, { label: 'Recibido' }, { label: 'Vence' }, { label: 'Acción', right: true }]}>
-        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{COMPLAINT_TYPE_LABELS[c.complaint_type]}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDate(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>Ver detalle →</button></td></tr>)}
+        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{COMPLAINT_TYPE_LABELS[c.complaint_type]}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDay(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>Ver detalle →</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -1990,12 +2019,12 @@ function PortalComplaintPage({ id, back }: { id: string; back: () => void }) {
   const res = useLoad(() => hub.support.portalComplaints.get(id), [id]);
   const complaint: PortalComplaint | null = res.data;
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a reclamos', onClick: back }} title={complaint?.code ?? 'Reclamo'} lead={complaint ? `Registrado el ${fDate(complaint.received_at)}` : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
+    <PageHead back={{ label: 'Volver a reclamos', onClick: back }} title={complaint?.code ?? 'Reclamo'} lead={complaint ? `Registrado el ${fDay(complaint.received_at)}` : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {res.loading && !complaint ? <Loading /> : null}
     {complaint ? <>
       <Alert tone="info" title={`Hoja ${complaint.code}`} text="Este es su registro en el Libro de Reclamaciones." />
-      <Card title="Detalle del reclamo" icon="msg"><CardBody><Kv rows={[["Código", complaint.code], ["Tipo", COMPLAINT_TYPE_LABELS[complaint.complaint_type]], ["Estado", COMPLAINT_STATUS_LABELS[complaint.status]], ["Recibido", fDate(complaint.received_at)], ["Fecha límite de respuesta", fDate(complaint.due_at)], ["Servicio", complaint.service_description], ["Monto", complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : 'No indicado'], ["Detalle de los hechos", complaint.detail], ["Pedido del consumidor", complaint.consumer_request]]} /></CardBody></Card>
+      <Card title="Detalle del reclamo" icon="msg"><CardBody><Kv rows={[["Código", complaint.code], ["Tipo", COMPLAINT_TYPE_LABELS[complaint.complaint_type]], ["Estado", COMPLAINT_STATUS_LABELS[complaint.status]], ["Recibido", fDay(complaint.received_at)], ["Fecha límite de respuesta", fDate(complaint.due_at)], ["Servicio", complaint.service_description], ["Monto", complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : 'No indicado'], ["Detalle de los hechos", complaint.detail], ["Pedido del consumidor", complaint.consumer_request]]} /></CardBody></Card>
       <Card title="Respuestas oficiales" icon="msg">{complaint.responses.length ? <div className="card-b" style={{ display: 'grid', gap: 14 }}>{complaint.responses.map((response, index) => <article key={`${response.sent_at}-${index}`} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{response.is_final ? 'Respuesta final' : 'Respuesta oficial'}</b><time className="sub">{new Date(response.sent_at).toLocaleString('es-PE')}</time></div><p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{response.body}</p></article>)}</div> : <CardBody><Empty>Aún no hay respuestas oficiales.</Empty></CardBody>}</Card>
     </> : null}
   </div>;
@@ -2015,7 +2044,9 @@ function ProfilePage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (a) setForm({ version: a.version, legal_name: a.legal_name, trade_name: a.trade_name, tax_id_type: a.tax_id_type, tax_id: a.tax_id, address: a.address, email: a.email, phone: a.phone, locale: a.locale, timezone: a.timezone }); }, [a]);
-  const set = (key: keyof PortalCustomerInput, value: string) => setForm((f) => f ? { ...f, [key]: value || null } as PortalCustomerInput : f);
+  // Se guarda el texto tal cual (el backend convierte "" → null en los campos opcionales);
+  // nulificar aquí dejaba el input no controlado y mandaba null en campos requeridos.
+  const set = (key: keyof PortalCustomerInput, value: string) => setForm((f) => f ? { ...f, [key]: value } as PortalCustomerInput : f);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return;
     setBusy(true); setMsg(null); setErrors({});
@@ -2039,8 +2070,16 @@ function ProfilePage() {
         <Field label="Idioma" error={errors.locale}><select className="input" value={form.locale ?? 'es'} onChange={(e) => set('locale', e.target.value)}><option value="es">Español</option><option value="en">English</option></select></Field>
         <Field label="Zona horaria" error={errors.timezone}><input className="input" value={form.timezone ?? ''} onChange={(e) => set('timezone', e.target.value)} /></Field>
       </FormGrid>
-      <Kv cols="180px 1fr" rows={[["País", a.country], ["Moneda", a.currency], ["Tratamiento tributario", a.tax_treatment], ["Consolidación", a.invoice_consolidation]]} />
-      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 14 }}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+      <div className="ro-block">
+        <span className="ro-cap">Configuración de facturación · la gestiona su proveedor</span>
+        <Kv cols="180px 1fr" rows={[
+          ["País", (({ PE: 'Perú' } as Record<string, string>)[a.country ?? ''] ?? a.country ?? '—')],
+          ["Moneda", (({ PEN: 'Soles (PEN)', USD: 'Dólares (USD)' } as Record<string, string>)[a.currency ?? ''] ?? a.currency ?? '—')],
+          ["Tratamiento tributario", (({ taxed: 'Afecto a IGV', export: 'Exportación (sin IGV)' } as Record<string, string>)[a.tax_treatment ?? ''] ?? a.tax_treatment ?? '—')],
+          ["Facturación", (({ consolidated: 'Una sola factura (consolidada)', per_service: 'Una factura por servicio' } as Record<string, string>)[a.invoice_consolidation ?? ''] ?? a.invoice_consolidation ?? '—')],
+        ]} />
+      </div>
+      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
     </form></Card> : null}
   </div>;
 }
@@ -2070,7 +2109,8 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
   const revokeAccess = (c: PortalContact) => { if (window.confirm(`¿Quitar el acceso al portal a ${c.name}? Se cerrarán sus sesiones y ya no podrá entrar.`)) void access(() => hub.customers.portalRevokeAccess(c.id), `${c.name} ya no tiene acceso al portal.`); };
   const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), `Reenviamos la invitación a ${c.email}.`);
   const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? 'Esa persona ya activó su cuenta.' : errorText(err)); } };
-  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } };
+  const [consentBusy, setConsentBusy] = useState(false);
+  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); setConsentBusy(true); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } finally { setConsentBusy(false); } };
   return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios del equipo" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}{res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     <Card title="Contactos de la cuenta" icon="users" actions={<button className="btn sm" type="button" onClick={reset}>Nuevo contacto</button>}>
@@ -2082,7 +2122,7 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
     </FormGrid><Field label="Responsabilidades"><div style={{display:'flex',gap:14,flexWrap:'wrap'}}>{(Object.keys(CONTACT_ROLE_LABELS) as ContactRole[]).map(r=><label key={r}><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/> {CONTACT_ROLE_LABELS[r]}</label>)}</div></Field>
       {errors.version ? <Alert tone="warn" title={errors.version} /> : null}<button className="btn primary" type="submit" disabled={busy} style={{marginTop:12}}>{busy?'Guardando…':editing?'Guardar contacto':'Crear contacto'}</button>{editing ? <button className="btn" type="button" onClick={reset} style={{marginLeft:8}}>Cancelar</button> : null}
     </form></Card>
-    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={busy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={busy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDate(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
+    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDay(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
   </div>;
 }
 
@@ -2091,13 +2131,13 @@ function SecurityPage() {
   const [current,setCurrent]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState(''); const [totpCode,setTotpCode]=useState('');
   const [enrollment,setEnrollment]=useState<{secret:string;otpauth_uri:string}|null>(null); const [recovery,setRecovery]=useState<string[]|null>(null); const [errors,setErrors]=useState<Record<string,string>>({}); const [msg,setMsg]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const p: PasswordPolicy | null = policyRes.data; const me: Me | null = meRes.data;
-  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password='Ingrese su contraseña actual.'; if(password.length<(p?.min_length??8))local.password=`Use al menos ${p?.min_length??8} caracteres.`; if((rules.uppercase||rules.lowercase)&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password='Incluya al menos una mayúscula y una minúscula.'; if(rules.number&&!/\d/.test(password))local.password='Incluya al menos un número.'; if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password='Incluya al menos un símbolo.'; if(password!==confirm)local.password_confirmation='Las contraseñas no coinciden.'; setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg('Actualizamos su contraseña.');}catch(err){if(isProblem(err)&&err.status===422)setMsg('Revise los campos indicados.');else if(isProblem(err)&&err.status===409){setMsg('La sesión o política cambió. Actualizamos los datos.');policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
+  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password='Ingrese su contraseña actual.'; if(password.length<(p?.min_length??8))local.password=`Use al menos ${p?.min_length??8} caracteres.`; if(rules.uppercase&&rules.lowercase&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password='Incluya al menos una mayúscula y una minúscula.';else if(rules.uppercase&&!/[A-Z]/.test(password))local.password='Incluya al menos una mayúscula.';else if(rules.lowercase&&!/[a-z]/.test(password))local.password='Incluya al menos una minúscula.'; if(rules.number&&!/\d/.test(password))local.password='Incluya al menos un número.'; if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password='Incluya al menos un símbolo.'; if(password!==confirm)local.password_confirmation='Las contraseñas no coinciden.'; setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg('Actualizamos su contraseña.');}catch(err){if(isProblem(err)&&err.status===422)setMsg('Revise los campos indicados.');else if(isProblem(err)&&err.status===409){setMsg('La sesión o política cambió. Actualizamos los datos.');policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
   const start = async()=>{setBusy(true);setMsg(null);try{setEnrollment(await hub.auth.startTotp());setRecovery(null);}catch(err){setMsg(isProblem(err)&&err.status===409?'La verificación en dos pasos ya está activa. Actualizamos el estado.':errorText(err));meRes.reload();}finally{setBusy(false);}};
   const confirmTotp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMsg(null);try{const r=await hub.auth.confirmTotp(totpCode);setRecovery(r.recovery_codes);setEnrollment(null);setTotpCode('');setMsg('La verificación en dos pasos quedó activada. Guarde sus códigos de recuperación.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===422?'Revise el código indicado.':errorText(err));if(isProblem(err))setErrors({code:err.errors.code?.[0]??''});}finally{setBusy(false);}};
   const disable=async()=>{const code=window.prompt('Para desactivar MFA, confirme con un código TOTP actual.');if(!code)return;setBusy(true);setMsg(null);try{await hub.auth.stepUp(code);await hub.auth.disableTotp();setMsg('Desactivamos MFA.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===403?'La política de seguridad exige mantener MFA.':isProblem(err)&&err.status===409?'MFA ya no está activo.':isProblem(err)&&err.status===422?'El código no es válido.':errorText(err));meRes.reload();}finally{setBusy(false);}};
   const complexity=(p?.complexity??{}) as Record<string,boolean>; const requirements=[['uppercase','Mayúsculas'],['lowercase','Minúsculas'],['number','Números'],['symbol','Símbolos']].filter(([k])=>complexity[k]);
   return <div style={{display:'grid',gap:20}}><PageHead title="Seguridad y 2FA" lead="Proteja el acceso a su cuenta con una contraseña segura y autenticación de dos factores." />{msg?<Alert tone="warn" role="alert" title={msg}/>:null}
-    <Card title="Contraseña" icon="lock">{policyRes.error?<CardBody><Failed error={policyRes.error} onRetry={policyRes.reload}/></CardBody>:<form className="card-b" onSubmit={e=>void changePassword(e)} noValidate><p className="sub">Mínimo {p?.min_length??8} caracteres{requirements.length?`; incluya ${requirements.join(', ')}`:''}. {p?.history_count?`No puede reutilizar las últimas ${p.history_count} contraseñas.`:''}</p><FormGrid><Field label="Contraseña actual" error={errors.current_password}><input className="input" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label="Nueva contraseña" error={errors.password}><input className="input" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><Field label="Confirmar contraseña" error={errors.password_confirmation}><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field></FormGrid><button className="btn primary" type="submit" disabled={busy||policyRes.loading} style={{marginTop:12}}>{busy?'Actualizando…':'Cambiar contraseña'}</button></form>}</Card>
+    <Card title="Contraseña" icon="lock">{policyRes.error?<CardBody><Failed error={policyRes.error} onRetry={policyRes.reload}/></CardBody>:<form className="card-b" onSubmit={e=>void changePassword(e)} noValidate><p className="sub">Mínimo {p?.min_length??8} caracteres{requirements.length?`; incluya ${requirements.map(([,label])=>label.toLowerCase()).join(', ')}`:''}. {p?.history_count?`No puede reutilizar las últimas ${p.history_count} contraseñas.`:''}</p><FormGrid><Field label="Contraseña actual" error={errors.current_password}><input className="input" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label="Nueva contraseña" error={errors.password}><input className="input" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><Field label="Confirmar contraseña" error={errors.password_confirmation}><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field></FormGrid><button className="btn primary" type="submit" disabled={busy||policyRes.loading} style={{marginTop:12}}>{busy?'Actualizando…':'Cambiar contraseña'}</button></form>}</Card>
     <Card title="Autenticación de dos factores (MFA)" icon="shield"><CardBody style={{display:'grid',gap:12}}>{meRes.error?<Failed error={meRes.error} onRetry={meRes.reload}/>:meRes.loading&&!me?<Loading/>:<><Alert tone={me?.mfa.enabled?'info':'warn'} title={me?.mfa.enabled?'MFA está activado':'MFA está desactivado'} text={me?.mfa.required?'La política de seguridad exige un segundo factor.':me?.mfa.enrollment_required?'Debe completar el enrolamiento de MFA.':'Estado de su usuario actual.'}/>{me?.mfa.enabled?<button className="btn" type="button" disabled={busy||me.mfa.required} onClick={()=>void disable()}>{me.mfa.required?'MFA requerido por política':'Desactivar TOTP'}</button>:<button className="btn primary" type="button" disabled={busy||!!enrollment} onClick={()=>void start()}>{busy?'Preparando…':'Enrolar TOTP'}</button>}{enrollment?<form onSubmit={e=>void confirmTotp(e)}><p>Agregue esta clave a su aplicación autenticadora:</p><p className="mono" style={{wordBreak:'break-all'}}>{enrollment.secret}</p><p className="sub">URI de configuración: {enrollment.otpauth_uri}</p><Field label="Código de la aplicación" error={errors.code}><input className="input" inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={e=>setTotpCode(e.target.value)}/></Field><button className="btn primary" type="submit" disabled={busy} style={{marginTop:10}}>Confirmar TOTP</button></form>:null}{recovery?<Note tone="warn"><b>Códigos de recuperación (se muestran una sola vez):</b><pre style={{whiteSpace:'pre-wrap'}}>{recovery.join('\n')}</pre>Guárdelos en un lugar seguro.</Note>:null}</>}</CardBody></Card>
   </div>;
 }

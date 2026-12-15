@@ -27,6 +27,7 @@ Saca las ventas del WhatsApp: registra prospectos con su canal de origen, los mu
 - Reporte por canal (recibidos, convertidos, tiempo de conversión, monto facturado).
 - Cotizaciones con cargos únicos y recurrentes, en PEN o USD, plantilla PDF por marca e idioma, vigencia, versiones, envío por correo, aceptación o rechazo, conversión a contrato o pedido.
 - Afiliados: enlace de referido y cálculo de comisiones por producto y periodo.
+- Propuestas de proyecto a medida (docs/00 §30; solo con la función `custom_projects`): cotización `kind = project` con fases (semanas, horas, monto y activación siempre, por condición u opcional), alcance por componente, escenarios con precio del servicio y consumo estimado del proveedor que no suma al total, condiciones copiadas de la biblioteca (`proposal_clauses`), plano de la arquitectura congelado por versión y soporte posterior. Es un documento: no usa productos del catálogo ni se publica. Al aceptarse crea el proyecto de trabajo con sus hitos (WRK). Reglas RN-SAL-012 a RN-SAL-015.
 - Webs en WordPress (docs/00 §25 y §26): los formularios del constructor de WCN con destino prospecto crean el prospecto con su canal, responsable o reglas de asignación, página, campaña, UTM y consentimiento; "Solicitar cotización" de los productos sin venta en línea envía al CRM con el producto de interés, la página y la marca de origen; el asistente con IA crea prospectos con canal `assistant` y la conversación enlazada; el administrador de un carrito abandonado puede convertirlo en prospecto. Los `lead_forms` siguen para landings externas e inserción por script; las conversiones de marketing las registran los píxeles de WordPress.
 - CRM con vista de lista y vista Kanban (docs/00 §26): los mismos prospectos y filtros en ambas; en el Kanban las tarjetas se arrastran entre etapas y cada cambio queda en `lead_stage_changes` con usuario, origen y fecha.
 
@@ -211,9 +212,14 @@ Todo prospecto guarda su canal de origen, automático cuando el canal lo permite
 
 - `sales.lead.followup_alert_days`
 - `sales.quote.validity_days`
+- `sales.project_quotes.support_days_per_phase` (7) y `sales.project_quotes.golive_support_months` (3): soporte posterior por defecto de las propuestas de proyecto
 - `sales.referral_commission_percent` (nivel producto)
 
 ## 12. Historias del backlog
+
+- Propuesta de proyecto por fases con escenarios (530)
+- Biblioteca de condiciones para propuestas (531)
+- Plano de arquitectura en la propuesta (532)
 
 - Cotizaciones con cargos únicos y recurrentes
 - Conversión de cotización a contrato y pedido

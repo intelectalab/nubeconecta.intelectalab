@@ -12,6 +12,10 @@ import {
   OctagonAlert, Package, Palette, PanelLeft, Pencil, Phone, Plus, Receipt, RefreshCw, Search, Send, Server, Shield,
   SlidersHorizontal, Square, SquareCheck, Sun, Tag, Trash2, TriangleAlert, Upload, User, Users, Wallet, X, Zap,
 } from 'lucide-react';
+import logoClaro from '../assets/brand/logo-nubeconecta-claro.png';
+import logoColor from '../assets/brand/logo-nubeconecta.png';
+import isotipoClaro from '../assets/brand/isotipo-nubeconecta-claro.png';
+import isotipoColor from '../assets/brand/isotipo-nubeconecta.png';
 import type { CSSProperties } from 'react';
 import type { Sev } from '../data/types';
 
@@ -85,12 +89,9 @@ export function SevIcon({ sev, small }: { sev: Sev; small?: boolean }) {
   );
 }
 
-/** Logo NubeConecta (nube + rayo) del prototipo. */
-export function LogoMark({ cloud = '#5f9a32', bolt = '#f2b71a' }: { cloud?: string; bolt?: string }) {
-  return (
-    <svg viewBox="0 0 48 36" aria-hidden="true">
-      <path d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z" fill="none" stroke={cloud} strokeWidth="3.2" strokeLinejoin="round" />
-      <path d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z" fill={bolt} stroke={bolt} strokeWidth="1" strokeLinejoin="round" />
-    </svg>
-  );
+/** Logo NubeConecta: `full` muestra el logotipo completo; si no, solo la nube (isotipo).
+ *  `claro` va sobre la barra azul; `color`, sobre fondo blanco. */
+export function LogoMark({ variant = 'claro', full = false }: { variant?: 'claro' | 'color'; full?: boolean }) {
+  const src = full ? (variant === 'claro' ? logoClaro : logoColor) : variant === 'claro' ? isotipoClaro : isotipoColor;
+  return <img className={full ? 'logo-full' : 'logo-mark'} src={src} alt="" aria-hidden="true" />;
 }

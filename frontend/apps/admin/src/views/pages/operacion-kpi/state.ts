@@ -1,7 +1,7 @@
 /**
  * Estado compartido entre el Panel de indicadores (#kpi) y el detalle (#kpid):
  * filtros de periodo/comparación/categoría/responsable (S.kPer… del prototipo),
- * preferencias del tablero (KPREF, guardadas en 'ap.kpi') y filtros de la tabla
+ * preferencias del tablero (KPREF, guardadas en 'nc.kpi') y filtros de la tabla
  * de registros del detalle (S.kd).
  */
 import { useMemo } from 'react';
@@ -39,7 +39,7 @@ export const KPREF_DEFAULT: KpiPrefs = { pins: ['mrr', 'vencido', 'sla', 'uptime
 
 /** Preferencias del tablero (fijados, ocultos y orden) persistidas en este navegador. */
 export function useKpiPrefs() {
-  const [raw, setRaw] = useLocalPref<KpiPrefs>('ap.kpi', KPREF_DEFAULT);
+  const [raw, setRaw] = useLocalPref<KpiPrefs>('nc.kpi', KPREF_DEFAULT);
   const prefs: KpiPrefs = {
     pins: Array.isArray(raw?.pins) ? raw.pins : KPREF_DEFAULT.pins,
     hidden: Array.isArray(raw?.hidden) ? raw.hidden : [],

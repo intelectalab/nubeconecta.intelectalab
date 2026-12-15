@@ -23,7 +23,7 @@ final class SiteCommand
      * ## EXAMPLES
      *
      *     wp hub-connector install-site
-     *     wp hub-connector install-site --portal-url=https://portal.alojamientoplus.pe/
+     *     wp hub-connector install-site --portal-url=https://mi.nubeconecta.com/
      *
      * @subcommand install-site
      */

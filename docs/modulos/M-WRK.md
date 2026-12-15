@@ -20,6 +20,7 @@ Organiza el trabajo técnico: tareas con subtareas, listas de verificación, dep
 - Tareas recurrentes y plantillas (migración, actualización de Moodle, instalación de SSL, respaldo, actualización de nodos, licencias de cPanel, rotación de credenciales).
 - Aprobaciones: una tarea marcada como sensible no avanza sin aprobación; queda registrado quién aprobó.
 - Proyectos internos que agrupan tareas.
+- Hitos de proyectos a medida (docs/00 §30): al aceptarse una propuesta `kind = project` se crea el proyecto con un hito por fase (`work_milestones`); las fases condicionadas u opcionales se activan o descartan con motivo; cada hito se entrega, se acepta con acta firmada y se factura una sola vez; el soporte posterior corre por fase y tras la salida en vivo. Reglas RN-WRK-001 a RN-WRK-004.
 - Registro de horas por tarea, facturables o no, con descuento de la bolsa de soporte del cliente.
 - Gestión de cambios: riesgo, plan, reversión, ventana; no se ejecuta sin aprobación.
 - Problemas: agrupan tickets e incidentes recurrentes para atacar la causa raíz; incidentes de seguridad con acceso restringido.
@@ -146,6 +147,8 @@ Una tarea con aprobación pendiente no avanza. Un cambio no se ejecuta sin aprob
 - `system.daily_jobs_time`
 
 ## 12. Historias del backlog
+
+- Hitos del proyecto a medida con acta y factura por fase (533)
 
 - Tareas con subtareas y listas de verificación
 - Vistas Kanban, tabla y calendario

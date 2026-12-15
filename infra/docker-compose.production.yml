@@ -83,7 +83,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME}
       MAIL_PASSWORD_FILE: /run/secrets/mail_password
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Set MAIL_FROM_ADDRESS}
-      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-AlojamientoPlus}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-NubeConecta}
       # Redirección global de correo (modo pruebas): si tiene valor, TODOS los correos van solo a esa dirección.
       MAIL_ALWAYS_TO: ${MAIL_ALWAYS_TO:-}
       # Buzón de la empresa: recibe por correo las entradas de clientes (quejas y tickets). Vacío = no se envían.

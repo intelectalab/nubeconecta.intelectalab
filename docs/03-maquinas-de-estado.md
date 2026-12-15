@@ -11,7 +11,7 @@ Este documento fija los estados y las transiciones permitidas de cada entidad co
 - Los pasos "revisión humana", "validación de pago" y "autorización" son estados reales o tareas en estado real, nunca solo avisos (docs/00 §10). Cuando la aprobación no tiene estado propio en la entidad, se modela como una tarea en `tasks` (`source_type` = entidad, estado `in_review`) que solo puede cerrar quien tiene el permiso indicado.
 - Todo plazo citado (días, horas, porcentajes) se lee del centro de configuración con herencia; ninguno está escrito en el código (RN-CFG-001).
 
-Índice de máquinas (31 diagramas en 30 entidades): services · subscriptions · invoices.status · invoices.fiscal_status · payments · payment_promises · orders · tickets · tasks · leads · quotes · contracts · domain_operations · migration_items · incidents · account_handovers · payment_checkouts · payment_refunds · payment_disputes · wp_sites · web_forms · carts · checkout_sessions · restore_requests · ai_conversations · brand_theme_versions · service_types · legal_document_versions · complaints · privacy_requests · web_form_submissions (las de carritos, compras, restauraciones, asistente, temas, documentos legales, reclamos y datos personales vienen de docs/00 §25; las de sitios WordPress, formularios, tipos de servicio y envíos, de docs/00 §26, y reemplazan a las del antiguo CMS). Al final, los flujos de negocio A a T.
+Índice de máquinas (36 diagramas en 35 entidades): services · subscriptions · invoices.status · invoices.fiscal_status · payments · payment_promises · orders · tickets · tasks · leads · quotes · contracts · domain_operations · migration_items · incidents · account_handovers · payment_checkouts · payment_refunds · payment_disputes · wp_sites · web_forms · carts · checkout_sessions · restore_requests · ai_conversations · brand_theme_versions · service_types · legal_document_versions · complaints · privacy_requests · web_form_submissions · tenant_accounts · tenant_signups · tenant_domains · external_migrations · site_template_installs (las de carritos, compras, restauraciones, asistente, temas, documentos legales, reclamos y datos personales vienen de docs/00 §25; las de sitios WordPress, formularios, tipos de servicio y envíos, de docs/00 §26, y reemplazan a las del antiguo CMS). Las cinco últimas son de docs/00 §28 (NubeConecta como SaaS, migración desde otros sistemas y plantillas de sitio). Al final, los flujos de negocio A a W.
 
 ---
 
@@ -627,6 +627,8 @@ stateDiagram-v2
 
 Crear o revocar un token (`POST …/tokens`, `POST …/tokens/{tokenId}/revoke`) no cambia el estado del sitio; un token revocado no se reactiva (RN-WCN-003).
 
+Un sitio de tipo `embed` (widget para webs a medida, docs/15) pasa de `pending` a `active` sin ruta del plugin, secreto ni prueba de webhook: basta un origen permitido y una clave publicable vigente (RN-WCN-023).
+
 ---
 
 ## 21. `web_forms.status`
@@ -926,7 +928,175 @@ stateDiagram-v2
 
 ---
 
-## 32. Flujos de negocio A a T
+## 32. `tenant_accounts.status`
+
+Estados: `trial`, `active`, `past_due`, `suspended`, `cancelled`, `closed`. Finales: `closed`.
+
+Cuenta de un proveedor que usa NubeConecta como SaaS (TEN, docs/00 §28). Cada transición escribe un `tenant_lifecycle_events`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> trial : registro aprovisionado
+    trial --> active : fin de la prueba con pago o factura pagada
+    trial --> past_due : fin de la prueba sin pago
+    trial --> cancelled : el proveedor o el operador cancela
+    active --> past_due : factura del plan vencida
+    past_due --> active : pago validado
+    past_due --> suspended : vence el plazo de gracia
+    suspended --> active : deuda saldada
+    active --> cancelled : cancelación
+    past_due --> cancelled : cancelación
+    suspended --> cancelled : cancelación o plazo de suspensión vencido
+    cancelled --> closed : vence la conservación de la exportación
+    closed --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| — | trial | Job `ProvisionTenant` | Sistema | Registro `provisioning` con correo verificado y subdominio libre (RN-TEN-003, RN-TEN-004) | `TenantProvisioned` | Organización `tenant`, marca, administrador, subdominio, cliente y servicio del operador; `trial_ends_at` = hoy + `tenancy.trial_days` |
+| trial | active | Job `ExpireTenantTrials` o `POST /admin/tenancy/tenants/{id}/activate` | Sistema; `admin` con `tenancy.tenant_account.update` | Factura del plan pagada o medio de pago aprobado | `TenantActivated` | Fija `activated_at` |
+| trial / active | past_due | Job `ExpireTenantTrials` o `MarkPastDueTenants` | Sistema | Factura del plan vencida sin pago | `TenantMarkedPastDue` | Aviso al administrador del inquilino; banda en su panel |
+| past_due / suspended | active | Oyente de `PaymentValidated` o `POST …/activate` | Sistema; `admin` | Sin deuda vencida del plan | `TenantActivated` | Quita la solo lectura |
+| past_due | suspended | Job `SuspendPastDueTenants` o `POST …/suspend` | Sistema tras `tenancy.past_due_grace_days`; `admin` con `tenancy.tenant_account.suspend` (MFA reciente) | Motivo | `TenantSuspended` | Panel del inquilino en solo lectura (RN-TEN-007) |
+| trial / active / past_due / suspended | cancelled | `POST …/cancel`, `POST /admin/tenancy/my-subscription/cancel` al fin del periodo, o job tras `tenancy.suspended_to_cancel_days` | `admin` del operador; admin del inquilino; sistema | Motivo | `TenantCancelled` | Exportación de datos y aviso con enlace de un solo uso |
+| cancelled | closed | Job `CloseCancelledTenants` o `POST …/close` | Sistema tras `tenancy.offboarding.export_retention_days`; `admin` con `tenancy.tenant_account.terminate` | Exportación generada | `TenantClosed` | `data_purge_after` = hoy + `tenancy.offboarding.purge_after_days`; `PurgeClosedTenants` borra después (RN-TEN-012) |
+
+---
+
+## 33. `tenant_signups.status`
+
+Estados: `received`, `email_pending`, `provisioning`, `provisioned`, `rejected`, `duplicate`. Finales: `provisioned`, `rejected`, `duplicate`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> email_pending : registro desde la web
+    [*] --> received : registro cargado por ventas
+    email_pending --> received : correo verificado
+    email_pending --> provisioning : correo verificado con aprobación automática
+    received --> provisioning : aprobado
+    provisioning --> provisioned : cuenta creada
+    email_pending --> rejected : rechazado
+    received --> rejected : rechazado
+    email_pending --> duplicate : correo o subdominio ya usado
+    received --> duplicate : correo o subdominio ya usado
+    provisioned --> [*]
+    rejected --> [*]
+    duplicate --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| — | email_pending | `POST /public/saas/signups` | Web comercial con token `saas:signup` e `Idempotency-Key` | Campos, subdominio, correo no desechable, versiones legales vigentes, límite por IP (RN-TEN-003) | `TenantSignupReceived` | Correo de verificación con token firmado |
+| — | received | `POST /admin/tenancy/signups` no existe: ventas usa P-TEN-03 con importación manual | `sales` | Mismas validaciones | `TenantSignupReceived` | — |
+| email_pending | received / provisioning | `POST /public/saas/signups/verify-email` | Visitante con el token del correo | Token vigente (`tenancy.signup.email_token_hours`) | `TenantSignupEmailVerified` | Con `tenancy.signup.auto_approve`, pasa a provisioning y encola `ProvisionTenant` |
+| received | provisioning | `POST /admin/tenancy/signups/{id}/approve` | `sales` o `admin` con `tenancy.tenant_signup.approve` | Correo verificado | `TenantSignupApproved` | Encola `ProvisionTenant` |
+| provisioning | provisioned | Job `ProvisionTenant` | Sistema | Idempotente por registro | `TenantProvisioned` | Fija `tenant_account_id` |
+| email_pending / received | rejected | `POST /admin/tenancy/signups/{id}/reject` | `sales` o `admin` con `tenancy.tenant_signup.update` | Motivo | `TenantSignupRejected` | Correo al solicitante |
+| email_pending / received | duplicate | Validación al verificar o aprobar | Sistema | Correo o subdominio ya usado por otra cuenta | — | Aviso a ventas |
+
+---
+
+## 34. `tenant_domains.status`
+
+Estados: `pending_dns`, `verifying`, `active`, `failed`, `removed`. Finales: `removed`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending_dns : dominio agregado
+    [*] --> active : subdominio de NubeConecta al aprovisionar
+    pending_dns --> verifying : verificación pedida o automática
+    failed --> verifying : nuevo intento
+    verifying --> active : TXT y CNAME correctos y certificado emitido
+    verifying --> failed : no verifica dentro del plazo
+    pending_dns --> removed : quitado
+    active --> removed : quitado
+    failed --> removed : quitado
+    removed --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| — | pending_dns | `POST /admin/tenancy/tenant-domains` | `admin` con `tenancy.tenant_domain.create` | Hasta `tenancy.domains.max_custom_domains`; dominio no usado por otro inquilino (RN-TEN-014) | — | Genera token TXT y destino CNAME |
+| — | active | Job `ProvisionTenant` | Sistema | Subdominio libre | `TenantDomainActivated` | — |
+| pending_dns / failed | verifying | `POST …/{id}/verify` o job `CheckTenantDomains` | `admin`; sistema cada `tenancy.domains.dns_check_minutes` | — | — | Consulta DNS |
+| verifying | active | Job `CheckTenantDomains` | Sistema | TXT y CNAME coinciden; certificado ACME emitido | `TenantDomainActivated` | El dominio sirve el panel o el portal |
+| verifying | failed | Job `CheckTenantDomains` | Sistema tras `tenancy.domains.verification_max_hours` | — | `TenantDomainFailed` | Motivo en `failure_reason`; aviso |
+| pending_dns / active / failed | removed | `DELETE /admin/tenancy/tenant-domains/{id}` | `admin` con `tenancy.tenant_domain.delete` | No se quita el subdominio de NubeConecta | — | Deja de servir el dominio |
+
+---
+
+## 35. `external_migrations.status`
+
+Estados: `draft`, `analyzing`, `mapped`, `dry_run_ready`, `importing`, `completed`, `failed`, `cancelled`. Finales: `completed`, `cancelled`.
+
+Migración desde otro sistema de hosting (AUT, docs/00 §28).
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft : migración creada
+    draft --> analyzing : analizar
+    mapped --> analyzing : volver a analizar
+    analyzing --> mapped : origen leído y mapeo propuesto
+    analyzing --> failed : origen ilegible
+    mapped --> dry_run_ready : simulación sin errores bloqueantes
+    dry_run_ready --> importing : ejecutar
+    importing --> completed : todos los registros procesados
+    importing --> failed : error no recuperable
+    failed --> analyzing : reintento
+    draft --> cancelled : cancelada
+    mapped --> cancelled : cancelada
+    dry_run_ready --> cancelled : cancelada
+    failed --> cancelled : cancelada
+    completed --> [*]
+    cancelled --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| — | draft | `POST /admin/automation/external-migrations` | `admin` con `automation.external_migration.create` | Archivo o credenciales según el tipo de origen | — | — |
+| draft / mapped / failed | analyzing | `POST …/{id}/analyze` | `admin` con `automation.external_migration.update` | Tamaño hasta `automation.external_migration.max_file_mb` | — | Job `RunExternalMigration` en modo análisis |
+| analyzing | mapped | Job `RunExternalMigration` | Sistema | — | `ExternalMigrationAnalyzed` | `counts` por entidad y mapeo propuesto |
+| mapped | dry_run_ready | `POST …/{id}/dry-run` | `admin` con `automation.external_migration.update` | Mapeo completo de productos, estados y monedas | `ExternalMigrationDryRunReady` | Reporte de errores en `report_file_id` |
+| dry_run_ready | importing | `POST …/{id}/run` | `admin` con `automation.external_migration.execute` e `Idempotency-Key` | Sin errores bloqueantes en la simulación | — | Importa por lotes de `automation.external_migration.batch_size` |
+| importing | completed / failed | Job `RunExternalMigration` | Sistema | Cada registro una sola vez (`external_migration_items`, RN-AUT-021) | `ExternalMigrationCompleted` / `ExternalMigrationFailed` | Reporte final |
+| draft / mapped / dry_run_ready / failed | cancelled | `POST …/{id}/cancel` | `admin` con `automation.external_migration.update` | Motivo | — | Lo importado se conserva |
+
+---
+
+## 36. `site_template_installs.status`
+
+Estados: `queued`, `provisioning`, `preview_ready`, `published`, `failed`, `cancelled`. Finales: `published`, `cancelled`.
+
+Instalación de una plantilla de sitio para una marca (WCN, docs/00 §28).
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued : instalación pedida
+    queued --> provisioning : el job empieza
+    provisioning --> preview_ready : sitio de vista previa listo
+    provisioning --> failed : un paso falla
+    failed --> queued : reintento
+    preview_ready --> published : publicado con el dominio de la marca
+    queued --> cancelled : cancelada
+    provisioning --> cancelled : cancelada
+    preview_ready --> cancelled : cancelada
+    published --> [*]
+    cancelled --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| — | queued | `POST /admin/web-connector/site-template-installs` | `admin` o `sales` con `web_connector.site_template_install.create` | Versión publicada; plan con la función `site_templates` (RN-WCN-022) | — | Encola `InstallSiteTemplate` |
+| queued | provisioning | Job `InstallSiteTemplate` | Sistema | — | — | Crea el subsitio en Multisite, instala tema y patrones, crea páginas y el token del Hub Connector |
+| provisioning | preview_ready | Job `InstallSiteTemplate` | Sistema | Todos los pasos correctos | `SiteTemplateInstallPreviewReady` | `preview_url` válida por `web_connector.site_templates.preview_hours` horas |
+| provisioning | failed | Job `InstallSiteTemplate` | Sistema | — | `SiteTemplateInstallFailed` | Paso y error en `steps` y `error_message` |
+| failed | queued | `POST …/{id}/retry` | `admin` o `sales` | Hasta `web_connector.site_templates.max_attempts` | — | Reanuda desde el paso fallido |
+| preview_ready | published | `POST …/{id}/publish` | `admin` con `web_connector.site_template_install.approve` | Dominio de la marca apuntando a la red | `SiteTemplateInstallPublished` | SSL, sitio `active` en `wp_sites` |
+| queued / provisioning / preview_ready | cancelled | `POST …/{id}/cancel` | `admin` o `sales` | Motivo | — | Borra el subsitio de vista previa |
+
+---
+
+## 37. Flujos de negocio A a W
 
 Cada paso indica la máquina y la transición que mueve. Las pruebas de extremo a extremo (Playwright) recorren cada flujo completo (docs/00 §11).
 
@@ -964,7 +1134,7 @@ Cada paso indica la máquina y la transición que mueve. Las pruebas de extremo 
 | 2 | Documentación / administrador | Contrato desde plantilla, revisión y aprobación | contracts: — → draft → in_review → approved → sent |
 | 3 | Ventas / finanzas | Pedido aprobado y pago validado | orders: draft → approved → payment_validated |
 | 4 | Cliente / documentación | Contrato firmado | contracts: sent → signed_active (habilita el aprovisionamiento) |
-| 5 | Sistema | Alta en Contabo o DigitalOcean si la API lo admite; si no, tarea | orders: payment_validated → provisioning → testing o → manual_review → testing |
+| 5 | Sistema | Alta con el conector del proveedor de origen del plan (Contabo, Hivelocity, OVHcloud, Vultr, Hetzner, Akamai, DigitalOcean, AWS, Azure, Google Cloud o Proxmox VE propio) si la cuenta tiene reventa habilitada; si no, tarea (RN-INV-009) | orders: payment_validated → provisioning → testing o → manual_review → testing |
 | 6 | Soporte | Accesos en la bóveda, ficha del servidor, pruebas | orders: testing → active; services: pending → active; subscriptions: — → active |
 
 ### D. Incidente en Moodle
@@ -1051,7 +1221,7 @@ La baja por mora sigue el flujo E, paso 6b.
 | 1 | Visitante | En www.servercreativo.com (sitio WordPress de la marca) elige plan de hosting y ciclo en `[hub_planes]` y pulsa `[hub_boton_contratar]` | carts: — → open |
 | 2 | Visitante | Busca un dominio en `[hub_buscar_dominio]`; el registrador confirma que está libre y lo agrega | (cart_items con consulta de disponibilidad) |
 | 3 | Visitante | Aplica un cupón de la promoción de la portada y ve el total en soles | — |
-| 4 | Visitante | "Contratar" lo lleva al sistema central en alojamientoplus.com con la marca de origen; crea su cuenta, verifica el correo y acepta los términos | checkout_sessions: — → open (o → manual_review si es atípica; finanzas: manual_review → open) |
+| 4 | Visitante | "Contratar" lo lleva al sistema central en nubeconecta.com con la marca de origen; crea su cuenta, verifica el correo y acepta los términos | checkout_sessions: — → open (o → manual_review si es atípica; finanzas: manual_review → open) |
 | 5 | Cliente | Paga con tarjeta en el formulario de la pasarela | payment_checkouts: — → created → approved; payments: — → validated; checkout_sessions: open → awaiting_payment → paid |
 | 5' | Cliente / finanzas | Alternativa: sube el voucher y finanzas lo valida | payments: — → reported → validated; checkout_sessions: open → awaiting_validation → paid |
 | 6 | Sistema | Crea el pedido y la factura con la marca de origen y aplica el pago | checkout_sessions: paid → completed; orders: — → draft → approved → payment_validated; invoices: — → draft → issued → paid; carts: open → converted |
@@ -1166,6 +1336,27 @@ La web pública de la marca cambia su apariencia en el tema de WordPress, fuera 
 | 4 | Soporte | Desde el detalle abre la bandeja de tickets con SLA incumplido del periodo y los atiende | tickets: in_progress → resolved |
 
 ---
+
+### U. Proveedor nuevo desde la web comercial
+
+1. El visitante elige un plan en nubeconecta.com y completa el registro: `tenant_signups` → `email_pending` (máquina 33).
+2. Verifica el correo: `email_pending` → `provisioning` (aprobación automática).
+3. `ProvisionTenant` crea la organización y la cuenta: `tenant_signups` → `provisioned`; `tenant_accounts` → `trial` (máquina 32); subdominio `tenant_domains` → `active` (máquina 34); servicio del operador `services` → `active` (máquina 1).
+4. El proveedor configura su marca, su catálogo y su web (flujo W) y migra sus clientes (flujo V).
+5. Al vencer la prueba con la factura del plan pagada: `trial` → `active`; sin pago: `trial` → `past_due` y, tras el plazo, `suspended`.
+
+### V. Migración desde WHMCS
+
+1. El operador o el proveedor sube el volcado de WHMCS: `external_migrations` → `draft` (máquina 35).
+2. Analizar: `draft` → `analyzing` → `mapped` con conteos y mapeo propuesto de productos, estados y monedas.
+3. Simular: `mapped` → `dry_run_ready` con el reporte de errores.
+4. Ejecutar: `dry_run_ready` → `importing` → `completed`; cada cliente, servicio, dominio, factura y ticket queda en `external_migration_items` con su id nuevo; los servicios llegan con su vencimiento comercial y las facturas como históricas, sin reenviarse a SUNAT.
+
+### W. Web de la marca desde una plantilla
+
+1. El proveedor elige la plantilla "Corporativo Pyme" y aplica sus colores y logo (nueva `brand_theme_versions`, máquina 26).
+2. `site_template_installs` → `queued` → `provisioning` → `preview_ready` (máquina 36) con el sitio de vista previa, las páginas y los shortcodes del Hub Connector.
+3. Revisa la vista previa, apunta su dominio y publica: `preview_ready` → `published`; `wp_sites` → `active` (máquina 20).
 
 ## Nombres usados fuera del contrato
 

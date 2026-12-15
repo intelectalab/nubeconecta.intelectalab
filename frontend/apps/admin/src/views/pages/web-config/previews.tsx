@@ -16,7 +16,7 @@ import { prodById, scValues, srvList, type Prod, type ScVals } from './wpData';
 const s = (v: unknown): string => (v == null ? '' : String(v));
 
 /* ---------- Formulario ---------- */
-export function FormPreview({ f, brand = 'ap' }: { f: WebForm; brand?: BrandId }) {
+export function FormPreview({ f, brand = 'nc' }: { f: WebForm; brand?: BrandId }) {
   const B = mwBtnCls(brand);
   return (
     <>
@@ -397,7 +397,7 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
         <span className={v.estilo === 'contorno' ? 'mw-b o' : B}>{s(v.texto)}</span>{' '}
         <small className="mw-mut">
           → portal.nubeconecta.pe/carrito?producto={s(v.id)}&amp;ciclo={s(v.ciclo)}
-          {b !== 'ap' ? '&marca=' + b : ''}
+          {b !== 'nc' ? '&marca=' + b : ''}
         </small>
       </>
     );

@@ -17,7 +17,7 @@ Inventaría todo activo técnico como `resource` (tabla base) y especializa nodo
 - Tabla base `resources` con tipo, cuenta de proveedor, identificador externo, estado, especificaciones, costo y renovación; detección de recursos sin servicio (infraestructura sin cliente).
 - Nodos de hosting unificados (reseller o VPS propio): capacidad de disco y cuentas, uso, porcentaje, clientes alojados; alertas de saturación por umbrales; recomendación del nodo con capacidad para un cliente nuevo.
 - Cuentas de hosting enlazadas a servicios; las que no tienen servicio aparecen como "no registradas".
-- Servidores VPS o dedicados (Contabo, DigitalOcean y otros): sistema operativo, IPs, CPU, RAM, disco, región, tenencia (dedicado o compartido), costo y renovación, servicios y clientes alojados.
+- Servidores VPS o dedicados de cualquier proveedor (Contabo, Hivelocity, OVHcloud, DigitalOcean, Vultr, Hetzner, Akamai, AWS, Azure, Google Cloud, Proxmox VE propio y otros en manual): sistema operativo, IPs, CPU, RAM, disco, región, tenencia (dedicado o compartido), costo y renovación, servicios y clientes alojados.
 - Inventario de software y licencias por servidor; historial de mantenimientos.
 - Migración por lotes de BanaHosting a VPS propios con estado por cuenta, validación de capacidad, tablero de avance y actualización del mapa al cerrar.
 - Registro de migraciones entre nodos (origen, destino, fecha, responsable, resultado).
@@ -25,6 +25,8 @@ Inventaría todo activo técnico como `resource` (tabla base) y especializa nodo
 - CMDB: dependencias entre recursos y consulta de impacto aguas abajo (recursos, servicios, clientes).
 - Conectores WHM/cPanel (sincronización; crear, suspender, reactivar; sesión temporal de cPanel), Contabo y DigitalOcean (inventario, snapshots, estado, facturación) y Plesk.
 - Reinicio de servidor por API con aprobación de soporte (solicitado desde el portal).
+- Venta de VPS y dedicados con cualquier proveedor (docs/00 §29): contrato `ServerProvisioner`, cuentas de reventa con tope mensual, ficha del plan llenada desde el catálogo del proveedor, baja que destruye o cancela según cómo cobra el proveedor (RN-INV-009 a RN-INV-015).
+- Almacenamiento de objetos: buckets en el inventario, reventa de planes con cuota y claves limitadas a un bucket (RN-INV-016 y RN-INV-017).
 
 **No incluye**
 - Recursos cloud de AWS, Azure y Google Cloud (CLD; usan `resources` como base).
@@ -176,18 +178,22 @@ Acceso a cPanel: soporte entra desde el panel con `inventory.hosting_account.log
 
 - **Emite:** `CapacityThresholdReached`, `HostingAccountUnregisteredDetected`, `ResourceNotFound`, `HostingAccountCreated`, `HostingAccountSuspended`, `ServerRestartExecuted`, `MigrationItemClosed`, `MigrationItemReverted`.
 - **Escucha:** `ServiceSuspended` / `ServiceReactivated` (SRV) → suspender/reactivar en el proveedor; `OrderProvisioningRequested` (ORD) → crear cuenta; `TicketApproved` de tipo reinicio (HLP) → ejecutar.
-- **Jobs:** `SyncResellerAccounts` (cada 6 horas); `SyncServers` (diario); `CheckCapacityThresholds` (cada hora); `DetectOrphans` (diario; aporta cuentas no registradas y recursos sin cliente).
+- **Jobs:** `SyncResellerAccounts` (cada 6 horas); `SyncServers` (diario); `SyncServerCatalogs` (frecuencia `inventory.vps.catalog_sync_frequency`, semanal; RN-INV-015); `WaitForServerReady` (cada minuto hasta `inventory.vps.ready_timeout_minutes`; RN-INV-014); `VerifyServerDestroyed` (`inventory.vps.destroy_check_hours` después de cada baja; RN-INV-013); `SyncStorageUsage` (frecuencia `service_map.metrics_frequency`; RN-INV-017); `CheckCapacityThresholds` (cada hora); `DetectOrphans` (diario; aporta cuentas no registradas y recursos sin cliente).
 
 ## 10. Integraciones y conectores
 
 - `HostingConnector` WHM/cPanel para cuentas reseller de BanaHosting (alcance según privilegios del reseller) y WHM en VPS propios (acceso root, todas las operaciones).
 - Plesk (API REST/XML).
 - `ServerConnector` Contabo (OAuth2, inventario, snapshots, estado) y DigitalOcean (token, inventario, snapshots, facturación).
+- `ServerProvisioner` por proveedor (docs/08, "Conectores de servidores" y fichas 4, 5 y 41 a 47): `contabo`, `digitalocean`, `hivelocity`, `ovhcloud`, `vultr`, `hetzner`, `akamai`, `proxmox`, `aws_ec2`, `azure_vm`, `gcp_compute`.
+- `ObjectStorageConnector` por proveedor de almacenamiento (docs/08, ficha 48).
 - Sin API: tarea manual con lista de verificación o alta manual de la ficha.
 
 ## 11. Ajustes administrables
 
 - `inventory.capacity_thresholds` ([70, 85, 95]; override por nodo en `hosting_nodes.capacity_thresholds`)
+- `inventory.vps.auto_provisioning.enabled` (false), `inventory.vps.ready_timeout_minutes` (30), `inventory.vps.catalog_sync_frequency` (semanal), `inventory.vps.cost_change_alert_percent` (5), `inventory.vps.destroy_check_hours` (24)
+- `inventory.storage.quota_alert_percent` (90)
 - `portal.actions.cpanel_login.enabled`, `portal.actions.server_reboot.enabled`
 - `security.sensitive_action_mfa_max_age_minutes`
 
@@ -209,6 +215,11 @@ Acceso a cPanel: soporte entra desde el panel con `inventory.hosting_account.log
 - Conector WHM/cPanel: crear, suspender y reactivar
 - Conector Contabo
 - Conector DigitalOcean
+- Venta de VPS con cualquier proveedor (522)
+- Conectores de venta de Hivelocity, Vultr, Hetzner, Akamai y DigitalOcean (523)
+- Conectores de OVHcloud por pedido y Proxmox VE propio (524)
+- Venta de instancias en AWS, Azure y Google Cloud desde cuentas de reventa (525)
+- Almacenamiento de objetos: inventario y reventa con cuota (526)
 - Gestión de cambios con aprobación
 - Baja definitiva y eliminación segura
 
@@ -222,6 +233,8 @@ Acceso a cPanel: soporte entra desde el panel con `inventory.hosting_account.log
 - Lote con destino sin capacidad → 422; cerrar una cuenta actualiza el componente del mapa; revertir una cuenta cerrada → 409.
 - Ejecutar reinicio sin MFA reciente → 403 `mfa_required`; con MFA, queda en auditoría y se notifica el resultado al cliente.
 - Acceso a cPanel desde el portal no expone contraseña y queda registrado; con el interruptor apagado → 403.
+- Venta de VPS: plan de un proveedor sin conector crea tarea sin llamar a ninguna API; cuenta del cliente con reventa → 422; compra que pasa el tope mensual → `manual_review`; reintento tras tiempo de espera no compra otro servidor; ningún log contiene la clave root; baja de un plan por hora destruye el servidor y alerta si sigue a las 24 horas.
+- Almacenamiento: la clave entregada al cliente solo ve su bucket; la respuesta del alta no contiene la clave.
 
 ## 14. Preguntas abiertas
 

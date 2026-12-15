@@ -113,7 +113,7 @@ final class KpiController extends Controller
                 ->whereBetween('registry_expires_at', [$today, $now->copy()->addDays(30)->toDateString()])->count());
         }
 
-        if ($access->allows($user, 'helpdesk.complaint.view')) {
+        if ($access->allows($user, 'complaints.complaint.view')) {
             $put('rrec', Complaint::query()->where('is_test', false)->whereBetween('received_at', [$from, $to])->count());
         }
 

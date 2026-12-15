@@ -41,7 +41,7 @@ export interface GenProduct {
 let gp = 0;
 export function G(cat: string, name: string, sub: string, price: number, cy: string, cost: number, prov: string, sale: 'online' | 'cotizacion', clients: number, extra?: Partial<GenProduct>): GenProduct {
   return Object.assign(
-    { id: 'PZ-' + String(++gp).padStart(3, '0'), cat, name, sub, price, cur: 'PEN' as Cur, cy, cost, prov, sale, online: sale === 'online', active: true, clients, brand: 'ap' as BrandId, fields: [], tasks: [], contract: false, comp: 'Otro', sees: ['Nombre', 'Precio', 'Estado'] },
+    { id: 'PZ-' + String(++gp).padStart(3, '0'), cat, name, sub, price, cur: 'PEN' as Cur, cy, cost, prov, sale, online: sale === 'online', active: true, clients, brand: 'nc' as BrandId, fields: [], tasks: [], contract: false, comp: 'Otro', sees: ['Nombre', 'Precio', 'Estado'] },
     extra || {},
   );
 }

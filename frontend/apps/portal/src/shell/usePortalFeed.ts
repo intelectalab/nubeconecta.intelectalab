@@ -36,7 +36,10 @@ export function usePortalFeed(enabled: boolean, go: (r: Route) => void) {
     hub.notifications.portalFeed.list().then((r) => setItems(r.data), () => undefined);
   }, []);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      setItems([]); // al cerrar sesión, no dejar los avisos del usuario anterior (máquina compartida).
+      return;
+    }
     load();
     const t = window.setInterval(load, 60000);
     return () => window.clearInterval(t);

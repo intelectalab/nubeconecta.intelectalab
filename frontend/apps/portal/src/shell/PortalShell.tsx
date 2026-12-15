@@ -3,6 +3,8 @@
  * (marca, etiqueta de modo, buscador, moneda, avisos, tema y usuario), asistente flotante; menú lateral agrupado con tarjeta de cuenta; migas;
  * contenedor de página. El contenido de cada pantalla va como `children`.
  */
+import logoClaro from '../assets/brand/logo-nubeconecta-claro.png';
+import isotipoClaro from '../assets/brand/isotipo-nubeconecta-claro.png';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
 import type { Me } from '@hub/api';
@@ -73,19 +75,23 @@ function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => v
   const [items, setItems] = useState<SearchItem[]>([]);
   const [sel, setSel] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // loadItems puede recrearse en cada render del padre (p. ej. el sondeo de avisos cada 60s);
+  // por eso el efecto depende solo de `open` y lee loadItems por ref, para no borrar lo tecleado.
+  const loadItemsRef = useRef(loadItems);
+  loadItemsRef.current = loadItems;
   useEffect(() => {
     if (!open) return;
     setQ('');
     setSel(0);
     let alive = true;
-    loadItems()
+    loadItemsRef.current()
       .then((r) => alive && setItems(r))
       .catch(() => alive && setItems([]));
     setTimeout(() => inputRef.current?.focus(), 0);
     return () => {
       alive = false;
     };
-  }, [open, loadItems]);
+  }, [open]);
   const found = useMemo(() => {
     const t = q.trim().toLowerCase();
     return items.filter((i) => !t || `${i.label} ${i.sub ?? ''} ${i.kind}`.toLowerCase().includes(t)).slice(0, 30);
@@ -270,17 +276,12 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
         </div>
       ) : null}
       <header className="topbar" role="banner">
-        <button type="button" className="tb-btn" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir o plegar menú" aria-controls="sidebar" aria-expanded={drawer}>
+        <button type="button" className="tb-btn tb-burger" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir menú" aria-controls="sidebar" aria-expanded={drawer}>
           <MenuIcon />
         </button>
         <a className="logo" href="#resumen" onClick={link('resumen')} aria-label="NubeConecta, ir al resumen del portal">
-          <svg viewBox="0 0 48 36" aria-hidden="true">
-            <path d="M37.5 31H12.5a9 9 0 0 1-1.6-17.86A12 12 0 0 1 34 10.4a8.6 8.6 0 0 1 3.5 20.6z" fill="none" stroke="#5f9a32" strokeWidth="3.2" strokeLinejoin="round" />
-            <path d="M25.6 9.5 17.8 21h6l-2.2 9.5L31 17.6h-6.2l2.6-8.1z" fill="#f2b71a" stroke="#f2b71a" strokeWidth="1" strokeLinejoin="round" />
-          </svg>
-          <b>
-            Nube<span>Conecta</span>
-          </b>
+          <img className="logo-full" src={logoClaro} alt="" aria-hidden="true" />
+          <img className="logo-mark" src={isotipoClaro} alt="" aria-hidden="true" />
         </a>
         <span className={`demo-badge${demo ? '' : ' live'}`} title={demo ? 'Toda la información mostrada es ficticia' : 'Información real de su cuenta'}>
           {demo ? 'Datos de ejemplo' : 'Datos en vivo'}
