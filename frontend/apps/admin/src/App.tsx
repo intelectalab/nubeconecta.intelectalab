@@ -118,7 +118,9 @@ function Shell() {
     () => (canBrands ? hub.brands.list({ size: 100, sort: 'code' }).then((r) => r.data.map((b) => ({ id: b.id, name: b.name, theme: b.theme ?? null }))) : Promise.resolve([])),
     [canBrands],
   );
-  const brands = brandsLoad.data ?? [];
+  // Referencia estable: sin memo, `?? []` crea un array nuevo en cada render mientras
+  // data es null, lo que dispara en bucle el efecto de setBrandNames (loop de render).
+  const brands = useMemo(() => brandsLoad.data ?? [], [brandsLoad.data]);
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
