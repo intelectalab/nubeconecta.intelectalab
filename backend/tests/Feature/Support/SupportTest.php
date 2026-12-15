@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Support;
 
 use App\Models\User;
+use App\Modules\Identity\Services\Totp;
 use App\Modules\Settings\Models\BusinessHour;
 use App\Modules\Settings\Models\Holiday;
 use App\Shared\Organization\CurrentOrganization;
@@ -19,13 +20,15 @@ final class SupportTest extends IdentityTestCase
 {
     protected string $seeder = DatabaseSeeder::class;
 
+    private const PASSWORD = 'Clave-Fuerte-2026';
+
     private User $admin;
     private string $brand;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = $this->makeUser(['admin'], mfa: true);
+        $this->admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
         $this->actAs($this->admin);
         $entity = $this->postJson('/api/v1/admin/legal-entities', ['legal_name' => 'Entidad Soporte SAC', 'tax_id' => '20000000091'])->assertCreated()->json('data.id');
         $this->brand = $this->postJson('/api/v1/admin/brands', ['code' => 'soportetest', 'name' => 'Soporte Test', 'portal_domain' => 'support.test', 'default_legal_entity_id' => $entity])->assertCreated()->json('data.id');
@@ -125,7 +128,33 @@ final class SupportTest extends IdentityTestCase
             'consumer_address' => 'Lima', 'consumer_email' => 'qa@example.test', 'service_description' => 'Servicio', 'detail' => 'Detalle.', 'consumer_request' => 'Pedido.', 'response_days' => 10,
             'is_test' => true, 'test_reason' => 'Prueba automatizada.',
         ])->assertCreated()->assertJsonPath('data.is_test', true)->json('data.id');
+        // Borrar una hoja de prueba exige MFA reciente (complaints.complaint.delete es sensible).
+        $this->loginWithMfa($this->admin);
         $this->deleteJson("/api/v1/admin/complaints/{$complaint}", ['version' => 1])->assertNoContent();
+    }
+
+    /**
+     * Rename del kit v1.8: el Libro de Reclamaciones usa el espacio de permisos
+     * propio `complaints.*`; el viejo `helpdesk.complaint.*` deja de existir.
+     * `support` ve reclamaciones pero no las borra (solo admin/documentación).
+     */
+    public function test_complaints_use_complaints_namespace_and_support_cannot_delete(): void
+    {
+        $this->assertDatabaseMissing('permissions', ['code' => 'helpdesk.complaint.delete']);
+        $this->assertDatabaseMissing('permissions', ['code' => 'helpdesk.complaint.respond']);
+        $this->assertDatabaseHas('permissions', ['code' => 'complaints.complaint.delete']);
+        $this->assertDatabaseHas('permissions', ['code' => 'complaints.complaint_response.create']);
+
+        $complaint = $this->postJson('/api/v1/admin/complaints', [
+            'brand_id' => $this->brand, 'complaint_type' => 'grievance', 'consumer_name' => 'QA Rename', 'consumer_document_type' => 'dni', 'consumer_document_number' => '87654322',
+            'consumer_address' => 'Lima', 'consumer_email' => 'qa2@example.test', 'service_description' => 'Servicio', 'detail' => 'Detalle.', 'consumer_request' => 'Pedido.', 'response_days' => 10,
+            'is_test' => true, 'test_reason' => 'Prueba de rename.',
+        ])->assertCreated()->json('data.id');
+
+        $support = $this->makeUser(['support'], mfa: true);
+        $this->actAs($support);
+        $this->getJson('/api/v1/admin/complaints')->assertOk();
+        $this->deleteJson("/api/v1/admin/complaints/{$complaint}", ['version' => 1])->assertForbidden();
     }
 
     public function test_complaint_due_date_skips_weekends_and_holidays_when_calendar_configured(): void
@@ -151,5 +180,13 @@ final class SupportTest extends IdentityTestCase
         $this->flushSession();
         $this->app['auth']->forgetGuards();
         $this->actingAs($user);
+    }
+
+    /** Establece MFA reciente en la sesión (login real + verificación TOTP) para acciones sensibles. */
+    private function loginWithMfa(User $user): void
+    {
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->assertOk()->assertJsonPath('data.mfa_required', true);
+        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'totp', 'code' => Totp::code($user->mfa_secret)])->assertOk();
     }
 }

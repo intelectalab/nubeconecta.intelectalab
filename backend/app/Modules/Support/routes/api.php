@@ -33,8 +33,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     // Macros de respuesta (respuestas enlatadas) que el agente inserta al responder un ticket (helpdesk.macro.*).
     $crud('macros', MacroController::class, 'helpdesk.macro');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');
-    $crud('complaints', ComplaintController::class, 'helpdesk.complaint');
-    Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:helpdesk.complaint.respond', 'idempotency:optional'])->name('complaints.responses.store');
+    $crud('complaints', ComplaintController::class, 'complaints.complaint');
+    Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:complaints.complaint_response.create', 'idempotency:optional'])->name('complaints.responses.store');
     // Solicitudes ARCO del titular de datos (Ley 29733): registro, verificación de identidad, respuesta/rechazo. Sin baja (no se borran).
     Route::get('privacy-requests', [PrivacyRequestController::class, 'index'])->middleware('permission:complaints.privacy_request.view')->name('privacy-requests.index');
     Route::post('privacy-requests', [PrivacyRequestController::class, 'store'])->middleware(['permission:complaints.privacy_request.create', 'idempotency:optional'])->name('privacy-requests.store');
