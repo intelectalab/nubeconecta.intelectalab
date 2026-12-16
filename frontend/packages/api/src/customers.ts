@@ -15,6 +15,7 @@ export type TaxIdType = 'ruc' | 'dni' | 'ce' | 'passport' | 'foreign_tax_id' | '
 export type Currency = 'PEN' | 'USD';
 export type ContactRole = 'billing' | 'administrative' | 'technical' | 'authorized';
 export type PortalRole = 'customer_admin' | 'customer_user';
+export type InvoiceConsolidation = 'consolidated' | 'per_service' | 'unified_date';
 
 export const TAX_ID_TYPES: TaxIdType[] = ['ruc', 'dni', 'ce', 'passport', 'foreign_tax_id', 'other'];
 export const CONTACT_ROLES: ContactRole[] = ['billing', 'administrative', 'technical', 'authorized'];
@@ -46,7 +47,11 @@ export interface Customer {
   status: CustomerStatus;
   tax_treatment: 'taxed' | 'export';
   is_withholding_agent: boolean;
-  invoice_consolidation: 'consolidated' | 'per_service';
+  invoice_consolidation: InvoiceConsolidation;
+  /** Mes 1-12 de la fecha única de facturación (solo con invoice_consolidation = unified_date). */
+  billing_anchor_month: number | null;
+  /** Día 1-28 de la fecha única de facturación (solo con invoice_consolidation = unified_date). */
+  billing_anchor_day: number | null;
   origin_brand_id: string;
   account_manager_id: string | null;
   custom: Record<string, unknown>;
@@ -80,7 +85,9 @@ export interface CustomerInput {
   status?: CustomerStatus;
   tax_treatment?: 'taxed' | 'export';
   is_withholding_agent?: boolean;
-  invoice_consolidation?: 'consolidated' | 'per_service';
+  invoice_consolidation?: InvoiceConsolidation;
+  billing_anchor_month?: number | null;
+  billing_anchor_day?: number | null;
   origin_brand_id?: string;
   account_manager_id?: string | null;
   custom?: Record<string, unknown>;

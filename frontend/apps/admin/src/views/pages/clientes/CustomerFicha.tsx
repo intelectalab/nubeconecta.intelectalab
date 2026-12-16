@@ -7,7 +7,7 @@
  * pinta la vista con datos de ejemplo (`mockTab`).
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { AGING_LABELS, SERVICE_STATUS_LABELS, isProblem, newIdempotencyKey, CONTACT_ROLES, type AgingBucket, type AuditEvent, type Contact, type ContactInput, type ContactRole, type Contract, type ContractStatus, type Customer, type CustomerNote, type PortalInvitationLink, type PortalRole, type Service, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
+import { AGING_LABELS, SERVICE_STATUS_LABELS, BILLING_ALIGNMENT_EXCLUDED_LABELS, isProblem, newIdempotencyKey, CONTACT_ROLES, type AgingBucket, type AuditEvent, type BillingAlignment, type Contact, type ContactInput, type ContactRole, type Contract, type ContractStatus, type Customer, type CustomerNote, type PortalInvitationLink, type PortalRole, type Service, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
@@ -282,8 +282,23 @@ function CustomerServiceMap({ customerId }: { customerId: string }) {
   );
 }
 
+const MONTH_NAMES = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Etiqueta en claro del modo de facturación, con la fecha única si aplica. */
+function billingModeLabel(c: Customer): string {
+  if (c.invoice_consolidation === 'per_service') return 'Por servicio';
+  if (c.invoice_consolidation === 'unified_date') {
+    const d = c.billing_anchor_day;
+    const m = c.billing_anchor_month;
+    return d && m ? `Fecha única anual (${d} de ${MONTH_NAMES[m] ?? m})` : 'Fecha única anual';
+  }
+  return 'Consolidada';
+}
+
 /* ---------- Resumen: datos, documento y dirección ---------- */
 function Resumen({ c, ov, brand, manager }: { c: Customer; ov: { counts: Record<string, number>; billing_contact_missing: boolean }; brand?: string; manager?: string }) {
+  const can = useCan();
+  const [align, setAlign] = useState(false);
   return (
     <div className="grid g-3">
       <section className="card">
@@ -318,11 +333,24 @@ function Resumen({ c, ov, brand, manager }: { c: Customer; ov: { counts: Record<
               ['Moneda', c.currency === 'PEN' ? 'Soles (S/)' : 'Dólares (US$)'],
               ['Tratamiento', c.tax_treatment === 'export' ? 'Exportación' : 'Gravado'],
               ['Agente de retención', c.is_withholding_agent ? 'Sí' : 'No'],
-              ['Facturación', c.invoice_consolidation === 'per_service' ? 'Por servicio' : 'Consolidada'],
+              ['Facturación', billingModeLabel(c)],
             ]}
           />
+          {c.invoice_consolidation === 'unified_date' && c.billing_anchor_month && c.billing_anchor_day ? (
+            <div style={{ marginTop: 10 }}>
+              {can('billing.invoice.create') ? (
+                <button type="button" className="btn sm" onClick={() => setAlign(true)}>
+                  Alinear servicios a la fecha única
+                </button>
+              ) : null}
+              <small className="hint" style={{ display: 'block', marginTop: 6 }}>
+                Lleva cada servicio anual a su fecha única cobrando el tramo prorrateado.
+              </small>
+            </div>
+          ) : null}
         </div>
       </section>
+      {align ? <AlignmentModal customer={c} onClose={() => setAlign(false)} /> : null}
       <section className="card">
         <div className="card-h">
           <h2 className="sec">Dirección y actividad</h2>
@@ -353,6 +381,139 @@ function Resumen({ c, ov, brand, manager }: { c: Customer; ov: { counts: Record<
       </section>
       <CustomerDebt customerId={c.id} />
     </div>
+  );
+}
+
+/* ---------- Alineación a la fecha única (RN-BIL-067) ---------- */
+function AlignmentModal({ customer, onClose }: { customer: Customer; onClose: () => void }) {
+  const [preview, setPreview] = useState<BillingAlignment | null>(null);
+  const [result, setResult] = useState<BillingAlignment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const idem = useRef(newIdempotencyKey());
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    invoicesApi
+      .previewAlignment(customer.id)
+      .then((p) => alive && setPreview(p))
+      .catch((e) => alive && setErr(errorText(e)))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [customer.id]);
+
+  const apply = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await invoicesApi.applyAlignment(customer.id, undefined, idem.current);
+      setResult(r);
+    } catch (e) {
+      if (isProblem(e) && e.status >= 400 && e.status < 500) idem.current = newIdempotencyKey();
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const view = result ?? preview;
+  const money = (m: { amount_minor: number; currency: string }) => moneyMinor(m.amount_minor, m.currency as Customer['currency']);
+
+  return (
+    <Modal open onClose={onClose} title="Alinear a la fecha única" sub={view ? `Fecha única: ${fDate(view.anchor_date)}` : undefined} wide bare>
+      <div className="modal-b">
+        {loading ? (
+          <div>Calculando…</div>
+        ) : err && !view ? (
+          <Note kind="warn" icon="tri" role="alert">
+            {err}
+          </Note>
+        ) : view ? (
+          <>
+            {result ? (
+              <Note icon="check" role="status">
+                Alineación aplicada.{' '}
+                {result.invoice_id
+                  ? 'Se emitió la factura de ajuste (visible en la pestaña Facturas).'
+                  : 'No se emitió factura (sin monto a cobrar o alineación sin cargo).'}
+              </Note>
+            ) : null}
+            {err ? (
+              <Note kind="warn" icon="tri" role="alert">
+                {err}
+              </Note>
+            ) : null}
+            {view.lines.length ? (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Servicio</th>
+                    <th>Vence hoy</th>
+                    <th>Nueva fecha</th>
+                    <th className="num">Días</th>
+                    <th className="num">Importe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.lines.map((l) => (
+                    <tr key={l.service_id}>
+                      <td>{l.service_label}</td>
+                      <td>{fDate(l.current_due_date)}</td>
+                      <td>{fDate(l.new_due_date)}</td>
+                      <td className="num">{l.days}</td>
+                      <td className="num">{money(l.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={4}>
+                      <b>{view.charged ? 'Total a cobrar' : 'Total (sin cargo)'}</b>
+                    </td>
+                    <td className="num">
+                      <b>{money(view.total)}</b>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            ) : (
+              <EmptyState title="Nada que alinear" text="Ningún servicio anual del cliente necesita moverse a la fecha única." />
+            )}
+            {!view.charged && view.lines.length ? (
+              <Note icon="info" style={{ marginTop: 10 }}>
+                El ajuste se registra como cortesía (sin cobro), según la configuración de la fecha única.
+              </Note>
+            ) : null}
+            {view.excluded.length ? (
+              <div style={{ marginTop: 12 }}>
+                <h3 className="sec" style={{ margin: '0 0 6px' }}>No se alinean</h3>
+                <ul className="sub" style={{ margin: 0, paddingLeft: 18 }}>
+                  {view.excluded.map((x) => (
+                    <li key={x.service_id}>
+                      {x.service_label} — {BILLING_ALIGNMENT_EXCLUDED_LABELS[x.reason] ?? x.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      <div className="modal-f">
+        <button type="button" className="btn" onClick={onClose}>
+          {result ? 'Cerrar' : 'Cancelar'}
+        </button>
+        {!result ? (
+          <button type="button" className="btn primary" disabled={busy || loading || !preview || !preview.lines.length} onClick={() => void apply()}>
+            {busy ? 'Aplicando…' : preview?.charged ? 'Alinear y emitir factura' : 'Alinear servicios'}
+          </button>
+        ) : null}
+      </div>
+    </Modal>
   );
 }
 

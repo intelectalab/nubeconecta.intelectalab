@@ -15,27 +15,39 @@ import { COUNTRY_OPTIONS, customersApi, errorText, fieldErrors, TAX_LABEL, TYPE_
 
 type Vals = Record<string, string>;
 
+const MONTHS: [string, string][] = [
+  ['1', 'Enero'], ['2', 'Febrero'], ['3', 'Marzo'], ['4', 'Abril'], ['5', 'Mayo'], ['6', 'Junio'],
+  ['7', 'Julio'], ['8', 'Agosto'], ['9', 'Septiembre'], ['10', 'Octubre'], ['11', 'Noviembre'], ['12', 'Diciembre'],
+];
+// Día 1-28: siempre válido en todos los meses (la base lo restringe así).
+const DAYS: [string, string][] = Array.from({ length: 28 }, (_, i) => [String(i + 1), String(i + 1)] as [string, string]);
+
 const EMPTY: Vals = {
   type: 'company', legal_name: '', trade_name: '', tax_id_type: 'ruc', tax_id: '', country: 'PE', currency: 'PEN', locale: 'es', timezone: 'America/Lima',
-  email: '', phone: '', address: '', origin_brand_id: '', account_manager_id: '', invoice_consolidation: 'consolidated', tax_treatment: 'taxed', is_withholding_agent: '0', status: 'active',
+  email: '', phone: '', address: '', origin_brand_id: '', account_manager_id: '', invoice_consolidation: 'consolidated', billing_anchor_month: '', billing_anchor_day: '', tax_treatment: 'taxed', is_withholding_agent: '0', status: 'active',
 };
 
 function fromCustomer(c: Customer): Vals {
   return {
     type: c.type, legal_name: c.legal_name, trade_name: c.trade_name ?? '', tax_id_type: c.tax_id_type ?? '', tax_id: c.tax_id ?? '', country: c.country, currency: c.currency,
     locale: c.locale, timezone: c.timezone, email: c.email ?? '', phone: c.phone ?? '', address: c.address ?? '', origin_brand_id: c.origin_brand_id,
-    account_manager_id: c.account_manager_id ?? '', invoice_consolidation: c.invoice_consolidation, tax_treatment: c.tax_treatment, is_withholding_agent: c.is_withholding_agent ? '1' : '0', status: c.status,
+    account_manager_id: c.account_manager_id ?? '', invoice_consolidation: c.invoice_consolidation,
+    billing_anchor_month: c.billing_anchor_month ? String(c.billing_anchor_month) : '', billing_anchor_day: c.billing_anchor_day ? String(c.billing_anchor_day) : '',
+    tax_treatment: c.tax_treatment, is_withholding_agent: c.is_withholding_agent ? '1' : '0', status: c.status,
   };
 }
 
 const nul = (s: string) => (s.trim() === '' ? null : s.trim());
 
 function toInput(v: Vals): CustomerInput {
+  const unified = v.invoice_consolidation === 'unified_date';
   return {
     type: v.type as CustomerInput['type'], legal_name: v.legal_name.trim(), trade_name: nul(v.trade_name), tax_id_type: (nul(v.tax_id) ? v.tax_id_type || null : null) as CustomerInput['tax_id_type'],
     tax_id: nul(v.tax_id), country: v.country.toUpperCase(), currency: v.currency as CustomerInput['currency'], locale: v.locale as CustomerInput['locale'], timezone: v.timezone,
     email: nul(v.email), phone: nul(v.phone), address: nul(v.address), origin_brand_id: v.origin_brand_id, account_manager_id: nul(v.account_manager_id),
     invoice_consolidation: v.invoice_consolidation as CustomerInput['invoice_consolidation'], tax_treatment: v.tax_treatment as CustomerInput['tax_treatment'], is_withholding_agent: v.is_withholding_agent === '1',
+    billing_anchor_month: unified ? (v.billing_anchor_month ? Number(v.billing_anchor_month) : null) : null,
+    billing_anchor_day: unified ? (v.billing_anchor_day ? Number(v.billing_anchor_day) : null) : null,
     status: v.status as CustomerInput['status'],
   };
 }
@@ -194,7 +206,11 @@ export function CustomerForm({ open, onClose, customer, onSaved, onReload }: Cus
             {field('currency', 'Moneda', select('currency', [['PEN', 'Soles (S/)'], ['USD', 'Dólares (US$)']]), { req: true })}
             {field('locale', 'Idioma', select('locale', [['es', 'Español'], ['en', 'Inglés']]))}
             {field('timezone', 'Zona horaria', input('timezone'))}
-            {field('invoice_consolidation', 'Modo de facturación', select('invoice_consolidation', [['consolidated', 'Consolidada'], ['per_service', 'Por servicio']]))}
+            {field('invoice_consolidation', 'Modo de facturación', select('invoice_consolidation', [['consolidated', 'Consolidada'], ['per_service', 'Por servicio'], ['unified_date', 'Fecha única anual']]), {
+              hint: vals.invoice_consolidation === 'unified_date' ? 'Todos los servicios anuales renuevan el mismo día del año.' : undefined,
+            })}
+            {vals.invoice_consolidation === 'unified_date' ? field('billing_anchor_month', 'Mes de la fecha única', select('billing_anchor_month', [['', '—'], ...MONTHS]), { req: true }) : null}
+            {vals.invoice_consolidation === 'unified_date' ? field('billing_anchor_day', 'Día de la fecha única', select('billing_anchor_day', [['', '—'], ...DAYS]), { req: true, hint: 'Del 1 al 28.' }) : null}
             {field('tax_treatment', 'Tratamiento tributario', select('tax_treatment', [['taxed', 'Gravado'], ['export', 'Exportación']]))}
             {field('is_withholding_agent', 'Agente de retención de IGV', select('is_withholding_agent', [['0', 'No'], ['1', 'Sí']]))}
             {customer ? field('status', 'Estado', select('status', [['active', 'Activo'], ['inactive', 'Inactivo']])) : null}

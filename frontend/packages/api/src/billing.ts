@@ -133,6 +133,50 @@ export interface InvoiceSummary {
   receivable: number;
 }
 
+/* ---------- Alineación a la fecha única de facturación (RN-BIL-067) ---------- */
+
+export interface Money {
+  amount_minor: number;
+  currency: string;
+}
+
+export interface BillingAlignmentLine {
+  service_id: string;
+  service_label: string;
+  cycle: string;
+  current_due_date: string;
+  new_due_date: string;
+  days: number;
+  amount: Money;
+}
+
+export type BillingAlignmentExcludedReason = 'service_not_active' | 'cycle_not_eligible' | 'already_aligned';
+
+export interface BillingAlignmentExcluded {
+  service_id: string;
+  service_label: string;
+  reason: BillingAlignmentExcludedReason;
+}
+
+export interface BillingAlignment {
+  customer_id: string;
+  /** Fecha única (mes/día del cliente) igual o posterior a hoy. */
+  anchor_date: string;
+  /** Si el ajuste se cobra (billing.unified_date.charge_alignment). */
+  charged: boolean;
+  /** Factura de ajuste emitida (solo al aplicar y si hay monto). */
+  invoice_id: string | null;
+  lines: BillingAlignmentLine[];
+  excluded: BillingAlignmentExcluded[];
+  total: Money;
+}
+
+export const BILLING_ALIGNMENT_EXCLUDED_LABELS: Record<BillingAlignmentExcludedReason, string> = {
+  service_not_active: 'Servicio sin suscripción activa',
+  cycle_not_eligible: 'Ciclo no elegible para fecha única',
+  already_aligned: 'Ya está en la fecha única',
+};
+
 export interface InvoicePaymentLine {
   payment_id: string;
   amount_minor: number;
@@ -497,6 +541,13 @@ export function createBillingApi(http: HttpClient) {
     updateCoupon: (id: string, input: Partial<CouponInput> & { version: number }) =>
       http.patch<Envelope<Coupon>>(`/api/v1/admin/coupons/${enc(id)}`, input).then(unwrap),
     deleteCoupon: (id: string) => http.delete<void>(`/api/v1/admin/coupons/${enc(id)}`),
+
+    /** Alineación a la fecha única (RN-BIL-067): simula el ajuste sin escribir. */
+    previewAlignment: (customerId: string, serviceIds?: string[]) =>
+      http.post<Envelope<BillingAlignment>>(`/api/v1/admin/customers/${enc(customerId)}/billing-alignment/preview`, serviceIds?.length ? { service_ids: serviceIds } : {}).then(unwrap),
+    /** Aplica la alineación y emite la factura de ajuste (idempotente). */
+    applyAlignment: (customerId: string, serviceIds?: string[], idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<BillingAlignment>>(`/api/v1/admin/customers/${enc(customerId)}/billing-alignment`, serviceIds?.length ? { service_ids: serviceIds } : {}, { idempotencyKey }).then(unwrap),
 
     ...createPaymentsApi(http),
   };
