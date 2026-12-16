@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory;
 
+use App\Modules\Inventory\Console\CheckCapacityCommand;
 use App\Modules\Inventory\Services\HostingAccountService;
 use App\Modules\Inventory\Services\HostingNodeService;
 use App\Modules\Inventory\Services\ResourceService;
@@ -24,5 +25,8 @@ final class InventoryServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (! $this->app->routesAreCached()) Route::middleware('api')->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/routes/api.php');
+        if ($this->app->runningInConsole()) {
+            $this->commands([CheckCapacityCommand::class]);
+        }
     }
 }

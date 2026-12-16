@@ -1500,6 +1500,22 @@
       "unit": "percent"
     },
     {
+      "key": "inventory.capacity_alert_creates_task",
+      "group": "Capacidad",
+      "description": "Al abrir una alerta de saturación de nodo, crear además una tarea para que operaciones actúe.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§10, §23"
+    },
+    {
       "key": "cloud.budget_thresholds",
       "group": "Cloud",
       "description": "Umbrales del presupuesto mensual por proyecto cloud que generan alerta.",

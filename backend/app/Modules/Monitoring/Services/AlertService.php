@@ -77,6 +77,29 @@ final class AlertService
     }
 
     /**
+     * Sube la severidad de una alerta abierta si la nueva es mayor (nunca la baja).
+     * Devuelve la alerta (modificada o no). Para escalado de umbrales de capacidad.
+     *
+     * @param  array<string, mixed>  $detail
+     */
+    public function escalate(Alert $alert, string $severity, array $detail = []): Alert
+    {
+        $rank = ['low' => 0, 'medium' => 1, 'high' => 2, 'critical' => 3];
+        if (($rank[$severity] ?? 0) <= ($rank[$alert->severity] ?? 0)) {
+            return $alert;
+        }
+
+        return DB::transaction(function () use ($alert, $severity, $detail): Alert {
+            $alert = Alert::query()->lockForUpdate()->findOrFail($alert->id);
+            $before = $alert->attributesToArray();
+            $alert->forceFill(['severity' => $severity, 'detail' => $detail + ($alert->detail ?? [])])->save();
+            $this->audit->record('alert.escalated', 'alert', $alert->id, $before, $alert->refresh()->attributesToArray(), [], $alert->customer_id);
+
+            return $alert;
+        });
+    }
+
+    /**
      * Resuelve automáticamente la alerta abierta con esa dedupe_key, si existe (recuperación).
      */
     public function autoResolve(string $dedupeKey): void

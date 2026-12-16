@@ -4,6 +4,7 @@ use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\RunDunningSequence;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
+use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
@@ -35,6 +36,9 @@ Schedule::job(new SendDomainExpiryNotices, 'default')->dailyAt('08:00')->onOneSe
 
 // Soporte (M-HLP §9): evalúa el SLA de los tickets abiertos y alerta al warn % y al incumplir.
 Schedule::job(new CheckSlaBreaches, 'default')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+
+// Inventario (M-INV, historia 41): abre/escala/resuelve alertas de saturación de nodos cada hora.
+Schedule::job(new CheckCapacityThresholds, 'default')->hourly()->onOneServer()->withoutOverlapping();
 
 // Privacidad (Ley 29733): alerta a los responsables cuando una solicitud ARCO está por vencer o venció.
 Schedule::job(new CheckPrivacyRequestDeadlines, 'default')->dailyAt('07:30')->onOneServer()->withoutOverlapping();
