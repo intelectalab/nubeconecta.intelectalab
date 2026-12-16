@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Billing\Http\Controllers\BillingAlignmentController;
 use App\Modules\Billing\Http\Controllers\CashflowController;
 use App\Modules\Billing\Http\Controllers\CollectionsController;
 use App\Modules\Billing\Http\Controllers\CouponController;
@@ -30,6 +31,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('invoices/{id}/document', [InvoiceController::class, 'document'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('invoices.document');
     Route::post('invoices/{id}/issue', [InvoiceController::class, 'issue'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('invoices.issue');
     Route::post('invoices/{id}/void', [InvoiceController::class, 'void'])->whereUuid('id')->middleware(['permission:billing.invoice.void', 'idempotency'])->name('invoices.void');
+
+    // Alineación a la fecha única de facturación (RN-BIL-067): vista previa y aplicación.
+    Route::post('customers/{id}/billing-alignment/preview', [BillingAlignmentController::class, 'preview'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('customers.billing-alignment.preview');
+    Route::post('customers/{id}/billing-alignment', [BillingAlignmentController::class, 'align'])->whereUuid('id')->middleware(['permission:billing.invoice.create', 'idempotency'])->name('customers.billing-alignment.align');
 
     // Pagos (P-BIL-05..08): registrar, validar, rechazar y anular con Idempotency-Key.
     Route::get('payment-methods', [PaymentController::class, 'methods'])->middleware('permission:billing.payment.create')->name('payment-methods.index');

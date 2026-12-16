@@ -141,6 +141,24 @@ final class InvoiceService
     }
 
     /**
+     * Factura de ajuste al alinear servicios a la fecha única (RN-BIL-067): una
+     * línea `adjustment` por servicio con el tramo prorrateado ya calculado.
+     *
+     * @param  list<array{service_id: ?string, subscription_id: ?string, product_id: ?string, description: string, period_start: string, period_end: string, amount_minor: int, taxed: bool}>  $items
+     */
+    public function draftAlignment(string $customerId, string $brandId, string $currency, array $items): Invoice
+    {
+        $lines = array_map(static fn (array $i): array => [
+            'kind' => 'adjustment', 'service_id' => $i['service_id'], 'subscription_id' => $i['subscription_id'],
+            'product_id' => $i['product_id'], 'description' => $i['description'],
+            'period_start' => $i['period_start'], 'period_end' => $i['period_end'],
+            'quantity' => '1', 'unit_price_minor' => $i['amount_minor'], 'amount_minor' => $i['amount_minor'], 'taxed' => $i['taxed'],
+        ], $items);
+
+        return DB::transaction(fn (): Invoice => $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], null, ['origin' => 'alignment']));
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $lines
      * @param  array<string, mixed>  $custom
      */
