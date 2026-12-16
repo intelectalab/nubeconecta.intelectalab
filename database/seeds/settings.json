@@ -1654,6 +1654,63 @@
       "origin": "§23"
     },
     {
+      "key": "tenancy.support.priority_sla_targets",
+      "group": "Tickets",
+      "description": "SLA de los tickets que abre un inquilino cuyo plan incluye la función priority_support (RN-TEN-020); los demás usan helpdesk.sla.default_targets. Misma forma por prioridad y unidad (business_hours o business_days).",
+      "type": "json",
+      "default": {
+        "critical": {
+          "first_response": {
+            "value": 1,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 2,
+            "unit": "business_hours"
+          }
+        },
+        "high": {
+          "first_response": {
+            "value": 2,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 4,
+            "unit": "business_hours"
+          }
+        },
+        "medium": {
+          "first_response": {
+            "value": 4,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 1,
+            "unit": "business_days"
+          }
+        },
+        "low": {
+          "first_response": {
+            "value": 8,
+            "unit": "business_hours"
+          },
+          "resolution": {
+            "value": 2,
+            "unit": "business_days"
+          }
+        }
+      },
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
       "key": "helpdesk.sla.pause_statuses",
       "group": "Tickets",
       "description": "Estados de ticket que pausan el reloj del SLA.",

@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Http\Controllers\PublicExchangeRateController;
 use App\Modules\Tenancy\Http\Controllers\PublicPlatformStatusController;
 use App\Modules\Tenancy\Http\Controllers\PublicSaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\MySubscriptionController;
+use App\Modules\Tenancy\Http\Controllers\MyTenantSupportTicketController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
@@ -49,6 +50,21 @@ Route::prefix('admin/my-subscription')->name('admin.my-subscription.')
         Route::get('/', [MySubscriptionController::class, 'show'])->name('show');
         Route::post('subscribe', [MySubscriptionController::class, 'subscribe'])->middleware('idempotency:optional')->name('subscribe');
         Route::post('pay', [MySubscriptionController::class, 'pay'])->middleware('idempotency:optional')->name('pay');
+    });
+
+/**
+ * Soporte de NubeConecta al proveedor (P-TEN-06, historia 517). Lo usa el staff del
+ * inquilino desde su propio panel (NO lleva `operator`): la cuenta se resuelve por su
+ * organización y un usuario de la operadora recibe 404 (RN-TEN-018). Se gatea con los
+ * permisos de cara al inquilino tenancy.tenant_support_ticket.view/create.
+ */
+Route::prefix('admin/tenancy/my-support-tickets')->name('admin.tenancy.my-support-tickets.')
+    ->middleware(['hub.auth', 'user.type:staff'])
+    ->group(function (): void {
+        Route::get('/', [MyTenantSupportTicketController::class, 'index'])->middleware('permission:tenancy.tenant_support_ticket.view')->name('index');
+        Route::post('/', [MyTenantSupportTicketController::class, 'store'])->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('store');
+        Route::get('{id}', [MyTenantSupportTicketController::class, 'show'])->whereUuid('id')->middleware('permission:tenancy.tenant_support_ticket.view')->name('show');
+        Route::post('{id}/messages', [MyTenantSupportTicketController::class, 'messages'])->whereUuid('id')->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('messages');
     });
 
 /**
