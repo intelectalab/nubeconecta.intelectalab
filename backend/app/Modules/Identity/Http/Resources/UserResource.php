@@ -21,6 +21,7 @@ final class UserResource extends JsonResource
             'status' => $this->status,
             'locale' => $this->locale,
             'timezone' => $this->timezone,
+            'helpdesk_departments' => array_values(array_filter((array) $this->helpdesk_departments, 'is_string')),
             'mfa_enabled' => $this->hasMfa(),
             'mfa_method' => $this->mfa_method,
             'must_change_password' => (bool) $this->must_change_password,

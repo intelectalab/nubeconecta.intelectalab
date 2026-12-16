@@ -1765,6 +1765,52 @@
       "origin": "§23, RN-HLP-015"
     },
     {
+      "key": "helpdesk.assignment.mode",
+      "group": "Tickets",
+      "description": "Asignación automática de tickets nuevos a una persona del departamento: manual (nadie, se asigna a mano), por turnos o a quien tenga menos tickets abiertos.",
+      "type": "enum",
+      "default": "least_loaded",
+      "enum_values": [
+        "manual",
+        "round_robin",
+        "least_loaded"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-014"
+    },
+    {
+      "key": "helpdesk.assignment.department_by_type",
+      "group": "Tickets",
+      "description": "Departamento al que entra un ticket según su tipo cuando llega sin departamento (correo, portal, WhatsApp, formulario web, asistente, panel del proveedor).",
+      "type": "json",
+      "default": {
+        "incident": "support",
+        "request": "support",
+        "question": "support",
+        "billing": "billing",
+        "complaint": "support",
+        "security": "support"
+      },
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-013"
+    },
+    {
       "key": "helpdesk.ticket_types",
       "group": "Tickets",
       "description": "Tipos de ticket habilitados en el panel y el portal (subconjunto de tickets.type).",

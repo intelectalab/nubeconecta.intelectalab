@@ -34,6 +34,7 @@ final class InboundMailProcessor
         private readonly SlaService $sla,
         private readonly AuditLogger $audit,
         private readonly TicketAutoReply $autoReply,
+        private readonly TicketAssignment $assignment,
     ) {}
 
     /**
@@ -160,6 +161,9 @@ final class InboundMailProcessor
         ]);
         $number = DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code;
 
+        // Enruta al departamento por tipo antes de crear (RN-HLP-013): sin un segundo save que suba la versión.
+        $dept = $this->assignment->resolveDepartment('request', null);
+
         $ticket = Ticket::query()->create([
             'number' => $number,
             'customer_id' => $contact?->customer_id,
@@ -167,9 +171,12 @@ final class InboundMailProcessor
             'type' => 'request',
             'channel' => 'email',
             'subject' => $subject,
+            'department' => $dept,
             'custom' => $contact === null ? ['inbound_from' => $fromEmail, 'inbound_from_name' => $fromName] : [],
         ]);
+        // Asigna automáticamente al departamento (RN-HLP-014).
         $this->sla->applyOnCreate($ticket);
+        $this->assignment->autoAssign($ticket);
 
         return $ticket;
     }

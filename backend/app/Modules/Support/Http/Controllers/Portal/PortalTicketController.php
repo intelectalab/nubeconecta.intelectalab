@@ -12,6 +12,7 @@ use App\Modules\Support\Http\Resources\Portal\PortalTicketMessageResource;
 use App\Modules\Support\Http\Resources\Portal\PortalTicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
+use App\Modules\Support\Services\TicketAssignment;
 use App\Modules\Support\Services\TicketAutoReply;
 use App\Modules\Support\Services\TicketCriticalAlert;
 use App\Shared\Http\Problem\ProblemException;
@@ -101,6 +102,11 @@ final class PortalTicketController
                     'type' => $data['type'] ?? 'request',
                     'subject' => $data['subject'],
                 ]);
+                // Enruta al departamento por tipo antes del primer save (RN-HLP-013): no sube la versión con un segundo save.
+                $dept = app(TicketAssignment::class)->resolveDepartment((string) $ticket->type, $ticket->brand_id);
+                if ($dept !== null) {
+                    $ticket->department = $dept;
+                }
                 $ticket->save();
 
                 if ($ticket->priority === 'critical') {
@@ -132,6 +138,11 @@ final class PortalTicketController
 
         // Respuesta automática de recepción al cliente (RN-HLP-011); nunca desde el panel del personal.
         app(TicketAutoReply::class)->sendFor($ticket);
+
+        // Asignación automática al departamento (RN-HLP-014); el ticket del portal nunca trae responsable.
+        if ($ticket->assignee_id === null) {
+            app(TicketAssignment::class)->autoAssign($ticket);
+        }
 
         // Aviso inmediato al personal si el cliente/proveedor lo marcó como crítico (RN-HLP-015).
         if ($ticket->priority === 'critical') {

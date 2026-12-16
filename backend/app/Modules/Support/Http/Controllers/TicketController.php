@@ -9,6 +9,7 @@ use App\Modules\Support\Http\Resources\TicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
 use App\Modules\Support\Services\SlaService;
+use App\Modules\Support\Services\TicketAssignment;
 use App\Modules\Support\Services\TicketCriticalAlert;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Notifications\Services\NotificationService;
@@ -90,6 +91,11 @@ final class TicketController
         try {
             $ticket = DB::transaction(function () use ($data, $org): Ticket {
                 DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'ticket', 'prefix' => 'TIC', 'padding' => 6, 'next_value' => 1]);
+                // Enruta al departamento por tipo antes de crear (RN-HLP-013): así no hay un segundo save que suba la versión.
+                if (empty($data['department'])) {
+                    $dept = app(TicketAssignment::class)->resolveDepartment((string) ($data['type'] ?? 'request'), $data['brand_id'] ?? null);
+                    if ($dept !== null) { $data['department'] = $dept; }
+                }
                 $ticket = Ticket::query()->create($data + ['number' => DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code]);
                 app(SlaService::class)->applyOnCreate($ticket);
                 if ($ticket->priority === 'critical') app(TicketCriticalAlert::class)->markTransition($ticket);
@@ -98,6 +104,7 @@ final class TicketController
             });
         } catch (QueryException $exception) { $this->translateDatabaseException($exception); throw $exception; }
         $this->notifyAssigned($ticket, null);
+        if ($ticket->assignee_id === null) app(TicketAssignment::class)->autoAssign($ticket);
         if ($ticket->priority === 'critical') app(TicketCriticalAlert::class)->alert($ticket);
         return (new TicketResource($ticket))->response()->setStatusCode(201);
     }
@@ -109,6 +116,7 @@ final class TicketController
         $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'type' => ['sometimes', Rule::in(self::TYPES)], 'status' => ['sometimes', Rule::in(self::STATUSES)], 'priority' => ['sometimes', Rule::in(self::PRIORITIES)], 'subject' => ['sometimes', 'string', 'max:500'], 'assignee_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('users', 'id')->where('organization_id', $org)], 'customer_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('customers', 'id')->where('organization_id', $org)], 'contact_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('contacts', 'id')->where('organization_id', $org)], 'brand_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)], 'department' => ['sometimes', 'nullable', 'string', 'max:120'], 'category' => ['sometimes', 'nullable', 'string', 'max:120'], 'level' => ['sometimes', 'integer', 'between:1,3'], 'custom' => ['sometimes', 'array'], 'resolution_due_at' => ['sometimes', 'nullable', 'date']]);
         try {
             $previousAssignee = $ticket->assignee_id;
+            $departmentBefore = $ticket->department;
             $becameCritical = isset($data['priority']) && $data['priority'] === 'critical' && $ticket->priority !== 'critical';
             DB::transaction(function () use ($ticket, $data, $becameCritical): void {
                 VersionGuard::check($ticket, $data['version']);
@@ -128,6 +136,10 @@ final class TicketController
             });
         } catch (QueryException $exception) { $this->translateDatabaseException($exception); throw $exception; }
         $this->notifyAssigned($ticket, $previousAssignee);
+        // Cambió el departamento de un ticket sin responsable → reintenta la asignación automática (RN-HLP-014).
+        if ($ticket->assignee_id === null && $ticket->department !== $departmentBefore && ! empty($ticket->department)) {
+            app(TicketAssignment::class)->autoAssign($ticket);
+        }
         if ($becameCritical) app(TicketCriticalAlert::class)->alert($ticket);
         return new TicketResource($ticket);
     }

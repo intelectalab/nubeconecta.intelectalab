@@ -11,6 +11,7 @@ use App\Modules\Identity\Http\Resources\UserResource;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Services\AuthSessionManager;
 use App\Modules\Identity\Services\SecurityPolicy;
+use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
@@ -63,6 +64,8 @@ final class UserController
             'timezone' => ['sometimes', 'timezone:all'],
             'role_ids' => ['sometimes', 'array'],
             'role_ids.*' => ['uuid'],
+            'helpdesk_departments' => ['sometimes', 'array'],
+            'helpdesk_departments.*' => ['string', Rule::in($this->validDepartments())],
         ]);
         $this->assertEmailFree($data['email']);
         if ($data['type'] === 'staff') {
@@ -70,7 +73,7 @@ final class UserController
         }
 
         $user = DB::transaction(function () use ($data): User {
-            $user = new User(Arr::only($data, ['name', 'email', 'type', 'locale', 'timezone']));
+            $user = new User(Arr::only($data, ['name', 'email', 'type', 'locale', 'timezone', 'helpdesk_departments']));
             $user->forceFill([
                 'password_hash' => Hash::make($data['password']),
                 'password_changed_at' => now(),
@@ -100,6 +103,8 @@ final class UserController
             'email' => ['sometimes', 'string', 'email', 'max:255'],
             'locale' => ['sometimes', Rule::in(['es', 'en'])],
             'timezone' => ['sometimes', 'timezone:all'],
+            'helpdesk_departments' => ['sometimes', 'array'],
+            'helpdesk_departments.*' => ['string', Rule::in($this->validDepartments())],
         ]);
         if (isset($data['email']) && mb_strtolower($data['email']) !== mb_strtolower($user->email)) {
             $this->assertEmailFree($data['email']);
@@ -226,6 +231,20 @@ final class UserController
         }
         $user->roles()->sync($sync);
         $user->forgetPermissionCache();
+    }
+
+    /**
+     * Departamentos válidos del helpdesk (ajuste helpdesk.departments, resuelto a nivel
+     * global: el usuario no está acotado a una marca). Se usa para validar que un
+     * usuario de soporte solo se asigne a departamentos que existen.
+     *
+     * @return list<string>
+     */
+    private function validDepartments(): array
+    {
+        $value = app(SettingsResolver::class)->get('helpdesk.departments');
+
+        return array_values(array_filter((array) $value, 'is_string'));
     }
 
     private function assertEmailFree(string $email): void
