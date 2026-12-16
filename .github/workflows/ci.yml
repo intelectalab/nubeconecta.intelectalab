@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancela corridas antiguas del mismo ref cuando llega un push nuevo.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · PHPUnit (PostgreSQL)
+    runs-on: ubuntu-latest
+
+    # PostgreSQL real: el esquema canónico usa triggers, roles y extensiones;
+    # las pruebas se saltan si el driver no es pgsql. Mismos credenciales que dev.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hub
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: hub_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hub -d hub_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: hub_test
+      DB_USERNAME: hub
+      DB_PASSWORD: test
+      # Clave SOLO de pruebas (igual que phpunit.xml); no es un secreto.
+      APP_KEY: base64:6Bd8sNhcrdyKSTDTV3Kmv3mUOov1mVJw/TepsLmfXNQ=
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, mbstring, bcmath, intl, gd, zip
+          coverage: none
+
+      - name: Cache de Composer
+        uses: actions/cache@v4
+        with:
+          path: backend/vendor
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Suite de pruebas
+        # phpunit.xml fuerza cache/queue/session a array/sync y el aprovisionamiento
+        # a manual, así que no hace falta Redis ni conectores externos.
+        run: ./vendor/bin/phpunit
+
+  frontend:
+    name: Frontend · build (api, admin, portal, ui)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar los workspaces
+        run: npm run build
