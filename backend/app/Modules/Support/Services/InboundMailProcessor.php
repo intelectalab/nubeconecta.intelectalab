@@ -33,6 +33,7 @@ final class InboundMailProcessor
         private readonly CurrentOrganization $organization,
         private readonly SlaService $sla,
         private readonly AuditLogger $audit,
+        private readonly TicketAutoReply $autoReply,
     ) {}
 
     /**
@@ -52,6 +53,9 @@ final class InboundMailProcessor
         $messageId = $this->clip($headers['message-id'] ?? '', 200);
         $inReplyTo = $this->clip($headers['in-reply-to'] ?? '', 500);
         $inReplyTo = $inReplyTo !== '' ? $inReplyTo : null;
+
+        // RFC 3834: un correo con Auto-Submitted distinto de «no» es automático; no se le responde.
+        $autoSubmitted = $this->isAutoSubmitted($headers);
 
         $body = $this->bodyText($payload);
 
@@ -90,7 +94,7 @@ final class InboundMailProcessor
             ->whereRaw('lower(email) = ?', [mb_strtolower($fromEmail)])
             ->first();
 
-        return DB::transaction(function () use ($org, $subject, $body, $externalId, $inReplyTo, $contact, $fromEmail, $fromName): array {
+        return DB::transaction(function () use ($org, $subject, $body, $externalId, $inReplyTo, $contact, $fromEmail, $fromName, $autoSubmitted): array {
             $ticket = $this->matchTicket($org, $subject);
 
             if ($ticket !== null) {
@@ -102,6 +106,8 @@ final class InboundMailProcessor
             $ticket = $this->createTicket($org, $subject, $contact, $fromEmail, $fromName);
             $this->appendMessage($ticket, $body, $externalId, $inReplyTo, $contact, true);
             $this->audit->record('ticket.created', 'ticket', $ticket->id, null, ['channel' => 'email', 'inbound' => true, 'from' => $fromEmail]);
+            // Respuesta automática de recepción (RN-HLP-011); se omite si el correo venía autogenerado.
+            $this->autoReply->sendFor($ticket, $autoSubmitted);
 
             return ['status' => 'created', 'ticket_id' => $ticket->id, 'number' => $ticket->number];
         });
@@ -185,6 +191,14 @@ final class InboundMailProcessor
         $plain = preg_replace("/\n{3,}/", "\n\n", $plain) ?? $plain;
 
         return $this->clip(trim($plain), 50000);
+    }
+
+    /** ¿El correo es autogenerado (Auto-Submitted distinto de «no»)? Entonces no se le responde. */
+    private function isAutoSubmitted(array $headers): bool
+    {
+        $value = strtolower(trim($headers['auto-submitted'] ?? 'no'));
+
+        return $value !== '' && $value !== 'no';
     }
 
     /** @return array<string,string> cabeceras con nombre en minúscula (primera ocurrencia) */

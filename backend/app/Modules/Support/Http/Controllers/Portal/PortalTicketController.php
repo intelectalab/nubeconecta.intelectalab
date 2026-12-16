@@ -12,6 +12,7 @@ use App\Modules\Support\Http\Resources\Portal\PortalTicketMessageResource;
 use App\Modules\Support\Http\Resources\Portal\PortalTicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
+use App\Modules\Support\Services\TicketAutoReply;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Pagination\CursorPagination;
@@ -123,6 +124,9 @@ final class PortalTicketController
             ],
             $contact->email,
         );
+
+        // Respuesta automática de recepción al cliente (RN-HLP-011); nunca desde el panel del personal.
+        app(TicketAutoReply::class)->sendFor($ticket);
 
         return (new PortalTicketResource($ticket))->response()->setStatusCode(201);
     }

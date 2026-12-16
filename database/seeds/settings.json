@@ -1670,6 +1670,48 @@
       "notes": "Debe ser menor que helpdesk.auto_close.waiting_customer_days."
     },
     {
+      "key": "helpdesk.auto_reply.enabled",
+      "group": "Tickets",
+      "description": "Responder automáticamente al cliente al recibir un ticket, con su número y el plazo de la primera respuesta según el SLA (plantilla ticket.received). No cuenta como primera respuesta.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin",
+        "support"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-011"
+    },
+    {
+      "key": "helpdesk.auto_reply.channels",
+      "group": "Tickets",
+      "description": "Canales de origen del ticket que reciben la respuesta automática. Los tickets creados por el personal o por monitoreo nunca la reciben.",
+      "type": "list",
+      "default": [
+        "email",
+        "portal",
+        "whatsapp",
+        "web_form",
+        "assistant"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin",
+        "support"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-011"
+    },
+    {
       "key": "helpdesk.ticket_types",
       "group": "Tickets",
       "description": "Tipos de ticket habilitados en el panel y el portal (subconjunto de tickets.type).",
