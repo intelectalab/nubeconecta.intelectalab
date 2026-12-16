@@ -34,7 +34,7 @@ class Customer extends Model
     protected $fillable = [
         'type', 'legal_name', 'trade_name', 'tax_id_type', 'tax_id', 'country', 'currency', 'locale', 'timezone',
         'email', 'phone', 'address', 'status', 'tax_treatment', 'is_withholding_agent', 'invoice_consolidation',
-        'origin_brand_id', 'account_manager_id', 'custom',
+        'billing_anchor_month', 'billing_anchor_day', 'origin_brand_id', 'account_manager_id', 'custom',
     ];
 
     protected $attributes = [
@@ -47,6 +47,8 @@ class Customer extends Model
         return [
             'custom' => 'array',
             'is_withholding_agent' => 'boolean',
+            'billing_anchor_month' => 'integer',
+            'billing_anchor_day' => 'integer',
             'version' => 'integer',
         ];
     }

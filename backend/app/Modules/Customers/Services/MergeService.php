@@ -24,7 +24,7 @@ final class MergeService
     public const FIELDS = [
         'type', 'legal_name', 'trade_name', 'tax_id_type', 'tax_id', 'country', 'currency', 'locale', 'timezone',
         'email', 'phone', 'address', 'tax_treatment', 'is_withholding_agent', 'invoice_consolidation',
-        'origin_brand_id', 'account_manager_id',
+        'billing_anchor_month', 'billing_anchor_day', 'origin_brand_id', 'account_manager_id',
     ];
 
     private const OPEN_INVOICE = ['issued', 'partially_paid', 'overdue'];

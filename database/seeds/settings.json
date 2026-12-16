@@ -72,7 +72,7 @@
     {
       "key": "billing.invoice_consolidation",
       "group": "Facturación",
-      "description": "Consolidar los servicios del cliente que vencen en la misma ventana en una factura, o emitir una factura por servicio.",
+      "description": "Cómo se factura al cliente: consolidar los servicios que vencen en la misma ventana, una factura por servicio en su fecha, o fecha única anual (todos los servicios anuales juntos en un mismo día y mes).",
       "type": "enum",
       "default": null,
       "requires_definition": true,
@@ -87,9 +87,68 @@
       "origin": "§7, §23",
       "enum_values": [
         "consolidated",
-        "per_service"
+        "per_service",
+        "unified_date"
       ],
       "notes": "El kit dice \"según cliente\": falta el valor general que aplica a clientes sin preferencia."
+    },
+    {
+      "key": "billing.unified_date.cycles",
+      "group": "Facturación",
+      "description": "Ciclos de suscripción que entran en la factura de fecha única; los demás siguen en su propia fecha.",
+      "type": "list",
+      "default": [
+        "annual",
+        "biennial",
+        "triennial"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "customer"
+      ],
+      "edit_roles": [
+        "admin",
+        "finance"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-BIL-066"
+    },
+    {
+      "key": "billing.unified_date.charge_alignment",
+      "group": "Facturación",
+      "description": "Cobrar el tramo prorrateado al alinear los servicios a la fecha única; en falso se alinea sin cobro (cortesía).",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "customer"
+      ],
+      "edit_roles": [
+        "admin",
+        "finance"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-BIL-067"
+    },
+    {
+      "key": "billing.unified_date.min_prorated_days",
+      "group": "Facturación",
+      "description": "Si a un servicio nuevo le faltan menos de estos días para la fecha única, su primera factura cubre además el año siguiente completo.",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "customer"
+      ],
+      "edit_roles": [
+        "admin",
+        "finance"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-BIL-068"
     },
     {
       "key": "billing.consolidation_window_days",

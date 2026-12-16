@@ -52,7 +52,11 @@ final class CustomerService
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'tax_treatment' => ['sometimes', Rule::in(['taxed', 'export'])],
             'is_withholding_agent' => ['sometimes', 'boolean'],
-            'invoice_consolidation' => ['sometimes', Rule::in(['consolidated', 'per_service'])],
+            'invoice_consolidation' => ['sometimes', Rule::in(['consolidated', 'per_service', 'unified_date'])],
+            // Fecha única (RN-BIL-066): mes 1-12 y día 1-28, ambos obligatorios cuando el modo es unified_date.
+            // Sin 'sometimes' a propósito: con 'sometimes' un campo ausente omite required_if y la base rechazaría con 23514.
+            'billing_anchor_month' => ['nullable', 'integer', 'between:1,12', 'required_if:invoice_consolidation,unified_date'],
+            'billing_anchor_day' => ['nullable', 'integer', 'between:1,28', 'required_if:invoice_consolidation,unified_date'],
             'origin_brand_id' => [$req, 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
             'account_manager_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('users', 'id')->where('organization_id', $org)->where('type', 'staff')->whereNull('deleted_at')],
             'custom' => ['sometimes', 'array'],
