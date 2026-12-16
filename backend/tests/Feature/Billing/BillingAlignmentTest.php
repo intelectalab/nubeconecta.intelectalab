@@ -37,8 +37,58 @@ final class BillingAlignmentTest extends SalesFlowTestCase
     /** Pone al cliente RUC en fecha única 15 de marzo. */
     private function setUnifiedMarch15(): void
     {
+        $this->setUnified(3, 15);
+    }
+
+    private function setUnified(int $month, int $day): void
+    {
         $c = $this->getJson("/api/v1/admin/customers/{$this->rucCustomer}")->assertOk()->json('data');
-        $this->patchJson("/api/v1/admin/customers/{$this->rucCustomer}", ['version' => $c['version'], 'invoice_consolidation' => 'unified_date', 'billing_anchor_month' => 3, 'billing_anchor_day' => 15])->assertOk();
+        $this->patchJson("/api/v1/admin/customers/{$this->rucCustomer}", ['version' => $c['version'], 'invoice_consolidation' => 'unified_date', 'billing_anchor_month' => $month, 'billing_anchor_day' => $day])->assertOk();
+    }
+
+    /** Ordena y aprueba un servicio anual (sin activar ni sobrescribir fechas). */
+    private function orderAnnual(): string
+    {
+        $order = $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->rucCustomer, 'items' => [['plan_id' => $this->annual, 'quantity' => 1]]], $this->key())->assertCreated()->json('data');
+        $this->postJson("/api/v1/admin/orders/{$order['id']}/approve", [], $this->key())->assertOk();
+
+        return (string) DB::table('services')->where('customer_id', $this->rucCustomer)->where('plan_id', $this->annual)->orderByDesc('created_at')->value('id');
+    }
+
+    /** Línea recurrente de la factura inicial del pedido para ese servicio. */
+    private function orderRecurringLine(string $serviceId): object
+    {
+        $invId = DB::table('invoices')->where('customer_id', $this->rucCustomer)->whereRaw("custom->>'origin' = 'order'")->orderByDesc('created_at')->value('id');
+
+        return DB::table('invoice_items')->where('invoice_id', $invId)->where('service_id', $serviceId)->where('kind', 'service')->first();
+    }
+
+    public function test_new_service_prorates_to_unified_date(): void
+    {
+        // Fecha única a 150 días (>= min 30): primera factura prorrateada hasta la fecha única.
+        $target = now()->addDays(150);
+        $this->setUnified((int) $target->month, (int) $target->day);
+        $serviceId = $this->orderAnnual();
+        $anchor = $target->toDateString();
+
+        $this->assertSame($anchor, DB::table('services')->where('id', $serviceId)->value('commercial_due_date'));
+        $line = $this->orderRecurringLine($serviceId);
+        $this->assertSame($anchor, $line->period_end);
+        $this->assertLessThan(36500, (int) $line->subtotal_minor); // por debajo del año completo
+    }
+
+    public function test_new_service_close_to_anchor_adds_full_year(): void
+    {
+        // Fecha única a 10 días (< min 30): la primera factura cubre además el ciclo siguiente completo.
+        $target = now()->addDays(10);
+        $this->setUnified((int) $target->month, (int) $target->day);
+        $serviceId = $this->orderAnnual();
+        $anchorNextYear = \App\Modules\Services\Support\Cycle::add($target->toDateString(), 'annual');
+
+        $this->assertSame($anchorNextYear, DB::table('services')->where('id', $serviceId)->value('commercial_due_date'));
+        $line = $this->orderRecurringLine($serviceId);
+        $this->assertSame($anchorNextYear, $line->period_end);
+        $this->assertGreaterThan(36500, (int) $line->subtotal_minor); // año completo + tramo
     }
 
     public function test_requires_unified_date_mode(): void
@@ -108,6 +158,32 @@ final class BillingAlignmentTest extends SalesFlowTestCase
         $this->assertNull($data['invoice_id']);
         $this->assertSame(21700, $data['total']['amount_minor']); // el tramo se informa aunque no se cobre
         $this->assertSame('2027-03-15', DB::table('services')->where('id', $serviceId)->value('commercial_due_date'));
+    }
+
+    public function test_unified_renewal_groups_eligible_subscriptions_into_one_invoice(): void
+    {
+        $today = now()->toDateString();
+        $s1 = $this->annualService($today);
+        $s2 = $this->annualService($today);
+        // Mensual del mismo cliente: ciclo no elegible → factura propia, no agrupada.
+        $order = $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->rucCustomer, 'items' => [['plan_id' => $this->monthly, 'quantity' => 1]]], $this->key())->assertCreated()->json('data');
+        $this->postJson("/api/v1/admin/orders/{$order['id']}/approve", [], $this->key())->assertOk();
+        $monthlyId = DB::table('services')->where('customer_id', $this->rucCustomer)->where('plan_id', $this->monthly)->value('id');
+        $this->postJson("/api/v1/admin/services/{$monthlyId}/activate", [], $this->key())->assertOk();
+        DB::table('subscriptions')->where('service_id', $monthlyId)->update(['next_invoice_date' => $today]);
+
+        $this->setUnifiedMarch15();
+        app()->call([new \App\Modules\Billing\Jobs\GenerateRenewalInvoices, 'handle']);
+
+        // Una sola factura agrupada para los dos anuales.
+        $grouped = DB::table('invoices')->whereRaw("custom->>'origin' = 'renewal_unified'")->where('customer_id', $this->rucCustomer)->get();
+        $this->assertCount(1, $grouped);
+        $this->assertSame(2, (int) DB::table('invoice_items')->where('invoice_id', $grouped->first()->id)->count());
+        // Cada anual avanzó un año.
+        $this->assertSame(\App\Modules\Services\Support\Cycle::add($today, 'annual'), (string) DB::table('subscriptions')->where('service_id', $s1)->value('next_invoice_date'));
+        $this->assertSame(\App\Modules\Services\Support\Cycle::add($today, 'annual'), (string) DB::table('subscriptions')->where('service_id', $s2)->value('next_invoice_date'));
+        // El mensual se facturó aparte (no agrupado).
+        $this->assertSame(1, (int) DB::table('invoices')->whereRaw("custom->>'origin' = 'renewal'")->where('customer_id', $this->rucCustomer)->count());
     }
 
     public function test_excludes_ineligible_services_with_reason(): void

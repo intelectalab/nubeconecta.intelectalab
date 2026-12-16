@@ -21,6 +21,7 @@ use App\Modules\Orders\Services\OrderTotals;
 use App\Modules\Services\Models\Service;
 use App\Modules\Services\Models\Subscription;
 use App\Modules\Services\Support\Cycle;
+use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
@@ -57,6 +58,13 @@ final class InvoiceService
             }
             $items = DB::table('order_items')->where('order_id', $event->id)->whereIn('id', $event->itemIds)->orderBy('created_at')->orderBy('id')->get();
             $start = now()->toDateString();
+            // Cliente con fecha única: la primera factura de un servicio nuevo se prorratea
+            // de la activación a la siguiente fecha única (RN-BIL-068).
+            $customer = Customer::query()->find($event->customerId);
+            $unified = $customer !== null && $customer->invoice_consolidation === 'unified_date'
+                && $customer->billing_anchor_month !== null && $customer->billing_anchor_day !== null;
+            $uCycles = $unified ? array_values(array_filter((array) app(SettingsResolver::class)->get('billing.unified_date.cycles', ['customer' => $customer->id]), 'is_string')) : [];
+            $uMinDays = $unified ? (int) app(SettingsResolver::class)->get('billing.unified_date.min_prorated_days', ['customer' => $customer->id]) : 0;
             $rate = null;
             $lines = [];
             foreach ($items as $item) {
@@ -65,12 +73,23 @@ final class InvoiceService
                 $setup = ($config['kind'] ?? null) === 'setup_fee';
                 $recurring = ! $setup && Cycle::isRecurring($cycle);
                 $rate ??= $config['tax']['rate_percent'] ?? null;
+                $periodEnd = $recurring ? self::periodEnd($start, (string) $cycle) : null;
+                $amount = OrderTotals::lineAmount((string) $item->quantity, (int) $item->unit_price_minor);
+                if ($recurring && $unified && in_array($cycle, $uCycles, true)) {
+                    [$due, $covered, $cycleDays] = self::unifiedFirstPeriod($start, (string) $cycle, (int) $customer->billing_anchor_month, (int) $customer->billing_anchor_day, $uMinDays);
+                    $periodEnd = $due;
+                    $amount = $cycleDays > 0 ? (int) round($amount * $covered / $cycleDays) : $amount;
+                    if ($item->service_id !== null) {
+                        // El servicio queda con su vencimiento en la fecha única; al activarse, next_invoice_date sale de aquí.
+                        DB::table('services')->where('id', $item->service_id)->update(['commercial_due_date' => $due, 'updated_at' => now()]);
+                    }
+                }
                 $lines[] = [
                     'kind' => $recurring ? 'service' : 'one_time', 'service_id' => $setup ? null : $item->service_id, 'subscription_id' => null,
                     'product_id' => $item->product_id, 'description' => $item->description,
-                    'period_start' => $recurring ? $start : null, 'period_end' => $recurring ? self::periodEnd($start, $cycle) : null,
+                    'period_start' => $recurring ? $start : null, 'period_end' => $periodEnd,
                     'quantity' => (string) $item->quantity, 'unit_price_minor' => (int) $item->unit_price_minor,
-                    'amount_minor' => OrderTotals::lineAmount((string) $item->quantity, (int) $item->unit_price_minor),
+                    'amount_minor' => $amount,
                     'taxed' => ($config['tax']['treatment'] ?? 'taxed') !== 'export',
                 ];
             }
@@ -156,6 +175,67 @@ final class InvoiceService
         ], $items);
 
         return DB::transaction(fn (): Invoice => $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], null, ['origin' => 'alignment']));
+    }
+
+    /**
+     * Renovación agrupada de un cliente con fecha única (RN-BIL-066): una sola
+     * factura con una línea por suscripción `active` elegible y debida; dedup por
+     * (subscription_id, period_start) y avance de cada `next_invoice_date` un
+     * ciclo. Devuelve null si no hay nada que facturar.
+     *
+     * @param  list<string>  $subscriptionIds
+     */
+    public function draftUnifiedRenewal(string $customerId, array $subscriptionIds): ?Invoice
+    {
+        return DB::transaction(function () use ($customerId, $subscriptionIds): ?Invoice {
+            $customer = Customer::query()->find($customerId);
+            if ($customer === null) {
+                return null;
+            }
+            $tax = $this->taxRate();
+            $lines = [];
+            $subs = [];
+            $brandId = null;
+            $currency = null;
+            $dueDate = null;
+            foreach ($subscriptionIds as $id) {
+                $sub = Subscription::query()->lockForUpdate()->find($id);
+                if ($sub === null || $sub->status !== 'active' || ! Cycle::isRecurring($sub->cycle)) {
+                    continue;
+                }
+                $service = Service::query()->with('product')->find($sub->service_id);
+                if ($service === null || $service->status !== 'active' || $service->customer_id !== $customerId) {
+                    continue;
+                }
+                $start = $sub->next_invoice_date->toDateString();
+                $duplicate = InvoiceItem::query()->where('subscription_id', $sub->id)->where('period_start', $start)
+                    ->whereIn('invoice_id', Invoice::query()->where('status', '<>', 'void')->select('id'))->exists();
+                if ($duplicate) {
+                    continue;
+                }
+                $taxed = ! ($customer->tax_treatment === 'export' && $service->product?->export_eligible);
+                $quantity = (string) $sub->quantity;
+                $lines[] = [
+                    'kind' => 'service', 'service_id' => $service->id, 'subscription_id' => $sub->id, 'product_id' => $service->product_id,
+                    'description' => "Renovación · {$service->label}", 'period_start' => $start, 'period_end' => self::periodEnd($start, $sub->cycle),
+                    'quantity' => $quantity, 'unit_price_minor' => $sub->price_minor,
+                    'amount_minor' => OrderTotals::lineAmount($quantity, $sub->price_minor), 'taxed' => $taxed,
+                ];
+                $subs[] = $sub;
+                $brandId ??= $service->brand_id;
+                $currency ??= trim((string) $sub->currency);
+                $dueDate = $dueDate === null ? $start : min($dueDate, $start);
+            }
+            if ($lines === []) {
+                return null;
+            }
+            $invoice = $this->createDraft($customerId, (string) $brandId, (string) $currency, $lines, $tax['rate_percent'], $dueDate, ['origin' => 'renewal_unified']);
+            foreach ($subs as $sub) {
+                $sub->forceFill(['next_invoice_date' => Cycle::add($sub->next_invoice_date->toDateString(), $sub->cycle)])->save();
+            }
+
+            return $invoice;
+        });
     }
 
     /**
@@ -488,6 +568,29 @@ final class InvoiceService
     private static function periodEnd(string $start, string $cycle): string
     {
         return CarbonImmutable::parse(Cycle::add($start, $cycle))->subDay()->toDateString();
+    }
+
+    /**
+     * Primer periodo de un servicio nuevo de un cliente con fecha única (RN-BIL-068):
+     * de la activación a la siguiente fecha única. Si faltan menos de minDays, cubre
+     * además el ciclo completo siguiente.
+     *
+     * @return array{0: string, 1: int, 2: int}  [fecha de vencimiento, días cubiertos, días del ciclo]
+     */
+    private static function unifiedFirstPeriod(string $start, string $cycle, int $month, int $day, int $minDays): array
+    {
+        $startDate = CarbonImmutable::parse($start)->startOfDay();
+        $anchor = CarbonImmutable::create($startDate->year, $month, $day)->startOfDay();
+        if ($anchor->lt($startDate)) {
+            $anchor = $anchor->addYear();
+        }
+        $gap = (int) $startDate->diffInDays($anchor);
+        $cycleDays = (int) $startDate->diffInDays(CarbonImmutable::parse(Cycle::add($start, $cycle)));
+        if ($gap >= $minDays) {
+            return [$anchor->toDateString(), $gap, $cycleDays];
+        }
+
+        return [Cycle::add($anchor->toDateString(), $cycle), $gap + $cycleDays, $cycleDays];
     }
 
     /** @param array<string, mixed> $result */

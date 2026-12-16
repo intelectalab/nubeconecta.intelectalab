@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Console;
 
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Console\Command;
 
@@ -16,9 +17,9 @@ final class GenerateRenewalsCommand extends Command
 
     protected $description = 'Genera los comprobantes en borrador de los servicios que vencen (GenerateRenewalInvoices)';
 
-    public function handle(InvoiceService $invoices, SettingsReader $settings): int
+    public function handle(InvoiceService $invoices, SettingsReader $settings, SettingsResolver $resolver): int
     {
-        $created = (new GenerateRenewalInvoices)->handle($invoices, $settings);
+        $created = (new GenerateRenewalInvoices)->handle($invoices, $settings, $resolver);
         $this->info("Comprobantes de renovación creados: {$created}");
 
         return self::SUCCESS;

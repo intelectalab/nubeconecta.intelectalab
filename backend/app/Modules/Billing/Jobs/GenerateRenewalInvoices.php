@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Jobs;
 
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Services\Support\Cycle;
+use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -27,24 +28,41 @@ final class GenerateRenewalInvoices implements ShouldBeUnique, ShouldQueue
     public int $uniqueFor = 3600;
 
     /** @return int borradores creados */
-    public function handle(InvoiceService $invoices, SettingsReader $settings): int
+    public function handle(InvoiceService $invoices, SettingsReader $settings, SettingsResolver $resolver): int
     {
         $default = $settings->int('billing.invoice_generation_days', 30);
         $byCycle = (array) ($settings->get('billing.invoice_generation_days_by_cycle', []) ?? []);
         $max = max([$default, ...array_map('intval', array_values($byCycle))]);
         $today = now()->startOfDay();
         $created = 0;
+
+        /** @var array<string, list<string>> $unified  cliente con fecha única => suscripciones elegibles debidas */
+        $unified = [];
+        /** @var array<string, list<string>> $cycleCache */
+        $cycleCache = [];
+
+        // Las suscripciones debidas de un cliente con fecha única se agrupan en UNA factura (RN-BIL-066);
+        // las demás (otros modos o ciclo no elegible) mantienen una factura por suscripción.
         DB::table('subscriptions')->join('services', 'services.id', '=', 'subscriptions.service_id')
+            ->join('customers', 'customers.id', '=', 'services.customer_id')
             ->where('subscriptions.status', 'active')->where('services.status', 'active')->whereNull('services.deleted_at')
             ->whereIn('subscriptions.cycle', array_keys(Cycle::MONTHS))
             ->where('subscriptions.next_invoice_date', '<=', $today->copy()->addDays($max)->toDateString())
             ->orderBy('subscriptions.next_invoice_date')->orderBy('subscriptions.id')
-            ->select(['subscriptions.id', 'subscriptions.cycle', 'subscriptions.next_invoice_date'])
-            ->chunk(200, function ($rows) use ($invoices, $byCycle, $default, $today, &$created): void {
+            ->select(['subscriptions.id', 'subscriptions.cycle', 'subscriptions.next_invoice_date', 'services.customer_id', 'customers.invoice_consolidation'])
+            ->chunk(200, function ($rows) use ($invoices, $resolver, $byCycle, $default, $today, &$created, &$unified, &$cycleCache): void {
                 foreach ($rows as $row) {
                     $days = isset($byCycle[$row->cycle]) ? (int) $byCycle[$row->cycle] : $default;
                     if ($row->next_invoice_date > $today->copy()->addDays($days)->toDateString()) {
                         continue;
+                    }
+                    if ($row->invoice_consolidation === 'unified_date') {
+                        $cycles = $cycleCache[$row->customer_id] ??= array_values(array_filter((array) $resolver->get('billing.unified_date.cycles', ['customer' => $row->customer_id]), 'is_string'));
+                        if (in_array($row->cycle, $cycles, true)) {
+                            $unified[$row->customer_id][] = (string) $row->id;
+
+                            continue; // se factura en el grupo, no por suscripción
+                        }
                     }
                     $invoice = $invoices->draftRenewal((string) $row->id);
                     if ($invoice !== null) {
@@ -53,6 +71,14 @@ final class GenerateRenewalInvoices implements ShouldBeUnique, ShouldQueue
                     }
                 }
             });
+
+        foreach ($unified as $customerId => $subscriptionIds) {
+            $invoice = $invoices->draftUnifiedRenewal($customerId, $subscriptionIds);
+            if ($invoice !== null) {
+                $created++;
+                $invoices->autoIssue($invoice);
+            }
+        }
 
         return $created;
     }
