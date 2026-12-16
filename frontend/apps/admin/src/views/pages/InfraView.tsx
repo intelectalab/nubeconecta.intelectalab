@@ -228,17 +228,20 @@ function Nodes() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [form, setForm] = useState<HostingNode | 'new' | null>(null);
+  const [recommend, setRecommend] = useState(false);
   const filter = useMemo(() => ({ kind: kind || undefined, status: status || undefined }), [kind, status]);
   const res = useLoad(() => inventoryApi.hostingNodes.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, reload]);
   const refresh = () => setReload((x) => x + 1);
   const meta = res.data?.meta;
   const del = (n: HostingNode) => dialogs.confirm({ title: 'Eliminar nodo', body: <p>¿Eliminar «{n.hostname}»?</p>, okLabel: 'Eliminar', onOk: async () => { try { await inventoryApi.hostingNodes.remove(n.id, n.version); toast('Nodo eliminado', n.hostname); refresh(); } catch (e) { toast('No se pudo eliminar', errorText(e), 'err'); } } });
-  const cap = (n: HostingNode) => (n.accounts_used != null && n.accounts_limit ? `${n.accounts_used}/${n.accounts_limit}` : '—');
+  const accounts = (n: HostingNode) => (n.accounts_used != null && n.accounts_limit ? `${n.accounts_used}/${n.accounts_limit}` : '—');
   const cols: Column<HostingNode>[] = [
     { key: 'hostname', header: 'Hostname', className: 'strong', render: (n) => n.hostname },
     { key: 'kind', header: 'Tipo', render: (n) => (n.kind === 'own_vps' ? 'VPS propio' : 'Reseller') },
     { key: 'panel', header: 'Panel', render: (n) => n.panel.toUpperCase() },
-    { key: 'cap', header: 'Cuentas', render: cap },
+    { key: 'usage', header: 'Uso', render: (n) => <CapacityCell node={n} /> },
+    { key: 'accounts', header: 'Cuentas', render: accounts },
+    { key: 'clients', header: 'Clientes', render: (n) => (n.clients_count != null ? n.clients_count : '—') },
     { key: 'status', header: 'Estado', render: (n) => <Chip kind={NODE_STATUS_CHIP[n.status]}>{NODE_STATUS_LABEL[n.status]}</Chip> },
     { key: 'actions', header: '', align: 'r', render: (n) => <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>{can('inventory.hosting_node.update') ? <button className="btn sm" onClick={() => setForm(n)}>Editar</button> : null}{can('inventory.hosting_node.delete') ? <button className="btn sm danger" onClick={() => del(n)}>Eliminar</button> : null}</div> },
   ];
@@ -248,11 +251,57 @@ function Nodes() {
         <SearchBox label="Buscar nodos" placeholder="Buscar hostname…" value={q} onChange={(v) => { setQ(v); setCursor(null); }} />
         <Select label="Tipo" value={kind} onChange={(v) => { setKind(v); setCursor(null); }} options={[['', 'Todos los tipos'], ['reseller', 'Reseller'], ['own_vps', 'VPS propio']]} />
         <Select label="Estado" value={status} onChange={(v) => { setStatus(v); setCursor(null); }} options={[['', 'Todos los estados'], ...(Object.keys(NODE_STATUS_LABEL) as (keyof typeof NODE_STATUS_LABEL)[]).map((s) => [s, NODE_STATUS_LABEL[s]] as [string, string])]} />
+        {can('inventory.hosting_node.view') ? <button className="btn" onClick={() => setRecommend(true)}><Icon name="gauge" size="sm" /> Recomendar nodo</button> : null}
         {can('inventory.hosting_node.create') ? <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" size="sm" /> Nuevo nodo</button> : null}
       </Toolbar>
       <ListFrame res={res} empty="Sin nodos">{(rows) => <><DataTable columns={cols} rows={rows} rowKey={(n) => n.id} caption="Nodos" /><Pager meta={meta} loading={res.loading} setCursor={setCursor} /></>}</ListFrame>
       {form ? <NodeForm node={form === 'new' ? undefined : form} onClose={() => setForm(null)} onSaved={() => { setForm(null); refresh(); }} /> : null}
+      {recommend ? <RecommendModal onClose={() => setRecommend(false)} /> : null}
     </>
+  );
+}
+
+/** Celda de capacidad: % de uso (cuello de botella entre disco y cuentas) con color por umbral. */
+function CapacityCell({ node }: { node: HostingNode }) {
+  const c = node.capacity;
+  if (!c || c.usage_percent == null) return <span className="sub">—</span>;
+  const kind = c.over_critical ? 'danger' : c.threshold_level != null ? 'warn' : 'ok';
+  const parts: string[] = [];
+  if (c.disk_percent != null) parts.push(`Disco ${c.disk_percent}%`);
+  if (c.accounts_percent != null) parts.push(`Cuentas ${c.accounts_percent}%`);
+  return <Chip kind={kind} title={parts.join(' · ') || undefined}>{c.usage_percent}%</Chip>;
+}
+
+/** Recomienda nodos con capacidad para un cliente nuevo (historia 42). */
+function RecommendModal({ onClose }: { onClose: () => void }) {
+  const [kind, setKind] = useState('');
+  const res = useLoad(() => inventoryApi.hostingNodes.recommend({ kind: kind ? (kind as HostingNode['kind']) : undefined, limit: 10 }), [kind]);
+  const rows = res.data ?? [];
+  return (
+    <Modal open wide bare onClose={onClose} title="Recomendar nodo">
+      <div className="modal-b">
+        <p className="sub">Nodos activos que aceptan cuentas nuevas y no superaron el umbral crítico, ordenados por capacidad disponible.</p>
+        <Toolbar count={res.loading ? 'Cargando…' : `${rows.length} nodo(s)`}>
+          <Select label="Tipo" value={kind} onChange={setKind} options={[['', 'Todos los tipos'], ['reseller', 'Reseller'], ['own_vps', 'VPS propio']]} />
+        </Toolbar>
+        {res.error ? <Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+          : res.loading && !res.data ? <Skeleton variant="table" rows={4} />
+          : !rows.length ? <EmptyState title="Sin nodos con capacidad" text="Ningún nodo activo acepta cuentas nuevas con capacidad disponible. Revise los nodos o suba sus límites." />
+          : <DataTable<HostingNode>
+              caption="Nodos recomendados"
+              rowKey={(n) => n.id}
+              rows={rows}
+              columns={[
+                { key: 'hostname', header: 'Hostname', className: 'strong', render: (n) => n.hostname },
+                { key: 'kind', header: 'Tipo', render: (n) => (n.kind === 'own_vps' ? 'VPS propio' : 'Reseller') },
+                { key: 'usage', header: 'Uso', render: (n) => <CapacityCell node={n} /> },
+                { key: 'free_accounts', header: 'Cuentas libres', render: (n) => (n.capacity?.accounts_available != null ? n.capacity.accounts_available : '—') },
+                { key: 'free_disk', header: 'Disco libre', render: (n) => (n.capacity?.disk_available_mb != null ? `${Math.round(n.capacity.disk_available_mb / 1024)} GB` : '—') },
+              ]}
+            />}
+      </div>
+      <div className="modal-f"><button type="button" className="btn primary" onClick={onClose}>Cerrar</button></div>
+    </Modal>
   );
 }
 
@@ -267,6 +316,10 @@ function NodeForm({ node, onClose, onSaved }: { node?: HostingNode; onClose: () 
   const [hostname, setHostname] = useState(node?.hostname ?? '');
   const [ip, setIp] = useState(node?.ip ?? '');
   const [limit, setLimit] = useState(node?.accounts_limit != null ? String(node.accounts_limit) : '');
+  const [used, setUsed] = useState(node?.accounts_used != null ? String(node.accounts_used) : '');
+  const [diskQuota, setDiskQuota] = useState(node?.disk_quota_mb != null ? String(node.disk_quota_mb) : '');
+  const [diskUsed, setDiskUsed] = useState(node?.disk_used_mb != null ? String(node.disk_used_mb) : '');
+  const [thresholds, setThresholds] = useState(node?.capacity_thresholds?.join(', ') ?? '');
   const [status, setStatus] = useState<string>(node?.status ?? 'active');
   const [accepts, setAccepts] = useState(node?.accepts_new_accounts ?? true);
   const [msg, setMsg] = useState('');
@@ -275,7 +328,8 @@ function NodeForm({ node, onClose, onSaved }: { node?: HostingNode; onClose: () 
   const sOpts = servers.data?.data ?? [];
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true);
-    const input: HostingNodeInput = { resource_id: resourceId, kind: kind as HostingNodeInput['kind'], server_id: kind === 'own_vps' ? (serverId || null) : null, panel: panel as HostingNodeInput['panel'], hostname: hostname.trim(), ip: ip.trim() || null, accounts_limit: limit === '' ? null : Number(limit), status: status as HostingNodeInput['status'], accepts_new_accounts: accepts };
+    const th = thresholds.split(',').map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 0 && n <= 100);
+    const input: HostingNodeInput = { resource_id: resourceId, kind: kind as HostingNodeInput['kind'], server_id: kind === 'own_vps' ? (serverId || null) : null, panel: panel as HostingNodeInput['panel'], hostname: hostname.trim(), ip: ip.trim() || null, accounts_limit: limit === '' ? null : Number(limit), accounts_used: used === '' ? null : Number(used), disk_quota_mb: diskQuota === '' ? null : Number(diskQuota), disk_used_mb: diskUsed === '' ? null : Number(diskUsed), capacity_thresholds: th.length ? th : null, status: status as HostingNodeInput['status'], accepts_new_accounts: accepts };
     try { if (node) await inventoryApi.hostingNodes.update(node.id, node.version, input); else await inventoryApi.hostingNodes.create(input); toast(node ? 'Nodo actualizado' : 'Nodo creado', hostname); onSaved(); }
     catch (err) { setMsg(isProblem(err) && err.status === 409 ? `${errorText(err)} Recargue.` : errorText(err)); } finally { setBusy(false); }
   };
@@ -290,6 +344,10 @@ function NodeForm({ node, onClose, onSaved }: { node?: HostingNode; onClose: () 
           <label className="field full">Hostname*<input required className="input" value={hostname} onChange={(e) => setHostname(e.target.value)} /></label>
           <label className="field">IP<input className="input" value={ip} onChange={(e) => setIp(e.target.value)} /></label>
           <label className="field">Límite de cuentas<input className="input" type="number" min={0} value={limit} onChange={(e) => setLimit(e.target.value)} /></label>
+          <label className="field">Cuentas usadas<input className="input" type="number" min={0} value={used} onChange={(e) => setUsed(e.target.value)} /></label>
+          <label className="field">Cuota de disco (MB)<input className="input" type="number" min={0} value={diskQuota} onChange={(e) => setDiskQuota(e.target.value)} /></label>
+          <label className="field">Disco usado (MB)<input className="input" type="number" min={0} value={diskUsed} onChange={(e) => setDiskUsed(e.target.value)} /></label>
+          <label className="field full">Umbrales de capacidad (%)<input className="input" placeholder="70, 85, 95" value={thresholds} onChange={(e) => setThresholds(e.target.value)} /><span className="sub">Opcional. Deje vacío para usar los umbrales globales de ajustes.</span></label>
           <label className="field">Estado<select className="select" value={status} onChange={(e) => setStatus(e.target.value)}>{(Object.keys(NODE_STATUS_LABEL) as (keyof typeof NODE_STATUS_LABEL)[]).map((s) => <option key={s} value={s}>{NODE_STATUS_LABEL[s]}</option>)}</select></label>
           <label className="field"><span><input type="checkbox" checked={accepts} onChange={(e) => setAccepts(e.target.checked)} /> Acepta cuentas nuevas</span></label>
         </div>
@@ -305,11 +363,12 @@ function Accounts() {
   const can = useCan();
   const { toast, dialogs } = useApp();
   const [status, setStatus] = useState('');
+  const [reg, setReg] = useState('');
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [form, setForm] = useState<HostingAccount | 'new' | null>(null);
-  const filter = useMemo(() => ({ status: status || undefined }), [status]);
+  const filter = useMemo(() => ({ status: status || undefined, unregistered: reg === 'yes' ? true : reg === 'no' ? false : undefined }), [status, reg]);
   const res = useLoad(() => inventoryApi.hostingAccounts.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, reload]);
   const refresh = () => setReload((x) => x + 1);
   const meta = res.data?.meta;
@@ -318,6 +377,7 @@ function Accounts() {
     { key: 'username', header: 'Usuario', className: 'strong', render: (a) => a.username },
     { key: 'domain', header: 'Dominio', render: (a) => a.primary_domain },
     { key: 'node', header: 'Nodo', render: (a) => a.hosting_node?.hostname ?? '—' },
+    { key: 'client', header: 'Cliente', render: (a) => (a.is_unregistered ? <Chip kind="warn" title="Cuenta sin servicio asociado">Sin registrar</Chip> : (a.customer?.name ?? '—')) },
     { key: 'status', header: 'Estado', render: (a) => <Chip kind={ACCOUNT_STATUS_CHIP[a.status]}>{ACCOUNT_STATUS_LABEL[a.status]}</Chip> },
     { key: 'actions', header: '', align: 'r', render: (a) => <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>{can('inventory.hosting_account.update') ? <button className="btn sm" onClick={() => setForm(a)}>Editar</button> : null}{can('inventory.hosting_account.delete') ? <button className="btn sm danger" onClick={() => del(a)}>Eliminar</button> : null}</div> },
   ];
@@ -326,6 +386,7 @@ function Accounts() {
       <Toolbar count={res.loading ? 'Cargando…' : `${(res.data?.data ?? []).length}${meta?.has_more ? '+' : ''} en esta página`}>
         <SearchBox label="Buscar cuentas" placeholder="Buscar usuario/dominio…" value={q} onChange={(v) => { setQ(v); setCursor(null); }} />
         <Select label="Estado" value={status} onChange={(v) => { setStatus(v); setCursor(null); }} options={[['', 'Todos los estados'], ...(Object.keys(ACCOUNT_STATUS_LABEL) as (keyof typeof ACCOUNT_STATUS_LABEL)[]).map((s) => [s, ACCOUNT_STATUS_LABEL[s]] as [string, string])]} />
+        <Select label="Registro" value={reg} onChange={(v) => { setReg(v); setCursor(null); }} options={[['', 'Todas'], ['yes', 'Sin registrar'], ['no', 'Con servicio']]} />
         {can('inventory.hosting_account.create') ? <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" size="sm" /> Nueva cuenta</button> : null}
       </Toolbar>
       <ListFrame res={res} empty="Sin cuentas">{(rows) => <><DataTable columns={cols} rows={rows} rowKey={(a) => a.id} caption="Cuentas" /><Pager meta={meta} loading={res.loading} setCursor={setCursor} /></>}</ListFrame>

@@ -32,6 +32,7 @@ const AyudaView = lazy(() => import('../views/pages/AyudaView'));
 const BlogView = lazy(() => import('../views/pages/BlogView'));
 const InfraView = lazy(() => import('../views/pages/InfraView'));
 const MonitoreoView = lazy(() => import('../views/pages/MonitoreoView'));
+const AlertasView = lazy(() => import('../views/pages/AlertasView'));
 const ServiciosExternosView = lazy(() => import('../views/pages/ServiciosExternosView'));
 const ProveedoresView = lazy(() => import('../views/pages/ProveedoresView'));
 const CloudView = lazy(() => import('../views/pages/CloudView'));
@@ -94,6 +95,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   blog: BlogView,
   infra: InfraView,
   monitoreo: MonitoreoView,
+  alertas: AlertasView,
   proveedores: ProveedoresView,
   'servicios-externos': ServiciosExternosView,
   cloud: CloudView,

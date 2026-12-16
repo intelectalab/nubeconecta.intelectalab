@@ -53,6 +53,18 @@ export interface Server {
   resource?: Ref;
 }
 
+/** Capacidad derivada del nodo (historia 39): porcentajes, cupo libre y umbral alcanzado. */
+export interface NodeCapacity {
+  disk_percent: number | null;
+  accounts_percent: number | null;
+  usage_percent: number | null;
+  disk_available_mb: number | null;
+  accounts_available: number | null;
+  thresholds: number[];
+  threshold_level: number | null;
+  over_critical: boolean;
+}
+
 export interface HostingNode {
   id: string;
   resource_id: string;
@@ -75,6 +87,9 @@ export interface HostingNode {
   updated_at: string;
   resource?: Ref;
   server?: Ref;
+  /** Derivados de solo lectura. */
+  capacity?: NodeCapacity;
+  clients_count?: number;
 }
 
 export interface HostingAccount {
@@ -95,6 +110,8 @@ export interface HostingAccount {
   hosting_node?: Ref;
   service?: Ref;
   customer?: Ref;
+  /** true si no tiene servicio asociado (historia 40). */
+  is_unregistered?: boolean;
 }
 
 export type ResourceInput = {
@@ -152,8 +169,8 @@ export type HostingAccountInput = {
 };
 
 export interface ResourceFilters { type?: ResourceType | ''; status?: ResourceStatus | ''; provider_account_id?: string }
-export interface HostingNodeFilters { kind?: HostingNodeKind | ''; status?: HostingNodeStatus | ''; panel?: HostingNodePanel | '' }
-export interface HostingAccountFilters { hosting_node_id?: string; status?: HostingAccountStatus | ''; service_id?: string }
+export interface HostingNodeFilters { kind?: HostingNodeKind | ''; status?: HostingNodeStatus | ''; panel?: HostingNodePanel | ''; accepts_new_accounts?: boolean }
+export interface HostingAccountFilters { hosting_node_id?: string; status?: HostingAccountStatus | ''; service_id?: string; unregistered?: boolean }
 
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
@@ -172,7 +189,12 @@ export function createInventoryApi(http: HttpClient) {
   return {
     resources: crud<Resource, ResourceInput>('resources'),
     servers: crud<Server, ServerInput>('servers'),
-    hostingNodes: crud<HostingNode, HostingNodeInput>('hosting-nodes'),
+    hostingNodes: {
+      ...crud<HostingNode, HostingNodeInput>('hosting-nodes'),
+      /** Recomienda nodos con capacidad para un cliente nuevo (historia 42). */
+      recommend: (params: { kind?: HostingNodeKind; limit?: number } = {}) =>
+        http.get<Envelope<HostingNode[]>>(`${B}/hosting-nodes/recommend${toQuery({ filter: { kind: params.kind }, limit: params.limit })}`).then(unwrap),
+    },
     hostingAccounts: crud<HostingAccount, HostingAccountInput>('hosting-accounts'),
   };
 }

@@ -8,6 +8,34 @@ export type IncidentKind = 'availability' | 'performance' | 'security' | 'data' 
 export type IncidentSeverity = 'critical' | 'high' | 'medium' | 'low';
 export type IncidentStatus = 'open' | 'monitoring' | 'resolved';
 
+export type AlertType = 'capacity' | 'sync_failure' | 'connector_error' | 'credential_error' | 'not_found' | 'orphan' | 'ssl_expiring' | 'dns_change' | 'budget' | 'license_overuse' | 'plan_limit' | 'sla' | 'security' | 'reveal_limit' | 'margin' | 'chargeback' | 'other';
+export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type AlertStatus = 'open' | 'acknowledged' | 'resolved';
+
+export interface Alert {
+  id: string;
+  type: AlertType;
+  severity: AlertSeverity;
+  source_type: string | null;
+  source_id: string | null;
+  customer_id: string | null;
+  title: string;
+  detail: Record<string, unknown>;
+  dedupe_key: string;
+  status: AlertStatus;
+  acknowledged_by: string | null;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  task_id: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+  acknowledged_by_name?: string | null;
+  customer?: { id: string; name: string } | null;
+}
+
+export interface AlertFilters { type?: AlertType | ''; severity?: AlertSeverity | ''; status?: AlertStatus | ''; customer_id?: string }
+
 export interface Monitor {
   id: string;
   name: string;
@@ -275,6 +303,13 @@ export function createMonitoringApi(http: HttpClient) {
       return http.post<Envelope<RestoreRequest>>(`/api/v1/admin/restore-requests/${enc(id)}/complete`, fd).then(unwrap);
     },
     failRestoreRequest: (id: string, version: number, resultNotes: string) => http.post<Envelope<RestoreRequest>>(`/api/v1/admin/restore-requests/${enc(id)}/fail`, { version, result_notes: resultNotes }).then(unwrap),
+
+    // Alertas técnicas/operativas (capacidad, SSL, presupuestos…).
+    listAlerts: (params: ListParams & { filter?: AlertFilters } = {}) =>
+      http.get<CursorPage<Alert>>(`/api/v1/admin/alerts${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    getAlert: (id: string) => http.get<Envelope<Alert>>(`/api/v1/admin/alerts/${enc(id)}`).then(unwrap),
+    acknowledgeAlert: (id: string, version?: number) => http.post<Envelope<Alert>>(`/api/v1/admin/alerts/${enc(id)}/acknowledge`, version === undefined ? {} : { version }).then(unwrap),
+    resolveAlert: (id: string, reason: string, version?: number) => http.post<Envelope<Alert>>(`/api/v1/admin/alerts/${enc(id)}/resolve`, version === undefined ? { reason } : { reason, version }).then(unwrap),
 
     // Portal del cliente.
     portalStatus: () => http.get<Envelope<PortalStatus>>('/api/v1/portal/status').then(unwrap),

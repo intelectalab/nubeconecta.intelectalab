@@ -8,7 +8,7 @@ export type RouteId =
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
-  | 'infra' | 'monitoreo' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
+  | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'mi-suscripcion'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
@@ -57,6 +57,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   blog: { t: 'Blog', g: 'Soporte', ic: 'edit' },
   infra: { t: 'Inventario', g: 'Infraestructura', ic: 'server' },
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
+  alertas: { t: 'Alertas', g: 'Infraestructura', ic: 'bell' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },
   'servicios-externos': { t: 'Servicios externos', g: 'Infraestructura', ic: 'link' },
   cloud: { t: 'Nube', g: 'Infraestructura', ic: 'cloud' },
