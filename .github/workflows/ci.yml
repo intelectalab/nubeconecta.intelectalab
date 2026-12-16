@@ -19,7 +19,9 @@ jobs:
     # las pruebas se saltan si el driver no es pgsql. Mismos credenciales que dev.
     services:
       postgres:
-        image: postgres:16
+        # Mirror público de AWS ECR de las imágenes oficiales (evita el 429 de
+        # Docker Hub por el límite de descargas anónimas del runner compartido).
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_USER: hub
           POSTGRES_PASSWORD: test
