@@ -6,6 +6,7 @@ use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
+use App\Modules\Support\Jobs\CheckComplaintDeadlines;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
 use Illuminate\Foundation\Inspiring;
@@ -42,6 +43,9 @@ Schedule::job(new CheckCapacityThresholds, 'default')->hourly()->onOneServer()->
 
 // Privacidad (Ley 29733): alerta a los responsables cuando una solicitud ARCO está por vencer o venció.
 Schedule::job(new CheckPrivacyRequestDeadlines, 'default')->dailyAt('07:30')->onOneServer()->withoutOverlapping();
+
+// Libro de Reclamaciones (INDECOPI): alerta a los responsables en cada umbral previo y al vencer el plazo de respuesta.
+Schedule::job(new CheckComplaintDeadlines, 'default')->dailyAt('07:40')->onOneServer()->withoutOverlapping();
 
 // Monitoreo: sondea cada minuto los monitores vencidos y actualiza su estado (heartbeat es push, no se sondea).
 Schedule::job(new RunMonitorChecks, 'default')->everyMinute()->onOneServer()->withoutOverlapping();
