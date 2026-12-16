@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Monitoring\Http\Controllers\AlertController;
 use App\Modules\Monitoring\Http\Controllers\BackupPolicyController;
 use App\Modules\Monitoring\Http\Controllers\BackupRunController;
 use App\Modules\Monitoring\Http\Controllers\IncidentController;
@@ -20,6 +21,12 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('monitors/{id}/activate', [MonitorController::class, 'activate'])->whereUuid('id')->middleware('permission:monitoring.monitor.update')->name('monitors.activate');
     Route::post('monitors/{id}/pause', [MonitorController::class, 'pause'])->whereUuid('id')->middleware('permission:monitoring.monitor.update')->name('monitors.pause');
     Route::delete('monitors/{id}', [MonitorController::class, 'destroy'])->whereUuid('id')->middleware('permission:monitoring.monitor.delete')->name('monitors.destroy');
+
+    // Alertas técnicas/operativas (capacidad, sincronización, SSL, presupuestos…).
+    Route::get('alerts', [AlertController::class, 'index'])->middleware('permission:monitoring.alert.view')->name('alerts.index');
+    Route::get('alerts/{id}', [AlertController::class, 'show'])->whereUuid('id')->middleware('permission:monitoring.alert.view')->name('alerts.show');
+    Route::post('alerts/{id}/acknowledge', [AlertController::class, 'acknowledge'])->whereUuid('id')->middleware('permission:monitoring.alert.update')->name('alerts.acknowledge');
+    Route::post('alerts/{id}/resolve', [AlertController::class, 'resolve'])->whereUuid('id')->middleware('permission:monitoring.alert.update')->name('alerts.resolve');
 
     Route::get('incidents', [IncidentController::class, 'index'])->middleware('permission:monitoring.incident.view')->name('incidents.index');
     Route::post('incidents', [IncidentController::class, 'store'])->middleware('permission:monitoring.incident.create')->name('incidents.store');
