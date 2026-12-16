@@ -50,6 +50,76 @@ final class InventoryTest extends IdentityTestCase
         $this->assertProblem($this->patchJson("/api/v1/admin/hosting-accounts/{$id}", ['version' => 1, 'primary_domain' => 'stale.example.test']), 409, 'version_conflict');
     }
 
+    public function test_hosting_node_exposes_derived_capacity_and_clients(): void
+    {
+        $chain = $this->catalogChain();
+        $nodeRes = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => 'Cap Node'])->assertCreated()->json('data.id');
+        $node = $this->postJson('/api/v1/admin/hosting-nodes', ['resource_id' => $nodeRes, 'kind' => 'reseller', 'hostname' => 'cap.example.test', 'disk_quota_mb' => 1000, 'disk_used_mb' => 850, 'accounts_limit' => 100, 'accounts_used' => 70])->assertCreated()->json('data.id');
+
+        $other = $this->makeCustomer($chain['brand'], 'Cliente B');
+        foreach ([[$chain['customer'], 'a1'], [$chain['customer'], 'a2'], [$other, 'b1']] as [$cust, $user]) {
+            $this->postJson('/api/v1/admin/hosting-accounts', ['hosting_node_id' => $node, 'username' => $user, 'primary_domain' => "$user.example.test", 'customer_id' => $cust])->assertCreated();
+        }
+
+        $cap = $this->getJson("/api/v1/admin/hosting-nodes/{$node}")->assertOk()->json('data');
+        $this->assertEquals(85, $cap['capacity']['disk_percent']);
+        $this->assertEquals(70, $cap['capacity']['accounts_percent']);
+        $this->assertEquals(85, $cap['capacity']['usage_percent']); // el cuello de botella (disco)
+        $this->assertEquals(150, $cap['capacity']['disk_available_mb']);
+        $this->assertEquals(30, $cap['capacity']['accounts_available']);
+        $this->assertEquals(85, $cap['capacity']['threshold_level']);
+        $this->assertFalse($cap['capacity']['over_critical']);
+        $this->assertEquals(2, $cap['clients_count']); // dos clientes distintos, tres cuentas
+    }
+
+    public function test_node_over_critical_when_usage_reaches_top_threshold(): void
+    {
+        $nodeRes = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => 'Full Node'])->assertCreated()->json('data.id');
+        $node = $this->postJson('/api/v1/admin/hosting-nodes', ['resource_id' => $nodeRes, 'kind' => 'reseller', 'hostname' => 'full.example.test', 'disk_quota_mb' => 1000, 'disk_used_mb' => 960])->assertCreated()->json('data.id');
+
+        $cap = $this->getJson("/api/v1/admin/hosting-nodes/{$node}")->assertOk()->json('data.capacity');
+        $this->assertEquals(96, $cap['disk_percent']);
+        $this->assertNull($cap['accounts_percent']); // sin límite de cuentas
+        $this->assertEquals(95, $cap['threshold_level']);
+        $this->assertTrue($cap['over_critical']);
+    }
+
+    public function test_node_threshold_override_wins_over_global_setting(): void
+    {
+        $nodeRes = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => 'Override Node'])->assertCreated()->json('data.id');
+        $node = $this->postJson('/api/v1/admin/hosting-nodes', ['resource_id' => $nodeRes, 'kind' => 'reseller', 'hostname' => 'ov.example.test', 'disk_quota_mb' => 1000, 'disk_used_mb' => 600, 'capacity_thresholds' => [50, 75, 90]])->assertCreated()->json('data.id');
+
+        $cap = $this->getJson("/api/v1/admin/hosting-nodes/{$node}")->assertOk()->json('data.capacity');
+        $this->assertEquals([50, 75, 90], $cap['thresholds']);
+        $this->assertEquals(50, $cap['threshold_level']);
+        $this->assertFalse($cap['over_critical']);
+    }
+
+    public function test_node_uses_global_threshold_setting_without_override(): void
+    {
+        $this->setSetting('inventory.capacity_thresholds', [60, 80, 99]);
+        $nodeRes = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => 'Global Node'])->assertCreated()->json('data.id');
+        $node = $this->postJson('/api/v1/admin/hosting-nodes', ['resource_id' => $nodeRes, 'kind' => 'reseller', 'hostname' => 'gl.example.test', 'disk_quota_mb' => 1000, 'disk_used_mb' => 850])->assertCreated()->json('data.id');
+
+        $cap = $this->getJson("/api/v1/admin/hosting-nodes/{$node}")->assertOk()->json('data.capacity');
+        $this->assertEquals([60, 80, 99], $cap['thresholds']);
+        $this->assertEquals(80, $cap['threshold_level']);
+    }
+
+    public function test_hosting_accounts_unregistered_filter_and_flag(): void
+    {
+        $chain = $this->catalogChain();
+        $nodeRes = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => 'Acc Node'])->assertCreated()->json('data.id');
+        $node = $this->postJson('/api/v1/admin/hosting-nodes', ['resource_id' => $nodeRes, 'kind' => 'reseller', 'hostname' => 'acc.example.test'])->assertCreated()->json('data.id');
+        $registered = $this->postJson('/api/v1/admin/hosting-accounts', ['hosting_node_id' => $node, 'username' => 'reg', 'primary_domain' => 'reg.example.test', 'customer_id' => $chain['customer'], 'service_id' => $chain['service']])->assertCreated()->assertJsonPath('data.is_unregistered', false)->json('data.id');
+        $orphan = $this->postJson('/api/v1/admin/hosting-accounts', ['hosting_node_id' => $node, 'username' => 'orphan', 'primary_domain' => 'orphan.example.test'])->assertCreated()->assertJsonPath('data.is_unregistered', true)->json('data.id');
+
+        $onlyOrphan = $this->getJson('/api/v1/admin/hosting-accounts?filter[unregistered]=1')->assertOk();
+        $onlyOrphan->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $orphan);
+        $onlyReg = $this->getJson('/api/v1/admin/hosting-accounts?filter[unregistered]=0')->assertOk();
+        $onlyReg->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $registered);
+    }
+
     public function test_resource_isolation_and_inventory_permissions(): void
     {
         $foreignOrg = (string) Str::uuid();
@@ -60,5 +130,40 @@ final class InventoryTest extends IdentityTestCase
 
         $this->actingAs($this->makeUser(['sales'], mfa: true));
         $this->assertProblem($this->postJson('/api/v1/admin/resources', ['type' => 'server', 'name' => 'No access']), 403, 'forbidden');
+    }
+
+    /** Marca + categoría + producto + cliente + servicio (inserts crudos mínimos) en la organización del admin. @return array{brand: string, customer: string, service: string} */
+    private function catalogChain(): array
+    {
+        $org = (string) $this->admin->organization_id; $now = now();
+        $brand = $this->makeBrand();
+        $cat = (string) Str::uuid();
+        DB::table('product_categories')->insert(['id' => $cat, 'organization_id' => $org, 'code' => 'CAT'.Str::upper(Str::random(4)), 'name' => 'Hosting', 'created_at' => $now, 'updated_at' => $now]);
+        $product = (string) Str::uuid();
+        DB::table('products')->insert(['id' => $product, 'organization_id' => $org, 'category_id' => $cat, 'code' => 'PRD'.Str::upper(Str::random(4)), 'name' => 'Plan', 'billing_type' => 'recurring', 'created_at' => $now, 'updated_at' => $now]);
+        $customer = $this->makeCustomer($brand);
+        $service = (string) Str::uuid();
+        DB::table('services')->insert(['id' => $service, 'organization_id' => $org, 'code' => 'SRV'.Str::upper(Str::random(4)), 'customer_id' => $customer, 'brand_id' => $brand, 'product_id' => $product, 'label' => 'Servicio', 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now]);
+
+        return ['brand' => $brand, 'customer' => $customer, 'service' => $service];
+    }
+
+    private function makeBrand(): string
+    {
+        $org = (string) $this->admin->organization_id; $now = now();
+        $legal = (string) Str::uuid();
+        DB::table('legal_entities')->insert(['id' => $legal, 'organization_id' => $org, 'legal_name' => 'Entidad '.Str::random(5), 'tax_id' => (string) random_int(20000000000, 20999999999), 'created_at' => $now, 'updated_at' => $now]);
+        $brand = (string) Str::uuid();
+        DB::table('brands')->insert(['id' => $brand, 'organization_id' => $org, 'code' => 'BR'.Str::upper(Str::random(4)), 'name' => 'Marca', 'default_legal_entity_id' => $legal, 'created_at' => $now, 'updated_at' => $now]);
+
+        return $brand;
+    }
+
+    private function makeCustomer(string $brand, ?string $name = null): string
+    {
+        $org = (string) $this->admin->organization_id; $now = now(); $id = (string) Str::uuid(); $n = $name ?? 'Cliente '.Str::random(5);
+        DB::table('customers')->insert(['id' => $id, 'organization_id' => $org, 'code' => 'CLI'.Str::upper(Str::random(5)), 'type' => 'company', 'legal_name' => $n, 'normalized_name' => Str::lower($n), 'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $brand, 'created_at' => $now, 'updated_at' => $now]);
+
+        return $id;
     }
 }

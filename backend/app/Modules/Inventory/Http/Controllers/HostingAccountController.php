@@ -18,8 +18,10 @@ final class HostingAccountController
     public function __construct(private readonly HostingAccountService $accounts) {}
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['filter.hosting_node_id' => ['sometimes', 'uuid'], 'filter.status' => ['sometimes', Rule::in(['active', 'suspended', 'terminated', 'not_found'])], 'filter.service_id' => ['sometimes', 'uuid'], 'q' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $request->validate(['filter.hosting_node_id' => ['sometimes', 'uuid'], 'filter.status' => ['sometimes', Rule::in(['active', 'suspended', 'terminated', 'not_found'])], 'filter.service_id' => ['sometimes', 'uuid'], 'filter.unregistered' => ['sometimes', 'boolean'], 'q' => ['sometimes', 'nullable', 'string', 'max:100']]);
         $query = HostingAccount::query()->with(['hostingNode', 'service', 'customer']); foreach (['hosting_node_id', 'status', 'service_id'] as $column) if ($request->exists("filter.$column")) $query->where($column, $request->input("filter.$column"));
+        // Historia 40: cuentas sin servicio = "no registradas".
+        if ($request->exists('filter.unregistered')) $query->{$request->boolean('filter.unregistered') ? 'whereNull' : 'whereNotNull'}('service_id');
         $q = trim((string) $request->query('q', '')); if ($q !== '') $query->where(fn (Builder $w) => $w->where('username', 'ilike', "%$q%")->orWhere('primary_domain', 'ilike', "%$q%"));
         return CursorPagination::respond($query, $request, ['created_at', 'username', 'primary_domain', 'status'], HostingAccountResource::class);
     }
