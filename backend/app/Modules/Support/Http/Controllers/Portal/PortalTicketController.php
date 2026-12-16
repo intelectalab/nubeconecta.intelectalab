@@ -13,6 +13,7 @@ use App\Modules\Support\Http\Resources\Portal\PortalTicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
 use App\Modules\Support\Services\TicketAutoReply;
+use App\Modules\Support\Services\TicketCriticalAlert;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Pagination\CursorPagination;
@@ -102,6 +103,10 @@ final class PortalTicketController
                 ]);
                 $ticket->save();
 
+                if ($ticket->priority === 'critical') {
+                    app(TicketCriticalAlert::class)->markTransition($ticket);
+                }
+
                 if (isset($data['body'])) {
                     $ticket->messages()->create(['author_type' => 'customer', 'author_contact_id' => $contact->id, 'is_internal' => false, 'channel' => 'portal', 'body' => $data['body']]);
                 }
@@ -127,6 +132,11 @@ final class PortalTicketController
 
         // Respuesta automática de recepción al cliente (RN-HLP-011); nunca desde el panel del personal.
         app(TicketAutoReply::class)->sendFor($ticket);
+
+        // Aviso inmediato al personal si el cliente/proveedor lo marcó como crítico (RN-HLP-015).
+        if ($ticket->priority === 'critical') {
+            app(TicketCriticalAlert::class)->alert($ticket);
+        }
 
         return (new PortalTicketResource($ticket))->response()->setStatusCode(201);
     }

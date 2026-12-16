@@ -1712,6 +1712,59 @@
       "origin": "§23, RN-HLP-011"
     },
     {
+      "key": "helpdesk.critical_alert.enabled",
+      "group": "Tickets",
+      "description": "Avisar al instante cuando entra un ticket crítico o un ticket sube a prioridad crítica.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-015"
+    },
+    {
+      "key": "helpdesk.critical_alert.extra_recipients",
+      "group": "Tickets",
+      "description": "Destinatarios adicionales del aviso de ticket crítico (roles o usuarios), además del responsable asignado y de las personas del departamento.",
+      "type": "list",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-015"
+    },
+    {
+      "key": "helpdesk.critical_alert.channels",
+      "group": "Tickets",
+      "description": "Canales del aviso de ticket crítico al personal: correo y notificación dentro del panel (portal); WhatsApp exige plantilla aprobada por Meta y teléfono del usuario.",
+      "type": "list",
+      "default": [
+        "email",
+        "portal"
+      ],
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§23, RN-HLP-015"
+    },
+    {
       "key": "helpdesk.ticket_types",
       "group": "Tickets",
       "description": "Tipos de ticket habilitados en el panel y el portal (subconjunto de tickets.type).",

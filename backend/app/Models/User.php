@@ -41,7 +41,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use BelongsToOrganization, HasApiTokens, HasFactory, HasUuids, Notifiable, SoftDeletes, TracksVersionAndActor;
 
-    protected $fillable = ['name', 'email', 'type', 'locale', 'timezone'];
+    protected $fillable = ['name', 'email', 'type', 'locale', 'timezone', 'helpdesk_departments'];
 
     protected $hidden = ['password_hash', 'mfa_secret'];
 
@@ -63,6 +63,7 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'failed_login_count' => 'integer',
             'version' => 'integer',
+            'helpdesk_departments' => 'array',
         ];
     }
 

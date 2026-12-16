@@ -9,6 +9,7 @@ use App\Modules\Support\Http\Resources\TicketResource;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Support\Models\TicketMessage;
 use App\Modules\Support\Services\SlaService;
+use App\Modules\Support\Services\TicketCriticalAlert;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Notifications\Services\UserNotifier;
@@ -91,11 +92,13 @@ final class TicketController
                 DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'ticket', 'prefix' => 'TIC', 'padding' => 6, 'next_value' => 1]);
                 $ticket = Ticket::query()->create($data + ['number' => DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code]);
                 app(SlaService::class)->applyOnCreate($ticket);
+                if ($ticket->priority === 'critical') app(TicketCriticalAlert::class)->markTransition($ticket);
                 $this->audit->record('ticket.created', 'ticket', $ticket->id, null, $ticket->refresh()->attributesToArray());
                 return $ticket;
             });
         } catch (QueryException $exception) { $this->translateDatabaseException($exception); throw $exception; }
         $this->notifyAssigned($ticket, null);
+        if ($ticket->priority === 'critical') app(TicketCriticalAlert::class)->alert($ticket);
         return (new TicketResource($ticket))->response()->setStatusCode(201);
     }
 
@@ -106,7 +109,8 @@ final class TicketController
         $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'type' => ['sometimes', Rule::in(self::TYPES)], 'status' => ['sometimes', Rule::in(self::STATUSES)], 'priority' => ['sometimes', Rule::in(self::PRIORITIES)], 'subject' => ['sometimes', 'string', 'max:500'], 'assignee_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('users', 'id')->where('organization_id', $org)], 'customer_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('customers', 'id')->where('organization_id', $org)], 'contact_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('contacts', 'id')->where('organization_id', $org)], 'brand_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)], 'department' => ['sometimes', 'nullable', 'string', 'max:120'], 'category' => ['sometimes', 'nullable', 'string', 'max:120'], 'level' => ['sometimes', 'integer', 'between:1,3'], 'custom' => ['sometimes', 'array'], 'resolution_due_at' => ['sometimes', 'nullable', 'date']]);
         try {
             $previousAssignee = $ticket->assignee_id;
-            DB::transaction(function () use ($ticket, $data): void {
+            $becameCritical = isset($data['priority']) && $data['priority'] === 'critical' && $ticket->priority !== 'critical';
+            DB::transaction(function () use ($ticket, $data, $becameCritical): void {
                 VersionGuard::check($ticket, $data['version']);
                 $before = $ticket->attributesToArray();
                 if (isset($data['status']) && $data['status'] !== $ticket->status) {
@@ -119,10 +123,12 @@ final class TicketController
                 }
                 $ticket->fill(array_diff_key($data, ['version' => true]));
                 $ticket->save();
+                if ($becameCritical) app(TicketCriticalAlert::class)->markTransition($ticket);
                 $this->audit->record('ticket.updated', 'ticket', $ticket->id, $before, $ticket->refresh()->attributesToArray());
             });
         } catch (QueryException $exception) { $this->translateDatabaseException($exception); throw $exception; }
         $this->notifyAssigned($ticket, $previousAssignee);
+        if ($becameCritical) app(TicketCriticalAlert::class)->alert($ticket);
         return new TicketResource($ticket);
     }
 

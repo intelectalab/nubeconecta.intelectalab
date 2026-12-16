@@ -134,6 +134,7 @@ Las tablas de LRC, AIA, el carrito y el checkout de ORD, las de restauración y 
 | `secrets.owner_type = wp_site` | Secreto HMAC con que el sistema firma los webhooks de invalidación al plugin de ese sitio. |
 | `service_field_values.field_type` | Copia del tipo del campo por clave foránea compuesta (`service_type_field_id`, `field_type`) → `service_type_fields (id, field_type)`; el CHECK exige la columna de valor de ese tipo. |
 | `users.mfa_method`, `failed_login_count`, `locked_until`, `must_change_password` | Segundo factor activo (`totp` o `email`), intentos fallidos y bloqueo (`security.login_max_attempts`, `security.login_lockout_minutes`) y cambio de contraseña obligatorio (`security.password.expiry_days`). |
+| `users.helpdesk_departments` | Departamentos de help desk del staff (jsonb, subconjunto de `helpdesk.departments`): destinatarios del aviso de ticket crítico (RN-HLP-015) y base de la asignación automática (RN-HLP-013/014). |
 | `roles.is_system`, `roles.copied_from_role_id` | Roles del seeder: no se borran ni cambian de código o audiencia (trigger `roles_guard`); rol personalizado copiado de otro. Un rol de cliente solo recibe permisos `portal.*` (trigger `role_permissions_audience`). |
 | `email_login_codes.consumed_at`, `invalidated_at` | Código al correo de un solo uso: consumido o invalidado no vuelve a valer, y no se consume vencido (trigger `email_login_codes_guard`). |
 | `ticket_messages.is_internal` | Nota interna: solo del personal y por el canal `internal`; nunca se muestra al cliente. |

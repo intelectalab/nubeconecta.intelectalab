@@ -127,6 +127,7 @@ CREATE TABLE users (
     must_change_password boolean NOT NULL DEFAULT false,   -- contraseña vencida (security.password.expiry_days) o restablecida por el administrador
     locale              text NOT NULL DEFAULT 'es',
     timezone            text NOT NULL DEFAULT 'America/Lima',
+    helpdesk_departments jsonb NOT NULL DEFAULT '[]'::jsonb,   -- departamentos de help desk del staff (RN-HLP-013/014); cada valor debe existir en helpdesk.departments
     status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),
     last_login_at       timestamptz NULL,
     disabled_at     timestamptz NULL,
