@@ -20,6 +20,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::patch('servers/{id}', [ServerController::class, 'update'])->whereUuid('id')->middleware('permission:inventory.server.update')->name('servers.update');
     Route::delete('servers/{id}', [ServerController::class, 'destroy'])->whereUuid('id')->middleware('permission:inventory.server.delete')->name('servers.destroy');
     Route::get('hosting-nodes', [HostingNodeController::class, 'index'])->middleware('permission:inventory.hosting_node.view')->name('hosting-nodes.index');
+    Route::get('hosting-nodes/recommend', [HostingNodeController::class, 'recommend'])->middleware('permission:inventory.hosting_node.view')->name('hosting-nodes.recommend');
     Route::post('hosting-nodes', [HostingNodeController::class, 'store'])->middleware('permission:inventory.hosting_node.create')->name('hosting-nodes.store');
     Route::get('hosting-nodes/{id}', [HostingNodeController::class, 'show'])->whereUuid('id')->middleware('permission:inventory.hosting_node.view')->name('hosting-nodes.show');
     Route::patch('hosting-nodes/{id}', [HostingNodeController::class, 'update'])->whereUuid('id')->middleware('permission:inventory.hosting_node.update')->name('hosting-nodes.update');

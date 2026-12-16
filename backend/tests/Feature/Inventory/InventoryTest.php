@@ -120,6 +120,34 @@ final class InventoryTest extends IdentityTestCase
         $onlyReg->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $registered);
     }
 
+    public function test_recommend_orders_by_free_capacity_and_excludes_full_or_closed_nodes(): void
+    {
+        // roomy: 90 cuentas libres; tight: 20 libres; full: 96% (sobre crítico); closed: no acepta nuevas.
+        $roomy = $this->makeNode('roomy', ['disk_quota_mb' => 1000, 'disk_used_mb' => 100, 'accounts_limit' => 100, 'accounts_used' => 10]);
+        $tight = $this->makeNode('tight', ['disk_quota_mb' => 1000, 'disk_used_mb' => 500, 'accounts_limit' => 100, 'accounts_used' => 80]);
+        $this->makeNode('full', ['disk_quota_mb' => 1000, 'disk_used_mb' => 960, 'accounts_limit' => 100, 'accounts_used' => 10]);
+        $this->makeNode('closed', ['disk_quota_mb' => 1000, 'disk_used_mb' => 100, 'accounts_limit' => 100, 'accounts_used' => 5, 'accepts_new_accounts' => false]);
+
+        $data = $this->getJson('/api/v1/admin/hosting-nodes/recommend')->assertOk()->json('data');
+        $ids = array_column($data, 'id');
+        $this->assertSame([$roomy, $tight], $ids); // full y closed excluidos; roomy primero (más libre)
+    }
+
+    public function test_recommend_respects_kind_filter_and_limit(): void
+    {
+        $reseller = $this->makeNode('res', ['accounts_limit' => 100, 'accounts_used' => 5]);
+        $this->makeNode('vps', ['kind' => 'own_vps', 'accounts_limit' => 100, 'accounts_used' => 5]);
+
+        $data = $this->getJson('/api/v1/admin/hosting-nodes/recommend?filter[kind]=reseller&limit=5')->assertOk()->json('data');
+        $this->assertSame([$reseller], array_column($data, 'id'));
+    }
+
+    public function test_recommend_requires_view_permission(): void
+    {
+        $this->actingAs($this->makeUser(['sales'], mfa: true));
+        $this->assertProblem($this->getJson('/api/v1/admin/hosting-nodes/recommend'), 403, 'forbidden');
+    }
+
     public function test_resource_isolation_and_inventory_permissions(): void
     {
         $foreignOrg = (string) Str::uuid();
@@ -146,6 +174,19 @@ final class InventoryTest extends IdentityTestCase
         DB::table('services')->insert(['id' => $service, 'organization_id' => $org, 'code' => 'SRV'.Str::upper(Str::random(4)), 'customer_id' => $customer, 'brand_id' => $brand, 'product_id' => $product, 'label' => 'Servicio', 'status' => 'pending', 'created_at' => $now, 'updated_at' => $now]);
 
         return ['brand' => $brand, 'customer' => $customer, 'service' => $service];
+    }
+
+    /** Crea un nodo de hosting vía API (con servidor si es own_vps) y devuelve su id. @param array<string, mixed> $attrs */
+    private function makeNode(string $name, array $attrs = []): string
+    {
+        $resource = $this->postJson('/api/v1/admin/resources', ['type' => 'hosting_node', 'name' => "Node $name"])->assertCreated()->json('data.id');
+        $payload = array_merge(['resource_id' => $resource, 'kind' => 'reseller', 'hostname' => "$name.example.test"], $attrs);
+        if (($payload['kind'] ?? 'reseller') === 'own_vps' && ! isset($payload['server_id'])) {
+            $serverRes = $this->postJson('/api/v1/admin/resources', ['type' => 'server', 'name' => "Srv $name"])->assertCreated()->json('data.id');
+            $payload['server_id'] = $this->postJson('/api/v1/admin/servers', ['resource_id' => $serverRes, 'hostname' => "$name-srv.example.test"])->assertCreated()->json('data.id');
+        }
+
+        return $this->postJson('/api/v1/admin/hosting-nodes', $payload)->assertCreated()->json('data.id');
     }
 
     private function makeBrand(): string

@@ -9940,6 +9940,47 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/hosting-nodes/recommend:
+    get:
+      tags:
+      - Inventory (INV)
+      operationId: recommendHostingNode
+      summary: Recomendar nodos con capacidad para un cliente nuevo
+      description: Nodos activos que aceptan cuentas, excluyendo los que superan el umbral crítico, ordenados por capacidad libre y número de cuentas.
+      x-permission: inventory.hosting_node.view
+      x-module: INV
+      parameters:
+      - $ref: '#/components/parameters/Filter'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostingNodeCollection'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/hosting-nodes/{id}/sync:
     post:
       tags:
