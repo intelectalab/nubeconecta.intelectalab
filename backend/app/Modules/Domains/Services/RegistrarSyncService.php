@@ -98,6 +98,49 @@ final class RegistrarSyncService
         return ['ok' => true, 'nameservers' => $ns];
     }
 
+    /**
+     * Renueva el dominio en el registrador por API y adelanta `registry_expires_at`
+     * `$years` años. Exige cuenta con escritura habilitada (`write_enabled`), conector
+     * configurado y capacidad `renew`; si falta algo, `manual=true` para que el caso de
+     * uso cree una tarea asistida. No lanza por fallos de red: devuelve `ok=false`.
+     *
+     * @return array{ok: bool, manual: bool, expires_at?: string, error?: string}
+     */
+    public function renewDomain(Domain $domain, int $years = 1): array
+    {
+        $years = max(1, $years);
+        $account = $domain->provider_account_id
+            ? ProviderAccount::query()->find($domain->provider_account_id)
+            : null;
+        if ($account === null) {
+            return ['ok' => false, 'manual' => true, 'error' => 'El dominio no tiene una cuenta de registrador asociada.'];
+        }
+        if (! $account->write_enabled) {
+            return ['ok' => false, 'manual' => true, 'error' => 'La escritura al registrador está desactivada para esta cuenta.'];
+        }
+
+        $connector = $this->connectorFor($account);
+        if (! $connector->isConfigured()) {
+            return ['ok' => false, 'manual' => true, 'error' => 'Faltan credenciales del conector o el proveedor no tiene conector por API.'];
+        }
+        if (! in_array('renew', $connector->capabilities(), true)) {
+            return ['ok' => false, 'manual' => true, 'error' => 'Este registrador no permite renovar por API.'];
+        }
+
+        $result = $connector->renew((string) $domain->name, $years, 'renew:'.$domain->id.':'.($domain->registry_expires_at?->format('Y-m-d') ?? 'na'));
+        if (! ($result['ok'] ?? false)) {
+            // El registrador respondió y rechazó: no es modo manual, es un fallo a reintentar.
+            return ['ok' => false, 'manual' => false, 'error' => $result['error'] ?? 'El registrador rechazó la renovación.'];
+        }
+
+        $before = ['registry_expires_at' => $domain->registry_expires_at?->toDateString()];
+        $newExpiry = ($domain->registry_expires_at ?? now())->copy()->addYears($years);
+        $domain->forceFill(['registry_expires_at' => $newExpiry, 'last_synced_at' => now(), 'sync_mode' => 'api'])->save();
+        $this->audit->record('domain.renewed', 'domain', (string) $domain->id, $before, ['registry_expires_at' => $newExpiry->toDateString(), 'years' => $years], ['provider' => $connector->provider()]);
+
+        return ['ok' => true, 'manual' => false, 'expires_at' => $newExpiry->toDateString()];
+    }
+
     /** Construye el conector de la cuenta con sus credenciales de la Bóveda (lectura de sistema). */
     public function connectorFor(ProviderAccount $account): RegistrarGateway
     {

@@ -1271,6 +1271,24 @@
       "unit": "days"
     },
     {
+      "key": "domains.covered_renewal_days_before",
+      "group": "Dominios",
+      "description": "Días antes de la fecha real en el registrador en que se renueva un dominio cuya fecha comercial ya la cubre (renovación interna sin factura al cliente).",
+      "type": "integer",
+      "default": 15,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "domains.sync_frequency",
       "group": "Dominios",
       "description": "Frecuencia de sincronización con registradores.",

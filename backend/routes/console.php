@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\RunDunningSequence;
+use App\Modules\Domains\Jobs\RenewCoveredDomains;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
@@ -52,3 +53,6 @@ Schedule::job(new RunMonitorChecks, 'default')->everyMinute()->onOneServer()->wi
 
 // Sincronización de dominios con el registrador (solo lectura): vencimiento, bloqueo y nameservers.
 Schedule::job(new SyncDomains, 'default')->dailyAt('05:30')->onOneServer()->withoutOverlapping();
+
+// Renovación interna (RN-DOM-018): renueva los dominios cuya fecha comercial ya cubre la real, sin factura al cliente.
+Schedule::job(new RenewCoveredDomains, 'default')->dailyAt('05:45')->onOneServer()->withoutOverlapping();
