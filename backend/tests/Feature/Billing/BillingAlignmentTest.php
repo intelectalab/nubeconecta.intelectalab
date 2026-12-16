@@ -26,7 +26,10 @@ final class BillingAlignmentTest extends SalesFlowTestCase
     {
         $order = $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->rucCustomer, 'items' => [['plan_id' => $this->annual, 'quantity' => 1]]], $this->key())->assertCreated()->json('data');
         $this->postJson("/api/v1/admin/orders/{$order['id']}/approve", [], $this->key())->assertOk();
-        $serviceId = DB::table('services')->where('customer_id', $this->rucCustomer)->where('plan_id', $this->annual)->orderByDesc('created_at')->value('id');
+        // Selección determinista por el pedido recién creado: dos servicios del mismo
+        // cliente/plan pueden compartir created_at (resolución sub-segundo) y entonces
+        // orderByDesc('created_at') empata y puede devolver el servicio anterior ya activo.
+        $serviceId = DB::table('services')->where('customer_id', $this->rucCustomer)->whereRaw("custom->'order'->>'order_id' = ?", [$order['id']])->value('id');
         $this->postJson("/api/v1/admin/services/{$serviceId}/activate", [], $this->key())->assertOk();
         DB::table('services')->where('id', $serviceId)->update(['commercial_due_date' => $dueDate]);
         DB::table('subscriptions')->where('service_id', $serviceId)->update(['next_invoice_date' => $dueDate]);
@@ -52,7 +55,8 @@ final class BillingAlignmentTest extends SalesFlowTestCase
         $order = $this->postJson('/api/v1/admin/orders', ['customer_id' => $this->rucCustomer, 'items' => [['plan_id' => $this->annual, 'quantity' => 1]]], $this->key())->assertCreated()->json('data');
         $this->postJson("/api/v1/admin/orders/{$order['id']}/approve", [], $this->key())->assertOk();
 
-        return (string) DB::table('services')->where('customer_id', $this->rucCustomer)->where('plan_id', $this->annual)->orderByDesc('created_at')->value('id');
+        // Determinista por el pedido (ver annualService): evita el empate de created_at.
+        return (string) DB::table('services')->where('customer_id', $this->rucCustomer)->whereRaw("custom->'order'->>'order_id' = ?", [$order['id']])->value('id');
     }
 
     /** Línea recurrente de la factura inicial del pedido para ese servicio. */
