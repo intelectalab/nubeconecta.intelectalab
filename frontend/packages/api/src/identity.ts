@@ -25,6 +25,8 @@ export interface AdminUser {
   locked_until: string | null;
   last_login_at: string | null;
   disabled_at: string | null;
+  /** Departamentos de soporte del usuario (solo relevante para staff). */
+  helpdesk_departments: string[];
   roles: AdminUserRole[];
   version: number;
   created_at: string;
@@ -40,6 +42,7 @@ export interface AdminUserInput {
   locale?: 'es' | 'en';
   timezone?: string;
   role_ids?: string[];
+  helpdesk_departments?: string[];
 }
 
 export interface Role {

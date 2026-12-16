@@ -7,9 +7,10 @@ import { Modal } from '../../components/Modal';
 import { Chip, Note, PageHead, Select, Tabs, Toolbar } from '../../components/ui';
 import { errorText, useCan, useLoad } from './clientes/shared';
 import { identityApi } from './identidad/shared';
+import { hub } from '../../auth/client';
 
 type Tab = 'usuarios' | 'roles';
-type UserDraft = { name: string; email: string; type: IdentityAudience; password: string; roles: string[] };
+type UserDraft = { name: string; email: string; type: IdentityAudience; password: string; roles: string[]; departments: string[] };
 type RoleDraft = { code: string; name: string; description: string; audience: IdentityAudience };
 const PAGE_SIZE = 50;
 const audienceLabel: Record<IdentityAudience, string> = { staff: 'Personal', customer: 'Cliente' };
@@ -30,6 +31,9 @@ export default function RolesView({ param }: ViewProps) {
   const canUsers = can('identity.user.view');
   const canRoles = can('identity.role.view');
   const canPermissionView = can('identity.permission.view');
+  const canSettings = can('settings.setting.view');
+  const deptList = useLoad(() => canSettings ? hub.settings.settings.resolve('helpdesk.departments') : Promise.resolve(null), [canSettings]);
+  const departments = useMemo(() => Array.isArray(deptList.data) ? (deptList.data as unknown[]).filter((d): d is string => typeof d === 'string') : [], [deptList.data]);
   const userList = useLoad(() => canUsers ? identityApi.users.list({ size: PAGE_SIZE, cursor: userCursor }) : Promise.resolve(null), [canUsers, userCursor, usersTick]);
   const roleList = useLoad(() => canRoles ? identityApi.roles.list() : Promise.resolve(null), [canRoles, rolesTick]);
   const permissionList = useLoad(() => canPermissionView ? identityApi.permissions.list() : Promise.resolve([] as Permission[]), [canPermissionView]);
@@ -69,15 +73,17 @@ export default function RolesView({ param }: ViewProps) {
     const draft: UserDraft = {
       name: String(data.get('name') ?? '').trim(), email: String(data.get('email') ?? '').trim(),
       type: String(data.get('type')) as IdentityAudience, password: String(data.get('password') ?? ''),
-      roles: data.getAll('roles').map(String),
+      roles: data.getAll('roles').map(String), departments: data.getAll('departments').map(String),
     };
+    // El selector de departamentos solo se muestra para personal; para clientes no se envía.
+    const isStaff = (userModal.user?.type ?? draft.type) === 'staff';
     setBusy(true); setFormError('');
     try {
       if (userModal.user) {
-        const next = await identityApi.users.update(userModal.user.id, userModal.user.version, { name: draft.name, email: draft.email });
+        const next = await identityApi.users.update(userModal.user.id, userModal.user.version, { name: draft.name, email: draft.email, ...(isStaff ? { helpdesk_departments: draft.departments } : {}) });
         if (canRoles && JSON.stringify(next.roles.map((r) => r.id).sort()) !== JSON.stringify(draft.roles.slice().sort())) await identityApi.users.setRoles(next.id, draft.roles);
       } else {
-        const input: AdminUserInput = { name: draft.name, email: draft.email, type: draft.type, password: draft.password, role_ids: canRoles ? draft.roles : undefined };
+        const input: AdminUserInput = { name: draft.name, email: draft.email, type: draft.type, password: draft.password, role_ids: canRoles ? draft.roles : undefined, ...(isStaff ? { helpdesk_departments: draft.departments } : {}) };
         await identityApi.users.create(input);
       }
       setUserModal(null); reloadUsers(); toast(userModal.user ? 'Usuario actualizado' : 'Usuario creado', draft.email);
@@ -192,6 +198,7 @@ export default function RolesView({ param }: ViewProps) {
           <label className="field full">Correo<input className="input" name="email" type="email" required defaultValue={userModal?.user?.email ?? ''} /></label>
           {!userModal?.user ? <><label className="field">Tipo<select className="select" name="type" defaultValue="staff"><option value="staff">Personal</option><option value="customer">Cliente</option></select></label><label className="field">Contraseña temporal<input className="input" name="password" type="password" autoComplete="new-password" minLength={12} required /><small className="hint">Se exige cambio de contraseña al primer ingreso.</small></label></> : null}
           {canRoles ? <fieldset className="field full"><legend>Roles</legend><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 8 }}>{roles.filter((r) => r.audience === (userModal?.user?.type ?? 'staff')).map((r) => <label key={r.id} style={{ display: 'flex', gap: 8 }}><input type="checkbox" name="roles" value={r.id} defaultChecked={userModal?.user?.roles.some((ur) => ur.id === r.id)} />{r.name}</label>)}</div></fieldset> : null}
+          {(userModal?.user?.type ?? 'staff') === 'staff' ? <fieldset className="field full"><legend>Departamentos de soporte</legend><small className="hint">Los tickets se asignan automáticamente entre el personal del departamento al que entran.</small>{departments.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 8, marginTop: 8 }}>{departments.map((d) => <label key={d} style={{ display: 'flex', gap: 8 }}><input type="checkbox" name="departments" value={d} defaultChecked={userModal?.user?.helpdesk_departments?.includes(d)} />{d}</label>)}</div> : <small className="sub" style={{ display: 'block', marginTop: 8 }}>No hay departamentos configurados (ajuste «helpdesk.departments»).</small>}</fieldset> : null}
           {formError ? <div className="err full" role="alert">{formError}</div> : null}
         </div>
         <div className="modal-f"><button type="button" className="btn" disabled={busy} onClick={() => setUserModal(null)}>Cancelar</button><button type="submit" className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar usuario'}</button></div>
