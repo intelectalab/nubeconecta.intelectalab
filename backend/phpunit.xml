@@ -32,7 +32,10 @@
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
-        <env name="SESSION_DRIVER" value="array"/>
+        <env name="SESSION_DRIVER" value="array" force="true"/>
+        <!-- Aprovisionamiento determinista en pruebas: manual salvo que un test fije su conector con config(). -->
+        <env name="HUB_HOSTING_PROVISIONER" value="manual" force="true"/>
+        <env name="HUB_VPS_PROVISIONER" value="manual" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
