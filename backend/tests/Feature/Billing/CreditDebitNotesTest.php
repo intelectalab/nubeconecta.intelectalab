@@ -61,7 +61,8 @@ final class CreditDebitNotesTest extends SalesFlowTestCase
         foreach (['series', 'number', 'subtotal_minor', 'tax_minor', 'total_minor', 'issue_date', 'type'] as $col) {
             $this->assertSame($before->$col, $after->$col, $col);
         }
-        $this->assertSame($itemsBefore, DB::table('invoice_items')->where('invoice_id', $invoice['id'])->orderBy('id')->get()->toArray());
+        // assertEquals (no assertSame): son filas recién leídas, instancias stdClass distintas; se comparan por valor.
+        $this->assertEquals($itemsBefore, DB::table('invoice_items')->where('invoice_id', $invoice['id'])->orderBy('id')->get()->toArray());
         $this->assertSame(11210 - 1180 - 590, (int) $after->balance_minor);
         $this->assertSame('issued', $after->status);
 
