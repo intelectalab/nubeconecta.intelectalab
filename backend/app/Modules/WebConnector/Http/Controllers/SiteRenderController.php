@@ -113,6 +113,7 @@ final class SiteRenderController
             'brandName' => $brand?->name ?? 'Mi sitio',
             'palette' => $brand !== null ? BrandPalette::forBrand($brand) : BrandPalette::vars([]),
             'data' => $this->site->withDefaults($content, $schema),
+            'plans' => $this->site->sellablePlans($model),
             'preview' => $preview,
         ])->render();
 

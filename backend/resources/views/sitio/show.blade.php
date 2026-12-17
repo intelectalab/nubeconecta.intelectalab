@@ -6,6 +6,7 @@
     $planes = $data['planes'] ?? [];
     $contacto = $data['contacto'] ?? [];
     $items = is_array($servicios['items'] ?? null) ? $servicios['items'] : [];
+    $planItems = is_array($plans ?? null) ? $plans : [];
     $v = fn (array $a, string $k) => is_string($a[$k] ?? null) ? trim($a[$k]) : '';
 @endphp
 <!DOCTYPE html>
@@ -42,6 +43,17 @@
             display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:14px}
         .card p{font-weight:600}
         .nota{color:var(--mut);max-width:60ch}
+        .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:22px}
+        .plan{border:1px solid var(--line);border-radius:14px;padding:24px;background:var(--bg);display:flex;flex-direction:column}
+        .plan.feat{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary) inset}
+        .plan .badge{display:inline-block;align-self:flex-start;background:var(--accent);color:{{ $palette['bestAccentFg'] ?? '#111827' }};
+            font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.03em}
+        .plan .pname{font-weight:800;font-size:18px}
+        .plan .ptag{color:var(--mut);font-size:14px;margin-top:4px;font-weight:600}
+        .plan .price{font-size:28px;font-weight:800;margin:16px 0 2px;color:var(--primary)}
+        .plan .price small{font-size:14px;color:var(--mut);font-weight:600}
+        .plan .pcta{margin-top:auto;padding-top:18px}
+        .plan .pcta a{display:inline-block;background:var(--primary);color:var(--pfg);padding:10px 18px;border-radius:9px;font-weight:700;text-decoration:none;font-size:14px}
         .contacto{background:var(--soft);border-top:1px solid var(--line)}
         .contacto .rows{display:grid;gap:10px;margin-top:8px}
         .contacto .rows div{font-weight:600}
@@ -93,6 +105,19 @@
         <div class="wrap">
             <h2>{{ $v($planes, 'titulo') ?: 'Planes' }}</h2>
             @if($v($planes, 'nota'))<p class="nota">{{ $v($planes, 'nota') }}</p>@endif
+            @if($planItems !== [])
+            <div class="plans">
+                @foreach($planItems as $plan)
+                    <div class="plan{{ !empty($plan['featured']) ? ' feat' : '' }}">
+                        @if(!empty($plan['featured']))<span class="badge">Recomendado</span>@endif
+                        <div class="pname">{{ $plan['name'] }}</div>
+                        @if(!empty($plan['tagline']))<div class="ptag">{{ $plan['tagline'] }}</div>@endif
+                        <div class="price">{{ $plan['price'] }}@if($plan['period'])<small>{{ $plan['period'] }}</small>@endif</div>
+                        <div class="pcta"><a href="#contacto">Me interesa</a></div>
+                    </div>
+                @endforeach
+            </div>
+            @endif
         </div>
     </section>
 

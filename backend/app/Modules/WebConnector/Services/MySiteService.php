@@ -158,6 +158,79 @@ final class MySiteService
     }
 
     /**
+     * Planes vendibles de la marca del inquilino con su precio al público (IGV incluido),
+     * para mostrarlos en la sección "Planes" del sitio. Misma fuente que el catálogo
+     * público (product_listings/plans/plan_prices), scopeada por la organización y marca
+     * de la instalación (consulta explícita; el render resuelve la instalación sin scope).
+     * Solo lo marcado como vendible en línea y con precio vigente en PEN.
+     *
+     * @return list<array{name:string,tagline:?string,price:string,period:string,featured:bool}>
+     */
+    public function sellablePlans(SiteTemplateInstall $install): array
+    {
+        $org = (string) $install->organization_id;
+        $brand = (string) $install->brand_id;
+        $today = now()->toDateString();
+        $currency = 'PEN';
+
+        $rate = DB::table('tax_rates')->where('organization_id', $org)->where('code', 'igv')
+            ->where('effective_from', '<=', $today)
+            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
+            ->orderByDesc('effective_from')->value('rate_percent');
+        $taxFactor = 1.0 + ((float) ($rate ?? 0)) / 100.0;
+
+        $price = DB::table('plan_prices')->select('price_minor', 'promo_price_minor', 'currency')
+            ->whereColumn('plan_id', 'pl.id')->where('currency', $currency)
+            ->where('effective_from', '<=', $today)
+            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
+            ->orderByDesc('effective_from')->limit(1);
+
+        $rows = DB::table('product_listings as l')
+            ->join('products as p', 'p.id', '=', 'l.product_id')
+            ->join('plans as pl', 'pl.product_id', '=', 'p.id')
+            ->joinLateral($price, 'pr')
+            ->where('l.organization_id', $org)
+            ->where('l.brand_id', $brand)
+            ->whereNull('l.deleted_at')->whereNull('p.deleted_at')->whereNull('pl.deleted_at')
+            ->where('p.is_active', true)->where('pl.is_active', true)
+            ->where('l.sellable_online', true)->where('p.sellable_online', true)
+            ->where(fn ($q) => $q->whereNull('p.brand_id')->orWhere('p.brand_id', $brand))
+            ->where(fn ($q) => $q->whereNull('l.visible_from')->orWhere('l.visible_from', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('l.visible_until')->orWhere('l.visible_until', '>', $today))
+            ->orderByDesc('l.is_featured')->orderBy('l.sort_order')->orderBy('pl.code')
+            ->limit(12)
+            ->get(['pl.name as plan_name', 'pl.cycle', 'l.display_name', 'l.tagline', 'l.is_featured', 'pr.price_minor', 'pr.promo_price_minor', 'pr.currency']);
+
+        $sym = ['PEN' => 'S/', 'USD' => 'US$'];
+        $periods = [
+            'monthly' => '/mes', 'quarterly' => '/trim.', 'semiannual' => '/sem.',
+            'annual' => '/año', 'yearly' => '/año', 'biennial' => '/2 años', 'triennial' => '/3 años',
+            'one_time' => '', 'onetime' => '',
+        ];
+
+        return $rows->map(function (object $r) use ($taxFactor, $sym, $periods): array {
+            $names = json_decode((string) $r->display_name, true);
+            $names = is_array($names) ? $names : [];
+            $taglines = json_decode((string) $r->tagline, true);
+            $taglines = is_array($taglines) ? $taglines : [];
+            $base = (int) $r->price_minor;
+            $promo = $r->promo_price_minor !== null ? (int) $r->promo_price_minor : null;
+            $net = ($promo !== null && $promo > 0 && $promo < $base) ? $promo : $base;
+            $gross = (int) round($net * $taxFactor);
+            $cur = trim((string) $r->currency);
+            $name = $names['es'] ?? (reset($names) ?: null);
+
+            return [
+                'name' => (is_string($name) && $name !== '') ? $name : (string) $r->plan_name,
+                'tagline' => isset($taglines['es']) && is_string($taglines['es']) ? $taglines['es'] : null,
+                'price' => ($sym[$cur] ?? $cur.' ').number_format($gross / 100, 2),
+                'period' => $periods[(string) $r->cycle] ?? '',
+                'featured' => (bool) $r->is_featured,
+            ];
+        })->all();
+    }
+
+    /**
      * @param  array<string,mixed>  $content
      * @param  list<array{key:string,titulo:string,campos:list<array{key:string,label:string,type:string,default:mixed}>}>  $schema
      * @return array<string,array<string,mixed>>

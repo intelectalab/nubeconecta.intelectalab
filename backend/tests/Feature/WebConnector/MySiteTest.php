@@ -133,6 +133,40 @@ final class MySiteTest extends IdentityTestCase
         app(CurrentOrganization::class)->set(null);
     }
 
+    public function test_published_site_shows_real_sellable_plans_with_prices(): void
+    {
+        $install = $this->installFor($this->orgId);
+        $brandId = (string) $install->brand_id;
+
+        // Una categoría de hosting; un plan vendible en línea (debe salir) y uno no vendible (no debe salir).
+        $category = (string) Str::uuid();
+        DB::table('product_categories')->insert(['id' => $category, 'organization_id' => $this->orgId, 'code' => 'cat-hosting', 'name' => 'Hosting', 'kind' => 'shared_hosting', 'shortcode_type' => 'hosting']);
+        $this->catalogPlan($this->orgId, $brandId, $category, 'basico', 'Plan Básico', 9900, sellable: true);
+        $this->catalogPlan($this->orgId, $brandId, $category, 'oculto', 'Plan Oculto', 19900, sellable: false);
+
+        // Publicar (show() exige published_content no vacío).
+        DB::table('site_template_installs')->where('id', $install->id)->update([
+            'published_content' => json_encode(['portada' => ['titulo' => 'Mi hosting']]),
+            'content_published_at' => now(),
+        ]);
+
+        $res = $this->get('/sitio/ver/'.$install->id)->assertOk();
+        $res->assertSee('Plan Básico');     // plan vendible con su nombre público
+        $res->assertSee('S/');              // y su precio en soles
+        $res->assertDontSee('Plan Oculto'); // el no vendible no aparece
+    }
+
+    /** Inserta categoría+producto+plan+precio+listing vendibles de una marca (patrón de WebConnectorTest). */
+    private function catalogPlan(string $org, string $brandId, string $category, string $code, string $displayName, int $priceMinor, bool $sellable): void
+    {
+        $product = (string) Str::uuid();
+        DB::table('products')->insert(['id' => $product, 'organization_id' => $org, 'code' => 'prod-'.$code, 'category_id' => $category, 'brand_id' => $brandId, 'name' => $code, 'billing_type' => 'recurring', 'sellable_online' => true]);
+        $plan = (string) Str::uuid();
+        DB::table('plans')->insert(['id' => $plan, 'organization_id' => $org, 'product_id' => $product, 'code' => $code, 'name' => $displayName, 'cycle' => 'monthly', 'cost_minor' => 500, 'cost_currency' => 'PEN']);
+        DB::table('plan_prices')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'plan_id' => $plan, 'currency' => 'PEN', 'price_minor' => $priceMinor, 'effective_from' => now()->subDay()->toDateString()]);
+        DB::table('product_listings')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'product_id' => $product, 'brand_id' => $brandId, 'display_name' => json_encode(['es' => $displayName]), 'sellable_online' => $sellable]);
+    }
+
     /** Crea una marca + instalación de la plantilla publicada en la organización dada. */
     private function installFor(string $organizationId): SiteTemplateInstall
     {
