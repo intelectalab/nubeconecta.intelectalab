@@ -4,8 +4,8 @@
  * P-BIL-12 antigüedad de deuda y avisos de la secuencia de cobranza.
  * Sin recargo por mora (D-04) ni suspensión automática.
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AGING_LABELS, isProblem, newIdempotencyKey, PAYMENT_STATUS_LABELS, paymentStatusLabel, type AgingBucket, type Invoice, type Payment, type PaymentPromise, type PaymentPromiseStatus, type PaymentStatus } from '@hub/api';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { AGING_LABELS, isProblem, newIdempotencyKey, PAYMENT_STATUS_LABELS, paymentStatusLabel, type AgingBucket, type DunningEvent, type Invoice, type Payment, type PaymentPromise, type PaymentPromiseStatus, type PaymentStatus } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
@@ -436,41 +436,75 @@ function AgingTab() {
   );
 }
 
+const DUNNING_ACTION_LABELS: Record<string, string> = { send_notice: 'Aviso de cobranza', create_finance_task: 'Tarea de finanzas', suspend_service: 'Suspender servicio', issue_debit_note: 'Nota de débito por mora', terminate_service: 'Dar de baja', deactivate: 'Dar de baja' };
+const offsetLabel = (d: number) => (d === 0 ? 'El día del vencimiento' : d < 0 ? `${-d} días antes` : `${d} días después`);
+const CHANNEL_SHORT: Record<string, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp', phone: 'Teléfono' };
+const isHardAction = (a: string) => a === 'suspend_service' || a === 'terminate_service' || a === 'deactivate';
+
+/** Secuencia de avisos por comprobante (maestro-detalle): la línea de dunning de la factura seleccionada. */
 function NoticesTab() {
   const res = useLoad(() => paymentsApi.dunningEvents(), []);
   const rows = res.data ?? [];
+  const groups = useMemo(() => {
+    const map = new Map<string, { invoice_id: string; invoice_number: string; customer_name: string; events: DunningEvent[] }>();
+    for (const e of rows) {
+      if (!map.has(e.invoice_id)) map.set(e.invoice_id, { invoice_id: e.invoice_id, invoice_number: e.invoice_number ?? '—', customer_name: e.customer_name, events: [] });
+      map.get(e.invoice_id)!.events.push(e);
+    }
+    return [...map.values()].map((g) => ({ ...g, events: g.events.slice().sort((a, b) => a.scheduled_for.localeCompare(b.scheduled_for)) }));
+  }, [rows]);
+  const [sel, setSel] = useState<string | null>(null);
+  const selected = groups.find((g) => g.invoice_id === sel) ?? groups[0];
+
   return (
     <section className="card">
       <div className="card-h">
-        <h2 style={{ margin: 0, fontSize: 15 }}>Avisos de cobranza</h2>
-        <span className="sub">Secuencia automática de recordatorios por comprobante</span>
+        <h2 style={{ margin: 0, fontSize: 15 }}>Secuencia de avisos</h2>
+        <span className="sub">La línea de cobranza de cada comprobante: recordatorios, suspensión y nota de débito.</span>
       </div>
-      <div className="card-b">
-        <Note icon="info">Avisos registrados por el job diario según la secuencia de cobranza. Mientras no exista el canal de correo quedan «pendientes de envío».</Note>
-      </div>
-      {res.error ? (
-        <div className="card-b">
-          <Note kind="warn" icon="tri" role="alert">
-            {errorText(res.error)}
-          </Note>
-        </div>
-      ) : !res.loading && !rows.length ? (
-        <EmptyState title="Sin avisos registrados" />
-      ) : (
-        <DataTable
-          rows={rows}
-          rowKey={(r) => r.id}
-          caption="Avisos de cobranza"
-          columns={[
-            { key: 'f', header: 'Programado', className: 'nw', render: (r) => fDateTime(r.scheduled_for) },
-            { key: 'c', header: 'Cliente', render: (r) => r.customer_name },
-            { key: 'i', header: 'Comprobante', className: 'mono', render: (r) => r.invoice_number ?? '—' },
-            { key: 'e', header: 'Etapa', render: (r) => { const d = r.detail.offset_days ?? 0; return d === 0 ? 'Día del vencimiento' : d < 0 ? `${-d} días antes` : `${d} días después`; } },
-            { key: 'd', header: 'Destinatario', render: (r) => r.detail.recipient ?? <span className="sub">Sin contacto de facturación</span> },
-            { key: 's', header: 'Estado', render: (r) => <Chip kind={r.detail.delivery === 'pending_channel' ? 'warn' : r.status === 'failed' ? 'danger' : 'ok'}>{r.detail.delivery === 'pending_channel' ? 'Pendiente de envío' : (DUNNING_STATUS_LABELS[r.status] ?? r.status)}</Chip> },
-          ]}
-        />
-      )}
+      <div className="card-b"><Note icon="info">Etapas registradas por el job diario según la secuencia configurada. Mientras no exista el canal de correo, las que tocan hoy quedan «pendientes de envío».</Note></div>
+      {res.error ? <div className="card-b"><Note kind="warn" icon="tri" role="alert">{errorText(res.error)} <button className="btn sm" type="button" onClick={res.reload}>Reintentar</button></Note></div>
+        : !res.loading && !groups.length ? <EmptyState title="Sin avisos registrados" text="Aún no hay comprobantes en la secuencia de cobranza." />
+          : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 300px) minmax(0, 1fr)', gap: 0, borderTop: '1px solid var(--outline-variant, rgba(0,0,0,.08))' }}>
+              <div style={{ borderRight: '1px solid var(--outline-variant, rgba(0,0,0,.08))', maxHeight: 520, overflowY: 'auto' }}>
+                {groups.map((g) => {
+                  const active = selected?.invoice_id === g.invoice_id;
+                  const last = g.events[g.events.length - 1];
+                  return <button key={g.invoice_id} type="button" onClick={() => setSel(g.invoice_id)} aria-current={active ? 'true' : undefined}
+                    style={{ width: '100%', textAlign: 'left', padding: '10px 14px', display: 'grid', gap: 2, background: active ? 'var(--surface-container-high, rgba(0,0,0,.05))' : 'transparent', borderLeft: active ? '3px solid var(--primary, #0f7a4f)' : '3px solid transparent' }}>
+                    <strong style={{ fontSize: 13 }}>{g.customer_name}</strong>
+                    <span className="sub mono">{g.invoice_number} · {g.events.length} etapa{g.events.length === 1 ? '' : 's'}</span>
+                    {last ? <span className="sub">Última: {fDate(last.scheduled_for)} · {DUNNING_STATUS_LABELS[last.status] ?? last.status}</span> : null}
+                  </button>;
+                })}
+              </div>
+              <div style={{ padding: 16 }}>
+                {selected ? <>
+                  <div style={{ marginBottom: 12 }}><strong>{selected.customer_name}</strong> <span className="sub mono">· {selected.invoice_number}</span></div>
+                  <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
+                    {selected.events.map((e) => {
+                      const hard = isHardAction(e.action);
+                      const pending = e.detail.delivery === 'pending_channel';
+                      const dot = e.status === 'failed' ? 'var(--danger-text)' : hard ? 'var(--danger-text)' : e.status === 'done' ? 'var(--ok-text, #137a3f)' : 'var(--muted)';
+                      const chans = (e.detail.channels ?? []).map((c) => CHANNEL_SHORT[c] ?? c).join(' + ');
+                      return <li key={e.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                        <span aria-hidden style={{ marginTop: 5, width: 11, height: 11, borderRadius: '50%', flex: '0 0 auto', background: e.status === 'done' ? dot : 'transparent', border: `2px solid ${dot}` }} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                            <strong>{DUNNING_ACTION_LABELS[e.action] ?? e.action}</strong>
+                            <small className="sub">{fDate(e.scheduled_for)}</small>
+                          </div>
+                          <small className="sub">{offsetLabel(e.detail.offset_days ?? 0)}{chans ? ` · ${chans}` : ''}{e.detail.recipient ? ` · ${e.detail.recipient}` : ''}</small>
+                          <div style={{ marginTop: 3 }}><Chip kind={pending ? 'warn' : e.status === 'failed' ? 'danger' : e.status === 'done' ? 'ok' : ''}>{pending ? 'Pendiente de envío' : (DUNNING_STATUS_LABELS[e.status] ?? e.status)}</Chip></div>
+                        </div>
+                      </li>;
+                    })}
+                  </ol>
+                </> : <EmptyState title="Elige un comprobante" text="Selecciona un comprobante de la izquierda para ver su secuencia." />}
+              </div>
+            </div>
+          )}
     </section>
   );
 }
