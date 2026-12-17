@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Landing;
 
+use App\Modules\Brands\Models\Brand;
+use App\Modules\Brands\Models\LegalEntity;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Blog\Models\BlogPost;
+use App\Modules\Settings\Services\SettingsResolver;
+use App\Modules\Support\Services\ComplaintRegistrar;
 use App\Modules\Support\Models\KbArticle;
 use App\Modules\Support\Models\KbCategory;
 use App\Modules\Support\Services\KbService;
@@ -328,22 +332,123 @@ final class LandingController
         );
     }
 
+    /** Formulario virtual del Libro de Reclamaciones de la marca comercial (Ley N.° 29571). */
     public function libro(): View
     {
-        return $this->legal(
-            'Libro de Reclamaciones',
-            'Conforme al Código de Protección y Defensa del Consumidor (Ley N.° 29571).',
-            [
-                ['paragraphs' => [
-                    'Proveedor: GRUPO DE SOLUCIONES CREATIVAS, RUC 20607431117, marca NubeConecta.',
-                    "El formulario virtual del Libro de Reclamaciones se habilitará en esta página. Mientras tanto, puedes registrar tu reclamo o queja escribiendo a {$this->contactEmail()} con tus datos, el servicio contratado y el detalle; te enviaremos la constancia con su número de registro.",
-                ]],
-                ['definitions' => [
-                    'Reclamo' => 'disconformidad relacionada con los productos o servicios.',
-                    'Queja' => 'disconformidad no relacionada con los productos o servicios, o malestar respecto a la atención.',
-                ]],
-            ],
-        );
+        $this->useOperatorOrganization();
+        $brand = $this->commercialBrand();
+
+        return view('public.libro', [
+            'provider' => $this->providerInfo($brand),
+            'responseDays' => $brand !== null ? $this->complaintResponseDays($brand) : 15,
+        ]);
+    }
+
+    /**
+     * Registra la hoja (reclamo o queja) del consumidor anónimo del sitio comercial,
+     * reutilizando ComplaintRegistrar (mismo núcleo que el panel, el portal y el plugin),
+     * y muestra la constancia. La marca y la organización se fijan en el servidor.
+     */
+    public function libroStore(Request $request, ComplaintRegistrar $registrar): View|RedirectResponse
+    {
+        $this->useOperatorOrganization();
+        $brand = $this->commercialBrand();
+        if ($brand === null) {
+            return back()->withInput()->withErrors(['detail' => 'No pudimos registrar tu solicitud en este momento. Escríbenos a '.$this->contactEmail().'.']);
+        }
+
+        $data = $request->validate([
+            'complaint_type' => ['required', Rule::in(['claim', 'grievance'])],
+            'consumer_name' => ['required', 'string', 'min:2', 'max:255'],
+            'consumer_document_type' => ['required', Rule::in(['dni', 'ce', 'passport', 'ruc'])],
+            'consumer_document_number' => ['required', 'string', 'max:40'],
+            'consumer_address' => ['required', 'string', 'max:1000'],
+            'consumer_email' => ['required', 'string', 'email:rfc', 'max:255'],
+            'consumer_phone' => ['nullable', 'string', 'max:50'],
+            'is_minor' => ['sometimes', 'boolean'],
+            'guardian_name' => ['required_if:is_minor,1', 'nullable', 'string', 'max:255'],
+            'service_description' => ['required', 'string', 'max:1000'],
+            'amount' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'currency' => ['required_with:amount', 'nullable', Rule::in(['PEN', 'USD'])],
+            'detail' => ['required', 'string', 'min:1', 'max:5000'],
+            'consumer_request' => ['required', 'string', 'min:1', 'max:5000'],
+            'website' => ['nullable', 'string', 'max:200'],
+        ], [
+            'guardian_name.required_if' => 'Indica el nombre del apoderado si el consumidor es menor de edad.',
+        ], [
+            'complaint_type' => 'tipo', 'consumer_name' => 'nombre', 'consumer_document_type' => 'tipo de documento',
+            'consumer_document_number' => 'número de documento', 'consumer_address' => 'dirección', 'consumer_email' => 'correo electrónico',
+            'consumer_phone' => 'teléfono', 'guardian_name' => 'nombre del apoderado', 'service_description' => 'servicio contratado',
+            'amount' => 'monto', 'detail' => 'detalle', 'consumer_request' => 'pedido',
+        ]);
+
+        // Campo trampa: un bot lo rellena; una persona no lo ve. No se revela el motivo real.
+        if (trim((string) ($data['website'] ?? '')) !== '') {
+            return back()->withInput()->withErrors(['detail' => 'No pudimos procesar la solicitud. Vuelve a intentarlo.']);
+        }
+
+        $amountMinor = isset($data['amount']) && $data['amount'] !== null && $data['amount'] !== ''
+            ? (int) round(((float) $data['amount']) * 100) : null;
+
+        $attributes = [
+            'wp_site_id' => null,
+            'complaint_type' => $data['complaint_type'],
+            'consumer_name' => trim($data['consumer_name']),
+            'consumer_document_type' => $data['consumer_document_type'],
+            'consumer_document_number' => trim($data['consumer_document_number']),
+            'consumer_address' => trim($data['consumer_address']),
+            'consumer_email' => strtolower(trim($data['consumer_email'])),
+            'consumer_phone' => $data['consumer_phone'] ?? null,
+            'is_minor' => (bool) ($data['is_minor'] ?? false),
+            'guardian_name' => $data['guardian_name'] ?? null,
+            'customer_id' => null,
+            'service_id' => null,
+            'service_description' => trim($data['service_description']),
+            'amount_minor' => $amountMinor,
+            'currency' => $amountMinor !== null ? ($data['currency'] ?? null) : null,
+            'detail' => trim($data['detail']),
+            'consumer_request' => trim($data['consumer_request']),
+            'ip_hash' => hash('sha256', (string) $request->ip()),
+            'is_test' => false,
+        ];
+
+        $complaint = $registrar->register($brand, $attributes, $this->complaintResponseDays($brand));
+
+        return view('public.libro-enviado', [
+            'complaint' => $complaint,
+            'provider' => $this->providerInfo($brand),
+        ]);
+    }
+
+    /** La marca comercial del operador (prefiere el código conocido; si no, la primera activa). */
+    private function commercialBrand(): ?Brand
+    {
+        return Brand::query()
+            ->where('status', 'active')
+            ->orderByRaw("case when lower(code) in ('nubeconecta', 'alojamientoplus', 'nc') then 0 else 1 end")
+            ->orderBy('created_at')
+            ->first();
+    }
+
+    /** Datos del proveedor para la constancia (razón social y RUC desde la entidad emisora de la marca). */
+    private function providerInfo(?Brand $brand): array
+    {
+        $legal = $brand !== null && $brand->default_legal_entity_id !== null
+            ? LegalEntity::query()->find($brand->default_legal_entity_id) : null;
+
+        return [
+            'brand_name' => $brand->name ?? 'NubeConecta',
+            'legal_name' => $legal->legal_name ?? null,
+            'tax_id' => $legal->tax_id ?? null,
+        ];
+    }
+
+    /** Plazo de respuesta configurado para la marca; por defecto 15 días hábiles (Ley 31435). */
+    private function complaintResponseDays(Brand $brand): int
+    {
+        $configured = app(SettingsResolver::class)->get('complaints.response_days', ['brand' => $brand->id]);
+
+        return is_numeric($configured) && (int) $configured > 0 && (int) $configured <= 365 ? (int) $configured : 15;
     }
 
     // --- SEO ----------------------------------------------------------------

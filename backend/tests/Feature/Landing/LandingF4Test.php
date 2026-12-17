@@ -27,11 +27,14 @@ final class LandingF4Test extends IdentityTestCase
             '/politica-de-privacidad' => 'Política de privacidad',
             '/terminos-y-condiciones' => 'Términos y condiciones',
             '/reembolsos-y-cancelaciones' => 'Reembolsos y cancelaciones',
-            '/libro-de-reclamaciones' => 'Libro de Reclamaciones',
         ] as $path => $title) {
             $this->get($path)->assertOk()->assertSee($title)->assertSee($mail);
         }
-        $this->get('/libro-de-reclamaciones')->assertSee('20607431117');
+        // El Libro de Reclamaciones ya no es una página legal estática: es el formulario
+        // virtual (cubierto a fondo por LandingComplaintTest).
+        $this->get('/libro-de-reclamaciones')->assertOk()
+            ->assertSee('Libro de Reclamaciones')
+            ->assertSee('name="complaint_type"', false);
     }
 
     public function test_old_wordpress_urls_redirect_301(): void

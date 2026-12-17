@@ -24,6 +24,7 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
     Route::get('/registro/subdominio', 'subdominioCheck')->name('registro.subdominio')->middleware('throttle:60,1');
     Route::get('/verificar', 'verificar')->name('verificar');
     Route::get('/libro-de-reclamaciones', 'libro')->name('libro');
+    Route::post('/libro-de-reclamaciones', 'libroStore')->name('libro.store')->middleware('throttle:10,1');
     Route::get('/politica-de-privacidad', 'privacidad')->name('privacidad');
     Route::get('/terminos-y-condiciones', 'terminos')->name('terminos');
     Route::get('/reembolsos-y-cancelaciones', 'reembolsos')->name('reembolsos');
