@@ -6,6 +6,7 @@ namespace App\Modules\WebConnector\Http\Controllers;
 
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Brands\Services\BrandPalette;
+use App\Modules\Identity\Models\Organization;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Services\MySiteService;
 use Illuminate\Http\Response;
@@ -39,6 +40,66 @@ final class SiteRenderController
         }
 
         return $this->render($model, $published, preview: false);
+    }
+
+    /**
+     * Enrutado por host (Tramo 4): si el host pertenece a un inquilino con sitio PUBLICADO,
+     * devuelve el sitio renderizado para servirlo en la raíz; si no, null (el que llama
+     * decide: landing comercial o redirección al panel). No sirve nada en el host `panel.*`.
+     * Gobernado por la bandera `hub.tenancy.serve_tenant_sites` (apagada hasta tener wildcard).
+     */
+    public function renderForHost(string $host): ?Response
+    {
+        $install = $this->publishedInstallForHost(strtolower($host));
+
+        return $install === null
+            ? null
+            : $this->render($install, (array) ($install->published_content ?: []), preview: false);
+    }
+
+    /**
+     * Resuelve la instalación PUBLICADA del inquilino a partir del host:
+     *  - subdominio `<label>.<base_domain>` de un inquilino activo, o
+     *  - dominio propio (`brands.domain`) de una marca de un inquilino.
+     * El host del panel y los hosts del operador (landing comercial) nunca resuelven aquí.
+     */
+    private function publishedInstallForHost(string $host): ?SiteTemplateInstall
+    {
+        if ($host === '' || str_starts_with($host, 'panel.')) {
+            return null;
+        }
+
+        $base = strtolower(trim((string) config('hub.tenancy.base_domain', '')));
+        $orgId = null;
+        if ($base !== '' && $host !== $base && str_ends_with($host, '.'.$base)) {
+            $label = substr($host, 0, -(strlen($base) + 1));
+            if ($label !== '' && ! in_array($label, ['www', 'panel'], true) && ! str_contains($label, '.')
+                && preg_match('/^[a-z0-9][a-z0-9-]{0,40}$/', $label) === 1) {
+                $orgId = Organization::query()->tenants()
+                    ->where('subdomain', $label)->whereNull('deleted_at')->where('status', 'active')
+                    ->value('id');
+            }
+        }
+
+        // Marcas candidatas: la(s) del inquilino del subdominio, o una marca de inquilino
+        // cuyo dominio propio coincida exactamente con el host (nunca una marca del operador).
+        $brandIds = Brand::query()->withoutGlobalScope('organization')
+            ->when($orgId !== null,
+                fn ($q) => $q->where('organization_id', $orgId),
+                fn ($q) => $q->whereRaw('lower(domain) = ?', [$host])
+                    ->whereIn('organization_id', Organization::query()->tenants()
+                        ->whereNull('deleted_at')->where('status', 'active')->select('id')))
+            ->pluck('id');
+
+        if ($brandIds->isEmpty()) {
+            return null;
+        }
+
+        return SiteTemplateInstall::query()->withoutGlobalScope('organization')
+            ->whereIn('brand_id', $brandIds)
+            ->whereNotNull('content_published_at')
+            ->latest('content_published_at')
+            ->first();
     }
 
     /** @param array<string,mixed> $content */

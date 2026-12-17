@@ -17,6 +17,7 @@ use App\Modules\Support\Services\KbService;
 use App\Modules\Tenancy\Models\SaasPlan;
 use App\Modules\Tenancy\Models\TenantSignup;
 use App\Modules\Tenancy\Services\TenantSignupService;
+use App\Modules\WebConnector\Http\Controllers\SiteRenderController;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,11 +43,24 @@ final class LandingController
      * comercial: van al panel de administración (su login resuelve la marca del
      * inquilino por host). La landing solo se sirve en el dominio comercial.
      */
-    public function home(Request $request): View|\Illuminate\Http\RedirectResponse
+    public function home(Request $request): View|\Illuminate\Http\RedirectResponse|Response
     {
         $host = strtolower($request->getHost());
 
-        if (str_starts_with($host, 'panel.') || $this->isTenantHost($host)) {
+        if (str_starts_with($host, 'panel.')) {
+            return redirect('/admin/');
+        }
+
+        // Tramo 4: si el host es de un inquilino con sitio PUBLICADO, se sirve su sitio
+        // comercial en la raíz (el panel sigue en /admin/). Apagado hasta tener wildcard.
+        if (config('hub.tenancy.serve_tenant_sites')) {
+            $rendered = app(SiteRenderController::class)->renderForHost($host);
+            if ($rendered !== null) {
+                return $rendered;
+            }
+        }
+
+        if ($this->isTenantHost($host)) {
             return redirect('/admin/');
         }
 

@@ -39,6 +39,11 @@ return [
     // wildcard + certificado). Host `<subdomain>.<base_domain>` → su organización.
     'tenancy' => [
         'base_domain' => env('HUB_TENANT_BASE_DOMAIN'),
+        // Multitenancy Fase 2 / Tramo 4: servir el sitio comercial PUBLICADO del
+        // inquilino en la raíz de su host (subdominio `<sub>.<base_domain>` o dominio
+        // propio de la marca) en vez de redirigir al panel. Requiere DNS + TLS wildcard;
+        // por eso queda apagado hasta que la infra esté lista. El panel sigue en /admin/.
+        'serve_tenant_sites' => filter_var(env('HUB_SERVE_TENANT_SITES', false), FILTER_VALIDATE_BOOL),
     ],
 
     // Errores RFC 9457: base del URI `type` de cada problema.
