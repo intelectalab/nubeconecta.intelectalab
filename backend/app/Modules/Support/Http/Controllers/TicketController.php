@@ -39,7 +39,7 @@ final class TicketController
 
     public function index(Request $request): JsonResponse
     {
-        $query = Ticket::query()->whereNull('deleted_at')->with(['tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name']);
+        $query = Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name']);
         foreach (['status', 'priority', 'assignee_id'] as $field) {
             if ($request->query($field) !== null && $request->query($field) !== '') $query->where($field, $request->query($field));
         }
@@ -50,6 +50,7 @@ final class TicketController
             if (is_string($value) && Str::isUuid($value)) $query->where($field, $value);
         }
         if ($request->query('sla') === 'breached') $query->where('sla_breached', true);
+        if (filter_var($request->query('open'), FILTER_VALIDATE_BOOLEAN)) $query->whereNotIn('status', ['resolved', 'closed']);
         if (filter_var($request->query('unassigned'), FILTER_VALIDATE_BOOLEAN)) $query->whereNull('assignee_id')->whereNotIn('status', ['resolved', 'closed']);
         return CursorPagination::respond($query, $request, ['number', 'created_at', 'updated_at'], TicketResource::class, '-created_at');
     }
@@ -65,7 +66,11 @@ final class TicketController
             ." count(*) filter (where status not in ('resolved','closed')) as open_count,"
             .' count(*) filter (where sla_breached) as breached,'
             ." count(*) filter (where assignee_id is null and status not in ('resolved','closed')) as unassigned,"
-            ." count(*) filter (where status = 'escalated') as escalated"
+            ." count(*) filter (where status = 'escalated') as escalated,"
+            ." count(*) filter (where status = 'waiting_customer') as waiting_customer,"
+            ." count(*) filter (where status = 'resolved') as resolved,"
+            .' count(*) filter (where assignee_id = ? and status not in (\'resolved\',\'closed\')) as mine',
+            [auth()->id()],
         )->first();
 
         return response()->json(['data' => [
@@ -74,6 +79,9 @@ final class TicketController
             'sla_breached' => (int) $row->breached,
             'unassigned' => (int) $row->unassigned,
             'escalated' => (int) $row->escalated,
+            'waiting_customer' => (int) $row->waiting_customer,
+            'resolved' => (int) $row->resolved,
+            'mine' => (int) $row->mine,
         ]]);
     }
 
