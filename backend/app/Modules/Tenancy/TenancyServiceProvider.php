@@ -8,8 +8,10 @@ use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Tenancy\Console\CreateWebTokenCommand;
 use App\Modules\Tenancy\Console\ExpireSubscriptionsCommand;
 use App\Modules\Tenancy\Listeners\ActivateTenantOnInvoicePaid;
+use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Modules\Tenancy\Services\TenantSignupService;
+use App\Modules\Tenancy\Services\TenantSupportTicketService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -36,6 +38,13 @@ final class TenancyServiceProvider extends ServiceProvider
 
         // Cobro SaaS (Fase 2): al pagarse la factura de la suscripción, se activa el inquilino.
         Event::listen(InvoicePaid::class, ActivateTenantOnInvoicePaid::class);
+
+        // Al cerrarse una cuenta, sus tickets de soporte abiertos se cierran (RN-TEN-021).
+        TenantAccount::updated(function (TenantAccount $account): void {
+            if ($account->wasChanged('status') && $account->status === 'closed') {
+                app(TenantSupportTicketService::class)->closeOpenTicketsForClosedAccount($account);
+            }
+        });
 
         // Registro de inquilinos desde la web comercial: límite estricto por IP.
         RateLimiter::for('tenancy-signup', fn (Request $request) => Limit::perMinute(10)->by('tenancy-signup:'.$request->ip()));

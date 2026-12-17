@@ -3118,17 +3118,20 @@ CREATE TABLE tickets (
     department      text NULL,                      -- valor de helpdesk.departments
     category        text NULL,
     level           smallint NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 3),  -- nivel de soporte (escalamiento)
+    tenant_account_id uuid NULL,   -- RN-TEN-017: ticket que un inquilino abrió a NubeConecta (FK diferida: tenant_accounts se define más abajo)
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     deleted_at timestamptz NULL,
     CHECK (status NOT IN ('resolved','closed') OR resolved_at IS NOT NULL),
+    CONSTRAINT tickets_tenant_account_requires_customer CHECK (tenant_account_id IS NULL OR customer_id IS NOT NULL),  -- RN-TEN-017
     UNIQUE (organization_id, number)
 );
 CREATE INDEX ON tickets (organization_id, status, priority) WHERE deleted_at IS NULL;
 CREATE INDEX ON tickets (organization_id, customer_id, created_at DESC);
 CREATE INDEX ON tickets (organization_id, assignee_id, status);
 CREATE INDEX ON tickets (organization_id, resolution_due_at) WHERE status NOT IN ('resolved','closed');
+CREATE INDEX tickets_tenant_account_idx ON tickets (organization_id, tenant_account_id, created_at DESC) WHERE tenant_account_id IS NOT NULL AND deleted_at IS NULL;
 COMMENT ON TABLE tickets IS 'Help desk: cada pedido del cliente, también por WhatsApp, es un ticket con SLA que corre en horario hábil y se pausa en espera.';
 
 CREATE TABLE ticket_messages (
@@ -5289,6 +5292,8 @@ CREATE TABLE tenant_accounts (
     CHECK (status <> 'closed' OR (closed_at IS NOT NULL AND data_purge_after IS NOT NULL))
 );
 COMMENT ON TABLE tenant_accounts IS 'Suscripción SaaS de cada inquilino: plan, ciclo, estado y vínculo con cliente/servicio operador (M-TEN).';
+-- FK diferida de tickets (definida arriba) hacia tenant_accounts (RN-TEN-017, historia 517).
+ALTER TABLE tickets ADD CONSTRAINT tickets_tenant_account_id_fkey FOREIGN KEY (tenant_account_id) REFERENCES tenant_accounts(id);
 
 -- Complementos contratados por una cuenta inquilina.
 CREATE TABLE tenant_addons (

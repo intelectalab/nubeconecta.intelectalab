@@ -21,7 +21,7 @@ class Ticket extends Model
 
     protected $table = 'tickets';
 
-    protected $fillable = ['number', 'customer_id', 'contact_id', 'brand_id', 'type', 'status', 'priority', 'channel', 'subject', 'assignee_id', 'sla_policy_id', 'first_response_due_at', 'first_responded_at', 'resolution_due_at', 'sla_paused_since', 'sla_paused_minutes', 'sla_breached', 'whatsapp_conversation_id', 'resolved_at', 'closed_at', 'reopened_count', 'last_customer_activity_at', 'custom', 'department', 'category', 'level'];
+    protected $fillable = ['number', 'customer_id', 'contact_id', 'brand_id', 'type', 'status', 'priority', 'channel', 'subject', 'assignee_id', 'sla_policy_id', 'first_response_due_at', 'first_responded_at', 'resolution_due_at', 'sla_paused_since', 'sla_paused_minutes', 'sla_breached', 'whatsapp_conversation_id', 'resolved_at', 'closed_at', 'reopened_count', 'last_customer_activity_at', 'custom', 'department', 'category', 'level', 'tenant_account_id'];
 
     protected $attributes = ['version' => 1, 'type' => 'request', 'status' => 'new', 'priority' => 'medium', 'sla_paused_minutes' => 0, 'sla_breached' => false, 'reopened_count' => 0, 'level' => 1, 'custom' => '{}'];
 
@@ -33,6 +33,9 @@ class Ticket extends Model
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assignee_id'); }
 
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
+
+    /** Cuenta del inquilino que abrió el ticket a NubeConecta (RN-TEN-017); null en tickets normales. */
+    public function tenantAccount(): BelongsTo { return $this->belongsTo(\App\Modules\Tenancy\Models\TenantAccount::class, 'tenant_account_id'); }
 
     public function messages(): HasMany { return $this->hasMany(TicketMessage::class)->orderBy('created_at'); }
 

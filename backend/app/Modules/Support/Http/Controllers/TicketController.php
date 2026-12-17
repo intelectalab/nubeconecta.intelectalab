@@ -39,12 +39,13 @@ final class TicketController
 
     public function index(Request $request): JsonResponse
     {
-        $query = Ticket::query()->whereNull('deleted_at');
+        $query = Ticket::query()->whereNull('deleted_at')->with(['tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name']);
         foreach (['status', 'priority', 'assignee_id'] as $field) {
             if ($request->query($field) !== null && $request->query($field) !== '') $query->where($field, $request->query($field));
         }
         // Filtros por entidad (uuid): se validan para no reventar la consulta con un id malformado.
-        foreach (['customer_id', 'brand_id'] as $field) {
+        // tenant_account_id filtra la bandeja del operador por proveedor (RN-TEN-017).
+        foreach (['customer_id', 'brand_id', 'tenant_account_id'] as $field) {
             $value = $request->query($field);
             if (is_string($value) && Str::isUuid($value)) $query->where($field, $value);
         }

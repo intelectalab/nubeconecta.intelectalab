@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 668,
+  "count": 670,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -51,6 +51,26 @@
       "description": "Crear, editar o archivar los planes de la suscripción SaaS.",
       "scope": "staff",
       "operations": 3
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "view",
+      "description": "Ver los tickets que la cuenta del inquilino abrió a NubeConecta (solo los propios y sin notas internas del operador).",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_support_ticket.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_support_ticket",
+      "action": "create",
+      "description": "Abrir y responder tickets de soporte a NubeConecta desde el panel del inquilino.",
+      "scope": "staff",
+      "operations": 2
     },
     {
       "code": "assistant.conversation.update",
