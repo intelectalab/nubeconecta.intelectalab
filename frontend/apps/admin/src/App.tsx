@@ -54,6 +54,28 @@ function relTime(iso: string): string {
   return new Date(t).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
 }
 
+/**
+ * Aviso de mora para el banner del panel del inquilino. Se deriva de las facturas
+ * reales de la suscripción (no es decorativo): pendiente de pago → aviso; vencida
+ * (pasó due_date) o cuenta suspendida → crítico. Sin facturas por pagar → null.
+ */
+function subscriptionNotice(sub: import('@hub/api').MySubscription | null): { severity: 'warn' | 'crit'; text: string } | null {
+  if (!sub) return null;
+  const open = sub.invoices.filter((i) => i.payable);
+  if (sub.status === 'suspended') {
+    return { severity: 'crit', text: 'Tu suscripción está suspendida por falta de pago. Regulariza para reactivar el servicio.' };
+  }
+  if (open.length === 0) return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const overdue = open.filter((i) => i.due_date !== null && i.due_date < today);
+  if (overdue.length > 0) {
+    const n = overdue.length;
+    return { severity: 'crit', text: `Tienes ${n} factura${n > 1 ? 's' : ''} de tu suscripción vencida${n > 1 ? 's' : ''}. Regulariza el pago para no perder el servicio.` };
+  }
+  const n = open.length;
+  return { severity: 'warn', text: `Tienes ${n} factura${n > 1 ? 's' : ''} de tu suscripción pendiente${n > 1 ? 's' : ''} de pago.` };
+}
+
 const isMobile = () => {
   try {
     return window.matchMedia('(max-width:900px)').matches;
@@ -117,6 +139,10 @@ function Shell() {
   // Referencia estable: sin memo, `?? []` crea un array nuevo en cada render mientras
   // data es null, lo que dispara en bucle el efecto de setBrandNames (loop de render).
   const brands = useMemo(() => brandsLoad.data ?? [], [brandsLoad.data]);
+  // Aviso de mora del inquilino (solo org inquilina, backend real): banner en el panel.
+  const isTenant = !session.demo && me.organization?.kind === 'tenant';
+  const subLoad = useLoad(() => (isTenant ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [isTenant]);
+  const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null), [subLoad.data]);
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
@@ -561,6 +587,17 @@ function Shell() {
         </nav>
         <div className="scrim" onClick={() => setDrawer(false)} />
         <main ref={mainRef} className="main" id="main" tabIndex={-1}>
+          {billingNotice ? (
+            <div className={`sub-banner ${billingNotice.severity}`} role="alert">
+              <Icon name="tri" />
+              <span>{billingNotice.text}</span>
+              {route === 'mi-suscripcion' ? null : (
+                <button type="button" onClick={() => navigate('mi-suscripcion')}>
+                  Ver mi suscripción
+                </button>
+              )}
+            </div>
+          ) : null}
           <div className="page" key={`${route}|${param ?? ''}|${navSeq}`}>
             {loading ? (
               <PageSkeleton />

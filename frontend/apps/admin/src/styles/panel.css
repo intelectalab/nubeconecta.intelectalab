@@ -554,6 +554,13 @@ a.rowlink:hover,button.rowlink:hover,a.rowlink:focus-visible,button.rowlink:focu
 .voucher{border:1px dashed var(--border-strong);border-radius:var(--r);padding:12px;display:grid;gap:4px;background:var(--surface-2);font-size:12.5px}
 .page-enter{animation:fadein .18s ease}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}}
+.sub-banner{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:12px 14px;border-radius:var(--r-card,12px);border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--ink);font-size:14px}
+.sub-banner.crit{border-color:var(--err);background:color-mix(in srgb,var(--err) 12%,transparent)}
+.sub-banner svg{flex:none;color:var(--warn)}
+.sub-banner.crit svg{color:var(--err)}
+.sub-banner span{flex:1;min-width:0}
+.sub-banner button{flex:none;border:1px solid currentColor;background:transparent;color:inherit;font-weight:600;font-size:13px;padding:6px 12px;border-radius:var(--r-pill,999px);cursor:pointer}
+.sub-banner button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
