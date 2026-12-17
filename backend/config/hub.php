@@ -85,6 +85,12 @@ return [
         'panel_url' => env('COMMERCIAL_PANEL_URL', 'https://panel.nubeconecta.com/admin/'),
         // Número de WhatsApp de atención (solo dígitos con código de país) para el botón flotante de la landing.
         'whatsapp' => env('COMMERCIAL_WHATSAPP', '51957269431'),
+        // Analítica de la landing (solo web comercial; panel/portal nunca la cargan). Vacío = apagada.
+        // Los scripts de terceros solo se cargan tras el consentimiento de cookies del visitante.
+        'analytics' => [
+            'ga4_id' => env('HUB_GA4_ID', ''),
+            'meta_pixel_id' => env('HUB_META_PIXEL_ID', ''),
+        ],
         // Tasa referencial S/ -> US$ usada SOLO para mostrar precios en dólares en la landing (no para facturar).
         'pen_usd_rate' => (float) env('COMMERCIAL_PEN_USD_RATE', 3.70),
     ],
