@@ -23,10 +23,25 @@ class ServiceResource extends JsonResource
 
     private bool $detail = false;
 
+    /** @var list<array{metric: string, value: float, unit: string, measured_at: ?string}> */
+    private array $usage = [];
+
     /** Ficha: agrega el historial de estados. */
     public function withDetail(): static
     {
         $this->detail = true;
+
+        return $this;
+    }
+
+    /**
+     * Consumo público del servicio (solo portal): último valor leído por API.
+     *
+     * @param  list<array{metric: string, value: float, unit: string, measured_at: ?string}>  $usage
+     */
+    public function withUsage(array $usage): static
+    {
+        $this->usage = $usage;
 
         return $this;
     }
@@ -64,6 +79,9 @@ class ServiceResource extends JsonResource
             $data['order_item_id'] = $order['order_item_id'] ?? null;
             $data['customer'] = $s->customer === null ? null : ['id' => $s->customer->id, 'code' => $s->customer->code, 'legal_name' => $s->customer->legal_name, 'trade_name' => $s->customer->trade_name];
             $data['notes_internal'] = $s->notes_internal;
+        } else {
+            // Portal: consumo público (espacio usado y contratado); vacío si el interruptor está apagado o no hay datos.
+            $data['usage'] = $this->usage;
         }
         if ($this->detail) {
             $data['history'] = DB::table('service_status_history')->where('service_id', $s->id)->orderByDesc('occurred_at')->orderByDesc('id')->limit(50)

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Services\Http\Controllers\Portal;
 
 use App\Modules\Customers\Support\PortalCustomer;
+use App\Modules\Inventory\Contracts\ServiceUsageReader;
 use App\Modules\Services\Http\Controllers\ServiceController;
 use App\Modules\Services\Http\Resources\PortalServiceResource;
 use App\Modules\Services\Models\Service;
 use App\Shared\Pagination\CursorPagination;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,6 +35,11 @@ final class PortalServiceController
     {
         $service = Service::query()->with(['subscription', 'product', 'plan'])->where('customer_id', PortalCustomer::id($request))->findOrFail($id);
 
-        return (new PortalServiceResource($service))->withDetail();
+        // Consumo público del servicio, solo si el operador lo tiene activado (M-PRT §125, §307).
+        $usage = app(SettingsReader::class)->bool('portal.actions.usage_view.enabled', true)
+            ? app(ServiceUsageReader::class)->forService((string) $service->id)
+            : [];
+
+        return (new PortalServiceResource($service))->withDetail()->withUsage($usage);
     }
 }
