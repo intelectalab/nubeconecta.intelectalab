@@ -13,7 +13,7 @@ import { Palette } from './app/Palette';
 import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } from './app/routeMeta';
 
 /** Rutas que, además de la matriz de rol, exigen un permiso concreto para salir en el menú. */
-const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view', 'mi-sitio': 'web_connector.my_site.view', plataforma: 'tenancy.tenant.view', conciliacion: 'billing.payment.view', alertas: 'monitoring.alert.view' };
+const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view', 'mi-sitio': 'web_connector.my_site.view', plataforma: 'tenancy.tenant.view', 'mi-soporte': 'tenancy.tenant_support_ticket.view', conciliacion: 'billing.payment.view', alertas: 'monitoring.alert.view' };
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';

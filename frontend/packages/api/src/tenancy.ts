@@ -135,12 +135,50 @@ interface CreatedEnvelope {
   };
 }
 
+export type TenantTicketType = 'incident' | 'request' | 'question' | 'billing';
+export type TenantTicketPriority = 'critical' | 'high' | 'medium' | 'low';
+
+/** Un mensaje público del ticket del inquilino (nunca notas internas del operador). */
+export interface TenantTicketMessage {
+  id: string;
+  author_type: string;
+  author_name: string | null;
+  channel: string;
+  body: string;
+  created_at: string;
+}
+
+/** Ticket del inquilino con NubeConecta (P-TEN-06). */
+export interface TenantSupportTicket {
+  id: string;
+  number: string;
+  type: TenantTicketType;
+  status: string;
+  priority: TenantTicketPriority;
+  subject: string;
+  first_response_due_at: string | null;
+  resolution_due_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  messages?: TenantTicketMessage[];
+}
+
+export interface TenantTicketInput {
+  subject: string;
+  type?: TenantTicketType;
+  priority?: TenantTicketPriority;
+  body?: string;
+}
+
 export function createTenancyApi(http: HttpClient) {
   const enc = encodeURIComponent;
   const unwrap = <T>(r: Envelope<T>) => r.data;
   const tenants = '/api/v1/admin/tenancy/tenants';
   const plans = '/api/v1/admin/tenancy/plans';
   const mySub = '/api/v1/admin/my-subscription';
+  const mySupport = '/api/v1/admin/tenancy/my-support-tickets';
 
   return {
     listTenants: (params: ListParams = {}) =>
@@ -169,5 +207,14 @@ export function createTenancyApi(http: HttpClient) {
       http.post<Envelope<{ subscribed: boolean; invoice_id: string | null; balance_minor: number | null }>>(`${mySub}/subscribe`, {}, { idempotencyKey }).then(unwrap),
     payMine: (idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<{ invoice_id: string; redirect_url: string }>>(`${mySub}/pay`, {}, { idempotencyKey }).then(unwrap),
+
+    /** Soporte de NubeConecta al propio inquilino (P-TEN-06). El backend resuelve la cuenta por la organización de la sesión. */
+    listMyTickets: (params: ListParams = {}) =>
+      http.get<CursorPage<TenantSupportTicket>>(`${mySupport}${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
+    getMyTicket: (id: string) => http.get<Envelope<TenantSupportTicket>>(`${mySupport}/${enc(id)}`).then(unwrap),
+    openMyTicket: (input: TenantTicketInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<TenantSupportTicket>>(mySupport, input, { idempotencyKey }).then(unwrap),
+    replyMyTicket: (id: string, body: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<TenantTicketMessage>>(`${mySupport}/${enc(id)}/messages`, { body }, { idempotencyKey }).then(unwrap),
   };
 }

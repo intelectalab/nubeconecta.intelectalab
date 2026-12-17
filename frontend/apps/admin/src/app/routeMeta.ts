@@ -10,7 +10,7 @@ export type RouteId =
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
-  | 'plataforma' | 'mi-suscripcion'
+  | 'plataforma' | 'mi-suscripcion' | 'mi-soporte'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -68,6 +68,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
   plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
+  'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },
