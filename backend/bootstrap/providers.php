@@ -32,4 +32,5 @@ return [
     App\Modules\Vault\VaultServiceProvider::class,
     App\Modules\Automation\AutomationServiceProvider::class,
     App\Modules\Blog\BlogServiceProvider::class,
+    App\Modules\Dashboard\DashboardServiceProvider::class,
 ];
