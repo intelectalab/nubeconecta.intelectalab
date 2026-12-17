@@ -51,6 +51,56 @@ function CheckGroup({ legend, all, selected, onToggle, disabled, labels }: {
   );
 }
 
+/** Simulador en vivo: fecha de vencimiento + monto → cuándo caería cada etapa activa. */
+function DunningSimulator({ stages }: { stages: Stage[] }) {
+  const [due, setDue] = useState(() => new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10));
+  const [amount, setAmount] = useState('349');
+  const [cur, setCur] = useState('PEN');
+  const rows = useMemo(() => {
+    const base = new Date(due + 'T00:00:00');
+    if (Number.isNaN(base.getTime())) return [];
+    return stages.filter((s) => s.active !== false).map((s) => {
+      const timing = s.timing ?? 'after_due';
+      const days = typeof s.days === 'number' ? s.days : Number(s.days ?? 0);
+      const d = new Date(base);
+      if (timing === 'before_due') d.setDate(d.getDate() - days);
+      else if (timing === 'after_due') d.setDate(d.getDate() + days);
+      const off = timing === 'on_due' ? 'El día del vencimiento' : `${days} ${days === 1 ? 'día' : 'días'} ${timing === 'before_due' ? 'antes' : 'después'}`;
+      const chans = (s.channels ?? []).map((c) => lbl(CHANNEL, c)).join(' + ') || '—';
+      const act = (s.actions ?? []).map((a) => lbl(ACTION, a)).join(', ') || String(s.code ?? '');
+      const suspend = (s.actions ?? []).includes('suspend_service');
+      return { date: d, off, chans, act, suspend, code: String(s.code ?? '') };
+    }).sort((a, b) => a.date.getTime() - b.date.getTime());
+  }, [stages, due]);
+  const fmt = (d: Date) => d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+  return (
+    <aside className="card" style={{ margin: 0, position: 'sticky', top: 8 }}>
+      <div className="card-h" style={{ justifyContent: 'space-between' }}><h3 className="sec">Simulador</h3><small className="sub">se actualiza en vivo</small></div>
+      <div className="card-b" style={{ display: 'grid', gap: 12 }}>
+        <label className="field">Fecha de vencimiento<input className="input" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <label className="field" style={{ flex: 1 }}>Monto<input className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <label className="field" style={{ width: 90 }}>Moneda<Select value={cur} onChange={setCur} options={[['PEN', 'S/'], ['USD', 'US$']]} label="Moneda" /></label>
+        </div>
+        {rows.length === 0 ? <p className="sub">Agregue etapas activas para ver la simulación.</p> : (
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
+            {rows.map((r, i) => (
+              <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                <span aria-hidden style={{ marginTop: 4, width: 10, height: 10, borderRadius: '50%', flex: '0 0 auto', background: r.suspend ? 'var(--danger-text)' : 'var(--muted)' }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><strong>{r.act}</strong><small className="sub">{fmt(r.date)}</small></div>
+                  <small className="sub">{r.off} · {r.chans}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        <small className="sub">{rows.length} etapa{rows.length === 1 ? '' : 's'} · monto simulado {cur === 'USD' ? 'US$' : 'S/'} {amount || '0'}.</small>
+      </div>
+    </aside>
+  );
+}
+
 export function DunningEditor({ value, disabled, saving, onSave }: {
   value: SettingValue; disabled: boolean; saving: boolean; onSave: (next: DunningValue) => void;
 }) {
@@ -76,7 +126,8 @@ export function DunningEditor({ value, disabled, saving, onSave }: {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 12 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: 16, alignItems: 'start' }}>
+      <div style={{ display: 'grid', gap: 12 }}>
       {stages.length === 0 ? <p className="sub">No hay etapas configuradas. Agregue la primera.</p> : null}
       {stages.map((st, i) => {
         const timing = st.timing ?? 'after_due';
@@ -138,6 +189,8 @@ export function DunningEditor({ value, disabled, saving, onSave }: {
           <Icon name="check" size="sm" />{saving ? 'Guardando…' : 'Guardar secuencia'}
         </button>
       </div>
+      </div>
+      <DunningSimulator stages={stages} />
     </div>
   );
 }
