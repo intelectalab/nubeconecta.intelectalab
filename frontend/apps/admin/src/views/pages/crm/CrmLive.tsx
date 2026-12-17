@@ -86,6 +86,8 @@ export default function CrmLive({ param }: ViewProps) {
         : Promise.resolve(null),
     [view, qDeb, status, stageF, channelF, ownerF, cursor, dataVersion, tick],
   );
+  const summary = useLoad(() => api.summary(), [dataVersion, tick]);
+  const sm = summary.data;
   const reload = () => setTick((t) => t + 1);
   const stages: PipelineStage[] = opts.data?.stages ?? [];
   const openStages = stages.filter((s) => s.outcome === 'open');
@@ -393,6 +395,9 @@ export default function CrmLive({ param }: ViewProps) {
           items={[
             { label: 'Prospectos abiertos', value: board.data ? openCount : '—' },
             ...(Object.keys(totals).length ? Object.entries(totals).map(([cur, v]) => ({ label: `Embudo abierto (${cur})`, value: moneyMinor(v, cur) })) : [{ label: 'Embudo abierto', value: '—' }]),
+            { label: 'Ganados (mes)', value: sm ? `${sm.won_month}${Object.keys(sm.won_month_amounts).length ? ' · ' + Object.entries(sm.won_month_amounts).map(([c, v]) => moneyMinor(v, c)).join(' + ') : ''}` : '—', tone: 'ok' as const },
+            { label: 'Tasa de cierre', value: sm ? `${sm.close_rate} %` : '—' },
+            { label: 'Seguimientos hoy', value: sm ? sm.followups_today : '—', tone: sm && sm.followups_today > 0 ? ('warn' as const) : undefined },
           ]}
         />
       ) : null}

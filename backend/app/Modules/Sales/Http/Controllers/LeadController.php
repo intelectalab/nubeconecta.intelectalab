@@ -65,6 +65,30 @@ final class LeadController
         return CursorPagination::respond($query, $request, ['created_at', 'updated_at', 'name'], ModelResource::class);
     }
 
+    /** Resumen del embudo: abiertos, ganados del mes (por moneda), tasa de cierre y seguimientos de hoy. */
+    public function summary(): JsonResponse
+    {
+        $row = Lead::query()->selectRaw(
+            "count(*) filter (where status = 'open') as open_count,"
+            ." count(*) filter (where status = 'won' and date_trunc('month', updated_at) = date_trunc('month', now())) as won_month,"
+            ." count(*) filter (where status = 'won') as won_total,"
+            ." count(*) filter (where status = 'lost') as lost_total,"
+            ." count(*) filter (where status = 'open' and next_follow_up_at is not null and next_follow_up_at <= now()) as followups_today"
+        )->first();
+        $wonAmounts = Lead::query()->where('status', 'won')->whereRaw("date_trunc('month', updated_at) = date_trunc('month', now())")
+            ->whereNotNull('currency')->selectRaw('currency, coalesce(sum(estimated_amount_minor), 0) as amt')->groupBy('currency')
+            ->pluck('amt', 'currency')->map(fn ($v) => (int) $v);
+        $closed = (int) $row->won_total + (int) $row->lost_total;
+
+        return response()->json(['data' => [
+            'open' => (int) $row->open_count,
+            'won_month' => (int) $row->won_month,
+            'won_month_amounts' => $wonAmounts,
+            'close_rate' => $closed > 0 ? (int) round((int) $row->won_total / $closed * 100) : 0,
+            'followups_today' => (int) $row->followups_today,
+        ]]);
+    }
+
     /** Tablero Kanban: una columna por etapa activa con sus prospectos abiertos (ganado y perdido van vacías) y el valor estimado por moneda. */
     public function board(Request $request): JsonResponse
     {

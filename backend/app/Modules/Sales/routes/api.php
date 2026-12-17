@@ -29,6 +29,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('leads', [LeadController::class, 'store'])->middleware(['permission:sales.lead.create', 'idempotency:optional'])->name('leads.store');
     Route::get('leads/board', [LeadController::class, 'board'])->middleware('permission:sales.lead.view')->name('leads.board');
     Route::get('leads/options', [LeadController::class, 'options'])->middleware('permission:sales.lead.view')->name('leads.options');
+    Route::get('leads/summary', [LeadController::class, 'summary'])->middleware('permission:sales.lead.view')->name('leads.summary');
 
     Route::prefix('leads/{id}')->whereUuid('id')->name('leads.')->group(function (): void {
         Route::get('/', [LeadController::class, 'show'])->middleware('permission:sales.lead.view')->name('show');
