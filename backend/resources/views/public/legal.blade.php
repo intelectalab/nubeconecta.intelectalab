@@ -16,6 +16,9 @@
                     @foreach($block['paragraphs'] ?? [] as $p)
                         <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">{{ $p }}</p>
                     @endforeach
+                    @foreach($block['links'] ?? [] as $link)
+                        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">Si prefieres, <a class="text-primary font-semibold underline" href="{{ $link['url'] }}">{{ lcfirst($link['label']) }}</a> sin necesidad de crear una cuenta.</p>
+                    @endforeach
                     @if(!empty($block['definitions']))
                         <dl class="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
                             @foreach($block['definitions'] as $term => $def)

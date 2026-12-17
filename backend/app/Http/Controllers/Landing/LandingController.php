@@ -10,6 +10,7 @@ use App\Modules\Identity\Models\Organization;
 use App\Modules\Blog\Models\BlogPost;
 use App\Modules\Settings\Services\SettingsResolver;
 use App\Modules\Support\Services\ComplaintRegistrar;
+use App\Modules\Support\Services\PrivacyRequestRegistrar;
 use App\Modules\Support\Models\KbArticle;
 use App\Modules\Support\Models\KbCategory;
 use App\Modules\Support\Services\KbService;
@@ -310,6 +311,7 @@ final class LandingController
             [[
                 'heading' => 'Tus datos personales (Ley N.° 29733)',
                 'paragraphs' => ["Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición (ARCO) sobre tus datos personales escribiéndonos a {$mail} e indicando tu solicitud, nombre completo, tipo y número de documento. Verificaremos tu identidad y te responderemos dentro del plazo legal."],
+                'links' => [['label' => 'Presentar mi solicitud de datos personales en línea', 'url' => route('landing.datos')]],
             ]],
         );
     }
@@ -420,6 +422,72 @@ final class LandingController
         ]);
     }
 
+    /** Formulario público de solicitud de datos personales (ARCO, Ley N.° 29733). */
+    public function datosPersonales(): View
+    {
+        $this->useOperatorOrganization();
+        $brand = $this->commercialBrand();
+
+        return view('public.datos-personales', [
+            'provider' => $this->providerInfo($brand),
+            'responseDays' => $this->arcoResponseDays(),
+            'contactEmail' => $this->contactEmail(),
+        ]);
+    }
+
+    /** Registra la solicitud ARCO del titular anónimo reutilizando PrivacyRequestRegistrar y muestra la constancia. */
+    public function datosPersonalesStore(Request $request, PrivacyRequestRegistrar $registrar): View|RedirectResponse
+    {
+        $this->useOperatorOrganization();
+        $brand = $this->commercialBrand();
+        if ($brand === null) {
+            return back()->withInput()->withErrors(['detail' => 'No pudimos registrar tu solicitud en este momento. Escríbenos a '.$this->contactEmail().'.']);
+        }
+
+        $data = $request->validate([
+            'request_type' => ['required', Rule::in(['access', 'rectification', 'cancellation', 'opposition'])],
+            'requester_name' => ['required', 'string', 'min:2', 'max:255'],
+            'requester_email' => ['required', 'string', 'email:rfc', 'max:255'],
+            'requester_document_type' => ['required', Rule::in(['dni', 'ce', 'passport', 'ruc'])],
+            'requester_document_number' => ['required', 'string', 'max:40'],
+            'detail' => ['required', 'string', 'min:1', 'max:5000'],
+            'website' => ['nullable', 'string', 'max:200'],
+        ], [], [
+            'request_type' => 'tipo de solicitud', 'requester_name' => 'nombre', 'requester_email' => 'correo electrónico',
+            'requester_document_type' => 'tipo de documento', 'requester_document_number' => 'número de documento', 'detail' => 'detalle',
+        ]);
+
+        // Campo trampa: un bot lo rellena; una persona no lo ve. No se revela el motivo real.
+        if (trim((string) ($data['website'] ?? '')) !== '') {
+            return back()->withInput()->withErrors(['detail' => 'No pudimos procesar la solicitud. Vuelve a intentarlo.']);
+        }
+
+        $record = $registrar->register($brand, [
+            'request_type' => $data['request_type'],
+            'requester_name' => trim($data['requester_name']),
+            'requester_email' => strtolower(trim($data['requester_email'])),
+            'requester_document_type' => $data['requester_document_type'],
+            'requester_document_number' => trim($data['requester_document_number']),
+            'customer_id' => null,
+            'detail' => trim($data['detail']),
+            'channel' => 'web_form',
+        ], $this->arcoResponseDays());
+
+        return view('public.datos-personales-enviado', [
+            'record' => $record,
+            'provider' => $this->providerInfo($brand),
+            'contactEmail' => $this->contactEmail(),
+        ]);
+    }
+
+    /** Plazo legal de respuesta ARCO: el mismo ajuste (hub.privacy.arco_response_days) que usa el plugin. */
+    private function arcoResponseDays(): int
+    {
+        $days = (int) config('hub.privacy.arco_response_days', 15);
+
+        return $days > 0 && $days <= 365 ? $days : 15;
+    }
+
     /** La marca comercial del operador (prefiere el código conocido; si no, la primera activa). */
     private function commercialBrand(): ?Brand
     {
@@ -472,7 +540,7 @@ final class LandingController
             $add(route('landing.blog.articulo', $p->slug), $p->updated_at ?? $p->published_at);
         }
         $add(route('landing.videos'));
-        foreach (['privacidad', 'terminos', 'reembolsos', 'libro'] as $name) {
+        foreach (['privacidad', 'terminos', 'reembolsos', 'libro', 'datos'] as $name) {
             $add(route('landing.'.$name));
         }
 
