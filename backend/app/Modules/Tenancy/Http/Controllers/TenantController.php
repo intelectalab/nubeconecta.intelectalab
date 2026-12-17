@@ -6,6 +6,8 @@ namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Tenancy\Http\Resources\TenantResource;
+use App\Modules\Tenancy\Models\TenantAccount;
+use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
@@ -33,7 +35,7 @@ final class TenantController
     public function index(Request $request): JsonResponse
     {
         // Uso por inquilino en una sola consulta (subconsultas correlacionadas, sin N+1).
-        $query = Organization::query()->where('is_operator', false)->with('saasPlan')
+        $query = Organization::query()->where('is_operator', false)->with(['saasPlan', 'tenantAccount.plan'])
             ->select('organizations.*')
             ->addSelect([
                 'usage_staff' => DB::table('users')->selectRaw('count(*)')->whereColumn('users.organization_id', 'organizations.id')->where('type', 'staff')->whereNull('deleted_at'),
@@ -46,7 +48,7 @@ final class TenantController
 
     public function show(string $id): TenantResource
     {
-        $org = Organization::query()->where('is_operator', false)->with('saasPlan')->findOrFail($id);
+        $org = Organization::query()->where('is_operator', false)->with(['saasPlan', 'tenantAccount.plan'])->findOrFail($id);
         $org->setAttribute('usage', app(PlanLimits::class)->usage($org->id));
 
         return new TenantResource($org);
@@ -58,9 +60,10 @@ final class TenantController
         $data = $request->validate(['saas_renewal_date' => ['required', 'date', 'after:today']]);
         $org = $this->tenant($id);
         $org->forceFill(['status' => 'active', 'saas_status' => 'active', 'saas_renewal_date' => $data['saas_renewal_date']])->save();
+        $this->transitionAccount($org, 'active');
         $this->audit->record('tenant.renewed', 'organization', $org->id, null, ['saas_renewal_date' => $data['saas_renewal_date']]);
 
-        return new TenantResource($org->refresh()->load('saasPlan'));
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
     }
 
     public function store(Request $request): JsonResponse
@@ -109,21 +112,23 @@ final class TenantController
     {
         $org = $this->tenant($id);
         $org->forceFill(['status' => 'suspended', 'saas_status' => 'suspended'])->save();
+        $this->transitionAccount($org, 'suspended');
         // Corta las sesiones activas de los usuarios del inquilino (cierre inmediato).
         DB::table('user_sessions')->where('organization_id', $org->id)->whereNull('revoked_at')
             ->update(['revoked_at' => now(), 'updated_at' => now()]);
         $this->audit->record('tenant.suspended', 'organization', $org->id);
 
-        return new TenantResource($org->refresh()->load('saasPlan'));
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
     }
 
     public function reactivate(string $id): TenantResource
     {
         $org = $this->tenant($id);
         $org->forceFill(['status' => 'active', 'saas_status' => 'active'])->save();
+        $this->transitionAccount($org, 'active');
         $this->audit->record('tenant.reactivated', 'organization', $org->id);
 
-        return new TenantResource($org->refresh()->load('saasPlan'));
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
     }
 
     public function changePlan(Request $request, string $id): TenantResource
@@ -133,9 +138,46 @@ final class TenantController
         ]);
         $org = $this->tenant($id);
         $org->update(['saas_plan_id' => $data['saas_plan_id']]);
+        // Fuente de verdad del plan: la cuenta canónica (W0). El espejo saas_plan_id ya quedó arriba.
+        TenantAccount::query()->where('tenant_organization_id', $org->id)->update(['saas_plan_id' => $data['saas_plan_id']]);
         $this->audit->record('tenant.plan_changed', 'organization', $org->id, null, ['saas_plan_id' => $data['saas_plan_id']]);
 
-        return new TenantResource($org->refresh()->load('saasPlan'));
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+    }
+
+    /**
+     * Refleja en la cuenta canónica (tenant_accounts) el cambio de estado que el
+     * operador hace sobre la organización (W0). Rellena el timestamp que exige el
+     * CHECK de la tabla y registra el evento de ciclo. Best-effort: si el inquilino
+     * aún no tiene cuenta (anterior a la convergencia), no hace nada.
+     */
+    private function transitionAccount(Organization $org, string $to): void
+    {
+        $account = TenantAccount::query()->where('tenant_organization_id', $org->id)->first();
+        if ($account === null || $account->status === $to) {
+            return;
+        }
+
+        $from = $account->status;
+        $account->status = $to;
+        if (in_array($to, ['active', 'past_due'], true) && $account->activated_at === null) {
+            $account->activated_at = now();
+        }
+        if ($to === 'past_due' && $account->past_due_since === null) {
+            $account->past_due_since = now();
+        }
+        if ($to === 'suspended') {
+            $account->suspended_at = now();
+        }
+        $account->save();
+
+        TenantLifecycleEvent::query()->create([
+            'tenant_account_id' => $account->id,
+            'from_status' => $from,
+            'to_status' => $to,
+            'reason' => 'Cambio de estado por el operador',
+            'actor_type' => 'staff',
+        ]);
     }
 
     /** Un inquilino existente (nunca la propia operadora). */

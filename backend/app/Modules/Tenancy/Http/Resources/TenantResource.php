@@ -14,7 +14,11 @@ final class TenantResource extends JsonResource
     public function toArray(Request $request): array
     {
         $org = $this->resource;
-        $plan = $org->relationLoaded('saasPlan') ? $org->saasPlan : null;
+        // Fuente de verdad W0: la cuenta canónica (tenant_accounts) cuando existe;
+        // si no (inquilino anterior a la convergencia), el espejo de organizations.
+        $account = $org->relationLoaded('tenantAccount') ? $org->tenantAccount : null;
+        $plan = $account?->relationLoaded('plan') ? $account->plan : null;
+        $plan ??= $org->relationLoaded('saasPlan') ? $org->saasPlan : null;
 
         // Uso: `show` lo adjunta como arreglo; `index` lo trae en columnas usage_* (subconsultas).
         $usage = $org->getAttribute('usage');
@@ -44,7 +48,11 @@ final class TenantResource extends JsonResource
             'status' => $org->status,              // active | suspended (operativo)
             'subdomain' => $org->subdomain,
             'is_operator' => $org->is_operator,
-            'saas_status' => $org->saas_status,    // trial | active | suspended | cancelled
+            // Estado de suscripción canónico (6 estados) desde la cuenta; si no hay cuenta,
+            // el espejo saas_status de organizations (4 estados). billing_cycle solo si hay cuenta.
+            'saas_status' => $account?->status ?? $org->saas_status,
+            'billing_cycle' => $account?->billing_cycle,
+            'has_account' => $account !== null,
             'saas_renewal_date' => $renewal?->toDateString(),
             'renewal_in_days' => $renewal === null ? null : (int) now()->startOfDay()->diffInDays($renewal->copy()->startOfDay(), false),
             'plan' => $plan === null ? null : ['id' => $plan->id, 'code' => $plan->code, 'name' => $plan->name, 'limits' => $limits],

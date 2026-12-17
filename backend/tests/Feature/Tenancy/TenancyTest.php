@@ -51,6 +51,9 @@ final class TenancyTest extends IdentityTestCase
 
         $this->assertNotEmpty($res->json('meta.temporary_password'));
         $this->assertDatabaseHas('organizations', ['id' => $tenantId, 'is_operator' => false, 'saas_plan_id' => $plan['id'], 'saas_status' => 'active']);
+        // Convergencia W0: el alta manual también crea la cuenta canónica (tenant_accounts).
+        $operatorId = (string) Organization::query()->where('is_operator', true)->value('id');
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tenantId, 'organization_id' => $operatorId, 'saas_plan_id' => $plan['id'], 'status' => 'active']);
         $this->assertDatabaseHas('users', ['id' => $adminId, 'organization_id' => $tenantId, 'type' => 'staff']);
         // El inquilino tiene sus propios roles de sistema sembrados.
         $this->assertDatabaseHas('roles', ['organization_id' => $tenantId, 'code' => 'admin', 'is_system' => true]);
@@ -219,6 +222,37 @@ final class TenancyTest extends IdentityTestCase
             ->assertJsonPath('data.saas_status', 'active')
             ->assertJsonPath('data.saas_renewal_date', $future);
         $this->assertDatabaseHas('organizations', ['id' => $tid, 'status' => 'active', 'saas_status' => 'active']);
+    }
+
+    public function test_operator_mutations_keep_the_canonical_tenant_account_in_sync(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+        $planA = $this->postJson('/api/v1/admin/tenancy/plans', ['code' => 'a', 'name' => 'A', 'price_minor' => 1000, 'currency' => 'PEN', 'max_staff_users' => 5, 'max_customers' => 10, 'max_services' => 20])->assertCreated()->json('data');
+        $planB = $this->postJson('/api/v1/admin/tenancy/plans', ['code' => 'b', 'name' => 'B', 'price_minor' => 2000, 'currency' => 'PEN', 'max_staff_users' => 50, 'max_customers' => 100, 'max_services' => 200])->assertCreated()->json('data');
+
+        $tid = $this->postJson('/api/v1/admin/tenancy/tenants', [
+            'name' => 'Sync', 'slug' => 'sync-co', 'saas_plan_id' => $planA['id'],
+            'admin_name' => 'Admin', 'admin_email' => 'admin@sync.test',
+        ])->assertCreated()->json('data.id');
+
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'saas_plan_id' => $planA['id'], 'status' => 'active']);
+        $this->assertDatabaseHas('tenant_lifecycle_events', ['to_status' => 'active', 'from_status' => null]);
+
+        // Cambiar plan → se refleja en la cuenta canónica (no solo en el espejo).
+        $this->patchJson("/api/v1/admin/tenancy/tenants/{$tid}/plan", ['saas_plan_id' => $planB['id']])->assertOk();
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'saas_plan_id' => $planB['id']]);
+        $this->assertDatabaseHas('organizations', ['id' => $tid, 'saas_plan_id' => $planB['id']]);
+
+        // Suspender → cuenta a 'suspended' con timestamp y evento de ciclo.
+        $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/suspend")->assertOk();
+        $account = DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->first();
+        $this->assertSame('suspended', $account->status);
+        $this->assertNotNull($account->suspended_at);
+        $this->assertDatabaseHas('tenant_lifecycle_events', ['tenant_account_id' => $account->id, 'from_status' => 'active', 'to_status' => 'suspended']);
+
+        // Reactivar → vuelve a 'active'.
+        $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/reactivate")->assertOk()->assertJsonPath('data.saas_status', 'active');
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'status' => 'active']);
     }
 
     /**

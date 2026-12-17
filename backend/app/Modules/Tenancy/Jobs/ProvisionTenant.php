@@ -72,6 +72,9 @@ final class ProvisionTenant implements ShouldBeUnique, ShouldQueue
             'saas_plan_id' => $planId,
             'admin_name' => $signup->contact_name,
             'admin_email' => $signup->contact_email,
+            // El autoregistro crea su propia cuenta abajo (prueba, dominio de plataforma,
+            // evento de ciclo); evita que el provisioner la duplique (W0).
+            'skip_account' => true,
         ]);
         /** @var \App\Modules\Identity\Models\Organization $tenantOrg */
         $tenantOrg = $result['organization'];

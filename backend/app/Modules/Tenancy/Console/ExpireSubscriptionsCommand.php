@@ -35,6 +35,23 @@ final class ExpireSubscriptionsCommand extends Command
             DB::transaction(function () use ($tenant, $audit, $org): void {
                 DB::table('organizations')->where('id', $tenant->id)
                     ->update(['status' => 'suspended', 'saas_status' => 'suspended', 'updated_at' => now()]);
+                // Refleja la suspensión en la cuenta canónica (W0) y registra el evento de ciclo.
+                $account = DB::table('tenant_accounts')->where('tenant_organization_id', $tenant->id)
+                    ->whereNotIn('status', ['suspended', 'cancelled', 'closed'])
+                    ->first(['id', 'status', 'organization_id']);
+                if ($account !== null) {
+                    DB::table('tenant_accounts')->where('id', $account->id)
+                        ->update(['status' => 'suspended', 'suspended_at' => now(), 'updated_at' => now()]);
+                    DB::table('tenant_lifecycle_events')->insert([
+                        'organization_id' => $account->organization_id,
+                        'tenant_account_id' => $account->id,
+                        'from_status' => $account->status,
+                        'to_status' => 'suspended',
+                        'reason' => 'Vencimiento de la suscripción',
+                        'actor_type' => 'system',
+                        'created_at' => now(),
+                    ]);
+                }
                 DB::table('user_sessions')->where('organization_id', $tenant->id)->whereNull('revoked_at')
                     ->update(['revoked_at' => now(), 'updated_at' => now()]);
                 // Audita bajo la propia organización del inquilino.

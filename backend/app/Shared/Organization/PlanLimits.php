@@ -45,8 +45,11 @@ final class PlanLimits
      */
     public function limits(string $orgId): array
     {
+        // Fuente de verdad W0: el plan de la cuenta canónica (tenant_accounts); si el
+        // inquilino aún no tiene cuenta, el espejo saas_plan_id de organizations.
         $row = DB::table('organizations as o')
-            ->leftJoin('saas_plans as p', 'p.id', '=', 'o.saas_plan_id')
+            ->leftJoin('tenant_accounts as ta', 'ta.tenant_organization_id', '=', 'o.id')
+            ->leftJoin('saas_plans as p', 'p.id', '=', DB::raw('coalesce(ta.saas_plan_id, o.saas_plan_id)'))
             ->where('o.id', $orgId)
             ->first(['o.is_operator', 'p.max_staff_users', 'p.max_customers', 'p.max_services']);
 

@@ -10,6 +10,9 @@ use App\Modules\Brands\Models\LegalEntity;
 use App\Modules\Identity\Database\Seeders\IdentitySeeder;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Identity\Models\Role;
+use App\Modules\Tenancy\Models\SaasPlan;
+use App\Modules\Tenancy\Models\TenantAccount;
+use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use App\Modules\WebConnector\Models\SiteTemplate;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
@@ -42,8 +45,8 @@ final class TenantProvisioner
     ) {}
 
     /**
-     * @param  array{name:string,slug:string,subdomain?:?string,country?:string,saas_plan_id?:?string,saas_renewal_date?:?string,admin_name:string,admin_email:string,has_commercial_site?:bool,commercial_site_url?:?string,site_template_id?:?string}  $data
-     * @return array{organization:Organization,admin:User,temporary_password:string,brand:Brand,install:?SiteTemplateInstall}
+     * @param  array{name:string,slug:string,subdomain?:?string,country?:string,saas_plan_id?:?string,saas_renewal_date?:?string,admin_name:string,admin_email:string,has_commercial_site?:bool,commercial_site_url?:?string,site_template_id?:?string,skip_account?:bool,account_status?:string,trial_ends_at?:mixed,billing_cycle?:string}  $data
+     * @return array{organization:Organization,admin:User,temporary_password:string,brand:Brand,install:?SiteTemplateInstall,account:?TenantAccount}
      */
     public function create(array $data): array
     {
@@ -54,7 +57,7 @@ final class TenantProvisioner
         $templateVersion = $this->resolvePublishedVersion($data['site_template_id'] ?? null);
 
         try {
-            return DB::transaction(function () use ($data, $templateVersion): array {
+            return DB::transaction(function () use ($data, $templateVersion, $operatorOrgId): array {
                 $organization = Organization::query()->create([
                     'name' => $data['name'],
                     'slug' => $data['slug'],
@@ -66,6 +69,15 @@ final class TenantProvisioner
                     'saas_status' => 'active',
                     'saas_renewal_date' => $data['saas_renewal_date'] ?? null,
                 ]);
+
+                // Cuenta de suscripción canónica (M-TEN, convergencia W0). Se crea AQUÍ para
+                // ambos caminos de alta; el autoregistro (ProvisionTenant) pasa skip_account
+                // porque la crea él mismo con sus datos (prueba, dominio de plataforma, evento).
+                // El contexto sigue siendo el OPERADOR (seedRolesFor aún no se ha llamado), así
+                // que el scope rellena tenant_accounts.organization_id con la operadora.
+                $account = ($data['skip_account'] ?? false)
+                    ? null
+                    : $this->createAccount($organization, $data, $operatorOrgId);
 
                 // Siembra los roles de sistema del inquilino (fija CurrentOrganization al nuevo).
                 $this->seeder->seedRolesFor($organization->id);
@@ -117,12 +129,98 @@ final class TenantProvisioner
                     }
                 }
 
-                return ['organization' => $organization, 'admin' => $admin, 'temporary_password' => $temporaryPassword, 'brand' => $brand, 'install' => $install];
+                return ['organization' => $organization, 'admin' => $admin, 'temporary_password' => $temporaryPassword, 'brand' => $brand, 'install' => $install, 'account' => $account];
             });
         } finally {
             // Restaura el contexto del operador pase lo que pase (éxito o excepción).
             $this->current->set($operatorOrgId);
         }
+    }
+
+    /**
+     * Crea la cuenta de suscripción canónica del inquilino en la operadora. Requiere
+     * un plan (la columna es NOT NULL): usa el del alta o, si no, el primer plan activo
+     * de la operadora. Si la operadora no tiene planes, no la crea (best-effort) y lo
+     * registra: el alta no debe caer por esto.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function createAccount(Organization $organization, array $data, ?string $operatorOrgId): ?TenantAccount
+    {
+        $planId = $data['saas_plan_id'] ?? $this->defaultOperatorPlanId($operatorOrgId);
+        if ($planId === null) {
+            Log::warning('Inquilino creado sin cuenta de suscripción: la operadora no tiene planes activos.', ['organization_id' => $organization->id]);
+
+            return null;
+        }
+
+        $status = (string) ($data['account_status'] ?? 'active');
+        $now = now();
+        $attrs = [
+            'tenant_organization_id' => $organization->id,
+            'legal_name' => $data['name'],
+            'country' => $data['country'] ?? 'PE',
+            'contact_name' => $data['admin_name'],
+            'contact_email' => $data['admin_email'],
+            'subdomain' => $this->accountSubdomain($data),
+            'saas_plan_id' => $planId,
+            'billing_cycle' => (string) ($data['billing_cycle'] ?? 'monthly'),
+            'status' => $status,
+        ];
+        // Timestamps que exigen los CHECK de la tabla según el estado.
+        if ($status === 'trial') {
+            $attrs['trial_ends_at'] = $data['trial_ends_at'] ?? $now->copy()->addDays(14);
+        }
+        if (in_array($status, ['active', 'past_due'], true)) {
+            $attrs['activated_at'] = $now;
+        }
+
+        $account = TenantAccount::query()->create($attrs);
+
+        TenantLifecycleEvent::query()->create([
+            'tenant_account_id' => $account->id,
+            'from_status' => null,
+            'to_status' => $status,
+            'reason' => 'Alta del inquilino',
+            'actor_type' => 'system',
+        ]);
+
+        return $account;
+    }
+
+    /** Primer plan activo de la operadora (para no dejar al inquilino sin cuenta). */
+    private function defaultOperatorPlanId(?string $operatorOrgId): ?string
+    {
+        $q = SaasPlan::query()->withoutGlobalScope('organization')->where('status', 'active')->whereNull('deleted_at');
+        if ($operatorOrgId !== null) {
+            $q->where('organization_id', $operatorOrgId);
+        }
+
+        return $q->orderBy('created_at')->value('id');
+    }
+
+    /**
+     * Subdominio válido para tenant_accounts (3–30, empieza/termina alfanumérico).
+     * Usa el del alta si cumple; si no, lo deriva del slug.
+     *
+     * @param  array<string,mixed>  $data
+     */
+    private function accountSubdomain(array $data): string
+    {
+        $candidate = (string) ($data['subdomain'] ?? '');
+        if (preg_match('/^[a-z0-9]([a-z0-9-]{1,28}[a-z0-9])$/', $candidate) === 1) {
+            return $candidate;
+        }
+
+        $base = preg_replace('/[^a-z0-9-]/', '', strtolower((string) ($data['slug'] ?? 'tenant')));
+        $base = trim((string) $base, '-');
+        $base = substr($base, 0, 30);
+        $base = rtrim($base, '-');
+        if (strlen($base) < 3) {
+            $base = str_pad($base, 3, '0');
+        }
+
+        return $base;
     }
 
     /** Resuelve la versión publicada de la plantilla elegida (catálogo del operador); null si no se eligió. */

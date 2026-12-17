@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Models;
 
 use App\Modules\Tenancy\Models\SaasPlan;
+use App\Modules\Tenancy\Models\TenantAccount;
 use App\Shared\Database\Concerns\TracksVersionAndActor;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -41,6 +43,16 @@ class Organization extends Model
     public function saasPlan(): BelongsTo
     {
         return $this->belongsTo(SaasPlan::class, 'saas_plan_id');
+    }
+
+    /**
+     * M-TEN: la cuenta de suscripción canónica de esta organización inquilina
+     * (vive en la operadora; fuente de verdad del plan/estado/ciclo). Las columnas
+     * `saas_*` de esta tabla son un espejo de compatibilidad (Fase 1).
+     */
+    public function tenantAccount(): HasOne
+    {
+        return $this->hasOne(TenantAccount::class, 'tenant_organization_id');
     }
 
     /** M-TEN: la organización operadora (dueña de los planes y de las vistas de plataforma). */
