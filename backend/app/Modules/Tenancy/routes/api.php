@@ -65,6 +65,8 @@ Route::prefix('admin/tenancy/my-support-tickets')->name('admin.tenancy.my-suppor
         Route::post('/', [MyTenantSupportTicketController::class, 'store'])->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('store');
         Route::get('{id}', [MyTenantSupportTicketController::class, 'show'])->whereUuid('id')->middleware('permission:tenancy.tenant_support_ticket.view')->name('show');
         Route::post('{id}/messages', [MyTenantSupportTicketController::class, 'messages'])->whereUuid('id')->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('messages');
+        Route::post('{id}/attachments', [MyTenantSupportTicketController::class, 'storeAttachment'])->whereUuid('id')->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('attachments.store');
+        Route::get('{id}/attachments/{fileId}', [MyTenantSupportTicketController::class, 'showAttachment'])->whereUuid('id')->whereUuid('fileId')->middleware('permission:tenancy.tenant_support_ticket.view')->name('attachments.show');
     });
 
 /**

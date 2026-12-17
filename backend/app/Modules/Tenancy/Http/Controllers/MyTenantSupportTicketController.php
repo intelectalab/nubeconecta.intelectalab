@@ -67,6 +67,45 @@ final class MyTenantSupportTicketController
         return (new TicketMessageResource($message))->response()->setStatusCode(201);
     }
 
+    /** Sube un adjunto al ticket (RN-TEN-019). Devuelve su metadato y la URL temporal de descarga. */
+    public function storeAttachment(Request $request, string $id): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file']]);
+
+        $account = $this->service->resolveAccountOrFail();
+        /** @var \Illuminate\Http\UploadedFile $uploaded */
+        $uploaded = $request->file('file');
+        $file = $this->service->attach($account, $id, $uploaded, $this->user($request));
+
+        return response()->json(['data' => $this->fileData($file)], 201);
+    }
+
+    /** Devuelve un adjunto visible del ticket con su URL temporal de descarga. */
+    public function showAttachment(Request $request, string $id, string $fileId): JsonResponse
+    {
+        $account = $this->service->resolveAccountOrFail();
+        $file = $this->service->attachment($account, $id, $fileId);
+
+        return response()->json(['data' => $this->fileData($file, true)]);
+    }
+
+    /** @return array<string,mixed> */
+    private function fileData(\App\Modules\Files\Models\File $file, bool $withUrl = false): array
+    {
+        $data = [
+            'id' => $file->id,
+            'original_name' => $file->original_name,
+            'mime_type' => $file->mime_type,
+            'size_bytes' => $file->size_bytes,
+            'created_at' => $file->created_at,
+        ];
+        if ($withUrl || $file->getAttribute('temporary_url') !== null) {
+            $data['temporary_url'] = $file->getAttribute('temporary_url');
+        }
+
+        return $data;
+    }
+
     private function user(Request $request): User
     {
         /** @var User $user */

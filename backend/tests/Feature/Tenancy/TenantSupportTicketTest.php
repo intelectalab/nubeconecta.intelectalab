@@ -17,8 +17,10 @@ use App\Modules\Tenancy\Services\TenantBillingService;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Organization\CurrentOrganization;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -246,6 +248,70 @@ final class TenantSupportTicketTest extends IdentityTestCase
 
         $this->assertDatabaseHas('tickets', ['id' => $ticket['id'], 'status' => 'closed']);
         $this->assertSame('system', DB::table('ticket_messages')->where('ticket_id', $ticket['id'])->orderByDesc('created_at')->value('author_type'));
+    }
+
+    public function test_tenant_attaches_a_file_to_its_ticket_and_downloads_it(): void
+    {
+        Storage::fake('local');
+        config(['hub.files.disk' => 'local', 'hub.files.max_bytes' => 10 * 1024 * 1024]);
+
+        [$admin, $account] = $this->makeTenant();
+        $this->actAsTenant($admin);
+
+        $ticket = $this->postJson('/api/v1/admin/tenancy/my-support-tickets', ['type' => 'incident', 'subject' => 'Con adjunto'])->assertCreated()->json('data');
+
+        $uploaded = $this->post('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'].'/attachments', [
+            'file' => UploadedFile::fake()->create('evidencia.pdf', 40, 'application/pdf'),
+        ])->assertCreated()->json('data');
+
+        // El File queda en la organización OPERADORA (junto al ticket), como adjunto de cliente.
+        $this->assertDatabaseHas('files', [
+            'id' => $uploaded['id'], 'organization_id' => $this->operatorOrg,
+            'visibility' => 'customer', 'attachable_type' => 'ticket', 'attachable_id' => $ticket['id'],
+        ]);
+
+        // Aparece en el detalle del ticket (metadato, sin exponer la visibilidad).
+        $detail = $this->getJson('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'])->assertOk()->json('data');
+        $this->assertCount(1, $detail['attachments']);
+        $this->assertSame('evidencia.pdf', $detail['attachments'][0]['original_name']);
+        $this->assertArrayNotHasKey('visibility', $detail['attachments'][0]);
+
+        // Descarga: URL temporal.
+        $download = $this->getJson('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'].'/attachments/'.$uploaded['id'])->assertOk()->json('data');
+        $this->assertNotNull($download['temporary_url']);
+    }
+
+    public function test_tenant_cannot_attach_to_or_download_from_another_accounts_ticket(): void
+    {
+        Storage::fake('local');
+        config(['hub.files.disk' => 'local']);
+
+        [$adminA] = $this->makeTenant();
+        [$adminB] = $this->makeTenant();
+
+        $this->actAsTenant($adminA);
+        $ticket = $this->postJson('/api/v1/admin/tenancy/my-support-tickets', ['type' => 'request', 'subject' => 'De A'])->assertCreated()->json('data');
+        $file = $this->post('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'].'/attachments', [
+            'file' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
+        ])->assertCreated()->json('data');
+
+        // El proveedor B no puede adjuntar ni descargar en el ticket de A (RN-TEN-018).
+        $this->actAsTenant($adminB);
+        $this->post('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'].'/attachments', [
+            'file' => UploadedFile::fake()->create('b.pdf', 10, 'application/pdf'),
+        ])->assertNotFound();
+        $this->getJson('/api/v1/admin/tenancy/my-support-tickets/'.$ticket['id'].'/attachments/'.$file['id'])->assertNotFound();
+    }
+
+    public function test_subscription_exposes_priority_support_flag(): void
+    {
+        [$priorityAdmin] = $this->makeTenant(features: ['priority_support']);
+        $this->actAsTenant($priorityAdmin);
+        $this->getJson('/api/v1/admin/my-subscription')->assertOk()->assertJsonPath('data.plan.priority_support', true);
+
+        [$standardAdmin] = $this->makeTenant();
+        $this->actAsTenant($standardAdmin);
+        $this->getJson('/api/v1/admin/my-subscription')->assertOk()->assertJsonPath('data.plan.priority_support', false);
     }
 
     public function test_operator_inbox_shows_provider_and_plan_and_filters_by_provider(): void

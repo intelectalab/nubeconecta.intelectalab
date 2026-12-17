@@ -70,6 +70,8 @@ final class MySubscriptionController
                 'name' => $plan->name,
                 'price_minor' => $plan->price_minor,
                 'currency' => $plan->currency,
+                // Soporte prioritario (RN-TEN-020): la pantalla lo muestra junto a los vencimientos del SLA.
+                'priority_support' => in_array('priority_support', (array) $plan->features, true),
             ],
             'card_payment_available' => $this->cards->enabled(),
             'invoices' => $invoices,

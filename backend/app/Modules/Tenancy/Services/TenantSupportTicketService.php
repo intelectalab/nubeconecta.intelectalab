@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Services;
 
 use App\Models\User;
+use App\Modules\Files\Models\File;
+use App\Modules\Files\Services\FileService;
 use App\Modules\Settings\Services\BusinessCalendar;
 use App\Modules\Settings\Services\SettingsResolver;
 use App\Modules\Support\Models\SlaPolicy;
@@ -19,6 +21,7 @@ use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -50,6 +53,7 @@ final class TenantSupportTicketService
         private readonly TicketAutoReply $autoReply,
         private readonly SettingsResolver $settings,
         private readonly AuditLogger $audit,
+        private readonly FileService $files,
     ) {}
 
     /**
@@ -97,8 +101,84 @@ final class TenantSupportTicketService
                 throw ProblemException::notFound();
             }
 
-            return $ticket->load(['messages' => fn ($q) => $q->where('is_internal', false)->orderBy('created_at')]);
+            return $ticket->load([
+                'messages' => fn ($q) => $q->where('is_internal', false)->orderBy('created_at'),
+                'attachments' => fn ($q) => $q->where('visibility', 'customer'),
+            ]);
         });
+    }
+
+    /**
+     * El proveedor adjunta un archivo a un ticket abierto (RN-TEN-019). El File queda en
+     * la organización OPERADORA (junto al ticket) con visibility=customer, por eso se
+     * sube dentro del contexto operador; el personal del inquilino nunca puede marcar un
+     * adjunto como interno. Uno ajeno responde 404 (RN-TEN-018).
+     */
+    public function attach(TenantAccount $account, string $ticketId, UploadedFile $file, User $actor): File
+    {
+        return $this->inOperatorOrg($account, function () use ($account, $ticketId, $file, $actor): File {
+            $ticket = $this->findForWrite($account, $ticketId);
+
+            $uploaded = $this->files->upload($file, [
+                'attachable_type' => 'ticket',
+                'attachable_id' => (string) $ticket->id,
+                'visibility' => 'customer',
+            ]);
+
+            $this->audit->record('tenant_support_ticket.attachment_added', 'ticket', (string) $ticket->id, null,
+                ['file_id' => $uploaded->id, 'original_name' => $uploaded->original_name],
+                ['tenant_account_id' => $account->id], $account->operator_customer_id, ['type' => 'user', 'id' => $actor->id], (string) $account->organization_id);
+
+            return $uploaded;
+        });
+    }
+
+    /**
+     * Devuelve un adjunto visible del ticket con su URL temporal de descarga. Un archivo
+     * interno, de otro ticket o de otra cuenta responde 404 (RN-TEN-018).
+     */
+    public function attachment(TenantAccount $account, string $ticketId, string $fileId): File
+    {
+        return $this->inOperatorOrg($account, function () use ($account, $ticketId, $fileId): File {
+            // El ticket debe ser de la cuenta (si no, 404 sin filtrar su existencia).
+            $ticket = Ticket::query()
+                ->whereNull('deleted_at')
+                ->where('tenant_account_id', $account->id)
+                ->find($ticketId);
+            if ($ticket === null) {
+                throw ProblemException::notFound();
+            }
+
+            $file = File::query()
+                ->where('visibility', 'customer')
+                ->where('attachable_type', 'ticket')
+                ->where('attachable_id', $ticket->id)
+                ->find($fileId);
+            if ($file === null) {
+                throw ProblemException::notFound();
+            }
+
+            $file->setAttribute('temporary_url', $this->files->temporaryUrl($file));
+
+            return $file;
+        });
+    }
+
+    /** Ticket de la cuenta apto para escritura (adjuntar/responder); 404 si ajeno, 409 si cerrado. */
+    private function findForWrite(TenantAccount $account, string $ticketId): Ticket
+    {
+        $ticket = Ticket::query()
+            ->whereNull('deleted_at')
+            ->where('tenant_account_id', $account->id)
+            ->find($ticketId);
+        if ($ticket === null) {
+            throw ProblemException::notFound();
+        }
+        if (in_array($ticket->status, self::CLOSED_TICKET_STATES, true)) {
+            throw new ProblemException(409, 'ticket_closed', 'El ticket ya está cerrado; abre uno nuevo.');
+        }
+
+        return $ticket;
     }
 
     /**
@@ -165,7 +245,10 @@ final class TenantSupportTicketService
             // Respuesta automática de recepción al cliente (RN-HLP-011).
             $this->autoReply->sendFor($ticket);
 
-            return $ticket->refresh()->load(['messages' => fn ($q) => $q->where('is_internal', false)->orderBy('created_at')]);
+            return $ticket->refresh()->load([
+                'messages' => fn ($q) => $q->where('is_internal', false)->orderBy('created_at'),
+                'attachments' => fn ($q) => $q->where('visibility', 'customer'),
+            ]);
         });
     }
 
@@ -177,17 +260,7 @@ final class TenantSupportTicketService
     public function reply(TenantAccount $account, string $id, string $body, User $actor): TicketMessage
     {
         return $this->inOperatorOrg($account, function () use ($account, $id, $body, $actor): TicketMessage {
-            $ticket = Ticket::query()
-                ->whereNull('deleted_at')
-                ->where('tenant_account_id', $account->id)
-                ->find($id);
-
-            if ($ticket === null) {
-                throw ProblemException::notFound();
-            }
-            if (in_array($ticket->status, self::CLOSED_TICKET_STATES, true)) {
-                throw new ProblemException(409, 'ticket_closed', 'El ticket ya está cerrado; abre uno nuevo.');
-            }
+            $ticket = $this->findForWrite($account, $id);
 
             $message = $ticket->messages()->create([
                 'author_type' => 'customer',

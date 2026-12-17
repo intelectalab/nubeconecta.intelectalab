@@ -117,7 +117,7 @@ export interface MySubscription {
   trial_ends_at: string | null;
   /** Ya tiene servicio/suscripción creado en la operadora. */
   subscribed: boolean;
-  plan: { code: string; name: string; price_minor: number; currency: Currency } | null;
+  plan: { code: string; name: string; price_minor: number; currency: Currency; priority_support: boolean } | null;
   card_payment_available: boolean;
   invoices: MySubscriptionInvoice[];
 }
@@ -148,6 +148,17 @@ export interface TenantTicketMessage {
   created_at: string;
 }
 
+/** Metadato de un adjunto visible del ticket (la URL temporal se pide aparte). */
+export interface TenantTicketAttachment {
+  id: string;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+  /** URL firmada temporal de descarga (solo al pedir el adjunto por su id). */
+  temporary_url?: string | null;
+}
+
 /** Ticket del inquilino con NubeConecta (P-TEN-06). */
 export interface TenantSupportTicket {
   id: string;
@@ -163,6 +174,7 @@ export interface TenantSupportTicket {
   created_at: string;
   updated_at: string;
   messages?: TenantTicketMessage[];
+  attachments?: TenantTicketAttachment[];
 }
 
 export interface TenantTicketInput {
@@ -216,5 +228,14 @@ export function createTenancyApi(http: HttpClient) {
       http.post<Envelope<TenantSupportTicket>>(mySupport, input, { idempotencyKey }).then(unwrap),
     replyMyTicket: (id: string, body: string, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<TenantTicketMessage>>(`${mySupport}/${enc(id)}/messages`, { body }, { idempotencyKey }).then(unwrap),
+    /** Sube un adjunto al ticket (multipart). Devuelve su metadato. */
+    uploadMyTicketAttachment: (id: string, file: File): Promise<TenantTicketAttachment> => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.post<Envelope<TenantTicketAttachment>>(`${mySupport}/${enc(id)}/attachments`, form).then(unwrap);
+    },
+    /** Trae un adjunto del ticket con su URL temporal de descarga. */
+    getMyTicketAttachment: (id: string, fileId: string): Promise<TenantTicketAttachment> =>
+      http.get<Envelope<TenantTicketAttachment>>(`${mySupport}/${enc(id)}/attachments/${enc(fileId)}`).then(unwrap),
   };
 }

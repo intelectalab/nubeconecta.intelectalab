@@ -31,6 +31,17 @@ final class TenantSupportTicketResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'messages' => TicketMessageResource::collection($this->whenLoaded('messages')),
+            // Solo adjuntos visibles para el proveedor; nunca los internos del operador.
+            'attachments' => $this->whenLoaded('attachments', fn ($files) => $files
+                ->where('visibility', 'customer')
+                ->values()
+                ->map(fn ($file) => [
+                    'id' => $file->id,
+                    'original_name' => $file->original_name,
+                    'mime_type' => $file->mime_type,
+                    'size_bytes' => $file->size_bytes,
+                    'created_at' => $file->created_at,
+                ])),
         ];
     }
 }

@@ -7,7 +7,7 @@
  * inquilino (p. ej. la operadora), la API responde 404 y la vista lo explica.
  */
 import { useState } from 'react';
-import { type TenantSupportTicket, type TenantTicketInput, type TenantTicketPriority, type TenantTicketType } from '@hub/api';
+import { type TenantSupportTicket, type TenantTicketAttachment, type TenantTicketInput, type TenantTicketPriority, type TenantTicketType } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
@@ -35,8 +35,9 @@ export default function MiSoporteView(_props: ViewProps) {
   const sub = useLoad(() => tenancy.getMySubscription().catch(() => null), []);
   const notTenant = list.error && (list.error as { status?: number }).status === 404;
   const cancelled = sub.data?.status === 'cancelled';
+  const prioritySupport = sub.data?.plan?.priority_support ?? false;
 
-  if (selected) return <TicketDetail id={selected} back={() => { setSelected(null); void list.reload(); }} />;
+  if (selected) return <TicketDetail id={selected} prioritySupport={prioritySupport} back={() => { setSelected(null); void list.reload(); }} />;
 
   return (
     <>
@@ -47,12 +48,12 @@ export default function MiSoporteView(_props: ViewProps) {
           ? <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(list.error)} <button className="btn sm" onClick={list.reload}>Reintentar</button></Note></div></div>
           : list.loading && !list.data
             ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
-            : <Loaded tickets={list.data?.data ?? []} cancelled={cancelled} reload={list.reload} onOpen={setSelected} />}
+            : <Loaded tickets={list.data?.data ?? []} cancelled={cancelled} prioritySupport={prioritySupport} reload={list.reload} onOpen={setSelected} />}
     </>
   );
 }
 
-function Loaded({ tickets, cancelled, reload, onOpen }: { tickets: TenantSupportTicket[]; cancelled: boolean; reload: () => void; onOpen: (id: string) => void }) {
+function Loaded({ tickets, cancelled, prioritySupport, reload, onOpen }: { tickets: TenantSupportTicket[]; cancelled: boolean; prioritySupport: boolean; reload: () => void; onOpen: (id: string) => void }) {
   const can = useCan();
   const canCreate = can('tenancy.tenant_support_ticket.create');
   const [creating, setCreating] = useState(false);
@@ -71,7 +72,10 @@ function Loaded({ tickets, cancelled, reload, onOpen }: { tickets: TenantSupport
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <Note kind="warn">Los cambios de plan se hacen en <strong>Mi suscripción</strong>, no por ticket.</Note>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Note kind="warn">Los cambios de plan se hacen en <strong>Mi suscripción</strong>, no por ticket.</Note>
+          {prioritySupport ? <Chip kind="ok">Soporte prioritario</Chip> : null}
+        </div>
         {canCreate && !cancelled ? <button type="button" className="btn primary" onClick={() => setCreating((v) => !v)}>{creating ? 'Cancelar' : 'Abrir ticket'}</button> : null}
       </div>
 
@@ -91,6 +95,7 @@ function Loaded({ tickets, cancelled, reload, onOpen }: { tickets: TenantSupport
 function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
   const { toast } = useApp();
   const [input, setInput] = useState<TenantTicketInput>({ subject: '', type: 'incident', priority: 'medium', body: '' });
+  const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof TenantTicketInput>(k: K, v: TenantTicketInput[K]) => setInput((p) => ({ ...p, [k]: v }));
 
@@ -100,7 +105,11 @@ function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
     setBusy(true);
     try {
       const ticket = await tenancy.openMyTicket({ subject: input.subject.trim(), type: input.type, priority: input.priority, body: input.body?.trim() || undefined });
-      toast('Ticket abierto', `Se creó ${ticket.number}. El equipo de soporte fue avisado.`, 'ok');
+      let failed = 0;
+      for (const f of files) {
+        try { await tenancy.uploadMyTicketAttachment(ticket.id, f); } catch { failed += 1; }
+      }
+      toast('Ticket abierto', failed > 0 ? `Se creó ${ticket.number}, pero ${failed} adjunto(s) no se pudieron subir.` : `Se creó ${ticket.number}. El equipo de soporte fue avisado.`, failed > 0 ? 'warn' : 'ok');
       onCreated(ticket.id);
     } catch (err) {
       const status = (err as { status?: number }).status;
@@ -134,6 +143,10 @@ function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
           </label>
         </div>
         <label className="field full">Descripción<textarea className="input" rows={5} value={input.body ?? ''} disabled={busy} onChange={(e) => set('body', e.target.value)} placeholder="Cuéntanos con detalle qué necesitas o qué está fallando." /></label>
+        <label className="field full">Adjuntos (opcional)
+          <input type="file" className="input" multiple disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+          <small className="sub">Imágenes (JPG, PNG, WEBP) o PDF, hasta 10 MB cada uno.</small>
+        </label>
       </div>
       <div className="card-f" style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <button type="submit" className="btn primary" disabled={busy || !input.subject.trim()}>{busy ? 'Abriendo…' : 'Abrir ticket'}</button>
@@ -142,7 +155,7 @@ function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
   );
 }
 
-function TicketDetail({ id, back }: { id: string; back: () => void }) {
+function TicketDetail({ id, prioritySupport, back }: { id: string; prioritySupport: boolean; back: () => void }) {
   const can = useCan();
   const canReply = can('tenancy.tenant_support_ticket.create');
   const res = useLoad(() => tenancy.getMyTicket(id), [id]);
@@ -193,13 +206,73 @@ function TicketDetail({ id, back }: { id: string; back: () => void }) {
                   <Row label="Tipo">{TYPE_LABEL[t.type] ?? t.type}</Row>
                   <Row label="Vence 1.ª respuesta"><span className="num">{fDateTime(t.first_response_due_at)}</span></Row>
                   <Row label="Vence solución"><span className="num">{fDateTime(t.resolution_due_at)}</span></Row>
+                  {prioritySupport ? <Row label="Soporte"><Chip kind="ok">Prioritario</Chip></Row> : null}
                   <Row label="Abierto"><span className="num">{fDateTime(t.created_at)}</span></Row>
                   {t.resolved_at ? <Row label="Resuelto"><span className="num">{fDateTime(t.resolved_at)}</span></Row> : null}
                   {t.closed_at ? <Row label="Cerrado"><span className="num">{fDateTime(t.closed_at)}</span></Row> : null}
                 </div>
+                <Attachments id={t.id} attachments={t.attachments ?? []} canUpload={canReply && !closed} onChanged={res.reload} />
               </div>
             </div>
           )}
+    </div>
+  );
+}
+
+function fmtBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function Attachments({ id, attachments, canUpload, onChanged }: { id: string; attachments: TenantTicketAttachment[]; canUpload: boolean; onChanged: () => void }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+
+  const open = async (fileId: string) => {
+    try {
+      const a = await tenancy.getMyTicketAttachment(id, fileId);
+      if (a.temporary_url) window.open(a.temporary_url, '_blank', 'noopener,noreferrer');
+      else toast('No disponible', 'No se pudo generar el enlace de descarga.', 'err');
+    } catch (err) {
+      toast('No se pudo abrir el adjunto', errorText(err), 'err');
+    }
+  };
+
+  const upload = async (list: FileList | null) => {
+    const picked = Array.from(list ?? []);
+    if (picked.length === 0) return;
+    setBusy(true);
+    let failed = 0;
+    for (const f of picked) {
+      try { await tenancy.uploadMyTicketAttachment(id, f); } catch { failed += 1; }
+    }
+    setBusy(false);
+    toast(failed > 0 ? 'Algunos adjuntos fallaron' : 'Adjuntos subidos', failed > 0 ? `${failed} archivo(s) no se pudieron subir.` : 'Se agregaron al ticket.', failed > 0 ? 'warn' : 'ok');
+    onChanged();
+  };
+
+  return (
+    <div className="card">
+      <div className="card-h"><strong>Adjuntos</strong></div>
+      <div className="card-b" style={{ display: 'grid', gap: 10 }}>
+        {attachments.length === 0
+          ? <small className="sub">Sin adjuntos.</small>
+          : <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+            {attachments.map((a) => (
+              <li key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+                <button type="button" className="rowlink" onClick={() => void open(a.id)} style={{ textAlign: 'left', wordBreak: 'break-word' }}>{a.original_name}</button>
+                <small className="sub num">{fmtBytes(a.size_bytes)}</small>
+              </li>
+            ))}
+          </ul>}
+        {canUpload
+          ? <label className="btn ghost sm" style={{ justifySelf: 'start', cursor: busy ? 'default' : 'pointer' }}>
+            {busy ? 'Subiendo…' : 'Adjuntar archivo'}
+            <input type="file" multiple hidden disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => { void upload(e.target.files); e.target.value = ''; }} />
+          </label>
+          : null}
+      </div>
     </div>
   );
 }
