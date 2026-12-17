@@ -104,7 +104,7 @@ final class ComputeKpiSnapshotsPhase2Test extends IdentityTestCase
         foreach (['won', 'lost', 'lost'] as $i => $outcome) {
             $lead = (string) Str::uuid();
             DB::table('leads')->insert(['id' => $lead, 'organization_id' => $this->org, 'code' => 'L'.$i, 'name' => 'Lead '.$i, 'brand_id' => $this->brand, 'lead_channel_id' => $channel, 'pipeline_stage_id' => $stages[$outcome]]);
-            DB::table('lead_stage_changes')->insert(['organization_id' => $this->org, 'lead_id' => $lead, 'to_stage_id' => $stages[$outcome], 'source' => 'board_drag']);
+            DB::table('lead_stage_changes')->insert(['organization_id' => $this->org, 'lead_id' => $lead, 'to_stage_id' => $stages[$outcome], 'source' => 'board_drag', 'changed_by' => auth()->id()]);
         }
 
         Artisan::call('dashboard:compute-kpis', ['--code' => ['KPI-CRM-03']]);
@@ -126,7 +126,9 @@ final class ComputeKpiSnapshotsPhase2Test extends IdentityTestCase
             'subtotal_minor' => 10000, 'total_minor' => 10000, 'balance_minor' => 10000,
         ]);
         DB::table('invoice_items')->insert(['organization_id' => $this->org, 'invoice_id' => $invoice, 'kind' => 'service', 'service_id' => $service, 'description' => 'Hosting', 'unit_price_minor' => 10000, 'subtotal_minor' => 10000, 'total_minor' => 10000, 'currency' => 'PEN', 'period_start' => now()->startOfMonth()->toDateString(), 'period_end' => now()->endOfMonth()->toDateString()]);
-        DB::table('exchange_rates')->insert(['organization_id' => $this->org, 'rate_date' => now()->subDay()->toDateString(), 'base_currency' => 'USD', 'quote_currency' => 'PEN', 'rate' => 4]);
+        // La conversión del costo usa costs.period_month (día 1 del mes) como fecha: el tipo de
+        // cambio debe estar fechado en o antes del 1, no a mitad de mes.
+        DB::table('exchange_rates')->insert(['organization_id' => $this->org, 'rate_date' => now()->startOfMonth()->toDateString(), 'base_currency' => 'USD', 'quote_currency' => 'PEN', 'rate' => 4]);
         $month = now()->startOfMonth()->toDateString();
         foreach ([[3000, 'PEN'], [100, 'USD']] as [$amount, $cur]) {
             $cost = (string) Str::uuid();
@@ -155,7 +157,8 @@ final class ComputeKpiSnapshotsPhase2Test extends IdentityTestCase
 
         Artisan::call('dashboard:compute-kpis', ['--code' => ['KPI-COM-01', 'KPI-COM-04', 'KPI-COM-08', 'KPI-COM-03']]);
 
-        $this->assertSame(3000, (int) $this->snap('KPI-COM-01', 'month', 'PEN')->value_minor);
+        // COM-01 (MRR) es de frecuencia diaria: se guarda como snapshot 'day', no 'month'.
+        $this->assertSame(3000, (int) $this->snap('KPI-COM-01', 'day', 'PEN')->value_minor);
         // 3000 de MRR entre 1 cliente activo.
         $this->assertSame(3000, (int) $this->snap('KPI-COM-08', 'month', 'PEN')->value_minor);
         // El mes anterior ya tenía la misma suscripción: crecimiento 0 %.
@@ -164,8 +167,10 @@ final class ComputeKpiSnapshotsPhase2Test extends IdentityTestCase
 
     public function test_web_and_assignee_dimension(): void
     {
-        foreach (['available', 'registered', 'rate_limited'] as $result) {
-            DB::table('whois_lookups')->insert(['organization_id' => $this->org, 'brand_id' => $this->brand, 'visitor_hash' => str_repeat('a', 64), 'query_kind' => 'availability', 'domain_name' => $result.'.pe', 'tld' => 'pe', 'result' => $result]);
+        // El nombre de dominio no puede derivar de $result: 'rate_limited' lleva guion bajo y viola
+        // el CHECK de domain_name. Se usan dominios válidos y el resultado va aparte.
+        foreach ([['available', 'libre.pe'], ['registered', 'tomado.pe'], ['rate_limited', 'limitado.pe']] as [$result, $domain]) {
+            DB::table('whois_lookups')->insert(['organization_id' => $this->org, 'brand_id' => $this->brand, 'visitor_hash' => str_repeat('a', 64), 'query_kind' => 'availability', 'domain_name' => $domain, 'tld' => 'pe', 'result' => $result]);
         }
         $userId = (string) auth()->id();
         foreach ([1, 2] as $n) {
