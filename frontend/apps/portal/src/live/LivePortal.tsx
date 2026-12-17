@@ -658,6 +658,51 @@ function VpsAccessCard({ service }: { service: Service }) {
   );
 }
 
+const USAGE_LABELS: Record<string, string> = { disk_used: 'Espacio usado', disk_quota: 'Espacio contratado', traffic: 'Tráfico', mailboxes: 'Buzones', emails_sent: 'Correos enviados', users: 'Usuarios' };
+
+/** Formatea un consumo en MB a una unidad legible (MB/GB/TB). Otras unidades se muestran tal cual. */
+function fmtUsage(value: number, unit: string): string {
+  if (unit !== 'MB') return `${Number.isInteger(value) ? value : value.toFixed(1)} ${unit}`;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} TB`;
+  if (value >= 1024) return `${(value / 1024).toFixed(1)} GB`;
+  return `${Math.round(value)} MB`;
+}
+
+type UsageMetric = { metric: string; value: number; unit: string; measured_at: string | null };
+
+/** Consumo del servicio: barra de espacio usado/contratado y demás métricas públicas (último valor leído por API). */
+function UsageCard({ usage }: { usage?: UsageMetric[] }) {
+  if (!usage || usage.length === 0) return null;
+  const by = new Map(usage.map((m) => [m.metric, m]));
+  const used = by.get('disk_used');
+  const quota = by.get('disk_quota');
+  const pct = used && quota && quota.value > 0 ? Math.min(100, Math.round((used.value / quota.value) * 100)) : null;
+  const measuredAt = usage.find((m) => m.measured_at)?.measured_at ?? null;
+  const rest = usage.filter((m) => m.metric !== 'disk_used' && m.metric !== 'disk_quota');
+  const fill = pct !== null && pct >= 90 ? 'var(--danger)' : pct !== null && pct >= 75 ? 'var(--warn)' : 'var(--brand)';
+  return (
+    <Card title="Consumo" icon="server">
+      <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
+        {used && quota ? (
+          <div style={{ display: 'grid', gap: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 }}>
+              <span>Espacio en disco</span>
+              <span className="num">{fmtUsage(used.value, used.unit)} de {fmtUsage(quota.value, quota.unit)}{pct !== null ? ` · ${pct}%` : ''}</span>
+            </div>
+            {pct !== null ? (
+              <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: fill }} />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {rest.length ? <Kv cols="150px 1fr" rows={rest.map((m) => [USAGE_LABELS[m.metric] ?? m.metric, <span className="num">{fmtUsage(m.value, m.unit)}</span>])} /> : null}
+        {measuredAt ? <small className="sub">Actualizado: {fDay(measuredAt)}</small> : null}
+      </CardBody>
+    </Card>
+  );
+}
+
 function ServicePage({ id, back }: { id: string; back: () => void }) {
   const res = useLoad(() => hub.services.portalGet(id), [id]);
   const s = res.data;
@@ -704,6 +749,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
                 />
               </CardBody>
             </Card>
+            <UsageCard usage={s.usage} />
           </div>
           <div className="stack" style={{ display: 'grid', gap: 16 }}>
             <Card title="Tu plan" icon="receipt">

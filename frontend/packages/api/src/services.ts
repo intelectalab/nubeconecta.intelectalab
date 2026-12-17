@@ -50,6 +50,8 @@ export interface Service {
   cancelled_at: string | null;
   subscription: Subscription | null;
   history?: { from_status: ServiceStatus | null; to_status: ServiceStatus; reason?: string | null; trigger_source?: string; occurred_at: string }[];
+  /** Solo en el portal: consumo público (último valor leído por API). Vacío si el operador lo apagó o no hay datos. */
+  usage?: { metric: string; value: number; unit: string; measured_at: string | null }[];
   version: number;
   created_at: string;
   updated_at: string;
