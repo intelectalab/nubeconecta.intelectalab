@@ -16,14 +16,15 @@ use Illuminate\Support\Facades\DB;
  * Arma el mapa de servicios de un cliente (docs/00, M-MAP): proyectos, sus
  * componentes (nodos), las dependencias entre ellos (aristas) y la última
  * lectura de cada métrica. Vista de panel: incluye los componentes no visibles
- * al cliente. Todo se filtra por organización (scope global + comprobación del cliente).
+ * al cliente. Con `$customerView` (portal) solo viajan los proyectos activos, los componentes
+ * visibles y las métricas públicas. Todo se filtra por organización (scope global + comprobación del cliente).
  */
 final class ServiceMapBuilder
 {
     public function __construct(private readonly CurrentOrganization $organization) {}
 
     /** @return list<array<string, mixed>> */
-    public function forCustomer(string $customerId): array
+    public function forCustomer(string $customerId, bool $customerView = false): array
     {
         // El cliente se valida por consulta directa: no se importan modelos de Customers.
         $exists = DB::table('customers')
@@ -36,12 +37,14 @@ final class ServiceMapBuilder
         }
 
         $projects = ClientProject::query()->where('customer_id', $customerId)
+            ->when($customerView, fn ($q) => $q->where('status', 'active'))
             ->orderBy('name')->get();
         if ($projects->isEmpty()) {
             return [];
         }
 
         $components = ProjectComponent::query()->whereIn('client_project_id', $projects->modelKeys())
+            ->when($customerView, fn ($q) => $q->where('visible_to_customer', true))
             ->orderBy('sort_order')->orderBy('public_label')->get();
         $ids = $components->modelKeys();
 
@@ -49,7 +52,9 @@ final class ServiceMapBuilder
             ->whereIn('from_component_id', $ids)->whereIn('to_component_id', $ids)->get();
 
         $metrics = $ids === [] ? collect() : ComponentMetric::query()
-            ->whereIn('project_component_id', $ids)->orderByDesc('measured_at')->get()
+            ->whereIn('project_component_id', $ids)
+            ->when($customerView, fn ($q) => $q->where('is_public', true))
+            ->orderByDesc('measured_at')->get()
             ->unique(fn (ComponentMetric $m): string => $m->project_component_id.'|'.$m->metric)
             ->groupBy('project_component_id');
 
