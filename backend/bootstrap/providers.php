@@ -33,4 +33,5 @@ return [
     App\Modules\Automation\AutomationServiceProvider::class,
     App\Modules\Blog\BlogServiceProvider::class,
     App\Modules\Dashboard\DashboardServiceProvider::class,
+    App\Modules\ServiceMap\ServiceMapServiceProvider::class,
 ];
