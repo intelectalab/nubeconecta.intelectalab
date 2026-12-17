@@ -11,14 +11,6 @@ import { AppProvider, useApp } from './app/context';
 import { navCounts, useLiveNavCounts } from './app/navCounts';
 import { Palette } from './app/Palette';
 import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } from './app/routeMeta';
-
-/** Rutas que, además de la matriz de rol, exigen un permiso concreto para salir en el menú. */
-const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view', 'mi-sitio': 'web_connector.my_site.view', plataforma: 'tenancy.tenant.view', 'mi-soporte': 'tenancy.tenant_support_ticket.view', conciliacion: 'billing.payment.view', alertas: 'monitoring.alert.view' };
-
-/** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
-const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
-/** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
-const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
@@ -29,7 +21,6 @@ import { Icon, LogoMark } from './components/Icon';
 import { overlayOpen } from './components/Modal';
 import { PageSkeleton } from './components/ui';
 import { ViewBoundary } from './components/ViewBoundary';
-import { ROLE_NAMES } from './data/config';
 import { AuthGate } from './auth/AuthGate';
 import { DEMO_MODE } from './auth/client';
 import { initials, useSession } from './auth/session';
@@ -37,7 +28,7 @@ import { hub } from './auth/client';
 import type { Attention, UserNotification } from '@hub/api';
 import { filterParam } from './app/filterParam';
 import { LIVE, useCan, useLoad } from './views/pages/clientes/shared';
-import type { BrandFilter, CurView, RoleName } from './data/types';
+import type { BrandFilter, CurView } from './data/types';
 
 interface BellItem {
   key: string;
@@ -129,7 +120,7 @@ function Shell() {
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
-  const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, role, setRole, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
+  const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
 
   // Publica los nombres de marca reales al contexto para que cualquier vista
   // resuelva el nombre por id (el filtro global usa ids reales, no claves demo).
@@ -277,11 +268,6 @@ function Shell() {
       return n;
     });
   };
-  const changeRole = (r: RoleName) => {
-    setPop(null);
-    setRole(r);
-  };
-
   const liveCounts = useLiveNavCounts([route, dataVersion]);
   const counts = useMemo(() => ({ ...navCounts(brand), ...liveCounts }), [brand, dataVersion, liveCounts]);
   const bellItems = useMemo<BellItem[]>(() => {
@@ -448,7 +434,7 @@ function Shell() {
               <span className="avatar">{initials(me.name)}</span>
               <span className="who">
                 <b>{me.name}</b>
-                <small>{me.roles[0]?.name ?? role}</small>
+                <small>{me.roles[0]?.name ?? (session.demo ? 'Administrador' : 'Personal')}</small>
               </span>
             </button>
             <div className={`pop umenu${pop === 'user' ? ' open' : ''}`} style={{ width: 'min(270px,calc(100vw - 24px))' }}>
@@ -459,16 +445,10 @@ function Shell() {
                     <small>{me.email}</small>
                     {session.demo ? <small>Modo demo (sin backend)</small> : null}
                   </div>
-                  <div className="ttl" id="rolTtl">
-                    Rol activo (vista previa)
-                  </div>
-                  <div role="radiogroup" aria-labelledby="rolTtl">
-                    {ROLE_NAMES.map((r, i) => (
-                      <button key={r} type="button" className="mi" role="radio" aria-checked={role === r} autoFocus={i === 0} onClick={() => changeRole(r)}>
-                        <i className="rdot" />
-                        {r}
-                      </button>
-                    ))}
+                  <div className="ttl">{me.roles.length > 1 ? 'Tus roles' : 'Tu rol'}</div>
+                  <div className="who" style={{ padding: '0 10px 6px' }}>
+                    <b>{me.roles.length ? me.roles.map((r) => r.name).join(', ') : session.demo ? 'Administrador (demo)' : 'Personal'}</b>
+                    <small>Tu menú muestra solo las pantallas que tu rol permite.</small>
                   </div>
                   <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
                     <a className="mi" href={PORTAL_URL} target="_blank" rel="noopener">
@@ -539,13 +519,9 @@ function Shell() {
             </a>
           </div>
           {GROUPS.map((g) => {
-            // Gateo por tipo de organización: Plataforma solo al operador; Mi sitio /
-            // Mi suscripción / Soporte NubeConecta solo al inquilino. Si no se conoce el
-            // kind (p. ej. modo demo), no se filtra por kind. El backend ya aplica permisos.
-            const orgKind = me.organization?.kind;
-            const kindOk = (k: RouteId) => !orgKind
-              || (OPERATOR_ONLY.has(k) ? orgKind === 'operator' : TENANT_ONLY.has(k) ? orgKind === 'tenant' : true);
-            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k) && kindOk(k) && (!ROUTE_CAN[k] || can(ROUTE_CAN[k]!)));
+            // allowed() oculta por permiso real de /me + tipo de organización (operador
+            // vs. inquilino). Solo oculta: el backend aplica el permiso en cada acción.
+            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k));
             if (!items.length) return null;
             const hasAct = items.some(activeOf);
             const col = navCol.has(g) && !hasAct;

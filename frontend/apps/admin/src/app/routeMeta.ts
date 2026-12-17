@@ -81,6 +81,84 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
 export const ROUTE_IDS = Object.keys(ROUTE_META) as RouteId[];
 export const isRouteId = (r: string): r is RouteId => Object.prototype.hasOwnProperty.call(ROUTE_META, r);
 
+/**
+ * Permiso de vista (x-permission del backend) que exige cada ruta para salir en el
+ * menú y en el buscador, y para poder navegar a ella. Es solo ocultamiento: el
+ * backend aplica el permiso en cada acción (policy) y el aislamiento por
+ * organización por debajo (CLAUDE.md regla 4). Las rutas sin entrada (Inicio y Mi
+ * suscripción) no exigen permiso propio: Inicio es común a todo el personal y Mi
+ * suscripción se controla por tipo de organización (abajo). Los códigos salen de
+ * database/seeds/permissions.json; el seeder los expande desde los comodines del
+ * rol, así que la comprobación es por igualdad exacta contra /me.permissions.
+ */
+export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
+  kpi: 'dashboard.kpi.view',
+  clientes: 'customers.customer.view',
+  cliente: 'customers.customer.view',
+  kpid: 'dashboard.kpi.view',
+  dominios: 'domains.domain.view',
+  pedidos: 'orders.order.view',
+  servicios: 'services.service.view',
+  tareas: 'work.task.view',
+  crm: 'sales.lead.view',
+  solicitudes: 'web_connector.form_submission.view',
+  cotizaciones: 'sales.quote.view',
+  contratos: 'contracts.contract.view',
+  catalogo: 'catalog.product.view',
+  cobranza: 'billing.dunning_event.view',
+  facturas: 'billing.invoice.view',
+  conciliacion: 'billing.payment.view',
+  reportes: 'finance.profitability.view',
+  tickets: 'helpdesk.ticket.view',
+  macros: 'helpdesk.macro.view',
+  reclamos: 'complaints.complaint.view',
+  privacidad: 'complaints.privacy_request.view',
+  ayuda: 'helpdesk.kb_article.view',
+  blog: 'blog.post.view',
+  infra: 'inventory.resource.view',
+  monitoreo: 'monitoring.monitor.view',
+  alertas: 'monitoring.alert.view',
+  proveedores: 'providers.provider.view',
+  'servicios-externos': 'providers.provider_account.view',
+  cloud: 'cloud.cloud_account.view',
+  correo: 'mail.mail_service.view',
+  boveda: 'vault.secret.view',
+  respaldos: 'monitoring.backup_run.view',
+  wp: 'web_connector.site.view',
+  'mi-sitio': 'web_connector.my_site.view',
+  plataforma: 'tenancy.tenant.view',
+  'mi-soporte': 'tenancy.tenant_support_ticket.view',
+  ajustes: 'settings.setting.view',
+  apariencia: 'brands.theme.view',
+  'acceso-portal': 'settings.setting.view',
+  plantillas: 'automation.notification_template.view',
+  seguridad: 'identity.security_policy.view',
+  roles: 'identity.role.view',
+  actividad: 'identity.audit_event.view',
+};
+
+/** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
+export const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
+/** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
+export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
+
+/**
+ * ¿El usuario puede ver la ruta en el menú y navegar a ella? Función pura (sin
+ * React) para poder probarla: oculta por el permiso de vista real (ROUTE_PERM
+ * contra /me.permissions) y por el tipo de organización. En modo demo no filtra.
+ * Es SOLO ocultamiento de interfaz; el backend aplica el permiso en cada acción.
+ */
+export function routeAllowed(
+  r: RouteId,
+  ctx: { permissions: readonly string[]; orgKind?: 'operator' | 'tenant' | null; demo?: boolean },
+): boolean {
+  if (ctx.demo) return true;
+  if (OPERATOR_ONLY.has(r) && ctx.orgKind !== 'operator') return false;
+  if (TENANT_ONLY.has(r) && ctx.orgKind !== 'tenant') return false;
+  const need = ROUTE_PERM[r];
+  return !need || ctx.permissions.includes(need);
+}
+
 /** Construye el hash de una ruta: href('cliente','CL-1001') => '#cliente/CL-1001'. */
 export const href = (route: RouteId, param?: string | null): string => '#' + route + (param ? '/' + encodeURIComponent(param) : '');
 

@@ -1,19 +1,19 @@
 /**
- * Contexto global del panel: marca, moneda, rol simulado, tema, navegación por
- * hash, toasts, versión de datos (refresh) y diálogos imperativos.
+ * Contexto global del panel: marca, moneda, acceso por permiso real, tema,
+ * navegación por hash, toasts, versión de datos (refresh) y diálogos imperativos.
  *
  * Uso típico en una vista:
  *
- *   const { brand, role, navigate, toast, refresh, dialogs } = useApp();
+ *   const { brand, allowed, navigate, toast, refresh, dialogs } = useApp();
  *   const m = useMoney();                 // m.money(v, 'PEN'), m.dual(pair)…
  *   …mutar datos en memoria…; refresh(); toast('Pago registrado', 'F001-…');
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { roleAllows } from '../data/config';
 import { conv, dualMoneyText, money as fmtMoney, moneyRaw, NF0, NF2, SYM, TC } from '../data/format';
 import { BR } from '../data';
 import type { BrandFilter, BrandId, Cur, CurView, MoneyPair, RoleName } from '../data/types';
-import { href as mkHref, parseHash, ROUTE_META, type RouteId } from './routeMeta';
+import { href as mkHref, parseHash, ROUTE_META, routeAllowed, type RouteId } from './routeMeta';
+import { useSession } from '../auth/session';
 import { lsGet, lsSet } from './storage';
 
 /* ---------- Toasts ---------- */
@@ -106,10 +106,17 @@ export interface AppState {
   /** Moneda de visualización */
   cur: CurView;
   setCur: (c: CurView) => void;
-  /** Rol simulado (vista previa de permisos) */
+  /**
+   * Solo para el panel de indicadores: filtra qué grupos de KPI se muestran
+   * (kGroups). No controla acceso; el acceso real lo da `allowed` por permiso.
+   */
   role: RoleName;
-  setRole: (r: RoleName) => void;
-  /** ¿El rol actual puede ver la ruta? */
+  /**
+   * ¿El usuario puede ver la ruta? Se calcula con los permisos reales de
+   * /me.permissions (el permiso de vista de cada ruta, ver ROUTE_PERM) y el tipo
+   * de organización (operador vs. inquilino). Es solo ocultamiento de la interfaz:
+   * el backend aplica el permiso en cada acción. En modo demo no filtra.
+   */
   allowed: (r: RouteId) => boolean;
   theme: Theme;
   toggleTheme: () => void;
@@ -150,10 +157,10 @@ function initialTheme(): Theme {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const session = useSession();
   const [brand, setBrand] = useState<BrandFilter>('all');
   const [brandNames, setBrandNames] = useState<Record<string, string>>({});
   const [cur, setCur] = useState<CurView>('orig');
-  const [role, setRoleS] = useState<RoleName>('Administrador');
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [explicitTheme, setExplicitTheme] = useState<boolean>(() => {
     const t = lsGet('nc.theme');
@@ -164,8 +171,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const toastId = useRef(0);
-  const roleRef = useRef(role);
-  roleRef.current = role;
+
+  // Acceso por permiso real + tipo de organización (solo oculta; el backend aplica
+  // el permiso en cada acción). En modo demo no se filtra.
+  const orgKind = session.user.organization?.kind;
+  const perms = session.user.permissions;
+  const allowed = useCallback(
+    (r: RouteId): boolean => routeAllowed(r, { permissions: perms, orgKind, demo: session.demo }),
+    [session.demo, orgKind, perms],
+  );
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
 
   const dismissToast = useCallback((id: number) => setToasts((l) => l.filter((x) => x.id !== id)), []);
   const toast = useCallback(
@@ -210,8 +226,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setLoc((l) => ({ route: 'inicio', param: null, n: l.n + 1 }));
       return;
     }
-    if (!roleAllows(roleRef.current, p.route)) {
-      toast('Acceso restringido', `El rol ${roleRef.current} no tiene acceso a ${ROUTE_META[p.route].t}.`, 'warn');
+    if (!allowedRef.current(p.route)) {
+      toast('Acceso restringido', `No tienes permiso para ver ${ROUTE_META[p.route].t}.`, 'warn');
       history.replaceState(null, '', '#inicio');
       setLoc((l) => ({ route: 'inicio', param: null, n: l.n + 1 }));
       return;
@@ -232,19 +248,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [applyHash],
   );
   const openClient = useCallback((cid: string) => navigate('cliente', cid), [navigate]);
-
-  /* Rol */
-  const setRole = useCallback(
-    (r: RoleName) => {
-      setRoleS(r);
-      roleRef.current = r;
-      toast('Rol cambiado', `Vista previa como ${r}. El menú muestra solo las pantallas permitidas.`, 'info');
-      const p = parseHash(location.hash);
-      if (p && !roleAllows(r, p.route)) navigate('inicio');
-    },
-    [toast, navigate],
-  );
-  const allowed = useCallback((r: RouteId) => roleAllows(role, r), [role]);
 
   const refresh = useCallback(() => setDataVersion((v) => v + 1), []);
 
@@ -268,11 +271,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(
     () => ({
-      brand, setBrand, brandNames, setBrandNames, brandName, cur, setCur, role, setRole, allowed, theme, toggleTheme,
+      brand, setBrand, brandNames, setBrandNames, brandName, cur, setCur, role: 'Administrador', allowed, theme, toggleTheme,
       route: loc.route, param: loc.param, navSeq: loc.n, navigate, href: mkHref, openClient,
       dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog,
     }),
-    [brand, brandNames, brandName, cur, role, setRole, allowed, theme, toggleTheme, loc, navigate, openClient, dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog],
+    [brand, brandNames, brandName, cur, allowed, theme, toggleTheme, loc, navigate, openClient, dataVersion, refresh, toasts, toast, dismissToast, dialogs, dialog],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
