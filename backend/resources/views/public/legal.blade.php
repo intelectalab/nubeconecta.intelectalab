@@ -16,6 +16,13 @@
                     @foreach($block['paragraphs'] ?? [] as $p)
                         <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">{{ $p }}</p>
                     @endforeach
+                    @if(!empty($block['items']))
+                        <ul class="flex flex-col gap-1.5 pl-5 list-disc font-body-md text-body-md text-on-surface-variant leading-relaxed marker:text-primary-container">
+                            @foreach($block['items'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
                     @if(!empty($block['definitions']))
                         <dl class="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
                             @foreach($block['definitions'] as $term => $def)

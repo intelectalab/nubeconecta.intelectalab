@@ -287,7 +287,7 @@ final class LandingController
         }
     }
 
-    // --- Páginas legales (copia provisional hasta la revisión legal) --------
+    // --- Páginas legales --------------------------------------------------
 
     private function contactEmail(): string
     {
@@ -300,35 +300,139 @@ final class LandingController
         return view('public.legal', ['pageTitle' => $title, 'lead' => $lead, 'blocks' => $blocks]);
     }
 
+    /** Responsable legal (razón social, RUC, marca) desde la entidad emisora de la marca comercial. */
+    private function legalProvider(): array
+    {
+        $this->useOperatorOrganization();
+        $info = $this->providerInfo($this->commercialBrand());
+
+        return [
+            'name' => $info['legal_name'] ?? 'NubeConecta',
+            'ruc' => $info['tax_id'],
+            'brand' => $info['brand_name'],
+        ];
+    }
+
     public function privacidad(): View
     {
+        $p = $this->legalProvider();
         $mail = $this->contactEmail();
+        $responsable = $p['name'].($p['ruc'] ? ', RUC '.$p['ruc'] : '');
 
         return $this->legal(
             'Política de privacidad',
-            'Estamos finalizando la revisión legal de nuestra política de privacidad. El texto definitivo se publicará en esta página.',
-            [[
-                'heading' => 'Tus datos personales (Ley N.° 29733)',
-                'paragraphs' => ["Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición (ARCO) sobre tus datos personales escribiéndonos a {$mail} e indicando tu solicitud, nombre completo, tipo y número de documento. Verificaremos tu identidad y te responderemos dentro del plazo legal."],
-            ]],
+            'Esta política explica cómo tratamos tus datos personales conforme a la Ley N.° 29733 y su Reglamento (D.S. 016-2024-JUS). Última actualización: 17 de diciembre de 2026.',
+            [
+                ['heading' => 'Responsable del tratamiento', 'paragraphs' => [
+                    $responsable.', titular de la marca '.$p['brand'].'. Para cualquier asunto sobre tus datos personales, escríbenos a '.$mail.'.',
+                ]],
+                ['heading' => 'Qué datos tratamos', 'items' => [
+                    'Datos de registro y contacto: nombre, correo, teléfono, empresa y documento fiscal.',
+                    'Datos de uso de la plataforma y de facturación de tu suscripción.',
+                    'Datos de pago: los procesa nuestra pasarela de pagos; no almacenamos los datos de tu tarjeta.',
+                ]],
+                ['heading' => 'Para qué los usamos', 'paragraphs' => ['Tratamos tus datos para:'], 'items' => [
+                    'prestar y administrar el servicio;',
+                    'emitir comprobantes y gestionar el cobro;',
+                    'brindar soporte y atender tus solicitudes;',
+                    'enviarte comunicaciones sobre el servicio;',
+                    'cumplir obligaciones legales, tributarias y contables.',
+                ]],
+                ['paragraphs' => ['La base legal es la ejecución del contrato de servicio y, cuando corresponda, tu consentimiento.']],
+                ['heading' => 'Con quién los compartimos', 'paragraphs' => [
+                    'Compartimos datos solo con proveedores que nos ayudan a operar, limitados a lo necesario y bajo obligación de confidencialidad: la pasarela de pagos, el servicio de envío de correo y el alojamiento en la nube. No vendemos tus datos personales.',
+                ]],
+                ['heading' => 'Cuánto tiempo los conservamos', 'paragraphs' => [
+                    'Conservamos tus datos mientras tengas una cuenta y durante los plazos que exijan las normas tributarias y contables. Luego los eliminamos o anonimizamos.',
+                ]],
+                ['heading' => 'Tus derechos', 'paragraphs' => [
+                    'Puedes ejercer tus derechos de acceso, rectificación, cancelación y oposición (ARCO), además de los de información y portabilidad que reconoce la ley. Para ello escríbenos a '.$mail.' indicando tu solicitud, nombres completos y tipo y número de documento; verificaremos tu identidad y te responderemos dentro del plazo legal. También puedes acudir a la Autoridad Nacional de Protección de Datos Personales.',
+                ]],
+                ['heading' => 'Seguridad', 'paragraphs' => [
+                    'Aplicamos medidas técnicas y organizativas razonables para proteger tus datos, incluido el cifrado de credenciales y el acceso restringido por roles.',
+                ]],
+                ['heading' => 'Cambios', 'paragraphs' => [
+                    'Podemos actualizar esta política. Publicaremos aquí la versión vigente y, si el cambio es relevante, te avisaremos.',
+                ]],
+            ],
         );
     }
 
     public function terminos(): View
     {
+        $p = $this->legalProvider();
+        $mail = $this->contactEmail();
+        $responsable = $p['name'].($p['ruc'] ? ' (RUC '.$p['ruc'].')' : '');
+
         return $this->legal(
             'Términos y condiciones',
-            'Estamos finalizando la revisión legal de nuestros términos. El texto definitivo se publicará en esta página.',
-            [['paragraphs' => ["Para consultas sobre el servicio mientras tanto, escríbenos a {$this->contactEmail()}."]]],
+            'Estos términos regulan el uso de la plataforma '.$p['brand'].', un servicio de software por suscripción ofrecido por '.$responsable.'. Al crear una cuenta o usar el servicio, los aceptas. Última actualización: 17 de diciembre de 2026.',
+            [
+                ['heading' => 'Qué es '.$p['brand'], 'paragraphs' => [
+                    $p['brand'].' es una plataforma en línea (software como servicio) para vender y administrar hosting, dominios y servicios con tu propia marca. La infraestructura (servidores, hosting y dominios) la provee de forma independiente el proveedor que elijas; '.$p['brand'].' es el software de gestión, no el proveedor de esa infraestructura.',
+                ]],
+                ['heading' => 'Tu cuenta', 'paragraphs' => [
+                    'Debes brindar datos veraces y mantener la confidencialidad de tus credenciales. Eres responsable de la actividad que ocurra en tu cuenta.',
+                ]],
+                ['heading' => 'Prueba, planes y facturación', 'paragraphs' => [
+                    'Ofrecemos una prueba de 14 días sin tarjeta. Al terminar, eliges un plan. Los precios se muestran en soles o dólares y los impuestos aplican según ley. La suscripción se renueva automáticamente por el periodo elegido (mensual o anual) salvo que la canceles antes; emitimos el comprobante electrónico correspondiente.',
+                ]],
+                ['heading' => 'Uso aceptable', 'paragraphs' => ['Al usar el servicio te comprometes a:'], 'items' => [
+                    'no emplearlo para fines ilícitos ni para vulnerar derechos de terceros;',
+                    'no intentar dañar, sobrecargar ni acceder indebidamente a la plataforma;',
+                    'cumplir las leyes aplicables a tu actividad y a la de tus clientes.',
+                ]],
+                ['paragraphs' => ['Podemos suspender o cerrar cuentas por incumplimiento de estos términos o por falta de pago, con aviso previo cuando corresponda.']],
+                ['heading' => 'Tus datos y contenidos', 'paragraphs' => [
+                    'Los datos y contenidos que cargas en la plataforma son tuyos. Puedes exportarlos y, al terminar la relación, podrás recuperarlos durante un periodo razonable antes de su eliminación.',
+                ]],
+                ['heading' => 'Disponibilidad y responsabilidad', 'paragraphs' => [
+                    'Hacemos esfuerzos razonables por mantener el servicio disponible, pero no garantizamos que sea ininterrumpido. En los límites que permita la ley, no respondemos por fallas de servicios de terceros (como tu proveedor de infraestructura) ni por daños indirectos.',
+                ]],
+                ['heading' => 'Propiedad intelectual', 'paragraphs' => [
+                    'La plataforma, su software y sus marcas nos pertenecen. Mientras tu suscripción esté vigente, te otorgamos una licencia de uso limitada, no exclusiva e intransferible.',
+                ]],
+                ['heading' => 'Ley aplicable y reclamos', 'paragraphs' => [
+                    'Estos términos se rigen por las leyes de la República del Perú. Ante cualquier reclamo puedes usar nuestro Libro de Reclamaciones o acudir al Indecopi. Para consultas, escríbenos a '.$mail.'.',
+                ]],
+                ['heading' => 'Cambios', 'paragraphs' => [
+                    'Podemos modificar estos términos. Publicaremos aquí la versión vigente y te avisaremos los cambios relevantes.',
+                ]],
+            ],
         );
     }
 
     public function reembolsos(): View
     {
+        $p = $this->legalProvider();
+        $mail = $this->contactEmail();
+
         return $this->legal(
             'Reembolsos y cancelaciones',
-            'Estamos finalizando la revisión legal de nuestra política de reembolsos y cancelaciones. El texto definitivo se publicará en esta página.',
-            [['paragraphs' => ["Para solicitudes de reembolso o cancelación, escríbenos a {$this->contactEmail()} con los datos de tu suscripción."]]],
+            'Cómo funcionan las cancelaciones y los reembolsos de tu suscripción a '.$p['brand'].'. Última actualización: 17 de diciembre de 2026.',
+            [
+                ['heading' => 'Prueba gratuita', 'paragraphs' => [
+                    'La prueba de 14 días no tiene costo. Si no continúas, no se te cobra nada.',
+                ]],
+                ['heading' => 'Cancelación', 'paragraphs' => [
+                    'Puedes cancelar tu suscripción cuando quieras desde tu panel o escribiéndonos a '.$mail.'. La cancelación surte efecto al final del periodo ya pagado; conservas el acceso hasta esa fecha.',
+                ]],
+                ['heading' => 'Suscripción mensual', 'paragraphs' => [
+                    'Al cancelar no se cobra el mes siguiente. El mes en curso no se reembolsa, por tratarse de un servicio ya prestado.',
+                ]],
+                ['heading' => 'Suscripción anual', 'paragraphs' => [
+                    'Si cancelas dentro de los primeros 7 días del cobro anual y no has hecho un uso sustancial del servicio, puedes solicitar el reembolso de ese periodo. Pasado ese plazo, la cancelación aplica al final del año contratado.',
+                ]],
+                ['heading' => 'Cómo hacemos los reembolsos', 'paragraphs' => [
+                    'Los reembolsos se realizan por el mismo medio de pago con que se hizo la compra, dentro de los plazos de la pasarela.',
+                ]],
+                ['heading' => 'Servicios de terceros', 'paragraphs' => [
+                    'Los cargos de infraestructura contratada con proveedores externos se rigen por las políticas de reembolso de ese proveedor, no por esta.',
+                ]],
+                ['heading' => 'Tus derechos como consumidor', 'paragraphs' => [
+                    'Esta política no limita los derechos que te reconoce el Código de Protección y Defensa del Consumidor (Ley N.° 29571).',
+                ]],
+            ],
         );
     }
 

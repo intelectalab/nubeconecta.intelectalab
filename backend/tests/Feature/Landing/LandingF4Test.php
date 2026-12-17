@@ -37,6 +37,16 @@ final class LandingF4Test extends IdentityTestCase
             ->assertSee('name="complaint_type"', false);
     }
 
+    public function test_legal_pages_are_final_not_provisional(): void
+    {
+        $this->get('/politica-de-privacidad')->assertOk()
+            ->assertSee('Responsable del tratamiento')->assertSee('Tus derechos')->assertDontSee('revisión legal');
+        $this->get('/terminos-y-condiciones')->assertOk()
+            ->assertSee('Ley aplicable y reclamos')->assertDontSee('revisión legal');
+        $this->get('/reembolsos-y-cancelaciones')->assertOk()
+            ->assertSee('Suscripción anual')->assertDontSee('revisión legal');
+    }
+
     public function test_old_wordpress_urls_redirect_301(): void
     {
         $ap = rtrim((string) (config('hub.commercial.alojamientoplus_url') ?: 'https://alojamientoplus.com'), '/');
