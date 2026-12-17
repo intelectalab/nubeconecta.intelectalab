@@ -50,7 +50,7 @@
                 </div>
             </div>
             <div class="flex items-center gap-space-sm sm:gap-space-md shrink-0">
-                <a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" href="{{ $portalUrl ?? '/portal/' }}">Iniciar sesión</a>
+                <a class="hidden sm:inline-block font-body-md text-body-md font-medium text-on-surface hover:text-primary-container transition-colors" href="/admin/">Iniciar sesión</a>
                 <a class="h-10 sm:h-12 px-3.5 sm:px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-sm sm:font-body-md text-body-sm sm:text-body-md font-semibold flex items-center justify-center whitespace-nowrap transition-colors shadow-[0_4px_12px_rgba(0,86,178,0.2)] active:scale-[0.99]" href="{{ route('landing.registro') }}">Prueba gratis</a>
                 <label for="navToggle" aria-label="Abrir menú" class="xl:hidden w-11 h-11 -mr-1 rounded-xl flex items-center justify-center text-on-surface hover:bg-surface-container-low cursor-pointer transition-colors">
                     <span class="material-symbols-outlined text-[26px] peer-checked:hidden">menu</span>
@@ -73,7 +73,7 @@
             <a class="py-3 px-2 rounded-lg hover:bg-surface-container-low font-body-md text-body-md text-on-surface" href="{{ route('landing.blog') }}">Blog</a>
             <a class="py-3 px-2 rounded-lg hover:bg-surface-container-low font-body-md text-body-md text-on-surface" href="{{ route('landing.ayuda') }}">Ayuda</a>
             <div class="h-px bg-surface-container my-2"></div>
-            <a class="py-3 px-2 rounded-lg hover:bg-surface-container-low font-body-md text-body-md font-medium text-on-surface" href="{{ $portalUrl ?? '/portal/' }}">Iniciar sesión</a>
+            <a class="py-3 px-2 rounded-lg hover:bg-surface-container-low font-body-md text-body-md font-medium text-on-surface" href="/admin/">Iniciar sesión</a>
             <a class="mt-1 mb-1 h-12 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold flex items-center justify-center transition-colors" href="{{ route('landing.registro') }}">Prueba gratis</a>
         </div>
     </nav>

@@ -14,6 +14,11 @@ import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } fro
 
 /** Rutas que, además de la matriz de rol, exigen un permiso concreto para salir en el menú. */
 const ROUTE_CAN: Partial<Record<RouteId, string>> = { actividad: 'identity.audit_event.view', 'mi-sitio': 'web_connector.my_site.view', plataforma: 'tenancy.tenant.view', 'mi-soporte': 'tenancy.tenant_support_ticket.view', conciliacion: 'billing.payment.view', alertas: 'monitoring.alert.view' };
+
+/** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
+const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
+/** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
+const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
 import { VIEWS } from './app/routes';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
@@ -534,7 +539,13 @@ function Shell() {
             </a>
           </div>
           {GROUPS.map((g) => {
-            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k) && (!ROUTE_CAN[k] || can(ROUTE_CAN[k]!)));
+            // Gateo por tipo de organización: Plataforma solo al operador; Mi sitio /
+            // Mi suscripción / Soporte NubeConecta solo al inquilino. Si no se conoce el
+            // kind (p. ej. modo demo), no se filtra por kind. El backend ya aplica permisos.
+            const orgKind = me.organization?.kind;
+            const kindOk = (k: RouteId) => !orgKind
+              || (OPERATOR_ONLY.has(k) ? orgKind === 'operator' : TENANT_ONLY.has(k) ? orgKind === 'tenant' : true);
+            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k) && kindOk(k) && (!ROUTE_CAN[k] || can(ROUTE_CAN[k]!)));
             if (!items.length) return null;
             const hasAct = items.some(activeOf);
             const col = navCol.has(g) && !hasAct;

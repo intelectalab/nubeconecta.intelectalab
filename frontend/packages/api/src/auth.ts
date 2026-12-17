@@ -40,6 +40,8 @@ export interface User {
 export interface Me extends User {
   roles: UserRole[];
   permissions: string[];
+  /** Organización de la sesión: separa menús de operador vs inquilino. null si no se resolvió. */
+  organization?: { id: string; name: string; kind: 'operator' | 'tenant'; is_operator: boolean } | null;
   mfa: {
     enabled: boolean;
     method: MfaMethod | null;

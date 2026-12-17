@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Http\Controllers;
 
 use App\Models\User;
 use App\Modules\Identity\Http\Resources\UserResource;
+use App\Modules\Identity\Models\Organization;
 use App\Modules\Identity\Services\AuthSessionManager;
 use App\Modules\Identity\Services\LoginService;
 use App\Modules\Identity\Services\MfaService;
@@ -195,9 +196,19 @@ final class AuthController
     private function mePayload(User $user, Request $request): array
     {
         $required = $this->policy->mfaRequiredFor($user);
+        $org = Organization::query()->find($user->organization_id);
 
         return (new UserResource($user->load('roles')))->resolve() + [
             'permissions' => $user->permissionCodes(),
+            // La organización de la sesión: separa menús de operador (Plataforma) de los
+            // del inquilino (Mi sitio, Mi suscripción, Soporte NubeConecta). El backend ya
+            // aplica permisos/policies; el frontend solo oculta lo que no corresponde.
+            'organization' => $org === null ? null : [
+                'id' => $org->id,
+                'name' => $org->name,
+                'kind' => $org->kind,
+                'is_operator' => (bool) $org->is_operator,
+            ],
             'mfa' => [
                 'enabled' => $user->hasMfa(),
                 'method' => $user->mfa_method,
