@@ -30,5 +30,6 @@ return [
     App\Modules\Notifications\NotificationsServiceProvider::class,
     App\Modules\Tenancy\TenancyServiceProvider::class,
     App\Modules\Vault\VaultServiceProvider::class,
+    App\Modules\Automation\AutomationServiceProvider::class,
     App\Modules\Blog\BlogServiceProvider::class,
 ];
