@@ -51601,16 +51601,27 @@ components:
       properties:
         reason_code:
           type: string
+          description: Motivo del catálogo SUNAT 09 (crédito) o 10 (débito), p. ej. "01".
         reason:
           type: string
         items:
           type: array
+          description: Líneas de la nota (importes en céntimos; moneda e IGV del comprobante corregido). Opcional solo en las notas de crédito de motivo total (01, 06), que acreditan las líneas del comprobante.
           items:
-            $ref: '#/components/schemas/InvoiceItem'
+            type: object
+            properties:
+              description:
+                type: string
+              quantity:
+                type: number
+              unit_price_minor:
+                type: integer
+            required:
+            - description
+            - unit_price_minor
       required:
       - reason_code
       - reason
-      - items
     NotificationDelivery:
       type: object
       description: Aviso enviado (solo inserción; estados de entrega en notification_delivery_events).

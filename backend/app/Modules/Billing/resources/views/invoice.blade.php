@@ -94,6 +94,9 @@
         </tr>
     </table>
 
+    @if (! empty($doc['reference']))
+        <div class="issuer-meta" style="margin:10px 0">Documento que modifica: {{ $doc['reference']['full_number'] }}@if ($doc['reference']['issue_date']) ({{ $doc['reference']['issue_date'] }})@endif — Motivo: {{ $doc['reference']['reason'] }}</div>
+    @endif
     @if ($draft)
         <div class="banner draft">BORRADOR — sin serie ni número, sin valor fiscal.</div>
     @endif

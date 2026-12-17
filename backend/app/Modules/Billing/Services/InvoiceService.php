@@ -505,7 +505,15 @@ final class InvoiceService
         $customer = $invoice->customer;
         $taxable = $invoice->items->where('tax_minor', '>', 0)->sum('subtotal_minor');
 
+        $reference = null;
+        if ($invoice->references_invoice_id !== null) {
+            $ref = Invoice::query()->find($invoice->references_invoice_id);
+            $reference = ['type' => $ref?->type, 'full_number' => $ref?->fullNumber(), 'issue_date' => $ref?->issue_date?->toDateString(),
+                'reason_code' => $invoice->custom['note_reason_code'] ?? null, 'reason' => $invoice->note_reason];
+        }
+
         return [
+            'reference' => $reference,
             'id' => $invoice->id, 'type' => $invoice->type, 'type_label' => $this->typeLabel($invoice->type),
             'series' => $invoice->series, 'number' => $invoice->number, 'full_number' => $invoice->fullNumber(),
             'issue_date' => $invoice->issue_date?->toDateString(), 'due_date' => $invoice->due_date?->toDateString(),
