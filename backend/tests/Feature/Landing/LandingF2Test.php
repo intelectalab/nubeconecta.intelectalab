@@ -142,9 +142,14 @@ final class LandingF2Test extends IdentityTestCase
     public function test_ayuda_articulo_public_ok_and_sanitized_internal_404(): void
     {
         $html = $this->get('/ayuda/crear-factura')->assertOk()->assertSee('Paso uno')->getContent();
-        $this->assertStringNotContainsString('<script', $html);
-        $this->assertStringNotContainsString('onclick', $html);
-        $this->assertStringNotContainsString('javascript:', $html);
+        // El saneado XSS se verifica sobre el cuerpo del artículo (<article>…</article>, que
+        // contiene {!! $body !!}), no sobre todo el documento: el layout global incluye
+        // legítimamente el script del banner de cookies, fuera del <article>.
+        $start = strpos($html, '<article');
+        $article = substr($html, $start, strpos($html, '</article>') - $start);
+        $this->assertStringNotContainsString('<script', $article);
+        $this->assertStringNotContainsString('onclick', $article);
+        $this->assertStringNotContainsString('javascript:', $article);
 
         $this->get('/ayuda/nota-interna')->assertNotFound();
         $this->get('/ayuda/no-existe')->assertNotFound();
