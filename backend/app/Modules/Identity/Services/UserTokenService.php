@@ -58,8 +58,11 @@ final class UserTokenService
         if (strtotime((string) $row->expires_at) <= time()) {
             throw new ProblemException(410, 'token_expired');
         }
-        $user = User::query()->find($row->user_id);
-        if ($user === null || $user->type !== 'customer' || ! $user->isActive()) {
+        // El token es la credencial y es por usuario: sirve para clientes (portal) y para
+        // staff (invitación al panel del inquilino). El alta de tokens controla a quién se
+        // emite; el "olvidé mi contraseña" del portal sigue restringido a clientes.
+        $user = User::query()->withoutGlobalScope('organization')->find($row->user_id);
+        if ($user === null || ! in_array($user->type, ['customer', 'staff'], true) || ! $user->isActive()) {
             throw new ProblemException(410, 'token_invalid');
         }
 

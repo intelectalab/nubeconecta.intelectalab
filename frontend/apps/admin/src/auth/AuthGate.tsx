@@ -18,10 +18,20 @@ import { SessionContext, type Session } from './session';
 type Stage =
   | { k: 'loading' }
   | { k: 'login'; notice?: string }
+  | { k: 'activate'; token: string }
   | { k: 'mfa'; methods: string[] }
   | { k: 'password'; user: Me }
   | { k: 'enroll'; user: Me }
   | { k: 'ready'; user: Me };
+
+/** Token de invitación al panel en el hash: admite `#activar?token=…` y `#/activar?token=…`. */
+function activationToken(): string | null {
+  const h = window.location.hash || '';
+  if (!/^#\/?activar\b/i.test(h)) return null;
+  const q = h.includes('?') ? h.slice(h.indexOf('?') + 1) : '';
+  const t = new URLSearchParams(q).get('token');
+  return t && t.trim() ? t.trim() : null;
+}
 
 const DEMO_USER: Me = {
   id: 'demo',
@@ -56,7 +66,11 @@ function nextStage(user: Me): Stage {
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [stage, setStage] = useState<Stage>(() => (DEMO_MODE ? { k: 'ready', user: DEMO_USER } : { k: 'loading' }));
+  const [stage, setStage] = useState<Stage>(() => {
+    if (DEMO_MODE) return { k: 'ready', user: DEMO_USER };
+    const token = activationToken();
+    return token ? { k: 'activate', token } : { k: 'loading' };
+  });
   const [bootError, setBootError] = useState<string | null>(null);
 
   /** El panel es solo para personal (type=staff); el backend además responde 403 en /admin. */
@@ -84,6 +98,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (DEMO_MODE) return;
+    if (activationToken()) return; // activando la cuenta: no se comprueba sesión
     void loadMe();
     return onUnauthenticated(() =>
       setStage((s) => (s.k === 'ready' || s.k === 'password' || s.k === 'enroll' ? { k: 'login', notice: 'Tu sesión terminó. Vuelve a ingresar.' } : s)),
@@ -140,6 +155,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
             setBootError(null);
             if (r.mfa_required) setStage({ k: 'mfa', methods: r.methods });
             else enter(r.user);
+          }}
+        />
+      ) : null}
+      {stage.k === 'activate' ? (
+        <ActivateStep
+          token={stage.token}
+          onDone={() => {
+            // Limpia el token del hash para no volver a activar y entrar al login.
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            setStage({ k: 'login', notice: 'Tu contraseña quedó lista. Ingresa con tu correo para entrar a tu panel.' });
           }}
         />
       ) : null}
@@ -249,6 +274,93 @@ function LoginStep({ notice, bootError, onDone }: { notice?: string; bootError: 
         </span>
       </label>
       <Submit busy={busy}>Continuar</Submit>
+    </form>
+  );
+}
+
+/* Activación de la cuenta del panel (invitación): crear contraseña con el token del correo */
+function ActivateStep({ token, onDone }: { token: string; onDone: () => void }) {
+  const [account, setAccount] = useState<{ name: string; email: string } | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [minLength, setMinLength] = useState<number | null>(null);
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const verifying = useBusy();
+  const { busy, error, setError, run } = useBusy();
+
+  useEffect(() => {
+    void verifying.run(async () => {
+      try {
+        setAccount(await hub.auth.verifyInvitation(token));
+      } catch (e) {
+        setVerifyError(errMsg(e));
+        throw e;
+      }
+    });
+    hub.auth.passwordPolicy().then(
+      (p) => setMinLength(p.min_length),
+      () => undefined,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setFieldErr({});
+    if (pw !== pw2) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    void run(async () => {
+      try {
+        await hub.auth.acceptInvitation(token, pw, pw2);
+      } catch (err) {
+        if (isProblem(err) && Object.keys(err.errors).length) {
+          setFieldErr(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
+        }
+        throw err;
+      }
+      onDone();
+    });
+  };
+
+  if (verifying.busy) {
+    return (
+      <div className="auth-loading" role="status">
+        <span className="auth-spin" aria-hidden="true" />
+        Comprobando tu enlace…
+      </div>
+    );
+  }
+
+  if (verifyError || !account) {
+    return (
+      <div>
+        <h1 id="authTtl" className="auth-ttl">Enlace no válido</h1>
+        <p className="auth-sub">{verifyError ?? 'No pudimos validar tu enlace de activación.'}</p>
+        <ErrorNote msg="El enlace pudo vencer o ya se usó. Pide a tu proveedor que te reenvíe la invitación, o usa «¿Olvidaste tu contraseña?» al iniciar sesión." />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1 id="authTtl" className="auth-ttl">Crea tu contraseña</h1>
+      <p className="auth-sub">Activa tu cuenta de administrador ({account.email}) para entrar a tu panel.</p>
+      <ErrorNote msg={error} />
+      <label className="field">
+        Contraseña nueva
+        <input className="input" type="password" autoComplete="new-password" autoFocus required minLength={minLength ?? undefined} value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={!!fieldErr.password} aria-describedby="actPwHelp" />
+        <small id="actPwHelp" className={fieldErr.password ? 'auth-ferr' : 'auth-help'}>
+          {fieldErr.password ?? (minLength ? `Mínimo ${minLength} caracteres.` : 'Elige una contraseña segura.')}
+        </small>
+      </label>
+      <label className="field">
+        Repite la contraseña
+        <input className="input" type="password" autoComplete="new-password" required value={pw2} onChange={(e) => setPw2(e.target.value)} />
+      </label>
+      <Submit busy={busy}>Crear contraseña y continuar</Submit>
     </form>
   );
 }

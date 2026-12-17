@@ -75,6 +75,8 @@ final class ProvisionTenant implements ShouldBeUnique, ShouldQueue
         ]);
         /** @var \App\Modules\Identity\Models\Organization $tenantOrg */
         $tenantOrg = $result['organization'];
+        /** @var \App\Models\User $admin */
+        $admin = $result['admin'];
 
         // De vuelta en el contexto de la operadora (TenantProvisioner lo restaura):
         // todas las tablas de TEN viven en la organización operadora.
@@ -120,6 +122,15 @@ final class ProvisionTenant implements ShouldBeUnique, ShouldQueue
         });
 
         TenantProvisioned::dispatch($this->operatorOrganizationId, $account->id, $tenantOrg->id, $signup->id);
+
+        // Invitación al panel: el admin del inquilino recibe un enlace de un solo uso para
+        // crear su contraseña y entrar a SU panel (no al portal de clientes). Best-effort:
+        // un fallo de correo no debe tumbar el aprovisionamiento ni reintentarlo.
+        try {
+            app(\App\Modules\Identity\Services\AdminInvitationService::class)->send($admin);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         // Fase 2: con cobro automático activo, se levanta la suscripción al aprovisionar;
         // si no, la suscripción se crea al convertir la prueba (desde el panel del inquilino
