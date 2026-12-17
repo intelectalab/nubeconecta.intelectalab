@@ -58,7 +58,7 @@ final class ServiceMapWriteTest extends IdentityTestCase
         return $this->postJson('/api/v1/admin/service-map/projects', ['customer_id' => $customer, 'name' => $name])->assertCreated()->json('data.id');
     }
 
-    private function component(string $project, array $extra = []): string
+    private function makeComponent(string $project, array $extra = []): string
     {
         return $this->postJson('/api/v1/admin/service-map/components', $extra + ['client_project_id' => $project, 'kind' => 'wordpress_site', 'public_label' => 'Sitio web'])->assertCreated()->json('data.id');
     }
@@ -85,7 +85,7 @@ final class ServiceMapWriteTest extends IdentityTestCase
     {
         $c = $this->customerWithPortalUser('Cliente W2 SAC', '20000000028', 'w2@cliente.test');
         $p = $this->project($c['id']);
-        $comp = $this->component($p);
+        $comp = $this->makeComponent($p);
         $this->patchJson("/api/v1/admin/service-map/projects/{$p}", ['name' => 'Nuevo', 'version' => 1])->assertOk();
         $this->assertProblem($this->patchJson("/api/v1/admin/service-map/projects/{$p}", ['name' => 'Viejo', 'version' => 1]), 409, 'version_conflict');
         $this->patchJson("/api/v1/admin/service-map/components/{$comp}", ['public_label' => 'Uno', 'version' => 1])->assertOk();
@@ -96,8 +96,8 @@ final class ServiceMapWriteTest extends IdentityTestCase
     {
         $c = $this->customerWithPortalUser('Cliente W3 SAC', '20000000036', 'w3@cliente.test');
         $p = $this->project($c['id']);
-        $site = $this->component($p, ['notes_internal' => 'nota', 'visible_to_customer' => false]);
-        $dns = $this->component($p, ['kind' => 'dns', 'public_label' => 'DNS']);
+        $site = $this->makeComponent($p, ['notes_internal' => 'nota', 'visible_to_customer' => false]);
+        $dns = $this->makeComponent($p, ['kind' => 'dns', 'public_label' => 'DNS']);
 
         $this->postJson('/api/v1/admin/service-map/components', ['client_project_id' => $p, 'kind' => 'inventada', 'public_label' => 'X'])->assertUnprocessable();
         $this->postJson('/api/v1/admin/service-map/components', ['client_project_id' => (string) Str::uuid(), 'kind' => 'dns', 'public_label' => 'X'])->assertUnprocessable();
@@ -118,8 +118,8 @@ final class ServiceMapWriteTest extends IdentityTestCase
         $c = $this->customerWithPortalUser('Cliente W4 SAC', '20000000044', 'w4@cliente.test');
         $p1 = $this->project($c['id'], 'P1');
         $p2 = $this->project($c['id'], 'P2');
-        $a = $this->component($p1);
-        $b = $this->component($p2);
+        $a = $this->makeComponent($p1);
+        $b = $this->makeComponent($p2);
         $this->postJson('/api/v1/admin/service-map/dependencies', ['from_component_id' => $a, 'to_component_id' => $b, 'kind' => 'depends_on'])
             ->assertUnprocessable()->assertJsonPath('errors.to_component_id.0', 'Ambos componentes deben ser del mismo proyecto.');
 
@@ -154,7 +154,7 @@ final class ServiceMapWriteTest extends IdentityTestCase
     public function test_metrics_are_recorded_as_manual_and_listed(): void
     {
         $c = $this->customerWithPortalUser('Cliente W5 SAC', '20000000052', 'w5@cliente.test');
-        $comp = $this->component($this->project($c['id']));
+        $comp = $this->makeComponent($this->project($c['id']));
         $this->postJson("/api/v1/admin/service-map/components/{$comp}/metrics", ['metric' => 'disk_used', 'value' => 12.5, 'unit' => 'GB', 'measured_at' => '2026-01-01T00:00:00Z', 'is_public' => true])
             ->assertCreated()->assertJsonPath('data.source', 'manual')->assertJsonPath('data.is_public', true);
         $this->postJson("/api/v1/admin/service-map/components/{$comp}/metrics", ['metric' => 'Mal Nombre', 'value' => 1, 'unit' => 'GB', 'measured_at' => '2026-01-01T00:00:00Z'])->assertUnprocessable();
@@ -163,7 +163,7 @@ final class ServiceMapWriteTest extends IdentityTestCase
 
     public function test_write_requires_permission(): void
     {
-        $c = $this->customerWithPortalUser('Cliente W6 SAC', '20000000060', 'w6@cliente.test');
+        $c = $this->customerWithPortalUser('Cliente W6 SAC', '20000000095', 'w6@cliente.test');
         $p = $this->project($c['id']);
         // El rol de ventas solo ve el mapa (service_map.*.view).
         $this->actAs($this->makeUser(['sales'], mfa: true));
@@ -184,9 +184,9 @@ final class ServiceMapWriteTest extends IdentityTestCase
         DB::table('client_projects')->where('name', 'Proyecto archivado A')->update(['status' => 'archived']);
         $pb = $this->project($b['id'], 'Proyecto B');
 
-        $site = $this->component($pa, ['public_label' => 'Sitio visible', 'internal_name' => 'srv-secreto-01', 'notes_internal' => 'clave en la nota', 'visible_to_customer' => true]);
-        $hidden = $this->component($pa, ['kind' => 'server', 'public_label' => 'Servidor oculto', 'visible_to_customer' => false]);
-        $this->component($pb, ['public_label' => 'Componente de B']);
+        $site = $this->makeComponent($pa, ['public_label' => 'Sitio visible', 'internal_name' => 'srv-secreto-01', 'notes_internal' => 'clave en la nota', 'visible_to_customer' => true]);
+        $hidden = $this->makeComponent($pa, ['kind' => 'server', 'public_label' => 'Servidor oculto', 'visible_to_customer' => false]);
+        $this->makeComponent($pb, ['public_label' => 'Componente de B']);
         $this->postJson('/api/v1/admin/service-map/dependencies', ['from_component_id' => $site, 'to_component_id' => $hidden, 'kind' => 'hosted_on'])->assertCreated();
         foreach ([['disk_used', true], ['costo_interno', false]] as [$metric, $public]) {
             $this->postJson("/api/v1/admin/service-map/components/{$site}/metrics", ['metric' => $metric, 'value' => 5, 'unit' => 'GB', 'measured_at' => '2026-01-01T00:00:00Z', 'is_public' => $public])->assertCreated();
