@@ -8,6 +8,7 @@ use App\Modules\Billing\Http\Controllers\CollectionsController;
 use App\Modules\Billing\Http\Controllers\CouponController;
 use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Http\Controllers\MercadoPagoWebhookController;
+use App\Modules\Billing\Http\Controllers\NoteController;
 use App\Modules\Billing\Http\Controllers\PaymentController;
 use App\Modules\Billing\Http\Controllers\PaymentPromiseController;
 use App\Modules\Billing\Http\Controllers\Portal\PortalCardPaymentController;
@@ -31,6 +32,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('invoices/{id}/document', [InvoiceController::class, 'document'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('invoices.document');
     Route::post('invoices/{id}/issue', [InvoiceController::class, 'issue'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('invoices.issue');
     Route::post('invoices/{id}/void', [InvoiceController::class, 'void'])->whereUuid('id')->middleware(['permission:billing.invoice.void', 'idempotency'])->name('invoices.void');
+    // Notas de crédito y débito enlazadas (RN-BIL-017): el comprobante emitido no se edita.
+    Route::post('invoices/{id}/credit-notes', [NoteController::class, 'credit'])->whereUuid('id')->middleware(['permission:billing.invoice.create', 'idempotency'])->name('invoices.credit-notes.store');
+    Route::post('invoices/{id}/debit-notes', [NoteController::class, 'debit'])->whereUuid('id')->middleware(['permission:billing.invoice.create', 'idempotency'])->name('invoices.debit-notes.store');
 
     // Alineación a la fecha única de facturación (RN-BIL-067): vista previa y aplicación.
     Route::post('customers/{id}/billing-alignment/preview', [BillingAlignmentController::class, 'preview'])->whereUuid('id')->middleware('permission:billing.invoice.view')->name('customers.billing-alignment.preview');

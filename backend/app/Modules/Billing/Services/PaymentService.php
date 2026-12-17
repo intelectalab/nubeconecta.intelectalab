@@ -292,6 +292,12 @@ final class PaymentService
         $paid = (int) PaymentAllocation::query()->where('invoice_id', $invoice->id)
             ->whereHas('payment', fn ($q) => $q->where('status', 'validated'))->sum('amount_minor');
         $balance = $invoice->total_minor - $paid;
+        if ($balance >= 0) {
+            // Las notas de crédito vigentes bajan el saldo sin tocar el total (el excedente ya cobrado es saldo a favor).
+            $credited = (int) Invoice::query()->where('references_invoice_id', $invoice->id)->where('type', 'credit_note')
+                ->where('status', '!=', 'void')->sum('total_minor');
+            $balance = max(0, $balance - $credited);
+        }
         if ($balance < 0) {
             throw new ProblemException(409, 'allocation_exceeds_balance', "La aplicación supera el saldo del comprobante {$invoice->fullNumber()}.", ['invoice_id' => $invoice->id]);
         }

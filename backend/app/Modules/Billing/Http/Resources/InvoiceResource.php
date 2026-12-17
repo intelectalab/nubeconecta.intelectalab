@@ -29,7 +29,7 @@ class InvoiceResource extends JsonResource
         $data = [
             'id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'fiscal_status' => $i->fiscal_status, 'tax_treatment' => $i->tax_treatment,
             'series' => $i->series, 'number' => $i->fullNumber(), 'correlative' => $i->number,
-            'customer_id' => $i->customer_id, 'brand_id' => $i->brand_id, 'legal_entity_id' => $i->legal_entity_id,
+            'references_invoice_id' => $i->references_invoice_id, 'customer_id' => $i->customer_id, 'brand_id' => $i->brand_id, 'legal_entity_id' => $i->legal_entity_id,
             'currency' => trim((string) $i->currency), 'issue_date' => $i->issue_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
             'subtotal_minor' => $i->subtotal_minor, 'discount_minor' => $i->discount_minor, 'tax_minor' => $i->tax_minor,
             'total_minor' => $i->total_minor, 'balance_minor' => $i->balance_minor, 'tax_rate_percent' => $i->custom['tax_rate_percent'] ?? null,
@@ -58,6 +58,8 @@ class InvoiceResource extends JsonResource
             $data['origin'] = ['type' => $i->custom['origin'] ?? null, 'order_id' => $i->custom['order_id'] ?? null, 'subscription_id' => $i->custom['subscription_id'] ?? null];
             $data['void_reason'] = $i->void_reason;
             $data['notes'] = $i->notes;
+            $data['note_reason'] = $i->note_reason;
+            $data['note_reason_code'] = $i->custom['note_reason_code'] ?? null;
         }
 
         return $data;
