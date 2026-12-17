@@ -40,6 +40,11 @@ final class TenantSupportTicketTest extends IdentityTestCase
 
         // Horario hábil + política SLA global del operador (para los vencimientos).
         app(CurrentOrganization::class)->set($this->operatorOrg);
+
+        // La respuesta automática (historia 518) es ortogonal a 517 y tiene sus propias
+        // pruebas; se apaga aquí para que el conteo de mensajes sea determinista sin
+        // importar el orden de la suite (su default global es true + canal portal).
+        $this->setSetting('helpdesk.auto_reply.enabled', false);
         foreach (range(1, 5) as $weekday) {
             BusinessHour::query()->create(['calendar' => 'default', 'timezone' => 'America/Lima', 'weekday' => $weekday, 'opens_at' => '09:00', 'closes_at' => '18:00']);
         }
