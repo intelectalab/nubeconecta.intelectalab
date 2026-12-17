@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Services\Support;
 
 use App\Modules\Catalog\Models\VpsPlanSpec;
+use App\Modules\Inventory\Contracts\ServerProvisioner;
 use App\Modules\Inventory\Contracts\VpsGateway;
+use App\Modules\Inventory\Data\CreateServer;
+use App\Modules\Inventory\Services\ServerProvisionerFactory;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Services\Jobs\SyncVpsInstance;
 use App\Modules\Services\Models\Service;
@@ -22,7 +25,11 @@ final class VpsProvisioner implements ServiceProvisioner
 {
     private const CONNECTOR = 'contabo';
 
-    public function __construct(private readonly VpsGateway $vps, private readonly VaultService $vault) {}
+    public function __construct(
+        private readonly VpsGateway $vps,
+        private readonly VaultService $vault,
+        private readonly ?ServerProvisionerFactory $factory = null,
+    ) {}
 
     public function provision(Service $service): array
     {
@@ -66,25 +73,30 @@ final class VpsProvisioner implements ServiceProvisioner
         // La clave root la generamos nosotros: va como secret en Contabo (referenciado por id)
         // y como copia cifrada en la Bóveda para entregarla al cliente al quedar listo.
         $rootPassword = $this->generatePassword();
-        $secret = $this->vps->createSecret('nc-vps-'.$short, 'password', $rootPassword);
-        if (! ($secret['ok'] ?? false) || ! isset($secret['secret_id'])) {
-            return $this->failed('No se pudo crear la credencial del VPS en Contabo: '.($secret['error'] ?? 'error desconocido'));
-        }
-        $contaboSecretId = (int) $secret['secret_id'];
 
-        $result = $this->vps->createInstance([
-            'productId' => trim((string) $spec->provider_plan_ref),
-            'imageId' => $imageId,
-            'region' => (string) config('hub.provisioning.vps.contabo.default_region', 'EU'),
-            'period' => (int) config('hub.provisioning.vps.contabo.default_period', 1),
-            'displayName' => 'nc-'.$short,
-            'defaultUser' => $user,
-            'rootPassword' => $contaboSecretId,
-        ]);
-        if (! $result['ok'] || trim((string) ($result['external_id'] ?? '')) === '') {
-            return $this->failed('Contabo rechazó la creación del VPS: '.($result['error'] ?? 'error desconocido'));
+        // Historia 522 fase 1: la creación pasa por el contrato ServerProvisioner (conector `contabo`).
+        $server = ($this->factory ?? new ServerProvisionerFactory($this->vps))->make(self::CONNECTOR);
+        if (! in_array(ServerProvisioner::CAP_CREATE, $server->capabilities(), true)) {
+            // Sin la capacidad: alternativa manual (el personal crea el servidor); no se llama al proveedor.
+            return ['status' => 'succeeded', 'connector' => null, 'external_id' => null, 'message' => 'El conector no admite crear servidores: aprovisionamiento manual, el personal confirmó el recurso.'];
         }
-        $instanceId = (string) $result['external_id'];
+        $created = $server->createServer(new CreateServer(
+            planRef: trim((string) $spec->provider_plan_ref),
+            imageRef: $imageId,
+            region: (string) config('hub.provisioning.vps.contabo.default_region', 'EU'),
+            periodMonths: (int) config('hub.provisioning.vps.contabo.default_period', 1),
+            hostname: 'nc-'.$short,
+            secretName: 'nc-vps-'.$short,
+            rootUser: $user,
+            rootPassword: $rootPassword,
+        ), 'service-'.$service->id);
+        if (! $created->ok) {
+            return $this->failed($created->stage === 'secret'
+                ? 'No se pudo crear la credencial del VPS en Contabo: '.$created->error
+                : 'Contabo rechazó la creación del VPS: '.$created->error);
+        }
+        $instanceId = (string) $created->externalId;
+        $contaboSecretId = (int) ($created->meta['contabo_secret_id'] ?? 0);
 
         // Copia cifrada de la clave en la Bóveda (owner = este servicio) para entregarla al cliente.
         $vaultSecret = $this->vault->create([
