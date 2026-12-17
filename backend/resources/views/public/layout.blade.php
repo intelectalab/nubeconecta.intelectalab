@@ -41,6 +41,7 @@
     </a>
 
     @include('public.partials.footer')
+    @include('public.partials.cookie-consent')
     @stack('scripts')
 </body>
 </html>
