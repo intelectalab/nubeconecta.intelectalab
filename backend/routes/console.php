@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\RunDunningSequence;
+use App\Modules\Dashboard\Jobs\ComputeKpiSnapshots;
 use App\Modules\Domains\Jobs\RenewCoveredDomains;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
@@ -56,3 +57,6 @@ Schedule::job(new SyncDomains, 'default')->dailyAt('05:30')->onOneServer()->with
 
 // Renovación interna (RN-DOM-018): renueva los dominios cuya fecha comercial ya cubre la real, sin factura al cliente.
 Schedule::job(new RenewCoveredDomains, 'default')->dailyAt('05:45')->onOneServer()->withoutOverlapping();
+
+// Indicadores (DSH, docs/14): el job decide qué frecuencias vencieron según dashboard.calculation.* y recalcula sin duplicar.
+Schedule::job(new ComputeKpiSnapshots, 'default')->everyTenMinutes()->onOneServer()->withoutOverlapping();

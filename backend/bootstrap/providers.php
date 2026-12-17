@@ -31,4 +31,5 @@ return [
     App\Modules\Tenancy\TenancyServiceProvider::class,
     App\Modules\Vault\VaultServiceProvider::class,
     App\Modules\Blog\BlogServiceProvider::class,
+    App\Modules\Dashboard\DashboardServiceProvider::class,
 ];
