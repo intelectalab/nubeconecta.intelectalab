@@ -160,6 +160,33 @@ final class InvoiceService
     }
 
     /**
+     * Borrador de factura o boleta manual (P-BIL-04): líneas libres a mano, sin pedido ni servicio.
+     * Tipo elegido por el operador; con `export` ninguna línea lleva IGV. Sigue siendo `draft`:
+     * la emisión pasa por `issue()` (serie del tipo y `hub_take_document_number()`).
+     *
+     * @param  list<array{description: string, quantity: string, unit_price_minor: int}>  $items
+     */
+    public function draftManual(string $customerId, string $brandId, string $type, string $currency, string $treatment, ?string $dueDate, array $items, ?string $notes): Invoice
+    {
+        $taxed = $treatment === 'taxed';
+        $lines = array_map(static function (array $i) use ($taxed): array {
+            $amount = OrderTotals::lineAmount($i['quantity'], $i['unit_price_minor']);
+
+            return ['kind' => 'one_time', 'service_id' => null, 'subscription_id' => null, 'product_id' => null, 'description' => $i['description'],
+                'period_start' => null, 'period_end' => null, 'quantity' => $i['quantity'], 'unit_price_minor' => $i['unit_price_minor'],
+                'amount_minor' => $amount, 'taxed' => $taxed];
+        }, $items);
+
+        return DB::transaction(function () use ($customerId, $brandId, $type, $currency, $dueDate, $lines, $notes): Invoice {
+            $invoice = $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], $dueDate, ['origin' => 'manual']);
+            // Tipo explícito del operador (factura o boleta), en lugar del derivado del cliente.
+            $invoice->forceFill(['type' => $type, 'notes' => $notes])->save();
+
+            return $invoice;
+        });
+    }
+
+    /**
      * Factura de ajuste al alinear servicios a la fecha única (RN-BIL-067): una
      * línea `adjustment` por servicio con el tramo prorrateado ya calculado.
      *

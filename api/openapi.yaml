@@ -10577,7 +10577,8 @@ paths:
       tags:
       - Billing (BIL)
       operationId: createInvoice
-      summary: Crear registro en comprobantes
+      summary: Crear factura o boleta manual (P-BIL-04)
+      description: Documento nuevo con líneas libres (importes en céntimos), sin documento relacionado. Con `issue = true` se emite en la misma operación (serie activa del tipo, número con `hub_take_document_number()`; exige además `billing.invoice.issue`); sin él queda en `draft`. Sin vencimiento propio, aplica `billing.initial_invoice_due_days`.
       x-permission: billing.invoice.create
       x-module: BIL
       requestBody:
@@ -10608,6 +10609,7 @@ paths:
         '429':
           $ref: '#/components/responses/E429'
       parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/AcceptLanguage'
   /admin/invoices/aging:
     get:
@@ -49611,13 +49613,15 @@ components:
         references_invoice_id: *id362
         note_reason: *id363
         notes: *id364
+        issue:
+          type: boolean
+          description: Solo en la creación manual; emite el comprobante al crearlo (`draft → issued`).
       required:
       - brand_id
       - customer_id
       - type
       - currency
       - tax_treatment
-      - due_date
       - items
     InvoiceItem:
       type: object
