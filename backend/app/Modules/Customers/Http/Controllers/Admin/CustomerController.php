@@ -56,11 +56,21 @@ final class CustomerController
             ." count(*) filter (where exists (select 1 from invoices i where i.customer_id = customers.id and i.status = 'overdue' and i.balance_minor > 0)) as with_overdue"
         )->first();
 
+        // MRR total en soles (USD convertido con el último tipo de cambio) → promedio por cliente activo.
+        $orgId = app(\App\Shared\Organization\CurrentOrganization::class)->id();
+        $cycle = "(case sub.cycle when 'quarterly' then 3 when 'semiannual' then 6 when 'annual' then 12 when 'biennial' then 24 when 'triennial' then 36 else 1 end)";
+        $fx = "(case when sub.currency = 'PEN' then 1 else coalesce((select er.rate from exchange_rates er where er.organization_id = c.organization_id and er.base_currency = 'USD' and er.quote_currency = 'PEN' order by er.rate_date desc limit 1), 1) end)";
+        $mrrRow = DB::table('subscriptions as sub')->join('services as svc', 'svc.id', '=', 'sub.service_id')->join('customers as c', 'c.id', '=', 'svc.customer_id')
+            ->where('c.organization_id', $orgId)->where('c.status', 'active')->where('sub.status', 'active')->whereNull('svc.deleted_at')->whereNull('c.deleted_at')
+            ->selectRaw("coalesce(round(sum(sub.price_minor * sub.quantity / {$cycle} * {$fx})), 0) as v")->first();
+        $mrrPen = (int) ($mrrRow->v ?? 0);
+
         return response()->json(['data' => [
             'total' => (int) $row->total,
             'active' => (int) $row->active,
             'inactive' => (int) $row->inactive,
             'with_overdue' => (int) $row->with_overdue,
+            'avg_mrr_minor' => (int) $row->active > 0 ? intdiv($mrrPen, (int) $row->active) : 0,
         ]]);
     }
 
@@ -241,7 +251,12 @@ final class CustomerController
     {
         $query = Customer::query()->select('customers.*')
             ->selectSub(DB::table('services')->selectRaw('count(*)')->whereColumn('services.customer_id', 'customers.id')->where('services.status', 'active')->whereNull('services.deleted_at'), 'active_services_count')
-            ->selectSub(DB::table('invoices')->selectRaw('coalesce(sum(balance_minor), 0)')->whereColumn('invoices.customer_id', 'customers.id')->where('invoices.status', 'overdue'), 'overdue_balance_minor');
+            ->selectSub(DB::table('invoices')->selectRaw('coalesce(sum(balance_minor), 0)')->whereColumn('invoices.customer_id', 'customers.id')->where('invoices.status', 'overdue'), 'overdue_balance_minor')
+            // MRR por cliente: suscripciones activas mensualizadas por su ciclo, en la moneda del cliente.
+            ->selectSub(DB::table('subscriptions as sub')->join('services as svc', 'svc.id', '=', 'sub.service_id')
+                ->selectRaw("coalesce(round(sum(sub.price_minor * sub.quantity / (case sub.cycle when 'quarterly' then 3 when 'semiannual' then 6 when 'annual' then 12 when 'biennial' then 24 when 'triennial' then 36 else 1 end))), 0)")
+                ->whereColumn('svc.customer_id', 'customers.id')->whereColumn('sub.currency', 'customers.currency')
+                ->where('sub.status', 'active')->whereNull('svc.deleted_at'), 'mrr_minor');
 
         foreach (['origin_brand_id', 'country', 'account_manager_id', 'status', 'type', 'currency'] as $column) {
             $value = $request->input("filter.{$column}");

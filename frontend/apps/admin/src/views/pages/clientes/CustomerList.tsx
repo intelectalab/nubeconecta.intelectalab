@@ -111,6 +111,7 @@ export default function CustomerList() {
     { key: 'brand', header: 'Marca', className: 'nw', render: (c) => brandName(c.origin_brand_id) },
     { key: 'exec', header: 'Responsable', className: 'nw', render: (c) => staffName(c.account_manager_id) },
     { key: 'svc', header: 'Servicios activos', align: 'r', className: 'num', render: (c) => c.active_services_count ?? 0 },
+    { key: 'mrr', header: 'MRR', align: 'r', className: 'num', render: (c) => (c.mrr_minor ? moneyMinor(c.mrr_minor, c.currency) : '—') },
     {
       key: 'debt',
       header: 'Deuda vencida',
@@ -166,6 +167,7 @@ export default function CustomerList() {
             { label: 'Activos', value: s.active, tone: 'ok', to: 'clientes', param: filterParam({ st: 'active' }) },
             { label: 'Inactivos', value: s.inactive, to: 'clientes', param: filterParam({ st: 'inactive' }) },
             { label: 'Con deuda vencida', value: s.with_overdue, tone: 'danger', to: 'clientes', param: filterParam({ deuda: '1' }) },
+            { label: 'MRR promedio', value: moneyMinor(s.avg_mrr_minor ?? 0, 'PEN') },
           ]}
         />
       ) : null}

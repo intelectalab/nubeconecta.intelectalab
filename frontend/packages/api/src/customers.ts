@@ -64,6 +64,7 @@ export interface Customer {
   tags: CustomerTag[];
   /** Solo en el listado (x-derived). */
   active_services_count?: number;
+  mrr_minor?: number;
   /** Solo en el listado (x-derived), en unidades menores. */
   overdue_balance_minor?: number;
 }
@@ -261,6 +262,7 @@ export interface CustomerSummary {
   active: number;
   inactive: number;
   with_overdue: number;
+  avg_mrr_minor?: number;
 }
 
 export interface ListParams {

@@ -20,7 +20,7 @@ final class CustomerResource extends JsonResource
     {
         $data = $this->resource->makeHidden(['deleted_at'])->toArray();
         $data['tags'] = $this->resource->tagList();
-        foreach (['active_services_count', 'overdue_balance_minor'] as $derived) {
+        foreach (['active_services_count', 'overdue_balance_minor', 'mrr_minor'] as $derived) {
             if (array_key_exists($derived, $this->resource->getAttributes())) {
                 $data[$derived] = (int) $this->resource->getAttribute($derived);
             }
