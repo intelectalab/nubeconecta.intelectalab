@@ -16,12 +16,47 @@ namespace App\Modules\Dashboard\Services;
  *  - currency:  columna de moneda; el indicador se calcula y guarda una fila por moneda.
  *  - stock:     foto del estado actual (no se puede reconstruir para periodos pasados).
  *  - derive:    indicador derivado de otro (code + factor).
+ *  - compose:   indicador calculado a partir de otros (op en KpiSnapshotComputer::composed).
+ *  - consolidated: el valor ya viene convertido a dashboard.consolidation_currency (a_moneda); se guarda en esa moneda.
+ *  - dim:       [brand_id|owner_user_id => expresión]: una fila por valor de esa dimensión de kpi_snapshots.
+ * Marcadores extra: :moneda (moneda de consolidación), :org (organización), :habil (fin de la ventana en días hábiles
+ * de complaints.alert_days_before, vía BusinessCalendar).
  *
- * @phpstan-type Spec array{from?: string, where?: string, value?: string, num?: string, den?: string, mult?: int, currency?: string, stock?: bool, derive?: array{code: string, factor: int}}
+ * @phpstan-type Spec array{compose?: string, consolidated?: bool, dim?: array<string, string>, from?: string, where?: string, value?: string, num?: string, den?: string, mult?: int, currency?: string, stock?: bool, derive?: array{code: string, factor: int}}
  */
 final class KpiSpecs
 {
     private const OPEN = "('issued','partially_paid','overdue')";
+
+    /**
+     * a_moneda(): convierte un monto a la moneda de consolidación con el último tipo de cambio vigente a la fecha
+     * del documento (exchange_rates, directo o inverso). Sin tipo de cambio devuelve NULL y el monto queda fuera
+     * de la suma (no se inventa una tasa).
+     */
+    private static function fx(string $amount, string $currency, string $date): string
+    {
+        $rate = fn (string $base, string $quote, string $num): string => "(SELECT {$num} FROM exchange_rates er WHERE er.organization_id = :org AND er.base_currency = {$base} AND er.quote_currency = {$quote} AND er.rate_date <= {$date} ORDER BY er.rate_date DESC LIMIT 1)";
+
+        return "ROUND({$amount} * CASE WHEN {$currency} = :moneda THEN 1 ELSE COALESCE("
+            .$rate($currency, ':moneda', 'er.rate').', '.$rate(':moneda', $currency, '1 / er.rate').') END)';
+    }
+
+    /** Ingreso facturado y costo asignado por servicio en el periodo (insumo de FIN-07 a FIN-09). */
+    private static function serviceMargin(bool $providerOnly): string
+    {
+        $rev = self::fx("(CASE WHEN i.type = 'credit_note' THEN -ii.subtotal_minor ELSE ii.subtotal_minor END)", 'ii.currency', 'i.issue_date');
+        $cost = self::fx('ca.amount_minor', 'ca.cost_currency', 'c.period_month');
+        $prov = $providerOnly ? ' AND c.provider_account_id IS NOT NULL' : '';
+
+        return "(SELECT sv.organization_id, sv.id AS service_id,
+            (SELECT SUM({$rev}) FROM invoice_items ii JOIN invoices i ON i.id = ii.invoice_id
+              WHERE ii.service_id = sv.id AND ii.organization_id = sv.organization_id AND i.status NOT IN ('draft','void')
+                AND i.issue_date BETWEEN :inicio_d AND :fin_d) AS rev,
+            (SELECT SUM({$cost}) FROM cost_allocations ca JOIN costs c ON c.id = ca.cost_id
+              WHERE ca.service_id = sv.id AND ca.organization_id = sv.organization_id
+                AND c.period_month BETWEEN :inicio_d AND :fin_d{$prov}) AS cost
+            FROM services sv) t";
+    }
 
     /** @return array<string, Spec> */
     public static function all(): array
@@ -247,6 +282,225 @@ final class KpiSpecs
                 'from' => 'complaints t',
                 'where' => 'NOT t.is_test AND t.answered_at BETWEEN :inicio AND :fin',
                 'value' => 'AVG(t.answered_at::date - t.received_at::date)',
+            ],
+            // --- Fase 2 -----------------------------------------------------------------------------------
+            'KPI-COM-03' => ['compose' => 'growth'],
+            'KPI-COM-06' => [
+                'from' => 'service_status_history t JOIN services s ON s.id = t.service_id',
+                'where' => "t.to_status IN ('terminated','cancelled') AND t.occurred_at BETWEEN :inicio AND :fin AND NOT EXISTS (
+                    SELECT 1 FROM services s2 WHERE s2.customer_id = s.customer_id AND s2.organization_id = t.organization_id
+                      AND COALESCE((SELECT h.to_status FROM service_status_history h WHERE h.service_id = s2.id AND h.occurred_at <= :fin ORDER BY h.occurred_at DESC, h.created_at DESC LIMIT 1),
+                                   CASE WHEN s2.activated_at <= :fin THEN s2.status END) = 'active')",
+                'value' => 'COUNT(DISTINCT s.customer_id)',
+            ],
+            'KPI-COM-07' => ['compose' => 'churn'],
+            'KPI-COM-08' => ['compose' => 'arpc'],
+            'KPI-COM-09' => ['compose' => 'ltv'],
+            'KPI-COM-12' => [
+                'from' => 'orders t',
+                'where' => "t.status = 'active' AND t.activated_at BETWEEN :inicio AND :fin",
+                'num' => "COALESCE(SUM(t.total_minor) FILTER (WHERE t.channel = 'online'), 0)",
+                'den' => 'COALESCE(SUM(t.total_minor), 0)',
+                'mult' => 100,
+                'currency' => 't.currency',
+            ],
+            'KPI-CRM-03' => [
+                'from' => 'lead_stage_changes t JOIN pipeline_stages ps ON ps.id = t.to_stage_id',
+                'where' => 't.created_at BETWEEN :inicio AND :fin',
+                'num' => "COUNT(DISTINCT t.lead_id) FILTER (WHERE ps.outcome = 'won')",
+                'den' => "COUNT(DISTINCT t.lead_id) FILTER (WHERE ps.outcome IN ('won','lost'))",
+                'mult' => 100,
+            ],
+            'KPI-CRM-06' => [
+                'from' => 'leads t',
+                'where' => "t.status = 'won' AND t.converted_at BETWEEN :inicio AND :fin",
+                'value' => 'AVG(t.converted_at::date - t.created_at::date)',
+            ],
+            'KPI-CRM-08' => [
+                'from' => 'quotes t',
+                'where' => 't.deleted_at IS NULL',
+                'num' => "COUNT(*) FILTER (WHERE t.status = 'accepted' AND t.accepted_at BETWEEN :inicio AND :fin)",
+                'den' => 'COUNT(*) FILTER (WHERE t.sent_at BETWEEN :inicio AND :fin)',
+                'mult' => 100,
+            ],
+            'KPI-FIN-03' => [
+                'from' => 'invoice_items t JOIN invoices i ON i.id = t.invoice_id',
+                'where' => "i.status NOT IN ('draft','void') AND t.period_start IS NOT NULL AND t.period_end >= t.period_start AND t.period_start <= :fin_d AND t.period_end >= :inicio_d",
+                'value' => "COALESCE(SUM(ROUND((CASE WHEN i.type = 'credit_note' THEN -t.subtotal_minor ELSE t.subtotal_minor END)
+                    * (LEAST(t.period_end, :fin_d) - GREATEST(t.period_start, :inicio_d) + 1)::numeric / (t.period_end - t.period_start + 1))), 0)",
+                'currency' => 't.currency',
+            ],
+            'KPI-FIN-07' => [
+                'from' => self::serviceMargin(false),
+                'where' => 't.rev IS NOT NULL AND t.cost IS NOT NULL',
+                'num' => 'COALESCE(SUM(t.rev - t.cost), 0)',
+                'den' => 'COALESCE(SUM(t.rev), 0)',
+                'mult' => 100,
+                'consolidated' => true,
+            ],
+            'KPI-FIN-08' => [
+                'from' => self::serviceMargin(true),
+                'where' => 't.rev IS NOT NULL AND t.cost IS NOT NULL',
+                'value' => 'COALESCE(SUM(t.rev - t.cost), 0)',
+                'consolidated' => true,
+            ],
+            'KPI-FIN-09' => [
+                'from' => self::serviceMargin(false),
+                'where' => 't.rev IS NOT NULL AND t.cost IS NOT NULL',
+                'value' => 'COALESCE(SUM(t.rev - t.cost), 0)',
+                'consolidated' => true,
+            ],
+            'KPI-FIN-10' => [
+                'from' => 'costs t',
+                'where' => "t.kind IN ('provider_recurring','provider_one_time','license') AND t.period_month BETWEEN :inicio_d AND :fin_d",
+                'value' => 'COALESCE(SUM('.self::fx('t.amount_minor', 't.cost_currency', 't.period_month').'), 0)',
+                'consolidated' => true,
+            ],
+            'KPI-FIN-11' => [
+                'from' => 'invoice_items t JOIN invoices i ON i.id = t.invoice_id',
+                'where' => "t.kind = 'rebilling' AND i.status NOT IN ('draft','void') AND i.issue_date BETWEEN :inicio_d AND :fin_d",
+                'value' => 'COALESCE(SUM(t.total_minor), 0)',
+                'currency' => 't.currency',
+            ],
+            'KPI-FIN-12' => [
+                'from' => 'provider_bills t',
+                'where' => "t.status = 'pending' AND t.customer_id IS NOT NULL",
+                'value' => 'COUNT(*)',
+                'stock' => true,
+            ],
+            'KPI-FIN-13' => [
+                'from' => 'payments t',
+                'where' => "t.status = 'validated' AND t.validated_at BETWEEN :inicio AND :fin",
+                'value' => 'COALESCE(SUM(t.fee_minor), 0)',
+                'currency' => 't.currency',
+            ],
+            'KPI-FIN-14' => [
+                'from' => 'invoice_items t JOIN invoices i ON i.id = t.invoice_id',
+                'where' => "t.kind = 'late_fee' AND i.status NOT IN ('draft','void') AND i.issue_date BETWEEN :inicio_d AND :fin_d",
+                'value' => 'COALESCE(SUM(t.total_minor), 0)',
+                'currency' => 't.currency',
+            ],
+            'KPI-COB-07' => [
+                'from' => 'service_status_history t',
+                'where' => "t.to_status = 'suspended' AND t.trigger_source = 'dunning' AND t.occurred_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-COB-08' => [
+                'from' => 'service_status_history t',
+                'where' => "t.from_status = 'suspended' AND t.to_status = 'active' AND t.trigger_source = 'payment' AND t.occurred_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-OPE-02' => [
+                'from' => 'services t',
+                'where' => 't.commercial_due_date BETWEEN :inicio_d AND :fin_d AND t.deleted_at IS NULL',
+                'num' => "COUNT(*) FILTER (WHERE t.status = 'active')",
+                'den' => 'COUNT(*)',
+                'mult' => 100,
+            ],
+            'KPI-OPE-06' => [
+                'from' => 'backup_runs t',
+                'where' => 't.finished_at BETWEEN :inicio AND :fin',
+                'num' => "COUNT(*) FILTER (WHERE t.status = 'succeeded')",
+                'den' => "COUNT(*) FILTER (WHERE t.status IN ('succeeded','failed','partial'))",
+                'mult' => 100,
+            ],
+            'KPI-OPE-07' => [
+                'from' => 'monitor_results t JOIN monitors m ON m.id = t.monitor_id',
+                'where' => 'm.is_active AND t.checked_at BETWEEN :inicio AND :fin',
+                'num' => "COUNT(*) FILTER (WHERE t.status = 'up')",
+                'den' => 'COUNT(*)',
+                'mult' => 100,
+            ],
+            'KPI-OPE-10' => [
+                'from' => 'migration_items t JOIN migration_batches b ON b.id = t.migration_batch_id',
+                'where' => "b.status <> 'cancelled'",
+                'num' => "COUNT(*) FILTER (WHERE t.status IN ('verified','closed'))",
+                'den' => 'COUNT(*)',
+                'mult' => 100,
+                'stock' => true,
+            ],
+            'KPI-OPE-11' => [
+                'from' => 'alerts t',
+                'where' => "t.status IN ('open','acknowledged')",
+                'value' => 'COUNT(*)',
+                'stock' => true,
+            ],
+            'KPI-SOP-05' => [
+                'from' => 'satisfaction_surveys t JOIN tickets tk ON tk.id = t.ticket_id',
+                'where' => 't.answered_at BETWEEN :inicio AND :fin',
+                'num' => 'COUNT(*) FILTER (WHERE t.score >= 4)',
+                'den' => 'COUNT(*)',
+                'mult' => 100,
+            ],
+            'KPI-SOP-06' => [
+                'from' => 'satisfaction_surveys t',
+                'where' => 't.answered_at BETWEEN :inicio AND :fin',
+                'value' => 'AVG(t.score)',
+            ],
+            'KPI-SOP-07' => [
+                'from' => 'tickets t',
+                'where' => "t.status NOT IN ('resolved','closed') AND t.deleted_at IS NULL AND t.assignee_id IS NOT NULL",
+                'value' => 'COUNT(*)',
+                'dim' => ['owner_user_id' => 't.assignee_id'],
+                'stock' => true,
+            ],
+            'KPI-REC-04' => [
+                'from' => 'complaints t',
+                'where' => "t.status IN ('received','in_progress') AND NOT t.is_test AND t.due_at BETWEEN :ahora AND :habil",
+                'value' => 'COUNT(*)',
+                'stock' => true,
+            ],
+            'KPI-WEB-01' => [
+                'from' => 'orders t',
+                'where' => "t.channel = 'online' AND t.created_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-WEB-02' => [
+                'from' => 'carts t',
+                'where' => 't.created_at BETWEEN :inicio AND :fin OR t.abandoned_at BETWEEN :inicio AND :fin',
+                'num' => "COUNT(*) FILTER (WHERE t.status = 'abandoned' AND t.abandoned_at BETWEEN :inicio AND :fin)",
+                'den' => 'COUNT(*) FILTER (WHERE t.created_at BETWEEN :inicio AND :fin)',
+                'mult' => 100,
+            ],
+            'KPI-WEB-03' => [
+                'from' => 'carts t',
+                'where' => "t.abandoned_at IS NOT NULL AND t.status = 'converted' AND t.converted_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-WEB-04' => [
+                'from' => "carts t LEFT JOIN checkout_sessions cs ON cs.cart_id = t.id AND cs.status = 'completed' AND cs.completed_at BETWEEN :inicio AND :fin",
+                'where' => 't.created_at BETWEEN :inicio AND :fin OR cs.id IS NOT NULL',
+                'num' => 'COUNT(DISTINCT cs.id)',
+                'den' => 'COUNT(DISTINCT t.id) FILTER (WHERE t.created_at BETWEEN :inicio AND :fin)',
+                'mult' => 100,
+                'dim' => ['brand_id' => 't.brand_id'],
+            ],
+            'KPI-WEB-05' => [
+                'from' => 'whois_lookups t',
+                'where' => "t.result NOT IN ('rate_limited','captcha_required') AND t.created_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-WEB-06' => [
+                'from' => 'cart_items t JOIN carts c ON c.id = t.cart_id',
+                'where' => "t.domain_action = 'register' AND c.status = 'converted' AND c.converted_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-WEB-07' => [
+                'from' => 'whois_lookups t',
+                'where' => "t.result = 'available' AND t.created_at BETWEEN :inicio AND :fin",
+                'num' => "(SELECT COUNT(*) FROM cart_items ci JOIN carts c ON c.id = ci.cart_id WHERE ci.organization_id = :org AND ci.domain_action = 'register' AND c.status = 'converted' AND c.converted_at BETWEEN :inicio AND :fin)",
+                'den' => 'COUNT(DISTINCT t.domain_name)',
+                'mult' => 100,
+            ],
+            'KPI-WEB-08' => [
+                'from' => 'whois_lookups t',
+                'where' => "t.result IN ('rate_limited','captcha_required') AND t.created_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
+            ],
+            'KPI-WEB-09' => [
+                'from' => 'web_form_submissions t',
+                'where' => "t.status = 'routed' AND t.routed_at BETWEEN :inicio AND :fin",
+                'value' => 'COUNT(*)',
             ],
         ];
     }
