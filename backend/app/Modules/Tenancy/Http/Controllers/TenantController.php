@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Modules\Identity\Models\Organization;
+use App\Modules\Identity\Services\AdminInvitationService;
 use App\Modules\Tenancy\Http\Resources\TenantResource;
 use App\Modules\Tenancy\Models\SaasAddon;
 use App\Modules\Tenancy\Models\TenantAccount;
@@ -33,6 +34,7 @@ final class TenantController
     public function __construct(
         private readonly TenantProvisioner $provisioner,
         private readonly AuditLogger $audit,
+        private readonly AdminInvitationService $invitations,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -97,6 +99,20 @@ final class TenantController
         $this->audit->record('tenant.created', 'organization', $org->id, null,
             ['name' => $org->name, 'slug' => $org->slug],
             ['admin_email' => $result['admin']->email]);
+
+        // Invitación al panel para el primer admin: enlace de un solo uso para fijar su
+        // propia contraseña (el token es la credencial). Best-effort: el inquilino ya está
+        // creado y comprometido; un fallo de correo no debe tumbar el alta. La contraseña
+        // temporal del meta sigue como respaldo para entregar a mano.
+        try {
+            $this->invitations->send($result['admin']);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('No se pudo enviar la invitación al panel del nuevo inquilino.', [
+                'organization_id' => $org->id,
+                'admin_email' => $result['admin']->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return (new TenantResource($org->load('saasPlan')))
             ->additional(['meta' => [

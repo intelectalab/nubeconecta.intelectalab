@@ -6,6 +6,7 @@ namespace Tests\Feature\Tenancy;
 
 use App\Models\User;
 use App\Modules\Identity\Models\Organization;
+use App\Modules\Identity\Mail\PanelInvitationMail;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Services\Totp;
 use App\Modules\Tenancy\Models\SaasPlan;
@@ -14,6 +15,7 @@ use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Organization\PlanLimits;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Tests\Feature\Identity\IdentityTestCase;
 
 /**
@@ -35,6 +37,7 @@ final class TenancyTest extends IdentityTestCase
     public function test_operator_creates_a_plan_and_a_tenant_with_its_own_admin(): void
     {
         $this->actingAs($this->operatorSuperadmin);
+        Mail::fake();
 
         $plan = $this->postJson('/api/v1/admin/tenancy/plans', [
             'code' => 'pro', 'name' => 'Pro', 'price_minor' => 24900, 'currency' => 'PEN',
@@ -50,6 +53,8 @@ final class TenancyTest extends IdentityTestCase
         $adminId = $res->json('meta.admin.id');
 
         $this->assertNotEmpty($res->json('meta.temporary_password'));
+        // El alta por el operador también envía la invitación al panel al nuevo admin.
+        Mail::assertQueued(PanelInvitationMail::class, fn (PanelInvitationMail $m) => $m->hasTo('adminb@hostingb.test'));
         $this->assertDatabaseHas('organizations', ['id' => $tenantId, 'is_operator' => false, 'saas_plan_id' => $plan['id'], 'saas_status' => 'active']);
         // Convergencia W0: el alta manual también crea la cuenta canónica (tenant_accounts).
         $operatorId = (string) Organization::query()->where('is_operator', true)->value('id');
