@@ -88,7 +88,7 @@ function IntegrationCard({ account, providerType }: { account: ProviderAccount; 
     } catch (e) { setMsg(errorText(e)); } finally { setBusy(''); }
   };
 
-  return <div className="card-b"><h4 className="sec">{a.label}</h4>
+  return <div className="card-b stack"><h4 className="sec">{a.label}</h4>
     {!canEdit ? <Note>Solo puede consultar esta integración; no tiene permiso para modificarla.</Note> : null}
     <div className="form-grid">
       <label className="field">Servicio conectado<Select label="Servicio conectado" value={connector} disabled={!canEdit || !!busy} onChange={v => { setConnector(v); setCreds({}); setReplacing(false); }} options={[['', 'Sin conectar'], ...connectors.map(c => [c, connLabel(c)] as [string, string])]}/></label>
