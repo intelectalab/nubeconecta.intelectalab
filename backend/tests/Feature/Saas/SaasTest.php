@@ -44,7 +44,7 @@ final class SaasTest extends IdentityTestCase
         $this->actingAs($user);
     }
 
-    private function instance(array $extra = []): array
+    private function makeInstance(array $extra = []): array
     {
         return $this->postJson('/api/v1/admin/saas-instances', $extra + ['service_id' => $this->service, 'customer_id' => $this->customer, 'product_kind' => 'moodle', 'url' => 'https://aula.colegio.pe'])->assertCreated()->json('data');
     }
@@ -57,7 +57,7 @@ final class SaasTest extends IdentityTestCase
         $this->patchJson("/api/v1/admin/saas-platforms/{$p['id']}", ['version' => 1, 'name' => 'Moodle A'])->assertOk()->assertJsonPath('data.name', 'Moodle A')->assertJsonPath('data.version', 2);
         $this->patchJson("/api/v1/admin/saas-platforms/{$p['id']}", ['version' => 1, 'name' => 'x'])->assertStatus(409);
 
-        $i = $this->instance(['saas_platform_id' => $p['id'], 'users_limit' => 100, 'users_active' => 40, 'plugins' => [['name' => 'mod_x', 'version' => '1.0']]]);
+        $i = $this->makeInstance(['saas_platform_id' => $p['id'], 'users_limit' => 100, 'users_active' => 40, 'plugins' => [['name' => 'mod_x', 'version' => '1.0']]]);
         $this->assertSame('active', $i['status']);
         $this->getJson("/api/v1/admin/saas-platforms/{$p['id']}")->assertJsonPath('data.instances_count', 1);
         $this->patchJson("/api/v1/admin/saas-instances/{$i['id']}", ['version' => 1, 'users_active' => 150, 'status' => 'terminated'])->assertOk()->assertJsonPath('data.users_active', 150)->assertJsonPath('data.status', 'active');
@@ -81,7 +81,8 @@ final class SaasTest extends IdentityTestCase
 
     public function test_roles_without_permission_are_rejected(): void
     {
-        $this->actAs($this->makeUser(['sales'], mfa: true));
+        // 'documentation' tiene saas.*.view (solo lectura): ve el catálogo pero no puede crear.
+        $this->actAs($this->makeUser(['documentation'], mfa: true));
         $this->getJson('/api/v1/admin/saas-platforms')->assertOk();
         $this->postJson('/api/v1/admin/saas-platforms', ['code' => 'a', 'name' => 'A', 'product_kind' => 'moodle'])->assertForbidden();
     }

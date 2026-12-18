@@ -93,6 +93,10 @@ final class SaasService
             if (SaasInstance::query()->where('saas_platform_id', $id)->exists()) {
                 throw ProblemException::validation(['id' => ['La plataforma tiene instancias; elimínalas primero.']]);
             }
+            // Las instancias archivadas (soft-deleted) aún referencian la plataforma por FK; se
+            // desvinculan (saas_platform_id es NULL = instancia independiente) antes del borrado físico,
+            // que si no, choca con saas_instances_saas_platform_id_fkey. El scope de organización aplica.
+            SaasInstance::withTrashed()->where('saas_platform_id', $id)->update(['saas_platform_id' => null]);
             $before = $m->attributesToArray(); $m->delete();
             $this->audit->record('saas_platform.deleted', 'saas_platform', $id, $before, ['deleted' => true]);
         });
