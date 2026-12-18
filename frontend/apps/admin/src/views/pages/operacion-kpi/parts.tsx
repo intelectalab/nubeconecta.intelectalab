@@ -31,7 +31,7 @@ export interface KCardProps {
   real?: number;
 }
 export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real }: KCardProps) {
-  const isReal = real !== undefined;
+  const isReal = typeof real === 'number' && Number.isFinite(real);
   const v = isReal ? (real as number) : kValQ(k, F);
   const p = kPrev(k, F);
   const dl = kDelta(k, v, p);
@@ -79,7 +79,8 @@ export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real }: KCa
         <span className="kc-v num">{kFmt(k, v, cur, true)}</span>
         {isReal ? (
           <span className="kc-row">
-            <span className="kc-d">Dato real del mes</span>
+            <span className="kc-d good">Dato real</span>
+            <span className="kc-vs">este mes</span>
           </span>
         ) : (
           <>
