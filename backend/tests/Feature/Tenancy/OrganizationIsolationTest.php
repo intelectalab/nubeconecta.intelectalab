@@ -20,7 +20,10 @@ use App\Modules\Services\Models\Service;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Vault\Models\Secret;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Organization\Platform;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
 /**
@@ -102,6 +105,63 @@ final class OrganizationIsolationTest extends IdentityTestCase
         app(CurrentOrganization::class)->set($orgB->id);
         $this->assertTrue(User::query()->whereKey($userB->id)->exists());
         $this->assertNull(User::query()->find($userA->id));
+    }
+
+    /**
+     * Segunda capa (T-45, RLS piloto sobre `customers`): corriendo como el rol de runtime
+     * `hub_app` (SIN bypassrls), PostgreSQL no devuelve filas de otra organización NI SIQUIERA
+     * cuando la consulta se salta el scope de aplicación. El escape explícito `Platform::crossOrg`
+     * (GUC app.rls_bypass) es el único camino para cruzar organizaciones.
+     */
+    public function test_rls_blocks_cross_org_on_customers_even_without_the_app_scope(): void
+    {
+        $orgA = (string) Organization::query()->value('id');
+        $orgB = Organization::query()->create(['name' => 'Inquilino B', 'slug' => 'inquilino-b-rls', 'country' => 'PE'])->id;
+        $custA = $this->seedCustomer($orgA, 'A');
+        $custB = $this->seedCustomer($orgB, 'B');
+
+        app(CurrentOrganization::class)->set($orgA);
+        DB::statement('SET ROLE hub_app'); // baja a un rol sin bypassrls: RLS aplica
+        try {
+            // Aun saltándose el scope global, la base solo devuelve el cliente de la Org A.
+            $this->assertNotNull(Customer::query()->withoutGlobalScope('organization')->find($custA));
+            $this->assertNull(Customer::query()->withoutGlobalScope('organization')->find($custB), 'RLS debe ocultar el cliente de otra organización en la base.');
+            $this->assertSame(1, Customer::query()->withoutGlobalScope('organization')->count());
+
+            // El escape explícito (crossOrg → app.rls_bypass) es el único que cruza organizaciones.
+            $both = Platform::crossOrg(fn () => Customer::query()->withoutGlobalScope('organization')->count());
+            $this->assertSame(2, $both);
+
+            // Y al salir del crossOrg vuelve a quedar aislada.
+            $this->assertSame(1, Customer::query()->withoutGlobalScope('organization')->count());
+        } finally {
+            DB::statement('RESET ROLE');
+        }
+    }
+
+    /** Cadena mínima entidad legal → marca → cliente para una organización dada (como hub_owner). */
+    private function seedCustomer(string $orgId, string $suffix): string
+    {
+        $legalEntityId = (string) Str::uuid();
+        DB::table('legal_entities')->insert([
+            'id' => $legalEntityId, 'organization_id' => $orgId,
+            'legal_name' => "Emisora {$suffix}", 'tax_id' => '20'.random_int(100000000, 999999999),
+        ]);
+        $brandId = (string) Str::uuid();
+        DB::table('brands')->insert([
+            'id' => $brandId, 'organization_id' => $orgId,
+            'code' => 'brand-'.strtolower($suffix).'-'.Str::lower(Str::random(6)), 'name' => "Marca {$suffix}",
+            'default_legal_entity_id' => $legalEntityId,
+        ]);
+        $customerId = (string) Str::uuid();
+        DB::table('customers')->insert([
+            'id' => $customerId, 'organization_id' => $orgId,
+            'code' => 'CUS-'.$suffix.'-'.Str::upper(Str::random(5)), 'type' => 'company',
+            'legal_name' => "Cliente {$suffix}", 'normalized_name' => "cliente {$suffix}",
+            'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $brandId,
+        ]);
+
+        return $customerId;
     }
 
     public function test_platform_queries_can_opt_out_but_only_explicitly(): void
