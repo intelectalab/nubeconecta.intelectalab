@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Landing\LandingController;
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\WebConnector\Http\Controllers\SiteRenderController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,11 @@ Route::get('/internal/tls-check', function (Request $request) {
 
     // Hosts propios del sistema: siempre permitidos (tienen su propio certificado).
     if (in_array($domain, [$base, 'www.'.$base, 'panel.'.$base], true)) {
+        return response()->noContent(204);
+    }
+
+    // Dominio propio verificado de un inquilino activo (W6): Caddy emite su certificado ACME.
+    if (TenantDomainHostResolver::activeCustom($domain) !== null) {
         return response()->noContent(204);
     }
 

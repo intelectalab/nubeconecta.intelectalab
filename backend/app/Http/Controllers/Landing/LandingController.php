@@ -17,6 +17,7 @@ use App\Modules\Support\Services\KbService;
 use App\Modules\Tenancy\Models\SaasPlan;
 use App\Modules\Tenancy\Models\TenantSignup;
 use App\Modules\Tenancy\Services\TenantSignupService;
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\WebConnector\Http\Controllers\SiteRenderController;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
@@ -49,6 +50,19 @@ final class LandingController
 
         if (str_starts_with($host, 'panel.')) {
             return redirect('/admin/');
+        }
+
+        // W6: dominio propio verificado del inquilino → su panel o el portal de sus clientes
+        // (su sitio comercial se sirve en el subdominio/dominio de marca, abajo). Gobernado por
+        // el mismo interruptor de tenancy-por-host (base_domain configurado).
+        if (config('hub.tenancy.base_domain')) {
+            $custom = TenantDomainHostResolver::activeCustom($host);
+            if ($custom?->kind === 'custom_panel') {
+                return redirect('/admin/');
+            }
+            if ($custom?->kind === 'custom_portal') {
+                return redirect('/portal/');
+            }
         }
 
         // Tramo 4: si el host es de un inquilino con sitio PUBLICADO, se sirve su sitio

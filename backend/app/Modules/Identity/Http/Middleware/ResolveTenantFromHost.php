@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Http\Middleware;
 
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Shared\Organization\CurrentOrganization;
 use Closure;
 use Illuminate\Http\Request;
@@ -36,8 +37,16 @@ final class ResolveTenantFromHost
                         ->whereNull('deleted_at')->where('status', 'active')->value('id');
                     if ($orgId !== null) {
                         $this->current->set((string) $orgId);
+
+                        return $next($request);
                     }
                 }
+            }
+
+            // Dominio propio verificado del inquilino (W6): mismo contexto para el branding público.
+            $custom = TenantDomainHostResolver::activeCustom($host);
+            if ($custom !== null) {
+                $this->current->set((string) $custom->organization_id);
             }
         }
 

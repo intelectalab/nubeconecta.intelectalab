@@ -270,4 +270,81 @@ final class TenantDomainTest extends IdentityTestCase
         $this->assertGreaterThanOrEqual(1, $counts['evaluated']);
         $this->assertDatabaseHas('tenant_domains', ['id' => $id, 'status' => 'active', 'ssl_status' => 'issued']);
     }
+
+    // --- Tramo 3: TLS bajo demanda (ask) + enrutado por host ----------------------
+
+    /** Crea un dominio propio ya ACTIVO (verificado + certificado emitido) para la cuenta. */
+    private function makeActiveDomain(TenantAccount $account, string $hostname, string $kind): TenantDomain
+    {
+        app(CurrentOrganization::class)->set((string) $account->tenant_organization_id);
+        $domain = TenantDomain::query()->create([
+            'tenant_account_id' => $account->id, 'hostname' => $hostname, 'kind' => $kind,
+            'status' => 'active', 'verification_token' => Str::random(40),
+            'dns_target' => $account->subdomain.'.nubeconecta.com', 'ssl_status' => 'issued', 'verified_at' => now(),
+        ]);
+        app(CurrentOrganization::class)->set($this->operatorOrg);
+
+        return $domain;
+    }
+
+    public function test_tls_check_approves_an_active_custom_domain(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [, $account] = $this->makeTenant();
+        $this->makeActiveDomain($account, 'www.sumarca.pe', 'custom_portal');
+
+        $this->get('/internal/tls-check?domain=www.sumarca.pe')->assertNoContent(204);
+    }
+
+    public function test_tls_check_rejects_an_unverified_or_unknown_custom_domain(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        $this->createDomain('pendiente.pe'); // queda pending_dns, sin certificado
+
+        $this->get('/internal/tls-check?domain=pendiente.pe')->assertNoContent(404);
+        $this->get('/internal/tls-check?domain=desconocido.pe')->assertNoContent(404);
+    }
+
+    public function test_tls_check_rejects_a_custom_domain_of_a_suspended_tenant(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [, $account] = $this->makeTenant();
+        $this->makeActiveDomain($account, 'www.suspendido.pe', 'custom_portal');
+        DB::table('organizations')->where('id', $account->tenant_organization_id)->update(['status' => 'suspended']);
+
+        $this->get('/internal/tls-check?domain=www.suspendido.pe')->assertNoContent(404);
+    }
+
+    public function test_custom_panel_host_redirects_to_the_panel(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [, $account] = $this->makeTenant();
+        $this->makeActiveDomain($account, 'gestion.sumarca.pe', 'custom_panel');
+
+        $this->get('http://gestion.sumarca.pe/')->assertRedirect('/admin/');
+    }
+
+    public function test_custom_portal_host_redirects_to_the_portal(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [, $account] = $this->makeTenant();
+        $this->makeActiveDomain($account, 'clientes.sumarca.pe', 'custom_portal');
+
+        $this->get('http://clientes.sumarca.pe/')->assertRedirect('/portal/');
+    }
+
+    public function test_an_inactive_custom_domain_host_is_not_routed_to_panel_or_portal(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        $this->createDomain('noverificado.pe'); // pending_dns
+
+        $res = $this->get('http://noverificado.pe/');
+        $res->assertDontSee('/portal/');
+        $this->assertNotSame('/admin/', $res->headers->get('Location'));
+        $this->assertNotSame('/portal/', $res->headers->get('Location'));
+    }
 }
