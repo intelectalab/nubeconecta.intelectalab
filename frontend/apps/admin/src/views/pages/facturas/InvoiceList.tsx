@@ -556,7 +556,7 @@ function ManualInvoiceForm({
     quantity: Number(it.quantity) || 0,
     minor: Math.round((Number(it.price) || 0) * 100),
   }));
-  const subtotalMinor = parsedItems.reduce((acc, it) => acc + (it.quantity > 0 ? it.minor * it.quantity : 0), 0);
+  const subtotalMinor = parsedItems.reduce((acc, it) => acc + (it.quantity > 0 ? Math.round(it.minor * it.quantity) : 0), 0);
   const valid =
     !!customerId &&
     !!brandId &&
@@ -638,6 +638,12 @@ function ManualInvoiceForm({
       </div>
 
       <h4 style={{ margin: '16px 0 8px' }}>Líneas</h4>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 120px 36px', gap: 8, marginBottom: 4 }} aria-hidden="true">
+        <span className="sub">Descripción</span>
+        <span className="sub">Cant.</span>
+        <span className="sub">P. unitario</span>
+        <span />
+      </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {items.map((it, idx) => (
           <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 120px 36px', gap: 8, alignItems: 'start' }}>
