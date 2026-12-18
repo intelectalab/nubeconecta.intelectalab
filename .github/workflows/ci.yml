@@ -68,6 +68,19 @@ jobs:
       - name: Instalar dependencias
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      # Las vistas públicas (landing Blade) usan @vite; sin el manifest de
+      # public/build, renderizarlas lanza ViteManifestNotFoundException (500).
+      # La imagen de producción ya lo compila (php/Dockerfile); CI lo replica.
+      - name: Preparar Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Compilar assets Blade (manifest de Vite)
+        run: npm ci && npm run build
+
       - name: Suite de pruebas
         # phpunit.xml fuerza cache/queue/session a array/sync y el aprovisionamiento
         # a manual, así que no hace falta Redis ni conectores externos.
