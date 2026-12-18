@@ -168,7 +168,7 @@ final class TenantController
 
         $active = TenantAddon::query()->where('tenant_account_id', $account->id)->where('saas_addon_id', $addon->id)->where('status', 'active')->exists();
         if (! $active) {
-            TenantAddon::query()->create(['tenant_account_id' => $account->id, 'saas_addon_id' => $addon->id, 'status' => 'active']);
+            TenantAddon::query()->create(['tenant_account_id' => $account->id, 'saas_addon_id' => $addon->id, 'status' => 'active', 'starts_at' => now()]);
             $this->audit->record('tenant.feature_granted', 'organization', $org->id, null, ['feature' => $code]);
         }
 

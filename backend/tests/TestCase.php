@@ -4,6 +4,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Carbon;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -31,5 +32,16 @@ abstract class TestCase extends BaseTestCase
         self::$seededSignature = $signature;
 
         parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        // Ningún test debe filtrar un reloj congelado al siguiente: el orden de ejecución
+        // de PHPUnit en CI exponía flakes (un setTestNow() sin resetear hacía que now() de
+        // la app quedara en el pasado respecto al now() real de PostgreSQL). Reseteamos
+        // siempre tras cada test.
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 }
