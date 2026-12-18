@@ -20,6 +20,7 @@ final class CurrentOrganization
     public function set(?string $organizationId): void
     {
         $this->id = $organizationId;
+        $this->syncGuc($organizationId);
     }
 
     /**
@@ -37,10 +38,12 @@ final class CurrentOrganization
     {
         $previous = $this->id;
         $this->id = $organizationId;
+        $this->syncGuc($organizationId);
         try {
             return $cb();
         } finally {
             $this->id = $previous;
+            $this->syncGuc($previous);
         }
     }
 
@@ -52,7 +55,15 @@ final class CurrentOrganization
 
     public function idOrNull(): ?string
     {
-        return $this->id ??= $this->resolve();
+        if ($this->id === null) {
+            $resolved = $this->resolve();
+            if ($resolved !== null) {
+                $this->id = $resolved;
+                $this->syncGuc($resolved);
+            }
+        }
+
+        return $this->id;
     }
 
     private function resolve(): ?string
@@ -65,5 +76,30 @@ final class CurrentOrganization
         $id = DB::table('organizations')->whereNull('deleted_at')->orderBy('created_at')->orderBy('id')->value('id');
 
         return $id === null ? null : (string) $id;
+    }
+
+    /**
+     * Mantiene sincronizada la GUC de PostgreSQL `app.current_organization` con la
+     * organización activa de la aplicación, para que la seguridad de filas (RLS, T-45,
+     * W10) filtre por la MISMA organización que el scope de Eloquent `BelongsToOrganization`.
+     * Como web, jobs, comandos y pruebas pasan todos por este objeto (set/runAs/resolución
+     * perezosa), la GUC queda fijada sin tocar cada caso. Si todavía no hay conexión a la
+     * base (arranque muy temprano), no pasa nada: el scope de aplicación sigue aislando y
+     * la GUC se fija en la primera consulta que establezca la organización.
+     *
+     * Hoy NINGUNA política lee esta GUC (se habilitan por fases): este hook es inerte
+     * hasta que se active RLS. El $id es un UUID validado; se quitan comillas por si acaso.
+     */
+    private function syncGuc(?string $id): void
+    {
+        try {
+            if ($id === null) {
+                DB::statement('RESET app.current_organization');
+            } else {
+                DB::statement("SET app.current_organization = '".str_replace("'", '', $id)."'");
+            }
+        } catch (\Throwable) {
+            // Defensa en profundidad: nunca romper la petición por no poder fijar la GUC.
+        }
     }
 }
