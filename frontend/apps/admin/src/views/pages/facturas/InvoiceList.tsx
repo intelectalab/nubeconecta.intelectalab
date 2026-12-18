@@ -7,7 +7,7 @@
  * Pagos: ficha con los pagos aplicados y «Registrar pago» (cobranza/PaymentForm).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FISCAL_STATUS_LABELS, INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, type FiscalStatus, type Invoice, type InvoiceFilters, type InvoiceType } from '@hub/api';
+import { FISCAL_STATUS_LABELS, INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, type Customer, type FiscalStatus, type Invoice, type InvoiceFilters, type InvoiceType, type ManualInvoiceInput } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
 import { href } from '../../../app/routeMeta';
@@ -18,6 +18,7 @@ import { Chip, EmptyState, Kv, Note, PageHead, SearchBox, Select, StatLine, Tool
 import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { displayName, downloadBlob, errorText, fDate, fDateTime, isUuid, moneyMinor, useCan, useLoad } from '../clientes/shared';
 import { FISCAL_CHIP, INVOICE_CHIP, invoiceNumber, invoicesApi, MVP_INVOICE_STATUSES } from './shared';
+import { CustomerSearch } from '../clientes/CustomerSearch';
 import PaymentForm from '../cobranza/PaymentForm';
 import { paymentChip } from '../cobranza/shared';
 import { paymentStatusLabel } from '@hub/api';
@@ -39,6 +40,9 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
   const [sort, setSort] = useViewState(`${ns}.sort`, '-created_at');
   const [cursor, setCursor] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
+  const [creating, setCreating] = useState(false);
+  const can = useCan();
+  const canCreate = can('billing.invoice.create');
 
   // #facturas/<uuid> abre la ficha; un token f~ aplica el filtro de un tile; otro texto se usa como búsqueda.
   useEffect(() => {
@@ -120,7 +124,42 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
 
   return (
     <>
-      {embedded ? null : <PageHead crumbs={[['Finanzas', 'facturas'], ['Facturas y pagos']]} title="Facturas y pagos" sub="Comprobantes electrónicos generados al aprobar pedidos y en cada renovación." />}
+      {embedded ? null : (
+        <PageHead
+          crumbs={[['Finanzas', 'facturas'], ['Facturas y pagos']]}
+          title="Facturas y pagos"
+          sub="Comprobantes electrónicos generados al aprobar pedidos y en cada renovación."
+          actions={
+            canCreate ? (
+              <button type="button" className="btn primary" onClick={() => setCreating(true)}>
+                <Icon name="plus" size="sm" />
+                Nueva factura
+              </button>
+            ) : undefined
+          }
+        />
+      )}
+      {embedded && canCreate ? (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button type="button" className="btn sm primary" onClick={() => setCreating(true)}>
+            <Icon name="plus" size="sm" />
+            Nueva factura
+          </button>
+        </div>
+      ) : null}
+      {canCreate ? (
+        <ManualInvoiceForm
+          open={creating}
+          onClose={() => setCreating(false)}
+          presetCustomerId={customerId}
+          canIssue={can('billing.invoice.issue')}
+          onSaved={(inv) => {
+            setCreating(false);
+            reloadList();
+            setOpenId(inv.id);
+          }}
+        />
+      ) : null}
       {embedded ? null : (
         <Note icon="info" style={{ marginBottom: 12 }}>
           El saldo es lo pendiente tras los pagos validados. Abra un comprobante para registrar un pago; los vouchers del portal se validan en Cobranza.
@@ -437,6 +476,217 @@ function InvoicePreview({ src, name, onDownload, onClose }: { src: string; name:
         <button type="button" className="btn" onClick={onDownload}><Icon name="download" size="sm" /> Descargar</button>
         <button type="button" className="btn primary" onClick={onClose}>Cerrar</button>
       </div>
+    </Modal>
+  );
+}
+
+/** Línea editable del formulario de factura manual (precio en unidades mayores, como lo teclea el usuario). */
+interface DraftItem {
+  description: string;
+  quantity: string;
+  price: string;
+}
+
+const EMPTY_ITEM: DraftItem = { description: '', quantity: '1', price: '' };
+
+/**
+ * Alta de factura o boleta manual con líneas libres (P-BIL "Nueva factura", billing.invoice.create).
+ * Al elegir cliente se autocompletan marca de origen, moneda y tratamiento tributario (editables).
+ * "Guardar borrador" deja el comprobante en draft; "Emitir" lo numera en el acto (exige billing.invoice.issue).
+ */
+function ManualInvoiceForm({
+  open,
+  onClose,
+  onSaved,
+  presetCustomerId,
+  canIssue,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSaved: (invoice: Invoice) => void;
+  presetCustomerId?: string;
+  canIssue: boolean;
+}) {
+  const { toast } = useApp();
+  const [customerId, setCustomerId] = useState('');
+  const [brandId, setBrandId] = useState('');
+  const [type, setType] = useState<'invoice' | 'receipt'>('invoice');
+  const [currency, setCurrency] = useState<'PEN' | 'USD'>('PEN');
+  const [taxTreatment, setTaxTreatment] = useState<'taxed' | 'export'>('taxed');
+  const [dueDate, setDueDate] = useState('');
+  const [notes, setNotes] = useState('');
+  const [items, setItems] = useState<DraftItem[]>([{ ...EMPTY_ITEM }]);
+  const [busy, setBusy] = useState<false | 'draft' | 'issue'>(false);
+  const [err, setErr] = useState('');
+  const idem = useRef(newIdempotencyKey());
+
+  // Reinicia el formulario cada vez que se abre (y aplica el cliente preseleccionado de la ficha).
+  useEffect(() => {
+    if (!open) return;
+    setCustomerId(presetCustomerId ?? '');
+    setBrandId('');
+    setType('invoice');
+    setCurrency('PEN');
+    setTaxTreatment('taxed');
+    setDueDate('');
+    setNotes('');
+    setItems([{ ...EMPTY_ITEM }]);
+    setBusy(false);
+    setErr('');
+    idem.current = newIdempotencyKey();
+  }, [open, presetCustomerId]);
+
+  const onCustomer = (c: Customer | null) => {
+    if (!c) {
+      setBrandId('');
+      return;
+    }
+    setBrandId(c.origin_brand_id);
+    setCurrency(c.currency === 'USD' ? 'USD' : 'PEN');
+    setTaxTreatment(c.tax_treatment === 'export' ? 'export' : 'taxed');
+  };
+
+  const setItem = (idx: number, patch: Partial<DraftItem>) =>
+    setItems((xs) => xs.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
+  const addItem = () => setItems((xs) => [...xs, { ...EMPTY_ITEM }]);
+  const removeItem = (idx: number) => setItems((xs) => (xs.length > 1 ? xs.filter((_, i) => i !== idx) : xs));
+
+  const parsedItems = items.map((it) => ({
+    description: it.description.trim(),
+    quantity: Number(it.quantity) || 0,
+    minor: Math.round((Number(it.price) || 0) * 100),
+  }));
+  const subtotalMinor = parsedItems.reduce((acc, it) => acc + (it.quantity > 0 ? it.minor * it.quantity : 0), 0);
+  const valid =
+    !!customerId &&
+    !!brandId &&
+    parsedItems.length > 0 &&
+    parsedItems.every((it) => it.description.length > 0 && it.quantity > 0 && it.minor >= 1);
+
+  const submit = async (issue: boolean) => {
+    if (!valid || busy) return;
+    setBusy(issue ? 'issue' : 'draft');
+    setErr('');
+    const input: ManualInvoiceInput = {
+      customer_id: customerId,
+      brand_id: brandId,
+      type,
+      currency,
+      tax_treatment: taxTreatment,
+      due_date: dueDate || null,
+      notes: notes.trim() || null,
+      issue,
+      items: parsedItems.map((it) => ({ description: it.description, quantity: it.quantity, unit_price_minor: it.minor })),
+    };
+    try {
+      const inv = await invoicesApi.create(input, idem.current);
+      toast(issue ? 'Comprobante emitido' : 'Borrador guardado', invoiceNumber(inv), issue ? 'ok' : undefined);
+      onSaved(inv);
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+      idem.current = newIdempotencyKey();
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      wide
+      title="Nueva factura"
+      sub="Factura o boleta manual con líneas libres"
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose} disabled={!!busy}>
+            Cancelar
+          </button>
+          <button type="button" className="btn" onClick={() => void submit(false)} disabled={!valid || !!busy}>
+            {busy === 'draft' ? 'Guardando…' : 'Guardar borrador'}
+          </button>
+          {canIssue ? (
+            <button type="button" className="btn primary" onClick={() => void submit(true)} disabled={!valid || !!busy}>
+              {busy === 'issue' ? 'Emitiendo…' : 'Emitir'}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+      {err ? (
+        <Note kind="warn" icon="tri" role="alert" style={{ marginBottom: 12 }}>
+          {err}
+        </Note>
+      ) : null}
+      <div className="form-grid">
+        <CustomerSearch value={customerId} onChange={(id) => setCustomerId(id ?? '')} onSelect={onCustomer} disabled={!!presetCustomerId} activeOnly />
+        <label className="field">
+          Tipo de comprobante
+          <Select value={type} onChange={(v) => setType(v as 'invoice' | 'receipt')} options={[['invoice', 'Factura'], ['receipt', 'Boleta']]} />
+        </label>
+        <label className="field">
+          Moneda
+          <Select value={currency} onChange={(v) => setCurrency(v as 'PEN' | 'USD')} options={[['PEN', 'Soles (S/)'], ['USD', 'Dólares ($)']]} />
+        </label>
+        <label className="field">
+          Tratamiento
+          <Select value={taxTreatment} onChange={(v) => setTaxTreatment(v as 'taxed' | 'export')} options={[['taxed', 'Gravado (IGV)'], ['export', 'Exportación (sin IGV)']]} />
+        </label>
+        <label className="field">
+          Vencimiento <span className="sub">(opcional)</span>
+          <input className="input" type="date" value={dueDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDueDate(e.target.value)} />
+        </label>
+      </div>
+
+      <h4 style={{ margin: '16px 0 8px' }}>Líneas</h4>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {items.map((it, idx) => (
+          <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 120px 36px', gap: 8, alignItems: 'start' }}>
+            <input
+              className="input"
+              type="text"
+              value={it.description}
+              maxLength={500}
+              placeholder="Descripción"
+              aria-label={`Descripción de la línea ${idx + 1}`}
+              onChange={(e) => setItem(idx, { description: e.target.value })}
+            />
+            <input
+              className="input"
+              type="number"
+              min="0.01"
+              step="any"
+              value={it.quantity}
+              aria-label={`Cantidad de la línea ${idx + 1}`}
+              onChange={(e) => setItem(idx, { quantity: e.target.value })}
+            />
+            <input
+              className="input"
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={it.price}
+              placeholder="P. unitario"
+              aria-label={`Precio unitario de la línea ${idx + 1}`}
+              onChange={(e) => setItem(idx, { price: e.target.value })}
+            />
+            <button type="button" className="btn icon sm ghost" onClick={() => removeItem(idx)} disabled={items.length <= 1} aria-label={`Quitar la línea ${idx + 1}`}>
+              <Icon name="trash" size="sm" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={addItem}>
+        <Icon name="plus" size="sm" /> Agregar línea
+      </button>
+
+      <label className="field full" style={{ marginTop: 16 }}>
+        Notas <span className="sub">(opcional)</span>
+        <textarea className="input" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </label>
+
+      <Note icon="info" style={{ marginTop: 12 }}>
+        Subtotal (sin IGV): <b>{moneyMinor(subtotalMinor, currency)}</b>. El IGV y el total definitivos los calcula el sistema al guardar según el tratamiento tributario.
+      </Note>
     </Modal>
   );
 }

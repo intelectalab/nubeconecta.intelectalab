@@ -87,6 +87,27 @@ export interface Invoice {
   card_payment?: { available: boolean; provider: 'mercadopago' };
 }
 
+/** Línea libre de una factura manual (importes en céntimos). */
+export interface ManualInvoiceItemInput {
+  description: string;
+  quantity?: number;
+  unit_price_minor: number;
+}
+
+/** Alta de factura o boleta manual con líneas libres (POST /admin/invoices). */
+export interface ManualInvoiceInput {
+  customer_id: string;
+  brand_id: string;
+  type: 'invoice' | 'receipt';
+  currency: Currency;
+  tax_treatment: 'taxed' | 'export';
+  due_date?: string | null;
+  notes?: string | null;
+  /** true: emite en el acto (exige billing.invoice.issue); false/omitido: queda en borrador. */
+  issue?: boolean;
+  items: ManualInvoiceItemInput[];
+}
+
 export type CardCheckoutStatus = 'created' | 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled';
 
 /** Intento de pago con tarjeta (Mercado Pago Checkout Pro). */
@@ -521,6 +542,9 @@ export function createBillingApi(http: HttpClient) {
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/issue`, version === undefined ? {} : { version }, { idempotencyKey }).then(unwrap),
     void: (id: string, reason: string, version?: number, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/void`, { reason, version }, { idempotencyKey }).then(unwrap),
+    /** Crea una factura o boleta manual con líneas libres; issue=true la emite en el acto. */
+    create: (input: ManualInvoiceInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<Invoice>>(admin, input, { idempotencyKey }).then(unwrap),
     /** Ruta de la representación impresa (HTML); download = adjunto. */
     documentPath: (id: string, download = false) => `${admin}/${enc(id)}/document${download ? '?download=1' : ''}`,
     /** Representación impresa (HTML) como archivo, con la sesión actual. */
