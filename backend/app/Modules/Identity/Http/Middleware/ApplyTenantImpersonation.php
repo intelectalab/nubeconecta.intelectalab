@@ -38,6 +38,13 @@ final class ApplyTenantImpersonation
             return $next($request);
         }
 
+        // La vista de inquilino vive en la sesión: sin sesión (p. ej. una petición por
+        // token, no del SPA) no puede haber vista activa. Se guarda como EnsureActiveSession
+        // para no lanzar "Session store not set" al leer la sesión que no existe.
+        if (! $request->hasSession()) {
+            return $next($request);
+        }
+
         $state = TenantImpersonationState::current($request->session());
         if ($state === null) {
             return $next($request);
