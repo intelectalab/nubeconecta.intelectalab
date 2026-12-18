@@ -108,7 +108,7 @@ export default function KpiView(_props: ViewProps) {
           </h2>
           <div className="kgrid">
             {pins.map((k) => (
-              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} />
+              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} />
             ))}
           </div>
         </section>
@@ -140,7 +140,7 @@ export default function KpiView(_props: ViewProps) {
         ) : null}
         <div className="kgrid">
           {vis.map((k, i) => (
-            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
+            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
           ))}
         </div>
         <KpiGroupCharts g={T} F={F} />

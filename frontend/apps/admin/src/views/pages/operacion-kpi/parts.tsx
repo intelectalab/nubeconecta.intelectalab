@@ -17,6 +17,17 @@ import { ChartBox, CC, Spark, type ChartSpec } from './charts';
 import { kValQ } from './kds';
 import { CAT_OPTS, CUR_OPTS, PER_OPTS, RANGE_MONTHS, cmpLabel, type KpiBase } from './state';
 
+/**
+ * KPIs que el backend (/admin/kpis) puede devolver con dato real. Durante la
+ * carga inicial se muestran como «cargando» en vez del valor ilustrativo, para
+ * que no parpadee un número falso antes de llegar el real. Los demás KPIs son
+ * siempre ilustrativos y se pintan de una vez (no parpadean).
+ */
+export const REAL_KPI_IDS = new Set<string>([
+  'facturado', 'vencido', 'porvencer', 'mrr', 'arr', 'cobrado', 'vouch',
+  'embudo', 'ganados', 'tkab', 'activos', 'domv', 'rrec',
+]);
+
 /* ---------- Tarjeta de indicador ---------- */
 export interface KCardProps {
   k: KpiDef;
@@ -29,9 +40,12 @@ export interface KCardProps {
   custom?: { idx: number; n: number; onMove: (id: string, d: -1 | 1) => void; onHide: (id: string) => void } | null;
   /** Valor REAL del indicador (del backend). Si está, se muestra en vez del simulado y se oculta la tendencia/meta simuladas. */
   real?: number;
+  /** Carga inicial del backend en curso: en los KPIs con dato real muestra «cargando» en vez del valor ilustrativo (evita el parpadeo). */
+  loading?: boolean;
 }
-export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real }: KCardProps) {
+export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real, loading }: KCardProps) {
   const isReal = typeof real === 'number' && Number.isFinite(real);
+  const pending = !!loading && !isReal && REAL_KPI_IDS.has(k.id);
   const v = isReal ? (real as number) : kValQ(k, F);
   const p = kPrev(k, F);
   const dl = kDelta(k, v, p);
@@ -71,19 +85,29 @@ export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real }: KCa
         className="kc-b"
         onClick={() => onOpen(k.id)}
         aria-label={
-          isReal
+          pending
+            ? `${k.n}: cargando dato real…`
+            : isReal
             ? `${k.n}: ${kFmt(k, v, cur)} (dato real del mes). Ver detalle`
             : `${k.n}: ${kFmt(k, v, cur)}, ${dl.cls === 'good' ? 'mejora' : dl.cls === 'bad' ? 'empeora' : 'sin cambio'} ${dl.txt.slice(2)} vs ${F.kCmp === 'anual' ? 'año anterior' : 'periodo anterior'}. Ver detalle`
         }
       >
-        <span className="kc-v num">{kFmt(k, v, cur, true)}</span>
-        {isReal ? (
-          <span className="kc-row">
-            <span className="kc-d good">Dato real</span>
-            <span className="kc-vs">este mes</span>
-          </span>
+        {pending ? (
+          <>
+            <span className="kc-v num"><span className="skel" style={{ display: 'inline-block', width: 96, height: 22, verticalAlign: 'middle' }} /></span>
+            <span className="kc-row"><span className="kc-vs">Cargando…</span></span>
+          </>
+        ) : isReal ? (
+          <>
+            <span className="kc-v num">{kFmt(k, v, cur, true)}</span>
+            <span className="kc-row">
+              <span className="kc-d good">Dato real</span>
+              <span className="kc-vs">este mes</span>
+            </span>
+          </>
         ) : (
           <>
+            <span className="kc-v num">{kFmt(k, v, cur, true)}</span>
             <span className="kc-row">
               <span className={`kc-d ${dl.cls}`}>{dl.txt}</span>
               <span className="kc-vs">vs {kFmt(k, p, cur, true)} · ilustrativo</span>
@@ -92,7 +116,7 @@ export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real }: KCa
           </>
         )}
       </button>
-      {isReal ? null : (
+      {isReal || pending ? null : (
         <div className="kc-g">
           <div className="kc-gt">
             <span>Meta {kFmt(k, g, cur, true)}</span>
