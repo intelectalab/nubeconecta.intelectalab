@@ -78,8 +78,13 @@ final class LandingPrivacyRequestTest extends IdentityTestCase
         $this->assertNotNull($record->due_at);
         $this->assertDatabaseHas('tickets', ['id' => $record->ticket_id, 'organization_id' => $this->operatorId, 'channel' => 'web_form']);
 
-        $this->post('/datos-personales', $this->payload(['requester_document_number' => '11111111']))
-            ->assertOk()->assertSee(PrivacyRequest::query()->orderByDesc('created_at')->value('code'));
+        // La constancia muestra el código de ESTA segunda solicitud. La identificamos por su
+        // número de documento (estable), no por orderByDesc('created_at'): RefreshDatabase corre
+        // el test en una sola transacción, así que ambas filas comparten created_at y el orden por
+        // fecha sería no determinista.
+        $second = $this->post('/datos-personales', $this->payload(['requester_document_number' => '11111111']))->assertOk();
+        $secondCode = PrivacyRequest::query()->where('requester_document_number', '11111111')->value('code');
+        $second->assertSee($secondCode);
     }
 
     public function test_missing_required_fields_redirect_with_errors(): void
