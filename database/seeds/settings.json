@@ -4358,6 +4358,23 @@
       "unit": "days"
     },
     {
+      "key": "tenancy.past_due_grace_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días en estado de mora (past_due) antes de suspender automáticamente la cuenta del inquilino (RN-TEN-009).",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "tenancy.signup.auto_approve",
       "group": "SaaS (plataforma)",
       "description": "Si los registros de la web comercial se aprovisionan automáticamente al verificar el correo (true) o esperan aprobación de ventas (false).",

@@ -121,15 +121,18 @@ final class TenancyTest extends IdentityTestCase
             ->assertJsonPath('data.user.email', $admin->email);
     }
 
-    public function test_suspended_tenant_user_cannot_log_in(): void
+    public function test_suspended_tenant_user_can_log_in_read_only(): void
     {
+        // RN-TEN-009 (W2): un inquilino suspendido SÍ entra, en solo lectura, para
+        // pagar/exportar/ver/soporte y reactivarse. El 423 bloquea sus escrituras
+        // (ver SubscriptionLifecycleTest); aquí solo se comprueba que el login ya no bloquea.
         [$admin, $password] = $this->provisionTenant('hosting-d', 'admind@hostingd.test');
-        Organization::query()->whereKey($admin->organization_id)->update(['status' => 'suspended']);
+        Organization::query()->whereKey($admin->organization_id)->update(['status' => 'suspended', 'saas_status' => 'suspended']);
 
-        $this->assertProblem(
-            $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => $password]),
-            422, 'validation_failed'
-        );
+        $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => $password])
+            ->assertOk()
+            ->assertJsonPath('data.mfa_required', false)
+            ->assertJsonPath('data.user.email', $admin->email);
     }
 
     public function test_operator_can_suspend_and_reactivate_a_tenant(): void
@@ -202,8 +205,15 @@ final class TenancyTest extends IdentityTestCase
         $this->addToAssertionCount(1);
     }
 
-    public function test_expired_subscription_is_suspended_and_can_be_renewed(): void
+    public function test_expired_subscription_goes_past_due_then_suspends_after_grace_and_can_be_renewed(): void
     {
+        // Un plan activo de la operadora para que el alta cree la cuenta canónica
+        // (tenant_accounts), de la que depende el ciclo de vida de la suscripción.
+        app(CurrentOrganization::class)->set(Organization::query()->where('is_operator', true)->value('id'));
+        SaasPlan::query()->create(['code' => 'exp', 'name' => 'Exp', 'price_minor' => 1000, 'currency' => 'PEN', 'status' => 'active']);
+        app(CurrentOrganization::class)->set(null);
+        $this->app->forgetScopedInstances();
+
         [$admin] = $this->provisionTenant('hosting-exp', 'adminexp@hostingexp.test');
         $tid = $admin->organization_id;
         // Venció ayer.
@@ -211,8 +221,18 @@ final class TenancyTest extends IdentityTestCase
             'saas_renewal_date' => now()->subDay()->toDateString(), 'saas_status' => 'active', 'status' => 'active',
         ]);
 
+        // Fase 1: la primera ejecución marca MORA, no suspende (RN-TEN-008). El espejo
+        // sigue activo (saas_status no tiene past_due); la cuenta canónica pasa a past_due.
+        $this->artisan('tenancy:expire-subscriptions')->assertSuccessful();
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'status' => 'past_due']);
+        $this->assertDatabaseHas('organizations', ['id' => $tid, 'status' => 'active']);
+
+        // Fase 2: con la gracia cumplida (mora anterior al corte) → suspended (RN-TEN-009).
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tid)
+            ->update(['past_due_since' => now()->subDays(60)]);
         $this->artisan('tenancy:expire-subscriptions')->assertSuccessful();
         $this->assertDatabaseHas('organizations', ['id' => $tid, 'status' => 'suspended', 'saas_status' => 'suspended']);
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'status' => 'suspended']);
 
         // El operador renueva → vuelve a activo con la nueva fecha.
         $this->actingAs($this->operatorSuperadmin);

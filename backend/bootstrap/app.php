@@ -53,12 +53,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.scope' => SetCurrentOrganization::class,
             'operator' => EnsureOperator::class,
             'feature' => App\Shared\Http\Middleware\EnsureFeature::class,
+            'tenant.not_suspended' => App\Shared\Http\Middleware\EnsureTenantNotSuspended::class,
             'saas.service_token' => AuthenticateSaasService::class,
         ]);
         // tenant.scope va entre auth:sanctum y session.active: fija la organización
         // del usuario autenticado para que el filtro global aísle sus datos antes de
         // que session.active consulte user_sessions (scopeado). Multitenancy Fase 1.
-        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active']);
+        // tenant.not_suspended (W2): tras fijar la organización, responde 423 a las
+        // escrituras del personal de un inquilino suspendido/cancelado (RN-TEN-009).
+        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended']);
 
         // La API nunca redirige a una pantalla de login: responde 401 problem+json.
         $middleware->redirectGuestsTo(fn (Request $request) => ProblemRenderer::shouldRender($request) ? null : '/');

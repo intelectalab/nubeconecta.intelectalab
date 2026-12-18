@@ -116,9 +116,9 @@ final class TenantController
         $org = $this->tenant($id);
         $org->forceFill(['status' => 'suspended', 'saas_status' => 'suspended'])->save();
         $this->transitionAccount($org, 'suspended');
-        // Corta las sesiones activas de los usuarios del inquilino (cierre inmediato).
-        DB::table('user_sessions')->where('organization_id', $org->id)->whereNull('revoked_at')
-            ->update(['revoked_at' => now(), 'updated_at' => now()]);
+        // No se revocan las sesiones: el inquilino suspendido sigue entrando en SOLO
+        // LECTURA (pagar/exportar/ver/soporte); el middleware 423 bloquea sus escrituras
+        // (RN-TEN-009). El pago validado reactiva la cuenta.
         $this->audit->record('tenant.suspended', 'organization', $org->id);
 
         return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));

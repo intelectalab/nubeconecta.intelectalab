@@ -46,14 +46,10 @@ final class LoginService
                 return 'locked';
             }
 
-            // Multitenancy Fase 1: si el inquilino está suspendido, ninguno de sus
-            // usuarios puede iniciar sesión (respuesta idéntica a credencial inválida).
-            if (DB::table('organizations')->where('id', $user->organization_id)->value('status') === 'suspended') {
-                Hash::check($password, self::dummyHash());
-                $this->audit->record('user.login_failed', 'user', $user->id, null, null, ['reason' => 'tenant_suspended'], actor: ['type' => 'user', 'id' => $user->id]);
-
-                return 'tenant_suspended';
-            }
+            // Multitenancy: un inquilino suspendido SÍ puede iniciar sesión, en SOLO
+            // LECTURA, para pagar/exportar/ver su suscripción/pedir soporte y reactivarse
+            // (RN-TEN-009, W2). El middleware `tenant.not_suspended` responde 423 a sus
+            // escrituras; el panel muestra el aviso de cuenta suspendida.
 
             $valid = $user->password_hash !== null && Hash::check($password, $user->password_hash);
 

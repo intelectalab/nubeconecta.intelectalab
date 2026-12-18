@@ -6,63 +6,112 @@ namespace App\Modules\Tenancy\Console;
 
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Suspende los inquilinos cuya suscripción SaaS venció (multitenancy Fase 3).
- * Un inquilino en prueba o activo con `saas_renewal_date` pasada se suspende:
- * se bloquea su acceso y se cierran sus sesiones. El cobro real (pasarela) es
- * externo; esto solo aplica el vencimiento. Idempotente (reejecutable).
+ * Ciclo de vida de la suscripción SaaS del inquilino (W2 / RN-TEN-008 y RN-TEN-009).
+ * En dos fases, idempotente (reejecutable), diaria:
+ *   1) MORA: una cuenta `trial`/`active` con `saas_renewal_date` pasada y sin pago
+ *      pasa a `past_due` (no se suspende aún; el panel sigue con aviso de mora).
+ *   2) SUSPENSIÓN: una cuenta `past_due` con más de `tenancy.past_due_grace_days`
+ *      días en mora pasa a `suspended`. El inquilino sigue entrando en SOLO LECTURA
+ *      (pagar/exportar/ver/soporte); el middleware `tenant.not_suspended` responde 423
+ *      a sus escrituras.
+ * El pago real (pasarela) es externo; un pago validado reactiva la cuenta en el
+ * listener ActivateTenantOnInvoicePaid. La verdad del estado es `tenant_accounts`
+ * (W0); `organizations.saas_status` es espejo de 4 estados (sin `past_due`).
  */
 final class ExpireSubscriptionsCommand extends Command
 {
     protected $signature = 'tenancy:expire-subscriptions';
 
-    protected $description = 'Suspende inquilinos con la suscripción SaaS vencida';
+    protected $description = 'Marca mora y suspende inquilinos con la suscripción SaaS vencida';
 
-    public function handle(AuditLogger $audit, CurrentOrganization $org): int
+    public function handle(AuditLogger $audit, CurrentOrganization $org, SettingsReader $settings): int
     {
-        $today = now()->toDateString();
-        $expired = DB::table('organizations')
-            ->where('is_operator', false)
-            ->whereIn('saas_status', ['trial', 'active'])
-            ->whereNotNull('saas_renewal_date')
-            ->whereDate('saas_renewal_date', '<', $today)
-            ->get(['id', 'name']);
+        $pastDue = $this->markPastDue($audit, $org);
+        $suspended = $this->suspendGraceElapsed($audit, $org, max(0, $settings->int('tenancy.past_due_grace_days', 7)));
 
-        foreach ($expired as $tenant) {
-            DB::transaction(function () use ($tenant, $audit, $org): void {
-                DB::table('organizations')->where('id', $tenant->id)
-                    ->update(['status' => 'suspended', 'saas_status' => 'suspended', 'updated_at' => now()]);
-                // Refleja la suspensión en la cuenta canónica (W0) y registra el evento de ciclo.
-                $account = DB::table('tenant_accounts')->where('tenant_organization_id', $tenant->id)
-                    ->whereNotIn('status', ['suspended', 'cancelled', 'closed'])
-                    ->first(['id', 'status', 'organization_id']);
-                if ($account !== null) {
-                    DB::table('tenant_accounts')->where('id', $account->id)
-                        ->update(['status' => 'suspended', 'suspended_at' => now(), 'updated_at' => now()]);
-                    DB::table('tenant_lifecycle_events')->insert([
-                        'organization_id' => $account->organization_id,
-                        'tenant_account_id' => $account->id,
-                        'from_status' => $account->status,
-                        'to_status' => 'suspended',
-                        'reason' => 'Vencimiento de la suscripción',
-                        'actor_type' => 'system',
-                        'created_at' => now(),
-                    ]);
-                }
-                DB::table('user_sessions')->where('organization_id', $tenant->id)->whereNull('revoked_at')
-                    ->update(['revoked_at' => now(), 'updated_at' => now()]);
-                // Audita bajo la propia organización del inquilino.
-                $org->set($tenant->id);
-                $audit->record('tenant.subscription_expired', 'organization', $tenant->id, null, ['status' => 'suspended']);
-            });
-            $this->line("Inquilino suspendido por vencimiento: {$tenant->name}");
-        }
-
-        $this->info('Suscripciones vencidas procesadas: '.$expired->count());
+        $this->info("En mora: {$pastDue} · Suspendidos: {$suspended}");
 
         return self::SUCCESS;
+    }
+
+    /** Fase 1: trial/active vencido → past_due (con evento). No suspende ni cierra sesiones. */
+    private function markPastDue(AuditLogger $audit, CurrentOrganization $org): int
+    {
+        $today = now()->toDateString();
+        $due = DB::table('organizations as o')
+            ->join('tenant_accounts as ta', 'ta.tenant_organization_id', '=', 'o.id')
+            ->where('o.is_operator', false)
+            ->whereNotNull('o.saas_renewal_date')
+            ->whereDate('o.saas_renewal_date', '<', $today)
+            ->whereIn('ta.status', ['trial', 'active'])
+            ->get(['o.id as org_id', 'o.name', 'ta.id as account_id', 'ta.organization_id as operator_id', 'ta.status as from_status']);
+
+        foreach ($due as $t) {
+            DB::transaction(function () use ($t, $audit, $org): void {
+                DB::table('tenant_accounts')->where('id', $t->account_id)->update([
+                    'status' => 'past_due',
+                    'past_due_since' => now(),
+                    'updated_at' => now(),
+                ]);
+                DB::table('tenant_lifecycle_events')->insert([
+                    'organization_id' => $t->operator_id,
+                    'tenant_account_id' => $t->account_id,
+                    'from_status' => $t->from_status,
+                    'to_status' => 'past_due',
+                    'reason' => 'Vencimiento sin pago',
+                    'actor_type' => 'system',
+                    'created_at' => now(),
+                ]);
+                $org->set($t->org_id);
+                $audit->record('tenant.past_due', 'organization', $t->org_id, null, ['status' => 'past_due']);
+            });
+            $this->line("Inquilino en mora: {$t->name}");
+        }
+
+        return $due->count();
+    }
+
+    /** Fase 2: past_due con la gracia cumplida → suspended (solo lectura; el 423 bloquea escrituras). */
+    private function suspendGraceElapsed(AuditLogger $audit, CurrentOrganization $org, int $graceDays): int
+    {
+        $cutoff = now()->subDays($graceDays);
+        $overdue = DB::table('organizations as o')
+            ->join('tenant_accounts as ta', 'ta.tenant_organization_id', '=', 'o.id')
+            ->where('o.is_operator', false)
+            ->where('ta.status', 'past_due')
+            ->whereNotNull('ta.past_due_since')
+            ->where('ta.past_due_since', '<=', $cutoff)
+            ->get(['o.id as org_id', 'o.name', 'ta.id as account_id', 'ta.organization_id as operator_id']);
+
+        foreach ($overdue as $t) {
+            DB::transaction(function () use ($t, $audit, $org): void {
+                DB::table('organizations')->where('id', $t->org_id)
+                    ->update(['status' => 'suspended', 'saas_status' => 'suspended', 'updated_at' => now()]);
+                DB::table('tenant_accounts')->where('id', $t->account_id)
+                    ->update(['status' => 'suspended', 'suspended_at' => now(), 'updated_at' => now()]);
+                DB::table('tenant_lifecycle_events')->insert([
+                    'organization_id' => $t->operator_id,
+                    'tenant_account_id' => $t->account_id,
+                    'from_status' => 'past_due',
+                    'to_status' => 'suspended',
+                    'reason' => 'Mora sin pago tras la gracia',
+                    'actor_type' => 'system',
+                    'created_at' => now(),
+                ]);
+                // No se revocan las sesiones: un inquilino suspendido sigue entrando en
+                // SOLO LECTURA para pagar/exportar/ver/soporte; el middleware 423 bloquea
+                // sus escrituras (RN-TEN-009).
+                $org->set($t->org_id);
+                $audit->record('tenant.subscription_expired', 'organization', $t->org_id, null, ['status' => 'suspended']);
+            });
+            $this->line("Inquilino suspendido por mora: {$t->name}");
+        }
+
+        return $overdue->count();
     }
 }
