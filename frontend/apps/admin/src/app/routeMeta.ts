@@ -165,7 +165,8 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
 export const OPERATOR_HIDDEN = new Set<RouteId>([
   'clientes', 'cliente',
   'dominios', 'pedidos',
-  'crm', 'solicitudes', 'cotizaciones', 'contratos',
+  // El operador vende la suscripción SaaS, así que conserva el grupo Comercial
+  // (CRM, Solicitudes, Cotizaciones, Contratos). Dominios y el resto de hosting sí se ocultan.
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
   'reclamos', 'privacidad',
   'wp', 'blog',
