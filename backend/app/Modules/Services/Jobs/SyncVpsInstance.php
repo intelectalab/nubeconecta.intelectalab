@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Services\Jobs;
 
-use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Notifications\Services\NotificationService;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Models\Service;
 use App\Modules\Vault\Models\Secret;
 use App\Modules\Vault\Services\VaultService;
@@ -35,7 +35,7 @@ final class SyncVpsInstance implements ShouldQueue
 
     public function __construct(private readonly string $organizationId, private readonly string $serviceId) {}
 
-    public function handle(VpsGateway $vps, VaultService $vault, CurrentOrganization $organization, NotificationService $notifications): void
+    public function handle(OrgConnectorGateways $gateways, VaultService $vault, CurrentOrganization $organization, NotificationService $notifications): void
     {
         try {
             $organization->set($this->organizationId);
@@ -46,6 +46,14 @@ final class SyncVpsInstance implements ShouldQueue
             $custom = (array) $service->custom;
             $instanceId = trim((string) ($custom['vps_instance_id'] ?? ''));
             if ($instanceId === '' || ($custom['vps_status'] ?? null) === 'ready') {
+                return;
+            }
+
+            // El sondeo usa la cuenta Contabo de la ORGANIZACIÓN del servicio (W1), no una global.
+            $vps = $gateways->vpsForOrg($this->organizationId);
+            if ($vps === null) {
+                Log::warning('vps.sync_no_org_account', ['service_id' => $this->serviceId]);
+
                 return;
             }
 

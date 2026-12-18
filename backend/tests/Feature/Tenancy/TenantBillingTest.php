@@ -206,6 +206,8 @@ final class TenantBillingTest extends SalesFlowTestCase
         $result = app(TenantProvisioner::class)->create([
             'name' => ucfirst($slug), 'slug' => $slug, 'admin_name' => 'Admin', 'admin_email' => $email,
             'saas_plan_id' => $plan->id,
+            // La prueba crea su propia cuenta (abajo) con el ciclo/estado que necesita.
+            'skip_account' => true,
         ]);
         app(CurrentOrganization::class)->set($this->operatorId);
 

@@ -16,6 +16,7 @@ use App\Modules\Vault\Services\VaultService;
 use App\Modules\Services\Support\WhmProvisioner;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Billing\SalesFlowTestCase;
+use Tests\Support\FakeOrgGateways;
 
 /** Gateway en memoria: registra las llamadas y devuelve el resultado configurado. */
 final class FakeWhmGateway implements WhmGateway
@@ -71,7 +72,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $service = $this->hostingService();
         $whm = new FakeWhmGateway;
 
-        $result = (new WhmProvisioner($whm))->provision($service);
+        $result = (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service);
 
         $this->assertSame('succeeded', $result['status']);
         $this->assertSame('whm', $result['connector']);
@@ -86,7 +87,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $this->assertSame(2, HostingNode::query()->findOrFail($free)->accounts_used);
 
         // Idempotente: reintentar no crea otra cuenta.
-        (new WhmProvisioner($whm))->provision($service);
+        (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service);
         $this->assertCount(1, $whm->created);
     }
 
@@ -101,7 +102,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $taken->forceFill(['hosting_node_id' => $node->id, 'username' => 'mitienda', 'primary_domain' => 'otro.example.test', 'customer_id' => $user, 'status' => 'active'])->save();
 
         $whm = new FakeWhmGateway;
-        $this->assertSame('succeeded', (new WhmProvisioner($whm))->provision($service)['status']);
+        $this->assertSame('succeeded', (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service)['status']);
 
         $this->assertSame('mitienda2', $whm->created[0]['username']);
         $this->assertSame($preferred, HostingAccount::query()->where('service_id', $service->id)->value('hosting_node_id'));
@@ -113,20 +114,34 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $whm = new FakeWhmGateway;
 
         // Sin nodo con cupo.
-        $this->assertSame('failed', (new WhmProvisioner($whm))->provision($service)['status']);
+        $this->assertSame('failed', (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service)['status']);
         $this->assertCount(0, $whm->created);
 
         // WHM rechaza.
         $this->node('n1', ['accounts_limit' => 5]);
         $whm->ok = false;
-        $result = (new WhmProvisioner($whm))->provision($service);
+        $result = (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service);
         $this->assertSame('failed', $result['status']);
         $this->assertStringContainsString('boom', $result['message']);
         $this->assertSame(0, HostingAccount::query()->count());
 
         // Sin dominio.
         $service->forceFill(['custom' => []])->save();
-        $this->assertSame('failed', (new WhmProvisioner($whm))->provision($service->refresh())['status']);
+        $this->assertSame('failed', (new WhmProvisioner(new FakeOrgGateways(whm: $whm)))->provision($service->refresh())['status']);
+    }
+
+    public function test_without_org_whm_account_falls_back_to_manual(): void
+    {
+        $this->node('n1', ['accounts_limit' => 5]);
+        $service = $this->hostingService();
+
+        // La organización del servicio no tiene cuenta WHM propia habilitada → el provisioner
+        // cae a MANUAL (connector null) en vez de usar credenciales de otra org o globales.
+        $result = (new WhmProvisioner(new FakeOrgGateways))->provision($service);
+
+        $this->assertSame('succeeded', $result['status']);
+        $this->assertNull($result['connector']);
+        $this->assertSame(0, HostingAccount::query()->count());
     }
 
     public function test_router_uses_manual_unless_driver_is_whm_and_product_has_package(): void
@@ -134,7 +149,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
         $this->node('n1', ['accounts_limit' => 5]);
         $service = $this->hostingService();
         $whm = new FakeWhmGateway;
-        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner(new FakeOrgGateways(whm: $whm)), new VpsProvisioner(new FakeOrgGateways(vps: new UnconfiguredContaboConnector), app(VaultService::class)));
 
         config(['hub.provisioning.hosting.driver' => 'manual']);
         $this->assertNull($router->provision($service)['connector']);
@@ -169,7 +184,7 @@ final class WhmProvisionerTest extends SalesFlowTestCase
 
         config(['hub.provisioning.hosting.driver' => 'whm']);
         $whm = new FakeWhmGateway;
-        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner($whm), new VpsProvisioner(new UnconfiguredContaboConnector, app(VaultService::class)));
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner(new FakeOrgGateways(whm: $whm)), new VpsProvisioner(new FakeOrgGateways(vps: new UnconfiguredContaboConnector), app(VaultService::class)));
         $result = $router->provision($service);
 
         $this->assertSame('succeeded', $result['status']);

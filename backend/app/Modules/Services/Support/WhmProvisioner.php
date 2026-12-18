@@ -6,9 +6,9 @@ namespace App\Modules\Services\Support;
 
 use App\Modules\Catalog\Models\HostingPackageSpec;
 use App\Modules\Customers\Models\Customer;
-use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Inventory\Models\HostingAccount;
 use App\Modules\Inventory\Models\HostingNode;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Services\Models\Service;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ final class WhmProvisioner implements ServiceProvisioner
 {
     private const CONNECTOR = 'whm';
 
-    public function __construct(private readonly WhmGateway $whm) {}
+    public function __construct(private readonly OrgConnectorGateways $gateways) {}
 
     public function provision(Service $service): array
     {
@@ -46,6 +46,14 @@ final class WhmProvisioner implements ServiceProvisioner
             return $this->ok($existing->username, "La cuenta {$existing->username} ya existía para este servicio.");
         }
 
+        // Aprovisionamiento POR ORGANIZACIÓN (W1): el gateway se construye con la cuenta WHM
+        // de la organización del servicio. Si no tiene cuenta propia, se cae a MANUAL (nunca
+        // se crea en la cuenta de otra organización ni con una credencial global del operador).
+        $whm = $this->gateways->whmForOrg((string) $service->organization_id);
+        if ($whm === null) {
+            return ['status' => 'succeeded', 'connector' => null, 'external_id' => null, 'message' => 'La organización no tiene una cuenta de hosting (WHM) propia configurada: aprovisionamiento manual, el personal crea la cuenta.'];
+        }
+
         $spec = HostingPackageSpec::query()->where('product_id', $service->product_id)->first();
         if ($spec === null || trim((string) $spec->whm_package) === '') {
             return $this->failed('El producto no tiene un paquete WHM configurado (ficha de hosting).');
@@ -63,7 +71,7 @@ final class WhmProvisioner implements ServiceProvisioner
         $password = $this->generatePassword();
         $email = (string) Customer::query()->whereKey($service->customer_id)->value('email');
 
-        $result = $this->whm->createAccount(array_filter([
+        $result = $whm->createAccount(array_filter([
             'plan' => (string) $spec->whm_package, 'domain' => $domain, 'username' => $username,
             'password' => $password, 'contactemail' => $email,
         ], fn ($v) => $v !== ''));

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Billing\SalesFlowTestCase;
+use Tests\Support\FakeOrgGateways;
 
 /** Gateway en memoria: registra las llamadas y devuelve el resultado configurado. */
 final class FakeVpsGateway implements VpsGateway
@@ -55,7 +56,7 @@ final class VpsProvisionerTest extends SalesFlowTestCase
 {
     private function provisioner(VpsGateway $vps): VpsProvisioner
     {
-        return new VpsProvisioner($vps, app(VaultService::class));
+        return new VpsProvisioner(new FakeOrgGateways(vps: $vps), app(VaultService::class));
     }
 
     private function vpsService(bool $withSpec = true, array $custom = ['os' => 'img-ubuntu']): Service
@@ -153,7 +154,7 @@ final class VpsProvisionerTest extends SalesFlowTestCase
         Bus::fake();
         $service = $this->vpsService();
         $vps = new FakeVpsGateway;
-        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner(new UnconfiguredWhmConnector), $this->provisioner($vps));
+        $router = new HostingAwareProvisioner(new ManualProvisioner, new WhmProvisioner(new FakeOrgGateways(whm: new UnconfiguredWhmConnector)), $this->provisioner($vps));
 
         config(['hub.provisioning.vps.driver' => 'manual']);
         $this->assertNull($router->provision($service)['connector']);

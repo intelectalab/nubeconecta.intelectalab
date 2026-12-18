@@ -6,9 +6,9 @@ namespace App\Modules\Services\Support;
 
 use App\Modules\Catalog\Models\VpsPlanSpec;
 use App\Modules\Inventory\Contracts\ServerProvisioner;
-use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Data\CreateServer;
 use App\Modules\Inventory\Services\ServerProvisionerFactory;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Services\Jobs\SyncVpsInstance;
 use App\Modules\Services\Models\Service;
@@ -26,7 +26,7 @@ final class VpsProvisioner implements ServiceProvisioner
     private const CONNECTOR = 'contabo';
 
     public function __construct(
-        private readonly VpsGateway $vps,
+        private readonly OrgConnectorGateways $gateways,
         private readonly VaultService $vault,
         private readonly ?ServerProvisionerFactory $factory = null,
     ) {}
@@ -53,6 +53,14 @@ final class VpsProvisioner implements ServiceProvisioner
             return $this->ok($existing, "La instancia VPS {$existing} ya existía para este servicio.");
         }
 
+        // Aprovisionamiento POR ORGANIZACIÓN (W1): el gateway Contabo se construye con la
+        // cuenta de la organización del servicio. Sin cuenta propia → MANUAL (nunca la cuenta
+        // de otra organización ni una credencial global del operador).
+        $vpsGateway = $this->gateways->vpsForOrg((string) $service->organization_id);
+        if ($vpsGateway === null) {
+            return ['status' => 'succeeded', 'connector' => null, 'external_id' => null, 'message' => 'La organización no tiene una cuenta de servidores (Contabo) propia configurada: aprovisionamiento manual, el personal crea el servidor.'];
+        }
+
         $spec = $service->product_id === null ? null : VpsPlanSpec::query()->where('product_id', $service->product_id)->first();
         if ($spec === null || trim((string) $spec->provider_plan_ref) === '') {
             return $this->failed('El producto no tiene una ficha VPS con plan de proveedor (Contabo).');
@@ -75,7 +83,7 @@ final class VpsProvisioner implements ServiceProvisioner
         $rootPassword = $this->generatePassword();
 
         // Historia 522 fase 1: la creación pasa por el contrato ServerProvisioner (conector `contabo`).
-        $server = ($this->factory ?? new ServerProvisionerFactory($this->vps))->make(self::CONNECTOR);
+        $server = ($this->factory ?? new ServerProvisionerFactory($vpsGateway))->make(self::CONNECTOR);
         if (! in_array(ServerProvisioner::CAP_CREATE, $server->capabilities(), true)) {
             // Sin la capacidad: alternativa manual (el personal crea el servidor); no se llama al proveedor.
             return ['status' => 'succeeded', 'connector' => null, 'external_id' => null, 'message' => 'El conector no admite crear servidores: aprovisionamiento manual, el personal confirmó el recurso.'];

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\Feature\Billing\SalesFlowTestCase;
+use Tests\Support\FakeOrgGateways;
 
 /** Gateway mínimo para aprovisionar un VPS en las pruebas del portal. */
 final class RevealStubVpsGateway implements VpsGateway
@@ -50,7 +51,7 @@ final class PortalServiceAccessTest extends SalesFlowTestCase
         app(CurrentOrganization::class)->set((string) $service->organization_id);
 
         Bus::fake();
-        (new VpsProvisioner(new RevealStubVpsGateway, app(VaultService::class)))->provision($service);
+        (new VpsProvisioner(new FakeOrgGateways(vps: new RevealStubVpsGateway), app(VaultService::class)))->provision($service);
         $service->refresh();
         // Simula que el sondeo ya fijó la IP (el reveal la devuelve desde custom).
         $service->forceFill(['custom' => array_merge((array) $service->custom, ['vps_ip' => '9.9.9.9', 'vps_status' => 'ready'])])->save();

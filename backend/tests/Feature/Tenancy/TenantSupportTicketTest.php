@@ -80,6 +80,8 @@ final class TenantSupportTicketTest extends IdentityTestCase
             'name' => 'Hosting '.$suffix, 'slug' => 'hosting-'.$suffix,
             'admin_name' => 'Admin '.$suffix, 'admin_email' => 'admin-'.$suffix.'@hosting.test',
             'saas_plan_id' => $plan->id,
+            // La prueba crea su propia cuenta (abajo) con el estado/fechas que necesita.
+            'skip_account' => true,
         ]);
         $tenantOrg = $result['organization'];
         $admin = $result['admin'];

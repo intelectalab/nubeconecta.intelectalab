@@ -11,7 +11,9 @@ use App\Modules\Inventory\Connectors\WhmConnector;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Orders\Events\OrderApproved;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Contracts\ServiceProvisioner;
+use App\Modules\Services\Support\VaultConnectorGateways;
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Orders\Events\OrderCancelled;
 use App\Modules\Services\Events\ServiceActivated;
@@ -47,6 +49,9 @@ final class ServicesServiceProvider extends ServiceProvider
 
             return $connector->isConfigured() ? $connector : new UnconfiguredContaboConnector;
         });
+        // Gateways de hosting/VPS POR ORGANIZACIÓN (credenciales de la Bóveda de la cuenta
+        // de la org; nunca globales). El aprovisionamiento cae a manual si la org no tiene cuenta.
+        $this->app->bind(OrgConnectorGateways::class, VaultConnectorGateways::class);
         // Driver 'manual' (por defecto) o servicio no-hosting: ManualProvisioner; 'whm' + hosting: WhmProvisioner.
         $this->app->bind(ServiceProvisioner::class, HostingAwareProvisioner::class);
         $this->app->scoped(ServiceLifecycle::class);

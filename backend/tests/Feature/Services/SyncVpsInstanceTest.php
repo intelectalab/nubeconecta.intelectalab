@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\Billing\SalesFlowTestCase;
+use Tests\Support\FakeOrgGateways;
 
 /** Gateway configurable para el job de sondeo: controla qué devuelve getInstance. */
 final class SyncStubVpsGateway implements VpsGateway
@@ -56,7 +57,7 @@ final class SyncVpsInstanceTest extends SalesFlowTestCase
         app(CurrentOrganization::class)->set((string) $service->organization_id);
 
         Bus::fake();
-        (new VpsProvisioner(new SyncStubVpsGateway, app(VaultService::class)))->provision($service);
+        (new VpsProvisioner(new FakeOrgGateways(vps: new SyncStubVpsGateway), app(VaultService::class)))->provision($service);
         Bus::assertDispatched(SyncVpsInstance::class);
 
         return $service->refresh();
@@ -65,7 +66,7 @@ final class SyncVpsInstanceTest extends SalesFlowTestCase
     private function runSync(Service $service, VpsGateway $vps): void
     {
         (new SyncVpsInstance((string) $service->organization_id, (string) $service->id))
-            ->handle($vps, app(VaultService::class), app(CurrentOrganization::class), app(NotificationService::class));
+            ->handle(new FakeOrgGateways(vps: $vps), app(VaultService::class), app(CurrentOrganization::class), app(NotificationService::class));
     }
 
     public function test_marks_ready_sets_host_and_sends_welcome_when_running(): void
