@@ -152,6 +152,22 @@ export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
 export const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
 /** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
 export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
+/**
+ * Módulos de venta e infraestructura de hosting que el operador NO usa: NubeConecta
+ * vende solo la suscripción SaaS, no productos de hosting (docs/00 §28; el hosting
+ * propio de AlojamientoPlus es externo). Son el negocio de cada inquilino, no del
+ * operador, así que se le ocultan a la organización operadora. El inquilino sigue
+ * viéndolos (menú completo del prototipo). Lo que el operador conserva para cobrar y
+ * atender a sus inquilinos (Clientes como CUS, Servicios como SRV, Facturas/Cobranza,
+ * Catálogo, Tickets, Monitoreo, Servicios externos, Bóveda, Configuración) no entra aquí.
+ */
+export const OPERATOR_HIDDEN = new Set<RouteId>([
+  'dominios', 'pedidos',
+  'crm', 'solicitudes', 'cotizaciones', 'contratos',
+  'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
+  'reclamos', 'privacidad',
+  'wp', 'blog',
+]);
 
 /**
  * ¿El usuario puede ver la ruta en el menú y navegar a ella? Función pura (sin
@@ -166,6 +182,8 @@ export function routeAllowed(
   if (ctx.demo) return true;
   if (OPERATOR_ONLY.has(r) && ctx.orgKind !== 'operator') return false;
   if (TENANT_ONLY.has(r) && ctx.orgKind !== 'tenant') return false;
+  // El operador no vende hosting: se le ocultan los módulos de venta/infra de hosting.
+  if (OPERATOR_HIDDEN.has(r) && ctx.orgKind === 'operator') return false;
   // Función del plan: el inquilino sin ella no ve la ruta (el operador tiene todas).
   const feat = ROUTE_FEATURE[r];
   if (feat && Array.isArray(ctx.features) && !ctx.features.includes(feat)) return false;
