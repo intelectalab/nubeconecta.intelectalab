@@ -141,6 +141,8 @@ function Shell() {
   const brands = useMemo(() => brandsLoad.data ?? [], [brandsLoad.data]);
   // Aviso de mora del inquilino (solo org inquilina, backend real): banner en el panel.
   const isTenant = !session.demo && me.organization?.kind === 'tenant';
+  // El operador solo-SaaS no tiene clientes de hosting: oculta el acceso al portal del cliente.
+  const isOperator = !session.demo && me.organization?.kind === 'operator';
   const subLoad = useLoad(() => (isTenant ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [isTenant]);
   const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null), [subLoad.data]);
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
@@ -361,10 +363,12 @@ function Shell() {
               <CurOptions />
             </select>
           </div>
-          <a className="tb-portal" href={PORTAL_URL} target="_blank" rel="noopener" aria-label="Ver portal del cliente (se abre en una pestaña nueva)" title="Ver portal del cliente (pestaña nueva)">
-            <Icon name="external" size="sm" />
-            <span>Ver portal del cliente</span>
-          </a>
+          {!isOperator ? (
+            <a className="tb-portal" href={PORTAL_URL} target="_blank" rel="noopener" aria-label="Ver portal del cliente (se abre en una pestaña nueva)" title="Ver portal del cliente (pestaña nueva)">
+              <Icon name="external" size="sm" />
+              <span>Ver portal del cliente</span>
+            </a>
+          ) : null}
           <div className="anchor">
             <button ref={btnNotif} type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={bellTotal ? `Notificaciones: ${attentionCount} para atender hoy y ${feedUnread} sin leer` : 'Notificaciones: sin novedades'} aria-haspopup="true" aria-expanded={pop === 'notif'}>
               <Icon name="bell" />
@@ -477,10 +481,12 @@ function Shell() {
                     <small>Tu menú muestra solo las pantallas que tu rol permite.</small>
                   </div>
                   <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
-                    <a className="mi" href={PORTAL_URL} target="_blank" rel="noopener">
-                      <Icon name="external" />
-                      Ver portal del cliente
-                    </a>
+                    {!isOperator ? (
+                      <a className="mi" href={PORTAL_URL} target="_blank" rel="noopener">
+                        <Icon name="external" />
+                        Ver portal del cliente
+                      </a>
+                    ) : null}
                     {allowed('ajustes') ? (
                       <button type="button" className="mi" onClick={() => { setPop(null); navigate('ajustes'); }}>
                         <Icon name="sliders" />
@@ -539,10 +545,12 @@ function Shell() {
                 <CurOptions />
               </select>
             </label>
-            <a className="btn sm" href={PORTAL_URL} target="_blank" rel="noopener">
-              <Icon name="external" size="sm" />
-              Ver portal del cliente
-            </a>
+            {!isOperator ? (
+              <a className="btn sm" href={PORTAL_URL} target="_blank" rel="noopener">
+                <Icon name="external" size="sm" />
+                Ver portal del cliente
+              </a>
+            ) : null}
           </div>
           {GROUPS.map((g) => {
             // allowed() oculta por permiso real de /me + tipo de organización (operador

@@ -157,11 +157,13 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
  * vende solo la suscripción SaaS, no productos de hosting (docs/00 §28; el hosting
  * propio de AlojamientoPlus es externo). Son el negocio de cada inquilino, no del
  * operador, así que se le ocultan a la organización operadora. El inquilino sigue
- * viéndolos (menú completo del prototipo). Lo que el operador conserva para cobrar y
- * atender a sus inquilinos (Clientes como CUS, Servicios como SRV, Facturas/Cobranza,
- * Catálogo, Tickets, Monitoreo, Servicios externos, Bóveda, Configuración) no entra aquí.
+ * viéndolos (menú completo del prototipo). El operador gestiona a sus inquilinos en
+ * "Cuentas de la plataforma" (su único módulo de clientes), y conserva Servicios,
+ * Facturas/Cobranza, Catálogo, Tickets, Monitoreo, Servicios externos, Bóveda y
+ * Configuración para cobrarles y atenderlos. "Clientes" (de hosting) es de cada inquilino.
  */
 export const OPERATOR_HIDDEN = new Set<RouteId>([
+  'clientes', 'cliente',
   'dominios', 'pedidos',
   'crm', 'solicitudes', 'cotizaciones', 'contratos',
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',

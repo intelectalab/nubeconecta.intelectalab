@@ -39,7 +39,10 @@ const COB_PRONTO = LIVE ? 'antiguedad' : 'pronto';
 
 export default function InicioView(_props: ViewProps) {
   const { brand, brandName, navigate, dataVersion } = useApp();
-  const { user } = useSession();
+  const session = useSession();
+  const user = session.user;
+  // El operador solo-SaaS gestiona a sus inquilinos en "Cuentas de la plataforma", no en "Clientes".
+  const isOperator = !session.demo && user.organization?.kind === 'operator';
   const m = useMoney();
   const act = useActions();
   // TODO: filtrar por marca cuando el selector use brand_id reales
@@ -107,16 +110,23 @@ export default function InicioView(_props: ViewProps) {
               <Icon name="wallet" size="sm" />
               Bandeja de cobranza
             </button>
-            <button type="button" className="btn primary" onClick={() => act.newClient()}>
-              <Icon name="plus" size="sm" />
-              Nuevo cliente
-            </button>
+            {isOperator ? (
+              <button type="button" className="btn primary" onClick={() => navigate('plataforma')}>
+                <Icon name="plus" size="sm" />
+                Nueva empresa
+              </button>
+            ) : (
+              <button type="button" className="btn primary" onClick={() => act.newClient()}>
+                <Icon name="plus" size="sm" />
+                Nuevo cliente
+              </button>
+            )}
           </>
         }
       />
       {summary.error ? <Note kind="warn" role="alert" style={{ marginBottom: 12 }}>No se pudieron cargar las KPI: {errorText(summary.error)} <button type="button" className="btn sm" onClick={summary.reload}>Reintentar</button></Note> : null}
       <section className="grid g-kpi" aria-label="Indicadores clave">
-        <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to="clientes" param={filterParam({ st: 'active' })} />
+        <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} />
         <KpiCard label="Por cobrar" icon="wallet" value={receivable ? <DualMoney r={receivable} int twin /> : '—'} meta={<span className="delta-dn">Vencido: {vencidoMeta}</span>} to="cobranza" param={COB_VENCIDAS} />
         <KpiCard
           label="Vencen en 30 días"
