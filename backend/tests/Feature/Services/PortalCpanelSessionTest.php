@@ -6,7 +6,9 @@ namespace Tests\Feature\Services;
 
 use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Inventory\Models\HostingAccount;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Models\Service;
+use Mockery;
 use Mockery\MockInterface;
 use Tests\Feature\Billing\SalesFlowTestCase;
 
@@ -33,10 +35,14 @@ final class PortalCpanelSessionTest extends SalesFlowTestCase
         ])->save();
     }
 
+    /** El SSO usa el gateway WHM POR ORGANIZACIÓN (whmForOrg), no el global del operador. */
     private function mockWhm(array $result, int $times = 1): void
     {
-        $this->mock(WhmGateway::class, function (MockInterface $m) use ($result, $times): void {
-            $m->shouldReceive('createUserSession')->times($times)->with('cliente1')->andReturn($result);
+        $whm = Mockery::mock(WhmGateway::class);
+        $whm->shouldReceive('createUserSession')->times($times)->with('cliente1')->andReturn($result);
+        $this->mock(OrgConnectorGateways::class, function (MockInterface $m) use ($whm): void {
+            $m->shouldReceive('whmForOrg')->andReturn($whm);
+            $m->shouldReceive('vpsForOrg')->andReturnNull();
         });
     }
 
@@ -85,5 +91,19 @@ final class PortalCpanelSessionTest extends SalesFlowTestCase
 
         $this->actAs($owner);
         $this->assertProblem($this->postJson("/api/v1/portal/services/{$service->id}/cpanel-session"), 502, 'cpanel_session_failed');
+    }
+
+    /** Si la ORG del servicio no tiene cuenta WHM propia, no se abre sesión (nunca se cae al WHM del operador). */
+    public function test_without_org_whm_account_is_502(): void
+    {
+        $service = $this->service($this->rucCustomer);
+        $this->linkAccount($service);
+        $owner = $this->portalUser($this->rucCustomer, 'owner5.cp@ex.test');
+        $this->mock(OrgConnectorGateways::class, function (MockInterface $m): void {
+            $m->shouldReceive('whmForOrg')->andReturnNull();
+        });
+
+        $this->actAs($owner);
+        $this->assertProblem($this->postJson("/api/v1/portal/services/{$service->id}/cpanel-session"), 502, 'cpanel_unavailable');
     }
 }
