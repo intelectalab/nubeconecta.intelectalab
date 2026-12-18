@@ -49,19 +49,23 @@ final class PortalCredentialService
     /** La respuesta HTTP es genérica: nada de aquí revela si el correo existe. */
     public function requestPasswordReset(string $email): void
     {
-        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->where('type', 'customer')->first();
+        // Clientes (portal) y personal (panel): id y correo son globales. El enlace del
+        // correo apunta al destino correcto según el tipo de usuario.
+        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->whereIn('type', ['customer', 'staff'])->first();
         if ($user === null || ! $user->isActive()) {
             return;
         }
-        if ($user->password_hash === null) { // invitación sin activar: se reenvía la invitación
+        if ($user->type === 'customer' && $user->password_hash === null) { // invitación sin activar: se reenvía la invitación
             $this->sendInvitation($user);
 
             return;
         }
+        $audience = $user->type === 'staff' ? 'panel' : 'portal';
         $token = $this->tokens->issue($user, UserTokenService::PASSWORD_RESET);
         Mail::to($user->email)->queue(new PortalLinkMail(
-            'password_reset', $user->name, PortalLinkMail::link('password_reset', $token),
+            'password_reset', $user->name, PortalLinkMail::link('password_reset', $token, $audience),
             self::duration((int) config('hub.auth.password_reset_minutes')),
+            $audience,
         ));
         $this->audit->record('user.password_reset_requested', 'user', $user->id, null, null, [], actor: ['type' => 'system', 'id' => null], organizationId: $user->organization_id);
     }

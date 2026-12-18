@@ -1,9 +1,10 @@
+@php($place = ($audience ?? 'portal') === 'panel' ? 'panel administrativo' : 'portal de clientes')
 Hola {{ $recipientName }},
 
 @if ($kind === 'invitation')
-Te dieron acceso al portal de clientes de {{ $brand }}. Crea tu contraseña para activar tu cuenta:
+Te dieron acceso al {{ $place }} de {{ $brand }}. Crea tu contraseña para activar tu cuenta:
 @else
-Recibimos una solicitud para restablecer la contraseña de tu cuenta del portal de {{ $brand }}. Crea una nueva aquí:
+Recibimos una solicitud para restablecer la contraseña de tu cuenta del {{ $place }} de {{ $brand }}. Crea una nueva aquí:
 @endif
 
 {{ $url }}

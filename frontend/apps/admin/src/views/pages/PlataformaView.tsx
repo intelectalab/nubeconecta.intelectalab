@@ -158,31 +158,72 @@ function TenantDetailModal({ tenant: t, onClose }: { tenant: Tenant; onClose: ()
       setEntering(false);
     }
   };
+  const enterBtn = canEnter ? (
+    <button type="button" className="btn primary" disabled={entering} onClick={() => void enter()}>
+      <Icon name="external" size="sm" /> {entering ? 'Entrando…' : 'Entrar a ver (solo lectura)'}
+    </button>
+  ) : null;
+
+  // Una métrica de uso (usado / tope) como tarjeta; marca en rojo si alcanzó el límite.
+  const metric = (label: string, used: number, lim: number | null) => {
+    const over = lim !== null && used >= lim;
+    return (
+      <div key={label}>
+        <small>{label}</small>
+        <b style={over ? { color: 'var(--danger, #c0392b)' } : undefined}>
+          {used}<span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}> / {limit(lim)}</span>
+        </b>
+      </div>
+    );
+  };
+
   return (
-    <Modal open bare onClose={onClose} title={t.name} sub="Ficha del tenant">
-      <div className="form-b" style={{ display: 'grid', gap: 12 }}>
-        <dl className="kv">
-          <dt>Identificador</dt><dd>{t.slug}</dd>
-          <dt>Subdominio</dt><dd>{t.subdomain || '—'}</dd>
-          <dt>País</dt><dd>{t.country || '—'}</dd>
-          <dt>Estado</dt><dd>{t.status === 'active' ? 'Activo' : 'Suspendido'}</dd>
-          <dt>Suscripción</dt><dd>{t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—'}</dd>
-          <dt>Plan</dt><dd>{t.plan?.name ?? '—'}</dd>
-          <dt>Renovación</dt><dd><RenewalCell t={t} /></dd>
-          <dt>Uso (staff / clientes / servicios)</dt><dd><UsageCell t={t} /></dd>
-          <dt>Alta</dt><dd>{fDate(t.created_at)}</dd>
-        </dl>
-        <div>
-          <div className="muted sm" style={{ marginBottom: 6 }}>Funciones activas</div>
-          {feats.length ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {feats.map((c) => <Chip key={c} kind="info">{FEATURE_LABEL[c] ?? c}</Chip>)}
+    <Modal open wide bare onClose={onClose} title={t.name} sub="Ficha del tenant">
+      <div className="modal-b" style={{ display: 'grid', gap: 14 }}>
+        <section className="card c360" aria-label="Cabecera del tenant">
+          <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
+              <Chip kind={t.saas_status ? SAAS_CHIP[t.saas_status] : ''}>{t.saas_status ? SAAS_LABEL[t.saas_status] : 'Sin suscripción'}</Chip>
+              {t.status !== 'active' ? <Chip kind="danger">Suspendido</Chip> : null}
+              <span className="mono" style={{ color: 'var(--muted)', fontSize: 12 }}>{t.slug}</span>
             </div>
-          ) : <span className="muted sm">Sin funciones activas.</span>}
-        </div>
+            <h1 tabIndex={-1}>{t.name}</h1>
+            <div className="meta">
+              <span><Icon name="tag" size="sm" /> Plan: {t.plan?.name ?? 'Sin plan'}</span>
+              <span><Icon name="globe" size="sm" /> {t.country || '—'}</span>
+              {t.subdomain ? <span><Icon name="link" size="sm" /> {t.subdomain}</span> : null}
+              <span><Icon name="cal" size="sm" /> Alta {fDate(t.created_at)}</span>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gap: 12, justifyItems: 'end' }}>
+            <div className="money">
+              <div><small>Renovación</small><b><RenewalCell t={t} /></b></div>
+            </div>
+            {enterBtn}
+          </div>
+        </section>
+
+        {t.usage ? (
+          <div className="statline card" aria-label="Uso del plan">
+            {metric('Usuarios de equipo', t.usage.staff_users, t.limits.staff_users)}
+            {metric('Clientes', t.usage.customers, t.limits.customers)}
+            {metric('Servicios', t.usage.services, t.limits.services)}
+          </div>
+        ) : null}
+
+        <section className="card">
+          <div className="card-h"><h2 className="sec">Funciones activas</h2></div>
+          <div className="card-b">
+            {feats.length ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {feats.map((c) => <Chip key={c} kind="info">{FEATURE_LABEL[c] ?? c}</Chip>)}
+              </div>
+            ) : <span className="muted sm">Sin funciones activas.</span>}
+          </div>
+        </section>
       </div>
       <div className="modal-f">
-        {canEnter ? <button type="button" className="btn primary" disabled={entering} onClick={() => void enter()}><Icon name="external" size="sm" /> {entering ? 'Entrando…' : 'Entrar a ver (solo lectura)'}</button> : null}
+        {enterBtn}
         <button type="button" className="btn" onClick={onClose}>Cerrar</button>
       </div>
     </Modal>

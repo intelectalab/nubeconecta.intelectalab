@@ -23,29 +23,38 @@ final class PortalLinkMail extends Mailable
         public readonly string $recipientName,
         public readonly string $url,
         public readonly string $expiresIn,   // "72 horas", "60 minutos"
+        public readonly string $audience = 'portal', // portal (cliente) | panel (staff)
     ) {
         $this->onQueue('notifications');
         $this->afterCommit();
     }
 
-    public static function link(string $kind, string $token): string
+    /** $audience: 'portal' → portal del cliente; 'panel' → panel administrativo (staff). */
+    public static function link(string $kind, string $token, string $audience = 'portal'): string
     {
         $route = $kind === 'invitation' ? 'activar' : 'restablecer';
+        $base = $audience === 'panel'
+            ? (string) config('hub.commercial.panel_url')
+            : (string) config('hub.portal.url');
 
-        return rtrim((string) config('hub.portal.url'), '/').'/#/'.$route.'?token='.urlencode($token);
+        return rtrim($base, '/').'/#/'.$route.'?token='.urlencode($token);
     }
 
     public function envelope(): Envelope
     {
         $brand = (string) config('hub.portal.brand');
+        $place = $this->audience === 'panel' ? 'el panel' : 'el portal';
 
         return new Envelope(subject: $this->kind === 'invitation'
-            ? "Activa tu cuenta en el portal de {$brand}"
-            : "Restablece tu contraseña de {$brand}");
+            ? "Activa tu cuenta en {$place} de {$brand}"
+            : "Restablece tu contraseña — {$brand}");
     }
 
     public function content(): Content
     {
-        return new Content(view: 'mail.portal-link', text: 'mail.portal-link-text', with: ['brand' => (string) config('hub.portal.brand')]);
+        return new Content(view: 'mail.portal-link', text: 'mail.portal-link-text', with: [
+            'brand' => (string) config('hub.portal.brand'),
+            'audience' => $this->audience,
+        ]);
     }
 }

@@ -158,9 +158,28 @@ final class PortalCredentialsTest extends IdentityTestCase
             $r = $this->postJson('/api/v1/portal/auth/password/forgot', ['email' => $email])->assertStatus(202);
             $bodies[] = $r->getContent();
         }
+        // La respuesta es idéntica exista o no la cuenta (anti-enumeración).
         $this->assertCount(1, array_unique($bodies));
-        Mail::assertQueued(PortalLinkMail::class, 1);
+        // Reciben enlace el cliente activo (portal) y el personal activo (panel); el inexistente y el deshabilitado no.
+        Mail::assertQueued(PortalLinkMail::class, 2);
         $this->tokenFromMail('password_reset', $known->email);
+        $this->tokenFromMail('password_reset', $staff->email);
+    }
+
+    public function test_staff_forgot_links_to_the_panel_and_customer_to_the_portal(): void
+    {
+        config(['hub.portal.url' => 'https://portal.test', 'hub.commercial.panel_url' => 'https://panel.test/admin/']);
+        $customer = User::factory()->state(['type' => 'customer', 'email' => 'cli@delta.pe'])->withPassword(self::PW)->create();
+        $staff = User::factory()->state(['type' => 'staff', 'email' => 'ops@hub.test'])->withPassword(self::PW)->create();
+        Mail::fake();
+
+        $this->postJson('/api/v1/portal/auth/password/forgot', ['email' => $customer->email])->assertStatus(202);
+        $this->postJson('/api/v1/portal/auth/password/forgot', ['email' => $staff->email])->assertStatus(202);
+
+        Mail::assertQueued(PortalLinkMail::class, fn (PortalLinkMail $m): bool => $m->hasTo('cli@delta.pe') && $m->audience === 'portal'
+            && str_starts_with($m->url, 'https://portal.test/#/restablecer?token='));
+        Mail::assertQueued(PortalLinkMail::class, fn (PortalLinkMail $m): bool => $m->hasTo('ops@hub.test') && $m->audience === 'panel'
+            && str_starts_with($m->url, 'https://panel.test/admin/#/restablecer?token='));
     }
 
     public function test_reset_changes_password_closes_sessions_and_is_single_use(): void

@@ -19,19 +19,28 @@ type Stage =
   | { k: 'loading' }
   | { k: 'login'; notice?: string }
   | { k: 'activate'; token: string }
+  | { k: 'forgot' }
+  | { k: 'reset'; token: string }
   | { k: 'mfa'; methods: string[] }
   | { k: 'password'; user: Me }
   | { k: 'enroll'; user: Me }
   | { k: 'ready'; user: Me };
 
-/** Token de invitación al panel en el hash: admite `#activar?token=…` y `#/activar?token=…`. */
-function activationToken(): string | null {
+/** Lee un token de un hash de ruta pública: admite `#<ruta>?token=…` y `#/<ruta>?token=…`. */
+function hashToken(route: string): string | null {
   const h = window.location.hash || '';
-  if (!/^#\/?activar\b/i.test(h)) return null;
+  if (!new RegExp(`^#/?${route}\\b`, 'i').test(h)) return null;
   const q = h.includes('?') ? h.slice(h.indexOf('?') + 1) : '';
   const t = new URLSearchParams(q).get('token');
   return t && t.trim() ? t.trim() : null;
 }
+
+/** Token de invitación al panel: `#activar?token=…`. */
+const activationToken = (): string | null => hashToken('activar');
+/** Token de restablecimiento de contraseña: `#restablecer?token=…` (enlace del correo). */
+const resetToken = (): string | null => hashToken('restablecer');
+/** Quita el token del hash para no volver a procesarlo. */
+const clearHash = (): void => window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
 const DEMO_USER: Me = {
   id: 'demo',
@@ -68,6 +77,8 @@ function nextStage(user: Me): Stage {
 export function AuthGate({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<Stage>(() => {
     if (DEMO_MODE) return { k: 'ready', user: DEMO_USER };
+    const reset = resetToken();
+    if (reset) return { k: 'reset', token: reset };
     const token = activationToken();
     return token ? { k: 'activate', token } : { k: 'loading' };
   });
@@ -98,7 +109,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (DEMO_MODE) return;
-    if (activationToken()) return; // activando la cuenta: no se comprueba sesión
+    if (activationToken() || resetToken()) return; // flujo público por enlace: no se comprueba sesión
     void loadMe();
     return onUnauthenticated(() =>
       setStage((s) => (s.k === 'ready' || s.k === 'password' || s.k === 'enroll' ? { k: 'login', notice: 'Tu sesión terminó. Vuelve a ingresar.' } : s)),
@@ -151,10 +162,25 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <LoginStep
           notice={stage.notice}
           bootError={bootError}
+          onForgot={() => setStage({ k: 'forgot' })}
           onDone={(r) => {
             setBootError(null);
             if (r.mfa_required) setStage({ k: 'mfa', methods: r.methods });
             else enter(r.user);
+          }}
+        />
+      ) : null}
+      {stage.k === 'forgot' ? <ForgotStep onBack={() => setStage({ k: 'login' })} /> : null}
+      {stage.k === 'reset' ? (
+        <ResetStep
+          token={stage.token}
+          onDone={() => {
+            clearHash();
+            setStage({ k: 'login', notice: 'Tu contraseña quedó lista. Ingresa con tu contraseña nueva; las demás sesiones se cerraron.' });
+          }}
+          onExpired={() => {
+            clearHash();
+            setStage({ k: 'login', notice: 'El enlace venció o ya se usó. Si lo necesitas, vuelve a usar «¿Olvidaste tu contraseña?».' });
           }}
         />
       ) : null}
@@ -234,7 +260,7 @@ function useBusy() {
 }
 
 /* Paso 1: correo y contraseña */
-function LoginStep({ notice, bootError, onDone }: { notice?: string; bootError: string | null; onDone: (r: Awaited<ReturnType<typeof hub.auth.login>>) => void }) {
+function LoginStep({ notice, bootError, onForgot, onDone }: { notice?: string; bootError: string | null; onForgot: () => void; onDone: (r: Awaited<ReturnType<typeof hub.auth.login>>) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -274,6 +300,125 @@ function LoginStep({ notice, bootError, onDone }: { notice?: string; bootError: 
         </span>
       </label>
       <Submit busy={busy}>Continuar</Submit>
+      <div className="auth-links">
+        <button type="button" className="btn ghost sm" onClick={onForgot}>¿Olvidaste tu contraseña?</button>
+      </div>
+    </form>
+  );
+}
+
+/* ¿Olvidaste tu contraseña? — pide el enlace de restablecimiento al correo del personal */
+function ForgotStep({ onBack }: { onBack: () => void }) {
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const { busy, error, run } = useBusy();
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await hub.auth.forgotPassword(email.trim());
+      setSent(true);
+    });
+  };
+
+  if (sent) {
+    return (
+      <div>
+        <h1 id="authTtl" className="auth-ttl">Revisa tu correo</h1>
+        <p className="auth-sub">Si el correo corresponde a una cuenta de personal activa, te enviamos un enlace para crear una contraseña nueva. Vence en 1 hora y sirve una sola vez.</p>
+        <div className="note" role="status">
+          <Icon name="info" />
+          <span>¿No llega? Revisa la carpeta de no deseados o inténtalo de nuevo en unos minutos.</span>
+        </div>
+        <div className="auth-links">
+          <button type="button" className="btn ghost sm" onClick={onBack}>
+            <Icon name="cl" />
+            Volver al acceso
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1 id="authTtl" className="auth-ttl">¿Olvidaste tu contraseña?</h1>
+      <p className="auth-sub">Escribe tu correo corporativo y te enviaremos un enlace para crear una nueva.</p>
+      <ErrorNote msg={error} />
+      <label className="field">
+        Correo electrónico
+        <span className="input-ic">
+          <Icon name="mail" className="i" />
+          <input className="input" type="email" autoComplete="username" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+        </span>
+      </label>
+      <Submit busy={busy}>Enviar enlace</Submit>
+      <div className="auth-links">
+        <button type="button" className="btn ghost sm" onClick={onBack}>
+          <Icon name="cl" />
+          Volver al acceso
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* Restablecer la contraseña con el token del correo (#restablecer?token=…) */
+function ResetStep({ token, onDone, onExpired }: { token: string; onDone: () => void; onExpired: () => void }) {
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [minLength, setMinLength] = useState<number | null>(null);
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
+  const { busy, error, setError, run } = useBusy();
+
+  useEffect(() => {
+    hub.auth.publicPasswordPolicy().then(
+      (p) => setMinLength(p.min_length),
+      () => undefined,
+    );
+  }, []);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setFieldErr({});
+    if (pw !== pw2) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    void run(async () => {
+      try {
+        await hub.auth.resetPassword(token, pw, pw2);
+      } catch (err) {
+        if (isProblem(err) && err.status === 410) {
+          onExpired();
+          return;
+        }
+        if (isProblem(err) && Object.keys(err.errors).length) {
+          setFieldErr(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
+        }
+        throw err;
+      }
+      onDone();
+    });
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h1 id="authTtl" className="auth-ttl">Restablece tu contraseña</h1>
+      <p className="auth-sub">Elige una contraseña nueva para tu cuenta del panel.</p>
+      <ErrorNote msg={error} />
+      <label className="field">
+        Contraseña nueva
+        <input className="input" type="password" autoComplete="new-password" autoFocus required minLength={minLength ?? undefined} value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={!!fieldErr.password} aria-describedby="rsPwHelp" />
+        <small id="rsPwHelp" className={fieldErr.password ? 'auth-ferr' : 'auth-help'}>
+          {fieldErr.password ?? (minLength ? `Mínimo ${minLength} caracteres.` : 'Elige una contraseña segura.')}
+        </small>
+      </label>
+      <label className="field">
+        Repite la contraseña
+        <input className="input" type="password" autoComplete="new-password" required value={pw2} onChange={(e) => setPw2(e.target.value)} />
+      </label>
+      <Submit busy={busy}>Guardar contraseña</Submit>
     </form>
   );
 }
