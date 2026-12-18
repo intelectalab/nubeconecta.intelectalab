@@ -191,6 +191,39 @@ export interface TenantTicketInput {
   body?: string;
 }
 
+/* --- Dominios propios del inquilino (W6, RN-TEN-014) --- */
+
+export type TenantDomainKind = 'platform_subdomain' | 'custom_portal' | 'custom_panel';
+export type TenantDomainStatus = 'pending_dns' | 'verifying' | 'active' | 'failed' | 'removed';
+export type TenantDomainSslStatus = 'pending' | 'issued' | 'failed';
+
+/** Un registro DNS que el inquilino debe crear en su proveedor para verificar el dominio. */
+export interface TenantDnsRecord {
+  type: 'CNAME' | 'TXT';
+  name: string;
+  value: string;
+}
+
+export interface TenantDomain {
+  id: string;
+  hostname: string;
+  kind: TenantDomainKind;
+  status: TenantDomainStatus;
+  ssl_status: TenantDomainSslStatus;
+  verified_at: string | null;
+  ssl_expires_at: string | null;
+  failure_reason: string | null;
+  last_checked_at: string | null;
+  created_at: string | null;
+  /** Registros a configurar (vacío en el subdominio de plataforma). */
+  dns_records: TenantDnsRecord[];
+}
+
+export interface TenantDomainInput {
+  hostname: string;
+  kind: 'custom_portal' | 'custom_panel';
+}
+
 export function createTenancyApi(http: HttpClient) {
   const enc = encodeURIComponent;
   const unwrap = <T>(r: Envelope<T>) => r.data;
@@ -198,6 +231,7 @@ export function createTenancyApi(http: HttpClient) {
   const plans = '/api/v1/admin/tenancy/plans';
   const mySub = '/api/v1/admin/my-subscription';
   const mySupport = '/api/v1/admin/tenancy/my-support-tickets';
+  const myDomains = '/api/v1/admin/tenancy/tenant-domains';
 
   return {
     listTenants: (params: ListParams = {}) =>
@@ -251,5 +285,12 @@ export function createTenancyApi(http: HttpClient) {
     /** Trae un adjunto del ticket con su URL temporal de descarga. */
     getMyTicketAttachment: (id: string, fileId: string): Promise<TenantTicketAttachment> =>
       http.get<Envelope<TenantTicketAttachment>>(`${mySupport}/${enc(id)}/attachments/${enc(fileId)}`).then(unwrap),
+
+    /** Dominios propios del inquilino (W6). El backend resuelve la cuenta por la organización de la sesión. */
+    listMyDomains: () => http.get<Envelope<TenantDomain[]>>(myDomains).then(unwrap),
+    addMyDomain: (input: TenantDomainInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<TenantDomain>>(myDomains, input, { idempotencyKey }).then(unwrap),
+    verifyMyDomain: (id: string) => http.post<Envelope<TenantDomain>>(`${myDomains}/${enc(id)}/verify`, {}).then(unwrap),
+    removeMyDomain: (id: string) => http.delete<void>(`${myDomains}/${enc(id)}`),
   };
 }

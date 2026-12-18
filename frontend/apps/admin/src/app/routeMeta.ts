@@ -10,7 +10,7 @@ export type RouteId =
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
-  | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte'
+  | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -70,6 +70,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   tenant: { t: 'Ficha del tenant', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
+  'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },
@@ -130,6 +131,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   plataforma: 'tenancy.tenant.view',
   tenant: 'tenancy.tenant.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
+  'mi-dominios': 'tenancy.tenant_domain.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
   'acceso-portal': 'settings.setting.view',
@@ -147,13 +149,14 @@ export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
   boveda: 'vault',
   wp: 'wordpress_connector',
   'mi-sitio': 'site_templates',
+  'mi-dominios': 'custom_portal_domain',
   kpi: 'kpi_dashboard',
 };
 
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
 export const OPERATOR_ONLY = new Set<RouteId>(['plataforma', 'tenant']);
 /** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
-export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
+export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte', 'mi-dominios']);
 /**
  * Módulos de venta e infraestructura de hosting que el operador NO usa: NubeConecta
  * vende solo la suscripción SaaS, no productos de hosting (docs/00 §28; el hosting
