@@ -87,6 +87,7 @@ Route::prefix('admin/tenancy/tenant-domains')->name('admin.tenancy.tenant-domain
     ->group(function (): void {
         Route::get('/', [TenantDomainController::class, 'index'])->middleware('permission:tenancy.tenant_domain.view')->name('index');
         Route::post('/', [TenantDomainController::class, 'store'])->middleware(['permission:tenancy.tenant_domain.create', 'feature:custom_portal_domain', 'idempotency:optional'])->name('store');
+        Route::post('{id}/verify', [TenantDomainController::class, 'verify'])->whereUuid('id')->middleware('permission:tenancy.tenant_domain.update')->name('verify');
         Route::delete('{id}', [TenantDomainController::class, 'destroy'])->whereUuid('id')->middleware('permission:tenancy.tenant_domain.delete')->name('destroy');
     });
 

@@ -9,6 +9,7 @@ use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Support\Jobs\CheckComplaintDeadlines;
+use App\Modules\Tenancy\Jobs\CheckTenantDomains;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
 use Illuminate\Foundation\Inspiring;
@@ -60,3 +61,6 @@ Schedule::job(new RenewCoveredDomains, 'default')->dailyAt('05:45')->onOneServer
 
 // Indicadores (DSH, docs/14): el job decide qué frecuencias vencieron según dashboard.calculation.* y recalcula sin duplicar.
 Schedule::job(new ComputeKpiSnapshots, 'default')->everyTenMinutes()->onOneServer()->withoutOverlapping();
+
+// Verifica el DNS de los dominios propios de los inquilinos (el job respeta tenancy.domains.dns_check_minutes).
+Schedule::job(new CheckTenantDomains, 'default')->everyFiveMinutes()->onOneServer()->withoutOverlapping();

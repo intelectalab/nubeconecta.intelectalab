@@ -35,6 +35,13 @@ final class TenantDomainController
         return (new TenantDomainResource($domain))->response()->setStatusCode(201);
     }
 
+    public function verify(string $id): TenantDomainResource
+    {
+        $account = $this->service->resolveAccountOrFail();
+
+        return new TenantDomainResource($this->service->requestVerification($account, $id));
+    }
+
     public function destroy(string $id): JsonResponse
     {
         $account = $this->service->resolveAccountOrFail();

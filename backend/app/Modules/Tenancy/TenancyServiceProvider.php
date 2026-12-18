@@ -26,6 +26,8 @@ final class TenancyServiceProvider extends ServiceProvider
         $this->app->scoped(TenantProvisioner::class);
         $this->app->scoped(TenantSignupService::class);
         $this->app->scoped(\App\Modules\Tenancy\Services\TenantBillingService::class);
+        // Verificación de dominios propios del inquilino: DNS real por defecto (sustituible en pruebas).
+        $this->app->bind(\App\Modules\Tenancy\Support\DnsResolver::class, \App\Modules\Tenancy\Support\SystemDnsResolver::class);
     }
 
     public function boot(): void

@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Tenancy;
 
 use App\Models\User;
+use App\Modules\Tenancy\Events\TenantDomainActivated;
+use App\Modules\Tenancy\Events\TenantDomainFailed;
+use App\Modules\Tenancy\Jobs\CheckTenantDomains;
 use App\Modules\Tenancy\Models\SaasPlan;
 use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Models\TenantDomain;
+use App\Modules\Tenancy\Services\TenantDomainVerifier;
 use App\Modules\Tenancy\Services\TenantProvisioner;
+use App\Modules\Tenancy\Support\DnsResolver;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -160,7 +167,7 @@ final class TenantDomainTest extends IdentityTestCase
 
     public function test_tenant_cannot_see_or_remove_another_tenants_domain(): void
     {
-        [$adminA, $accountA] = $this->makeTenant();
+        [$adminA] = $this->makeTenant();
         $this->actAsTenant($adminA);
         $idA = $this->postJson('/api/v1/admin/tenancy/tenant-domains', ['hostname' => 'solo-a.pe', 'kind' => 'custom_portal'])->json('data.id');
 
@@ -171,5 +178,96 @@ final class TenantDomainTest extends IdentityTestCase
 
         // El de A sigue vivo.
         $this->assertDatabaseHas('tenant_domains', ['id' => $idA, 'status' => 'pending_dns']);
+    }
+
+    // --- Tramo 2: verificación DNS -------------------------------------------------
+
+    /** Sustituye el resolvedor DNS por un doble determinista (mismos registros para cualquier host). */
+    private function fakeDns(array $txt, ?string $cname): void
+    {
+        $this->app->instance(DnsResolver::class, new class($txt, $cname) implements DnsResolver {
+            /** @param list<string> $txt */
+            public function __construct(private array $txt, private ?string $cname) {}
+
+            public function txtRecords(string $host): array
+            {
+                return $this->txt;
+            }
+
+            public function cnameTarget(string $host): ?string
+            {
+                return $this->cname;
+            }
+        });
+        $this->app->forgetScopedInstances();
+    }
+
+    /** @return array{0:string,1:string,2:string} id, valor CNAME, valor TXT del dominio recién creado */
+    private function createDomain(string $hostname = 'www.marca.pe'): array
+    {
+        $data = $this->postJson('/api/v1/admin/tenancy/tenant-domains', ['hostname' => $hostname, 'kind' => 'custom_portal'])->assertCreated()->json('data');
+        $records = collect($data['dns_records']);
+
+        return [$data['id'], $records->firstWhere('type', 'CNAME')['value'], $records->firstWhere('type', 'TXT')['value']];
+    }
+
+    public function test_verify_activates_when_txt_and_cname_match(): void
+    {
+        Event::fake([TenantDomainActivated::class, TenantDomainFailed::class]);
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        [$id, $cname, $txt] = $this->createDomain();
+
+        $this->fakeDns([$txt], $cname);
+        $data = $this->postJson('/api/v1/admin/tenancy/tenant-domains/'.$id.'/verify')->assertOk()->json('data');
+
+        $this->assertSame('active', $data['status']);
+        $this->assertSame('issued', $data['ssl_status']);
+        $this->assertNotNull($data['verified_at']);
+        $this->assertDatabaseHas('tenant_domains', ['id' => $id, 'status' => 'active', 'ssl_status' => 'issued']);
+        Event::assertDispatched(TenantDomainActivated::class);
+    }
+
+    public function test_verify_stays_verifying_when_dns_does_not_match_yet(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        [$id] = $this->createDomain();
+
+        $this->fakeDns([], null); // aún sin registros
+        $data = $this->postJson('/api/v1/admin/tenancy/tenant-domains/'.$id.'/verify')->assertOk()->json('data');
+
+        $this->assertSame('verifying', $data['status']);
+        $this->assertSame('pending', $data['ssl_status']);
+    }
+
+    public function test_verify_fails_after_the_deadline(): void
+    {
+        Event::fake([TenantDomainActivated::class, TenantDomainFailed::class]);
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        [$id] = $this->createDomain();
+        // Alta más antigua que tenancy.domains.verification_max_hours (72 por defecto).
+        DB::table('tenant_domains')->where('id', $id)->update(['created_at' => now()->subHours(100)]);
+
+        $this->fakeDns([], null);
+        $data = $this->postJson('/api/v1/admin/tenancy/tenant-domains/'.$id.'/verify')->assertOk()->json('data');
+
+        $this->assertSame('failed', $data['status']);
+        $this->assertNotNull($data['failure_reason']);
+        Event::assertDispatched(TenantDomainFailed::class);
+    }
+
+    public function test_scheduled_job_verifies_due_domains(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        [$id, $cname, $txt] = $this->createDomain('portal.marca.pe');
+
+        $this->fakeDns([$txt], $cname);
+        $counts = app(CheckTenantDomains::class)->handle(app(TenantDomainVerifier::class), app(SettingsReader::class));
+
+        $this->assertGreaterThanOrEqual(1, $counts['evaluated']);
+        $this->assertDatabaseHas('tenant_domains', ['id' => $id, 'status' => 'active', 'ssl_status' => 'issued']);
     }
 }

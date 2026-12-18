@@ -30,6 +30,7 @@ final class TenantDomainService
         private readonly CurrentOrganization $org,
         private readonly SettingsReader $settings,
         private readonly AuditLogger $audit,
+        private readonly TenantDomainVerifier $verifier,
     ) {}
 
     /** La cuenta del inquilino del usuario de la sesión; un usuario sin cuenta (operador) → 404. */
@@ -95,6 +96,27 @@ final class TenantDomainService
         ]);
 
         return $domain;
+    }
+
+    /**
+     * Pide la verificación DNS de un dominio propio (manual, desde el panel del
+     * inquilino): lo pasa a `verifying` (reintento si estaba `failed`) y corre el
+     * chequeo al momento. Un dominio ajeno o el subdominio de plataforma → 404.
+     */
+    public function requestVerification(TenantAccount $account, string $id): TenantDomain
+    {
+        $domain = TenantDomain::query()
+            ->where('tenant_account_id', $account->id)
+            ->whereIn('kind', self::ADDABLE_KINDS)
+            ->whereIn('status', ['pending_dns', 'verifying', 'failed'])
+            ->findOr($id, fn () => throw ProblemException::notFound());
+
+        if ($domain->status === 'failed') {
+            $domain->forceFill(['status' => 'verifying', 'failure_reason' => null])->save();
+        }
+        $this->verifier->check($domain);
+
+        return $domain->refresh();
     }
 
     /** Quita un dominio propio (→ `removed`); nunca el subdominio de NubeConecta. Ajeno → 404. */
