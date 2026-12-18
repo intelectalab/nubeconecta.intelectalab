@@ -9,6 +9,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react';
 import { type SaasPlan, type SaasPlanInput, type SaasStatus, type SiteTemplateSegment, type Tenant, type TenantCreated } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
+import { href } from '../../app/routeMeta';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
@@ -41,9 +42,9 @@ const tplCard = (selected: boolean): CSSProperties => ({
   background: selected ? 'color-mix(in srgb, var(--brand, #0056b2) 8%, transparent)' : 'var(--bg, #fff)',
 });
 
-const SAAS_CHIP: Record<SaasStatus, 'ok' | 'info' | 'warn' | 'danger' | ''> = { active: 'ok', trial: 'info', suspended: 'danger', cancelled: '' };
-const SAAS_LABEL: Record<SaasStatus, string> = { active: 'Activo', trial: 'Prueba', suspended: 'Suspendido', cancelled: 'Cancelado' };
-const limit = (n: number | null) => (n === null ? '∞' : String(n));
+export const SAAS_CHIP: Record<SaasStatus, 'ok' | 'info' | 'warn' | 'danger' | ''> = { active: 'ok', trial: 'info', suspended: 'danger', cancelled: '' };
+export const SAAS_LABEL: Record<SaasStatus, string> = { active: 'Activo', trial: 'Prueba', suspended: 'Suspendido', cancelled: 'Cancelado' };
+export const limit = (n: number | null) => (n === null ? '∞' : String(n));
 
 export default function PlataformaView({ param }: ViewProps) {
   const initial = (TABS.some((t) => t.id === param) ? param : 'inquilinos') as Tab;
@@ -76,7 +77,6 @@ function TenantsTab() {
   const [planFor, setPlanFor] = useState<Tenant | null>(null);
   const [renewFor, setRenewFor] = useState<Tenant | null>(null);
   const [featuresFor, setFeaturesFor] = useState<Tenant | null>(null);
-  const [viewFor, setViewFor] = useState<Tenant | null>(null);
 
   const toggleStatus = (t: Tenant) => {
     const suspend = t.status === 'active';
@@ -97,7 +97,7 @@ function TenantsTab() {
   };
 
   const cols: Column<Tenant>[] = [
-    { key: 'name', header: 'Empresa', render: (t) => <div><button type="button" className="rowlink" onClick={() => setViewFor(t)}>{t.name}</button><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
+    { key: 'name', header: 'Empresa', render: (t) => <div><a className="rowlink" href={href('tenant', t.id)}>{t.name}</a><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
     { key: 'plan', header: 'Plan', render: (t) => t.plan?.name ?? '—' },
     { key: 'usage', header: 'Uso (staff / clientes / servicios)', render: (t) => <UsageCell t={t} /> },
     { key: 'saas', header: 'Suscripción', render: (t) => (t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—') },
@@ -105,7 +105,7 @@ function TenantsTab() {
     {
       key: 'actions', header: '', align: 'r', render: (t) => (
         <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>
-          <button className="btn sm" onClick={() => setViewFor(t)}>Ver</button>
+          <a className="btn sm" href={href('tenant', t.id)}>Ver</a>
           {canUpdate ? (
             <>
               <button className="btn sm" onClick={() => setPlanFor(t)} disabled={activePlans.length === 0}>Plan</button>
@@ -134,104 +134,12 @@ function TenantsTab() {
       {planFor ? <PlanChangeModal tenant={planFor} plans={activePlans} onClose={() => setPlanFor(null)} onSaved={() => { setPlanFor(null); res.reload(); }} /> : null}
       {renewFor ? <RenewModal tenant={renewFor} onClose={() => setRenewFor(null)} onSaved={() => { setRenewFor(null); res.reload(); }} /> : null}
       {featuresFor ? <FeaturesModal tenant={featuresFor} onClose={() => setFeaturesFor(null)} onSaved={() => res.reload()} /> : null}
-      {viewFor ? <TenantDetailModal tenant={viewFor} onClose={() => setViewFor(null)} /> : null}
     </div>
   );
 }
 
-/** Ficha de solo lectura del tenant: empresa, suscripción, uso y funciones activas. */
-function TenantDetailModal({ tenant: t, onClose }: { tenant: Tenant; onClose: () => void }) {
-  const can = useCan();
-  const { toast } = useApp();
-  const canEnter = can('tenancy.tenant.impersonate');
-  const [entering, setEntering] = useState(false);
-  const feats = t.features ?? [];
-  // "Entrar a ver": recarga el panel ya en la organización del inquilino (solo lectura).
-  const enter = async () => {
-    setEntering(true);
-    try {
-      await tenancy.enterTenant(t.id);
-      window.location.hash = '#inicio';
-      window.location.reload();
-    } catch (e) {
-      toast('No se pudo entrar', errorText(e), 'err');
-      setEntering(false);
-    }
-  };
-  const enterBtn = canEnter ? (
-    <button type="button" className="btn primary" disabled={entering} onClick={() => void enter()}>
-      <Icon name="external" size="sm" /> {entering ? 'Entrando…' : 'Entrar a ver (solo lectura)'}
-    </button>
-  ) : null;
-
-  // Una métrica de uso (usado / tope) como tarjeta; marca en rojo si alcanzó el límite.
-  const metric = (label: string, used: number, lim: number | null) => {
-    const over = lim !== null && used >= lim;
-    return (
-      <div key={label}>
-        <small>{label}</small>
-        <b style={over ? { color: 'var(--danger, #c0392b)' } : undefined}>
-          {used}<span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 600 }}> / {limit(lim)}</span>
-        </b>
-      </div>
-    );
-  };
-
-  return (
-    <Modal open wide bare onClose={onClose} title={t.name} sub="Ficha del tenant">
-      <div className="modal-b" style={{ display: 'grid', gap: 14 }}>
-        <section className="card c360" aria-label="Cabecera del tenant">
-          <div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
-              <Chip kind={t.saas_status ? SAAS_CHIP[t.saas_status] : ''}>{t.saas_status ? SAAS_LABEL[t.saas_status] : 'Sin suscripción'}</Chip>
-              {t.status !== 'active' ? <Chip kind="danger">Suspendido</Chip> : null}
-              <span className="mono" style={{ color: 'var(--muted)', fontSize: 12 }}>{t.slug}</span>
-            </div>
-            <h1 tabIndex={-1}>{t.name}</h1>
-            <div className="meta">
-              <span><Icon name="tag" size="sm" /> Plan: {t.plan?.name ?? 'Sin plan'}</span>
-              <span><Icon name="globe" size="sm" /> {t.country || '—'}</span>
-              {t.subdomain ? <span><Icon name="link" size="sm" /> {t.subdomain}</span> : null}
-              <span><Icon name="cal" size="sm" /> Alta {fDate(t.created_at)}</span>
-            </div>
-          </div>
-          <div style={{ display: 'grid', gap: 12, justifyItems: 'end' }}>
-            <div className="money">
-              <div><small>Renovación</small><b><RenewalCell t={t} /></b></div>
-            </div>
-            {enterBtn}
-          </div>
-        </section>
-
-        {t.usage ? (
-          <div className="statline card" aria-label="Uso del plan">
-            {metric('Usuarios de equipo', t.usage.staff_users, t.limits.staff_users)}
-            {metric('Clientes', t.usage.customers, t.limits.customers)}
-            {metric('Servicios', t.usage.services, t.limits.services)}
-          </div>
-        ) : null}
-
-        <section className="card">
-          <div className="card-h"><h2 className="sec">Funciones activas</h2></div>
-          <div className="card-b">
-            {feats.length ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {feats.map((c) => <Chip key={c} kind="info">{FEATURE_LABEL[c] ?? c}</Chip>)}
-              </div>
-            ) : <span className="muted sm">Sin funciones activas.</span>}
-          </div>
-        </section>
-      </div>
-      <div className="modal-f">
-        {enterBtn}
-        <button type="button" className="btn" onClick={onClose}>Cerrar</button>
-      </div>
-    </Modal>
-  );
-}
-
 /** Nombres claros de cada función del plan (léxico orientado al cliente). */
-const FEATURE_LABEL: Record<string, string> = {
+export const FEATURE_LABEL: Record<string, string> = {
   wordpress_connector: 'Conector WordPress',
   site_templates: 'Plantillas de sitio / Mi sitio',
   ai_assistant: 'Asistente con IA',
@@ -251,7 +159,7 @@ const ALL_FEATURES = Object.keys(FEATURE_LABEL);
  * función del catálogo; conceder crea un complemento, retirar lo cierra. Una
  * función incluida en el plan reaparece al retirarla (el plan la sigue dando).
  */
-function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () => void; onSaved: () => void }) {
+export function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () => void; onSaved: () => void }) {
   const { toast } = useApp();
   const [active, setActive] = useState<string[]>(tenant.features ?? []);
   const [busy, setBusy] = useState<string | null>(null);
@@ -289,7 +197,7 @@ function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: 
 }
 
 /** Uso vs tope del plan; marca en rojo la métrica que alcanzó o superó su límite. */
-function UsageCell({ t }: { t: Tenant }) {
+export function UsageCell({ t }: { t: Tenant }) {
   if (!t.usage) return <>—</>;
   const cell = (used: number, lim: number | null) => {
     const over = lim !== null && used >= lim;
@@ -299,14 +207,14 @@ function UsageCell({ t }: { t: Tenant }) {
 }
 
 /** Fecha de renovación con aviso de vencido / por vencer. */
-function RenewalCell({ t }: { t: Tenant }) {
+export function RenewalCell({ t }: { t: Tenant }) {
   if (!t.saas_renewal_date) return <>—</>;
   const d = t.renewal_in_days;
   const chip = d === null ? null : d < 0 ? <Chip kind="danger">vencido</Chip> : d <= 7 ? <Chip kind="warn">en {d} d</Chip> : null;
   return <span>{fDate(t.saas_renewal_date)} {chip}</span>;
 }
 
-function RenewModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () => void; onSaved: () => void }) {
+export function RenewModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () => void; onSaved: () => void }) {
   const { toast } = useApp();
   const [date, setDate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -446,7 +354,7 @@ function CredentialsModal({ created, onClose }: { created: TenantCreated; onClos
   );
 }
 
-function PlanChangeModal({ tenant, plans, onClose, onSaved }: { tenant: Tenant; plans: SaasPlan[]; onClose: () => void; onSaved: () => void }) {
+export function PlanChangeModal({ tenant, plans, onClose, onSaved }: { tenant: Tenant; plans: SaasPlan[]; onClose: () => void; onSaved: () => void }) {
   const { toast } = useApp();
   const [planId, setPlanId] = useState(tenant.plan?.id ?? plans[0]?.id ?? '');
   const [busy, setBusy] = useState(false);

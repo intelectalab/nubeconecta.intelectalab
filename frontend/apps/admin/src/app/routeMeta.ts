@@ -10,7 +10,7 @@ export type RouteId =
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
-  | 'plataforma' | 'mi-suscripcion' | 'mi-soporte'
+  | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte'
   | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
@@ -67,6 +67,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
   plataforma: { t: 'Tenants', g: 'Operación', ic: 'building' },
+  tenant: { t: 'Ficha del tenant', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
@@ -127,6 +128,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   wp: 'web_connector.site.view',
   'mi-sitio': 'web_connector.my_site.view',
   plataforma: 'tenancy.tenant.view',
+  tenant: 'tenancy.tenant.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
@@ -149,7 +151,7 @@ export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
 };
 
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
-export const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
+export const OPERATOR_ONLY = new Set<RouteId>(['plataforma', 'tenant']);
 /** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
 export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-soporte']);
 /**

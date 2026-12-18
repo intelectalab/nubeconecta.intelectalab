@@ -42,6 +42,7 @@ const RespaldosView = lazy(() => import('../views/pages/RespaldosView'));
 const WpView = lazy(() => import('../views/pages/WpView'));
 const MiSitioView = lazy(() => import('../views/pages/MiSitioView'));
 const PlataformaView = lazy(() => import('../views/pages/PlataformaView'));
+const TenantView = lazy(() => import('../views/pages/TenantView'));
 const MiSuscripcionView = lazy(() => import('../views/pages/MiSuscripcionView'));
 const MiSoporteView = lazy(() => import('../views/pages/MiSoporteView'));
 const AjustesView = lazy(() => import('../views/pages/AjustesView'));
@@ -106,6 +107,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   wp: WpView,
   'mi-sitio': MiSitioView,
   plataforma: PlataformaView,
+  tenant: TenantView,
   'mi-suscripcion': MiSuscripcionView,
   'mi-soporte': MiSoporteView,
   ajustes: AjustesView,
