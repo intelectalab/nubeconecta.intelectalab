@@ -14,9 +14,11 @@ use App\Modules\Billing\Contracts\EInvoiceConnector;
 use App\Modules\Billing\Events\DunningNoticeDue;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\InvoicePaid;
+use App\Modules\Billing\Events\PaymentRefunded;
 use App\Modules\Billing\Listeners\CancelInvoicesFromOrder;
 use App\Modules\Billing\Listeners\CancelRenewalsFromService;
 use App\Modules\Billing\Listeners\DraftInvoiceFromOrder;
+use App\Modules\Billing\Listeners\IssueCreditNoteOnRefund;
 use App\Modules\Billing\Listeners\SendDunningNotice;
 use App\Modules\Billing\Listeners\SendInvoiceIssuedNotice;
 use App\Modules\Billing\Listeners\SendPaymentReceipt;
@@ -84,6 +86,8 @@ final class BillingServiceProvider extends ServiceProvider
         Event::listen(OrderApproved::class, DraftInvoiceFromOrder::class);
         Event::listen(OrderCancelled::class, CancelInvoicesFromOrder::class);
         Event::listen(ServiceCancelled::class, CancelRenewalsFromService::class);
+        // Reembolso total → nota de crédito SUNAT (motivo 06) sobre los comprobantes que saldaba.
+        Event::listen(PaymentRefunded::class, IssueCreditNoteOnRefund::class);
         // Avisos por correo al cliente (M-BIL): factura emitida, pago recibido y cobranza.
         Event::listen(InvoiceIssued::class, SendInvoiceIssuedNotice::class);
         Event::listen(InvoicePaid::class, SendPaymentReceipt::class);

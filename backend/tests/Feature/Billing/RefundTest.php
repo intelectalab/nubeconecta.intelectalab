@@ -7,6 +7,7 @@ namespace Tests\Feature\Billing;
 use App\Models\User;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Billing\Events\PaymentRefunded;
+use App\Modules\Billing\Listeners\IssueCreditNoteOnRefund;
 use App\Modules\Billing\Models\PaymentMethod;
 use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Identity\Services\Totp;
@@ -83,6 +84,35 @@ final class RefundTest extends SalesFlowTestCase
 
         // Un pago ya reembolsado no se reembolsa otra vez (su estado dejó de ser validado).
         $this->assertProblem($this->postJson("/api/v1/admin/payments/{$paymentId}/refunds", ['reason' => 'otra vez'], $this->key()), 409, 'invalid_transition');
+    }
+
+    public function test_full_refund_issues_credit_note_over_the_invoice(): void
+    {
+        // La emisora necesita una serie activa de nota de crédito para que el reembolso la emita.
+        $this->postJson('/api/v1/admin/document-series', ['legal_entity_id' => $this->entity, 'document_type' => 'credit_note', 'series' => 'FC01'])->assertCreated();
+        ['payment_id' => $paymentId, 'invoice' => $invoice] = $this->paidCardPayment();
+
+        $this->fakeGateway('succeeded', 'MP-REFUND-NC');
+        $this->loginWithMfa($this->makeUser(['admin'], self::PASSWORD, mfa: true));
+        $this->postJson("/api/v1/admin/payments/{$paymentId}/refunds", ['reason' => 'Devolución al cliente'], $this->key())
+            ->assertCreated();
+
+        // El reembolso (PaymentRefunded) emite la nota de crédito (motivo 06, total) que anula el comprobante.
+        $note = DB::table('invoices')->where('references_invoice_id', $invoice['id'])->where('type', 'credit_note')->first(['total_minor', 'custom']);
+        $this->assertNotNull($note, 'El reembolso debe emitir una nota de crédito.');
+        $this->assertSame($invoice['total_minor'], (int) $note->total_minor);
+        $this->assertSame('06', json_decode((string) $note->custom, true)['note_reason_code'] ?? null);
+
+        $inv = DB::table('invoices')->where('id', $invoice['id'])->first(['status', 'balance_minor']);
+        $this->assertSame(['void', 0], [$inv->status, (int) $inv->balance_minor]);
+
+        // Idempotente: reejecutar el listener no duplica la nota (ya hay una vigente).
+        $payment = DB::table('payments')->where('id', $paymentId)->first(['organization_id', 'customer_id']);
+        $refund = DB::table('payment_refunds')->where('payment_id', $paymentId)->first(['id', 'amount_minor']);
+        app(IssueCreditNoteOnRefund::class)->handle(new PaymentRefunded(
+            $payment->organization_id, $paymentId, $payment->customer_id, $refund->id, (int) $refund->amount_minor,
+        ));
+        $this->assertSame(1, DB::table('invoices')->where('references_invoice_id', $invoice['id'])->where('type', 'credit_note')->count());
     }
 
     public function test_refund_requires_recent_mfa_permission_and_card_payment(): void

@@ -23,6 +23,9 @@ final class NoteReasons
         '08' => 'Bonificación',
         '09' => 'Disminución en el valor',
         '10' => 'Otros conceptos',
+        '11' => 'Ajustes de operaciones de exportación',
+        '12' => 'Ajustes afectos al IVAP',
+        '13' => 'Corrección del monto neto pendiente de pago y/o fechas de vencimiento',
     ];
 
     /** @var array<string, string> */
