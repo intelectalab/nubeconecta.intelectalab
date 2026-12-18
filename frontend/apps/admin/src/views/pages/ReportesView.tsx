@@ -1,8 +1,9 @@
 /**
  * Vista «reportes» (#reportes) — Finanzas: costos por periodo, su reparto entre
- * servicios y la rentabilidad (costo asignado por servicio). Conectada al backend
- * (módulo Finance). El lado de ingresos de la rentabilidad aún no está disponible:
- * el reporte muestra solo costos asignados.
+ * servicios y la rentabilidad por servicio (ingreso recurrente, costo asignado y
+ * margen). Conectada al backend (módulo Finance). El ingreso es la suma de las
+ * suscripciones activas del mes normalizadas a su equivalente mensual; el margen
+ * solo se calcula cuando ingreso y costo comparten moneda (sin tipo de cambio).
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import {
