@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 670,
+  "count": 675,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -19,6 +19,46 @@
       "entity": "tenant",
       "action": "create",
       "description": "Dar de alta un inquilino nuevo (crea su organización, sus roles de sistema y su primer administrador).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "view",
+      "description": "Ver los dominios y subdominios del inquilino, con el estado de verificación DNS y del certificado.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_domain.create",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "create",
+      "description": "Agregar un dominio propio del inquilino para su panel o portal; genera el TXT y el CNAME a verificar.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.delete",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "delete",
+      "description": "Quitar un dominio propio del inquilino (deja de servirse); no se puede quitar el subdominio de NubeConecta.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_domain.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_domain",
+      "action": "update",
+      "description": "Pedir la verificación DNS de un dominio propio del inquilino (reintento del chequeo de TXT y CNAME).",
       "scope": "staff",
       "operations": 1
     },

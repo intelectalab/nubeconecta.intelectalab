@@ -10,6 +10,7 @@ use App\Modules\Tenancy\Http\Controllers\MyTenantSupportTicketController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
+use App\Modules\Tenancy\Http\Controllers\TenantDomainController;
 use App\Modules\Tenancy\Http\Controllers\TenantImpersonationController;
 use App\Modules\Tenancy\Http\Controllers\TenantSubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +75,19 @@ Route::prefix('admin/tenancy/my-support-tickets')->name('admin.tenancy.my-suppor
         Route::post('{id}/messages', [MyTenantSupportTicketController::class, 'messages'])->whereUuid('id')->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('messages');
         Route::post('{id}/attachments', [MyTenantSupportTicketController::class, 'storeAttachment'])->whereUuid('id')->middleware(['permission:tenancy.tenant_support_ticket.create', 'idempotency:optional'])->name('attachments.store');
         Route::get('{id}/attachments/{fileId}', [MyTenantSupportTicketController::class, 'showAttachment'])->whereUuid('id')->whereUuid('fileId')->middleware('permission:tenancy.tenant_support_ticket.view')->name('attachments.show');
+    });
+
+/**
+ * Dominios propios del inquilino (M-TEN, W6; RN-TEN-014). Autoservicio del staff del
+ * inquilino (NO lleva `operator`): la cuenta se resuelve por su organización. Agregar
+ * un dominio exige la función `custom_portal_domain` del plan (middleware `feature`).
+ */
+Route::prefix('admin/tenancy/tenant-domains')->name('admin.tenancy.tenant-domains.')
+    ->middleware(['hub.auth', 'user.type:staff'])
+    ->group(function (): void {
+        Route::get('/', [TenantDomainController::class, 'index'])->middleware('permission:tenancy.tenant_domain.view')->name('index');
+        Route::post('/', [TenantDomainController::class, 'store'])->middleware(['permission:tenancy.tenant_domain.create', 'feature:custom_portal_domain', 'idempotency:optional'])->name('store');
+        Route::delete('{id}', [TenantDomainController::class, 'destroy'])->whereUuid('id')->middleware('permission:tenancy.tenant_domain.delete')->name('destroy');
     });
 
 /**
