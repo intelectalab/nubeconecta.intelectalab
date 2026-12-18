@@ -7,7 +7,7 @@
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  isProblem, type Cost, type CostAllocation, type CostAllocationInput, type CostInput, type CostKind, type ProfitabilityRow,
+  isProblem, type Cost, type CostAllocation, type CostAllocationInput, type CostInput, type CostKind, type ProfitabilityDimension, type ProfitabilityRow,
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -181,12 +181,16 @@ function AllocationForm({ cost, remaining, onClose, onSaved }: { cost: Cost; rem
 function Profitability() {
   const now = new Date();
   const [period, setPeriod] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`);
-  const res = useLoad(() => (period ? financeApi.profitability(firstOfMonth(period)) : Promise.resolve({ data: [], totals: [] })), [period]);
+  const [dimension, setDimension] = useState<ProfitabilityDimension>('service');
+  const res = useLoad(() => (period ? financeApi.profitability(firstOfMonth(period), dimension) : Promise.resolve({ data: [], totals: [] })), [period, dimension]);
   const rows = res.data?.data ?? [];
   const totals = res.data?.totals ?? [];
+  const byCustomer = dimension === 'customer';
+  const dimName = (r: ProfitabilityRow) => (byCustomer ? r.customer_name ?? r.customer_id : r.service_name ?? r.service_id) ?? '—';
+  const rowKey = (r: ProfitabilityRow) => `${(byCustomer ? r.customer_id : r.service_id) ?? ''}${r.currency}`;
   const marginStyle = (v: number) => ({ color: v > 0 ? 'var(--ok-text, var(--ok))' : v < 0 ? 'var(--danger-text)' : 'var(--muted)', fontWeight: 700 });
   const cols: Column<ProfitabilityRow>[] = [
-    { key: 'service', header: 'Servicio', className: 'strong', render: (r) => r.service_name ?? r.service_id },
+    { key: 'dim', header: byCustomer ? 'Cliente' : 'Servicio', className: 'strong', render: (r) => dimName(r) },
     { key: 'revenue', header: 'Ingreso (mensual)', align: 'r', className: 'num', render: (r) => money(r.revenue_minor, r.currency) },
     { key: 'cost', header: 'Costo asignado', align: 'r', className: 'num', render: (r) => money(r.allocated_cost_minor, r.currency) },
     { key: 'margin', header: 'Margen', align: 'r', className: 'num', render: (r) => <span style={marginStyle(r.margin_minor)}>{money(r.margin_minor, r.currency)}</span> },
@@ -194,14 +198,20 @@ function Profitability() {
   ];
   return (
     <>
-      <Toolbar count={period ? (res.loading ? 'Cargando…' : `${rows.length} servicios`) : 'Elija un periodo'}>
+      <Toolbar count={period ? (res.loading ? 'Cargando…' : `${rows.length} ${byCustomer ? 'clientes' : 'servicios'}`) : 'Elija un periodo'}>
+        <Select
+          label="Agrupar por"
+          value={dimension}
+          onChange={(v) => setDimension(v as ProfitabilityDimension)}
+          options={[['service', 'Por servicio'], ['customer', 'Por cliente']]}
+        />
         <label className="sub" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
           Periodo
           <input className="input" type="month" aria-label="Periodo" value={period} onChange={(e) => setPeriod(e.target.value)} />
         </label>
       </Toolbar>
-      <div className="card-b"><Note icon="info">Ingreso = suscripciones activas del mes normalizadas a su equivalente mensual. El margen solo se calcula cuando ingreso y costo están en la misma moneda (sin tipo de cambio).</Note></div>
-      {!period ? <EmptyState title="Elija un periodo" text="Seleccione un mes para ver el ingreso, costo y margen por servicio." />
+      <div className="card-b"><Note icon="info">Ingreso = suscripciones activas del mes normalizadas a su equivalente mensual. El margen solo se calcula cuando ingreso y costo están en la misma moneda (sin tipo de cambio). Por cliente, el costo se atribuye al cliente del servicio al que se asignó.</Note></div>
+      {!period ? <EmptyState title="Elija un periodo" text="Seleccione un mes para ver el ingreso, costo y margen." />
         : res.error ? <div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div>
           : res.loading && !res.data ? <Skeleton variant="table" rows={4} />
             : !rows.length ? <EmptyState title="Sin datos" text="No hay ingreso ni costo asignado en este periodo." />
@@ -215,7 +225,7 @@ function Profitability() {
                     { label: `Margen %${suf}`, value: t.margin_pct === null ? '—' : `${t.margin_pct} %`, tone: t.margin_minor >= 0 ? '' : 'danger' },
                   ];
                 })} />
-                <DataTable columns={cols} rows={rows} rowKey={(r) => r.service_id + r.currency} caption="Rentabilidad por servicio" />
+                <DataTable columns={cols} rows={rows} rowKey={rowKey} caption={byCustomer ? 'Rentabilidad por cliente' : 'Rentabilidad por servicio'} />
               </>}
     </>
   );

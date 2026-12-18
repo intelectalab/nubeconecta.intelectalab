@@ -98,6 +98,30 @@ final class FinanceTest extends IdentityTestCase
             ->assertJsonPath('totals.0.margin_minor', 6000);
     }
 
+    public function test_profitability_by_customer_dimension_groups_revenue_and_cost_by_customer(): void
+    {
+        // Mismos datos que el caso por servicio, pero agrupados por cliente (P-FIN-03).
+        DB::table('subscriptions')->insert([
+            'id' => (string) Str::uuid(), 'organization_id' => $this->admin->organization_id, 'service_id' => $this->service,
+            'cycle' => 'monthly', 'quantity' => 1, 'price_minor' => 10000, 'currency' => 'PEN',
+            'next_invoice_date' => '2026-04-01', 'starts_on' => '2026-01-01', 'status' => 'active',
+            'version' => 1, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $cost = $this->createCost(4000);
+        $this->postJson('/api/v1/admin/cost-allocations', $this->allocationPayload($cost, ['amount_minor' => 4000]))->assertCreated();
+
+        $customerId = (string) DB::table('services')->where('id', $this->service)->value('customer_id');
+
+        $this->getJson('/api/v1/admin/finance/profitability?period_month=2026-03-01&dimension=customer')->assertOk()
+            ->assertJsonPath('data.0.customer_id', $customerId)
+            ->assertJsonPath('data.0.customer_name', 'Cliente Finance SAC')
+            ->assertJsonPath('data.0.revenue_minor', 10000)
+            ->assertJsonPath('data.0.allocated_cost_minor', 4000)
+            ->assertJsonPath('data.0.margin_minor', 6000)
+            ->assertJsonPath('data.0.margin_pct', 60)
+            ->assertJsonMissingPath('data.0.service_id');
+    }
+
     public function test_profitability_annual_subscription_is_normalized_to_monthly(): void
     {
         // Suscripción anual S/1200 → equivalente mensual S/100.

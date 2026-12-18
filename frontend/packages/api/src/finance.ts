@@ -39,7 +39,8 @@ export interface CostAllocation {
   service?: { id: string; name?: string; label?: string; status?: string } | null;
 }
 
-export interface ProfitabilityRow { service_id: string; service_name: string | null; currency: string; revenue_minor: number; allocated_cost_minor: number; margin_minor: number; margin_pct: number | null }
+export type ProfitabilityDimension = 'service' | 'customer';
+export interface ProfitabilityRow { service_id?: string; service_name?: string | null; customer_id?: string; customer_name?: string | null; currency: string; revenue_minor: number; allocated_cost_minor: number; margin_minor: number; margin_pct: number | null }
 export interface ProfitabilityTotal { currency: string; revenue_minor: number; allocated_cost_minor: number; margin_minor: number; margin_pct: number | null }
 export interface ProfitabilityReport { data: ProfitabilityRow[]; totals: ProfitabilityTotal[] }
 
@@ -87,6 +88,7 @@ export function createFinanceApi(http: HttpClient) {
     updateAllocation: (id: string, version: number, input: CostAllocationUpdateInput) => http.patch<Envelope<CostAllocation>>(`${B}/cost-allocations/${enc(id)}`, { ...input, version }).then(unwrap),
     removeAllocation: (id: string, version: number) => http.delete<void>(`${B}/cost-allocations/${enc(id)}`, { version }),
 
-    profitability: (periodMonth: string) => http.get<ProfitabilityReport>(`${B}/finance/profitability${toQuery({ period_month: periodMonth })}`),
+    profitability: (periodMonth: string, dimension: ProfitabilityDimension = 'service') =>
+      http.get<ProfitabilityReport>(`${B}/finance/profitability${toQuery({ period_month: periodMonth, dimension })}`),
   };
 }

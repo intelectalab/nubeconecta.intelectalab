@@ -13,14 +13,16 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Rentabilidad por servicio y mes: costo asignado frente a ingreso recurrente.
+ * Rentabilidad por mes: costo asignado frente a ingreso recurrente, por servicio
+ * (por defecto) o por cliente (`dimension=customer`, P-FIN-03).
  *
- * - Costo: suma de cost_allocations del periodo, por servicio y moneda.
+ * - Costo: suma de cost_allocations del periodo, por dimensión y moneda.
  * - Ingreso: suscripciones activas en el mes (por fechas starts_on/ends_on),
  *   precio normalizado a mensual (price_minor*quantity / meses del ciclo),
- *   por servicio y moneda. Misma base que el MRR del tablero.
+ *   por dimensión y moneda. Misma base que el MRR del tablero.
  * - Margen: ingreso − costo, SOLO cuando ambos están en la misma moneda
- *   (no se inventa tipo de cambio). Una fila por combinación servicio+moneda.
+ *   (no se inventa tipo de cambio). Una fila por combinación dimensión+moneda.
+ *   Por cliente, los costos se atribuyen al cliente del servicio al que se asignaron.
  */
 final class ProfitabilityController
 {
@@ -28,51 +30,74 @@ final class ProfitabilityController
 
     public function __invoke(Request $request): JsonResponse
     {
-        $data = $request->validate(['period_month' => ['required', 'date_format:Y-m-d']]);
+        $data = $request->validate([
+            'period_month' => ['required', 'date_format:Y-m-d'],
+            'dimension' => ['sometimes', 'in:service,customer'],
+        ]);
         abort_unless(substr($data['period_month'], 8, 2) === '01', 422);
+        $byCustomer = ($data['dimension'] ?? 'service') === 'customer';
+        $idKey = $byCustomer ? 'customer_id' : 'service_id';
+        $nameKey = $byCustomer ? 'customer_name' : 'service_name';
         $org = $this->organization->id();
         $monthStart = Carbon::parse($data['period_month'])->startOfDay();
         $monthEnd = $monthStart->copy()->endOfMonth();
+        // Nombre a mostrar del cliente: razón social, o nombre comercial si existe.
+        $customerName = "COALESCE(NULLIF(customers.trade_name, ''), customers.legal_name)";
 
-        // --- Costo asignado por servicio y moneda ---
-        $costRows = CostAllocation::query()->where('cost_allocations.organization_id', $org)
+        // --- Costo asignado por dimensión y moneda ---
+        $costQuery = CostAllocation::query()->where('cost_allocations.organization_id', $org)
             ->join('costs', function ($join) use ($org): void { $join->on('costs.id', '=', 'cost_allocations.cost_id')->where('costs.organization_id', '=', $org); })
             ->join('services', function ($join) use ($org): void { $join->on('services.id', '=', 'cost_allocations.service_id')->where('services.organization_id', '=', $org); })
-            ->whereDate('costs.period_month', $data['period_month'])
-            ->select('cost_allocations.service_id', 'services.label as service_name', 'cost_allocations.cost_currency as currency', DB::raw('SUM(cost_allocations.amount_minor) as cost_minor'))
-            ->groupBy('cost_allocations.service_id', 'services.label', 'cost_allocations.cost_currency')->get();
+            ->whereDate('costs.period_month', $data['period_month']);
+        if ($byCustomer) {
+            $costRows = $costQuery
+                ->join('customers', function ($join) use ($org): void { $join->on('customers.id', '=', 'services.customer_id')->where('customers.organization_id', '=', $org); })
+                ->select('services.customer_id as dim_id', DB::raw("$customerName as dim_name"), 'cost_allocations.cost_currency as currency', DB::raw('SUM(cost_allocations.amount_minor) as cost_minor'))
+                ->groupBy('services.customer_id', DB::raw($customerName), 'cost_allocations.cost_currency')->get();
+        } else {
+            $costRows = $costQuery
+                ->select('cost_allocations.service_id as dim_id', 'services.label as dim_name', 'cost_allocations.cost_currency as currency', DB::raw('SUM(cost_allocations.amount_minor) as cost_minor'))
+                ->groupBy('cost_allocations.service_id', 'services.label', 'cost_allocations.cost_currency')->get();
+        }
 
-        // --- Ingreso recurrente mensualizado por servicio y moneda ---
-        $subs = DB::table('subscriptions')->where('subscriptions.organization_id', $org)
+        // --- Ingreso recurrente mensualizado por dimensión y moneda ---
+        $subQuery = DB::table('subscriptions')->where('subscriptions.organization_id', $org)
             ->join('services', function ($join) use ($org): void { $join->on('services.id', '=', 'subscriptions.service_id')->where('services.organization_id', '=', $org); })
             ->whereIn('subscriptions.cycle', array_keys(Cycle::MONTHS))
             ->whereDate('subscriptions.starts_on', '<=', $monthEnd->toDateString())
-            ->where(fn ($q) => $q->whereNull('subscriptions.ends_on')->orWhereDate('subscriptions.ends_on', '>=', $monthStart->toDateString()))
-            ->get(['subscriptions.service_id', 'services.label as service_name', 'subscriptions.currency', 'subscriptions.cycle', 'subscriptions.price_minor', 'subscriptions.quantity']);
+            ->where(fn ($q) => $q->whereNull('subscriptions.ends_on')->orWhereDate('subscriptions.ends_on', '>=', $monthStart->toDateString()));
+        if ($byCustomer) {
+            $subs = $subQuery
+                ->join('customers', function ($join) use ($org): void { $join->on('customers.id', '=', 'services.customer_id')->where('customers.organization_id', '=', $org); })
+                ->get([DB::raw('services.customer_id as dim_id'), DB::raw("$customerName as dim_name"), 'subscriptions.currency', 'subscriptions.cycle', 'subscriptions.price_minor', 'subscriptions.quantity']);
+        } else {
+            $subs = $subQuery
+                ->get(['subscriptions.service_id as dim_id', 'services.label as dim_name', 'subscriptions.currency', 'subscriptions.cycle', 'subscriptions.price_minor', 'subscriptions.quantity']);
+        }
 
-        // Acumular por clave servicio|moneda.
+        // Acumular por clave dimensión|moneda.
         $acc = [];
         $name = [];
-        $key = static fn (string $sid, string $cur): string => $sid.'|'.$cur;
+        $key = static fn (string $id, string $cur): string => $id.'|'.$cur;
         foreach ($costRows as $r) {
-            $k = $key($r->service_id, $r->currency);
-            $acc[$k] ??= ['service_id' => $r->service_id, 'currency' => $r->currency, 'revenue_minor' => 0, 'allocated_cost_minor' => 0];
+            $k = $key($r->dim_id, $r->currency);
+            $acc[$k] ??= ['dim_id' => $r->dim_id, 'currency' => $r->currency, 'revenue_minor' => 0, 'allocated_cost_minor' => 0];
             $acc[$k]['allocated_cost_minor'] += (int) $r->cost_minor;
-            $name[$r->service_id] = $r->service_name;
+            $name[$r->dim_id] = $r->dim_name;
         }
         foreach ($subs as $s) {
-            $k = $key($s->service_id, $s->currency);
-            $acc[$k] ??= ['service_id' => $s->service_id, 'currency' => $s->currency, 'revenue_minor' => 0, 'allocated_cost_minor' => 0];
+            $k = $key($s->dim_id, $s->currency);
+            $acc[$k] ??= ['dim_id' => $s->dim_id, 'currency' => $s->currency, 'revenue_minor' => 0, 'allocated_cost_minor' => 0];
             $acc[$k]['revenue_minor'] += (int) round(((float) $s->price_minor * (float) $s->quantity) / Cycle::MONTHS[$s->cycle]);
-            $name[$s->service_id] = $s->service_name;
+            $name[$s->dim_id] = $s->dim_name;
         }
 
         $rows = [];
         foreach ($acc as $row) {
             $margin = $row['revenue_minor'] - $row['allocated_cost_minor'];
             $rows[] = [
-                'service_id' => $row['service_id'],
-                'service_name' => $name[$row['service_id']] ?? null,
+                $idKey => $row['dim_id'],
+                $nameKey => $name[$row['dim_id']] ?? null,
                 'currency' => $row['currency'],
                 'revenue_minor' => $row['revenue_minor'],
                 'allocated_cost_minor' => $row['allocated_cost_minor'],
@@ -80,7 +105,7 @@ final class ProfitabilityController
                 'margin_pct' => $row['revenue_minor'] > 0 ? round($margin / $row['revenue_minor'] * 100, 1) : null,
             ];
         }
-        usort($rows, static fn ($a, $b) => [strtolower((string) $a['service_name']), $a['currency']] <=> [strtolower((string) $b['service_name']), $b['currency']]);
+        usort($rows, static fn ($a, $b) => [strtolower((string) $a[$nameKey]), $a['currency']] <=> [strtolower((string) $b[$nameKey]), $b['currency']]);
 
         $totals = [];
         foreach ($rows as $row) {

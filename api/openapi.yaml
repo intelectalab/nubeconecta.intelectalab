@@ -9234,25 +9234,31 @@ paths:
       tags:
       - Finance (FIN)
       operationId: getProfitability
-      summary: Rentabilidad por cliente, servicio, producto o técnico
+      summary: Rentabilidad por servicio o cliente
+      description: >-
+        Margen del mes (ingreso recurrente mensualizado − costo asignado) por servicio
+        (por defecto) o por cliente (`dimension=customer`). Las demás dimensiones de
+        P-FIN-03 (producto, proveedor, país, marca, técnico) aún no están implementadas.
       x-permission: finance.profitability.view
       x-module: FIN
       parameters:
-      - name: group_by
+      - name: period_month
         in: query
         required: true
+        description: Primer día del mes (YYYY-MM-01).
+        schema:
+          type: string
+          format: date
+      - name: dimension
+        in: query
+        required: false
+        description: Dimensión de agrupación. Por defecto `service`.
         schema:
           type: string
           enum:
-          - customer
           - service
-          - product
-          - technician
-          - provider
-      - name: period
-        in: query
-        schema:
-          type: string
+          - customer
+          default: service
       - $ref: '#/components/parameters/AcceptLanguage'
       responses:
         '200':
@@ -54840,26 +54846,35 @@ components:
           $ref: '#/components/schemas/Product'
     ProfitabilityRow:
       type: object
-      description: Fila de rentabilidad.
+      description: >-
+        Fila de rentabilidad para una combinación dimensión+moneda. Trae
+        `service_id`/`service_name` cuando `dimension=service`, o
+        `customer_id`/`customer_name` cuando `dimension=customer`. Importes en céntimos.
       properties:
-        group_key:
+        service_id:
           type: string
-        group_label:
+          format: uuid
+        service_name:
           type: string
-        revenue:
-          type: array
-          items:
-            $ref: '#/components/schemas/Money'
-        cost:
-          type: array
-          items:
-            $ref: '#/components/schemas/Money'
-        margin:
-          type: array
-          items:
-            $ref: '#/components/schemas/Money'
+          nullable: true
+        customer_id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          enum: [PEN, USD]
+        revenue_minor:
+          type: integer
+        allocated_cost_minor:
+          type: integer
+        margin_minor:
+          type: integer
         margin_pct:
           type: number
+          nullable: true
     ProjectComponent:
       type: object
       description: Componente del proyecto.
