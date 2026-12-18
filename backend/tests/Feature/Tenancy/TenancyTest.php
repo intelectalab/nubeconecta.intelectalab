@@ -65,6 +65,30 @@ final class TenancyTest extends IdentityTestCase
         $this->assertDatabaseHas('roles', ['organization_id' => $tenantId, 'code' => 'superadmin', 'is_system' => true]);
     }
 
+    public function test_plan_features_are_saved_validated_and_returned(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+
+        // Crea un plan con funciones del catálogo: se guardan y el recurso las devuelve.
+        $plan = $this->postJson('/api/v1/admin/tenancy/plans', [
+            'code' => 'full', 'name' => 'Full', 'price_minor' => 49900, 'currency' => 'PEN',
+            'features' => ['site_templates', 'vault', 'kpi_dashboard'],
+        ])->assertCreated()->json('data');
+        $this->assertEqualsCanonicalizing(['site_templates', 'vault', 'kpi_dashboard'], $plan['features']);
+
+        // Una función fuera del catálogo oficial se rechaza.
+        $this->postJson('/api/v1/admin/tenancy/plans', [
+            'code' => 'bad', 'name' => 'Bad', 'price_minor' => 100, 'currency' => 'PEN',
+            'features' => ['site_templates', 'inventado'],
+        ])->assertStatus(422);
+
+        // Editar reemplaza el conjunto de funciones.
+        $this->patchJson("/api/v1/admin/tenancy/plans/{$plan['id']}", [
+            'code' => 'full', 'name' => 'Full', 'price_minor' => 49900, 'currency' => 'PEN',
+            'features' => ['site_templates'],
+        ])->assertOk()->assertJsonPath('data.features', ['site_templates']);
+    }
+
     public function test_tenant_onboarding_creates_brand_and_installs_chosen_template(): void
     {
         $this->actingAs($this->operatorSuperadmin);

@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Tenancy\Models\SaasPlan;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Organization\TenantFeatures;
 use Illuminate\Database\Seeder;
 
 /**
@@ -22,10 +23,15 @@ final class SaasPlanSeeder extends Seeder
             ?? Organization::ensureDefault();
         app(CurrentOrganization::class)->set($operator->id);
 
+        // Funciones por plan (RN-TEN-013). Reparto escalonado por defecto; el operador lo
+        // ajusta por plan en Plataforma → Planes. Ilimitado incluye todas.
+        $basico = ['site_templates', 'wordpress_connector', 'kpi_dashboard'];
+        $pro = array_merge($basico, ['vault', 'service_map', 'api_access', 'outbound_webhooks', 'priority_support']);
+
         $plans = [
-            ['code' => 'basico', 'name' => 'Básico', 'price_minor' => 9900, 'currency' => 'PEN', 'max_staff_users' => 5, 'max_customers' => 100, 'max_services' => 200],
-            ['code' => 'pro', 'name' => 'Pro', 'price_minor' => 24900, 'currency' => 'PEN', 'max_staff_users' => 20, 'max_customers' => 1000, 'max_services' => 2000],
-            ['code' => 'ilimitado', 'name' => 'Ilimitado', 'price_minor' => 49900, 'currency' => 'PEN', 'max_staff_users' => null, 'max_customers' => null, 'max_services' => null],
+            ['code' => 'basico', 'name' => 'Básico', 'price_minor' => 9900, 'currency' => 'PEN', 'max_staff_users' => 5, 'max_customers' => 100, 'max_services' => 200, 'features' => $basico],
+            ['code' => 'pro', 'name' => 'Pro', 'price_minor' => 24900, 'currency' => 'PEN', 'max_staff_users' => 20, 'max_customers' => 1000, 'max_services' => 2000, 'features' => $pro],
+            ['code' => 'ilimitado', 'name' => 'Ilimitado', 'price_minor' => 49900, 'currency' => 'PEN', 'max_staff_users' => null, 'max_customers' => null, 'max_services' => null, 'features' => TenantFeatures::ALL],
         ];
 
         foreach ($plans as $plan) {

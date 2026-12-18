@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Http\Resources\SaasPlanResource;
 use App\Modules\Tenancy\Models\SaasPlan;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Organization\TenantFeatures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -74,6 +75,9 @@ final class SaasPlanController
             'max_services' => ['nullable', 'integer', 'min:1'],
             'max_brands' => ['nullable', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(SaasPlan::STATUSES)],
+            // Funciones del sistema que habilita el plan (RN-TEN-013): cada una del catálogo oficial.
+            'features' => ['sometimes', 'array'],
+            'features.*' => [Rule::in(TenantFeatures::ALL)],
         ];
     }
 }

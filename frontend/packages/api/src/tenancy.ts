@@ -18,6 +18,7 @@ export interface SaasPlan {
   max_customers: number | null;
   max_services: number | null;
   max_brands: number | null;
+  features: string[];
   status: SaasPlanStatus;
   version: number;
 }
@@ -31,6 +32,7 @@ export interface SaasPlanInput {
   max_customers?: number | null;
   max_services?: number | null;
   max_brands?: number | null;
+  features?: string[];
   status?: SaasPlanStatus;
 }
 

@@ -432,9 +432,11 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
   const [customers, setCustomers] = useState(plan?.max_customers != null ? String(plan.max_customers) : '');
   const [services, setServices] = useState(plan?.max_services != null ? String(plan.max_services) : '');
   const [brands, setBrands] = useState(plan?.max_brands != null ? String(plan.max_brands) : '');
+  const [features, setFeatures] = useState<string[]>(plan?.features ?? []);
   const [busy, setBusy] = useState(false);
 
   const num = (s: string): number | null => (s.trim() === '' ? null : Math.max(1, Math.round(Number(s))));
+  const toggleFeature = (code: string, on: boolean) => setFeatures((prev) => (on ? [...new Set([...prev, code])] : prev.filter((c) => c !== code)));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -442,6 +444,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
     const input: SaasPlanInput = {
       code, name, price_minor: Math.max(0, Math.round(Number(price) * 100)), currency,
       max_staff_users: num(staff), max_customers: num(customers), max_services: num(services), max_brands: num(brands),
+      features,
     };
     try {
       if (plan) await tenancy.updatePlan(plan.id, input); else await tenancy.createPlan(input);
@@ -465,6 +468,17 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
         <label className="field">Máx. clientes<input className="input" type="number" min={1} value={customers} placeholder="∞" onChange={(e) => setCustomers(e.target.value)} /></label>
         <label className="field">Máx. servicios<input className="input" type="number" min={1} value={services} placeholder="∞" onChange={(e) => setServices(e.target.value)} /></label>
         <label className="field">Máx. marcas<input className="input" type="number" min={1} value={brands} placeholder="∞" onChange={(e) => setBrands(e.target.value)} /></label>
+        <fieldset className="field" style={{ gridColumn: '1 / -1', border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
+          <legend style={{ padding: '0 6px' }}>Funciones incluidas en el plan</legend>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 6 }}>
+            {ALL_FEATURES.map((code) => (
+              <label key={code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input type="checkbox" checked={features.includes(code)} onChange={(e) => toggleFeature(code, e.target.checked)} />
+                <span>{FEATURE_LABEL[code]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Guardar</button></div>
       </form>
     </Modal>
