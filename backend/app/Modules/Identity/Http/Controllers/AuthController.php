@@ -196,12 +196,19 @@ final class AuthController
     /** @return array<string, mixed> */
     private function mePayload(User $user, Request $request): array
     {
-        $required = $this->policy->mfaRequiredFor($user);
         // "Entrar a ver el tenant": si hay una vista de inquilino activa, el panel
         // se muestra con la organización del inquilino (menú y funciones del inquilino),
         // conservando los permisos del superadmin. El backend ya bloquea las escrituras.
         $tenantImp = $user->type === 'staff' ? TenantImpersonationState::current($request->session()) : null;
         $org = Organization::query()->find($tenantImp['organization_id'] ?? $user->organization_id);
+
+        // Los gates de seguridad personal (2FA y cambio de contraseña) se evalúan contra
+        // la organización REAL del usuario, no la del inquilino que esté viendo: de lo
+        // contrario, al entrar a ver un inquilino se exigiría alta de 2FA indebidamente.
+        [$required, $changeRequired] = $this->organization->runAs($user->organization_id, fn (): array => [
+            $this->policy->mfaRequiredFor($user),
+            $this->policy->passwordChangeRequired($user),
+        ]);
 
         return (new UserResource($user->load('roles')))->resolve() + [
             'permissions' => $user->permissionCodes(),
@@ -222,7 +229,7 @@ final class AuthController
                 'required' => $required,
                 'enrollment_required' => $required && ! $user->hasMfa(),
             ],
-            'password' => ['change_required' => $this->policy->passwordChangeRequired($user)],
+            'password' => ['change_required' => $changeRequired],
             // Vista "ver como cliente" activa en esta sesión (el portal la muestra como banner de solo lectura).
             'impersonation' => $user->type === 'staff' ? ImpersonationState::current($request->session()) : null,
             // Vista "entrar a ver el tenant" activa (el panel la muestra como banner de solo lectura).

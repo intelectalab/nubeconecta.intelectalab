@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Services;
 use App\Models\User;
 use App\Modules\Identity\Models\Permission;
 use App\Shared\Contracts\AccessControl;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,7 @@ final class AccessControlService implements AccessControl
     public function __construct(
         private readonly SecurityPolicy $policy,
         private readonly AuthSessionManager $sessions,
+        private readonly CurrentOrganization $current,
     ) {}
 
     public function allows(Authenticatable $user, string $permission): bool
@@ -28,12 +30,18 @@ final class AccessControlService implements AccessControl
 
     public function mustEnrollMfa(Authenticatable $user): bool
     {
-        return $user instanceof User && ! $user->hasMfa() && $this->policy->mfaRequiredFor($user);
+        // Los roles y ajustes de 2FA se resuelven contra la organización del propio
+        // usuario, no la del scope actual (que puede ser un inquilino que se está
+        // viendo en modo solo lectura). Si no, el superadmin aparecería sin roles en
+        // el inquilino y se le exigiría 2FA indebidamente.
+        return $user instanceof User && ! $user->hasMfa()
+            && $this->current->runAs($user->organization_id, fn (): bool => $this->policy->mfaRequiredFor($user));
     }
 
     public function mustChangePassword(Authenticatable $user): bool
     {
-        return $user instanceof User && $this->policy->passwordChangeRequired($user);
+        return $user instanceof User
+            && $this->current->runAs($user->organization_id, fn (): bool => $this->policy->passwordChangeRequired($user));
     }
 
     public function isSensitive(string $permission): bool

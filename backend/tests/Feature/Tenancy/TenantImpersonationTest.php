@@ -101,6 +101,27 @@ final class TenantImpersonationTest extends IdentityTestCase
         $this->travelBack();
     }
 
+    public function test_entering_tenant_does_not_force_mfa_enrollment_for_superadmin_without_mfa(): void
+    {
+        // Superadmin SIN 2FA (break-glass: su organización no se la exige).
+        $noMfa = $this->makeUser(['superadmin'], mfa: false);
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($noMfa);
+
+        // En el operador no se le fuerza el alta de 2FA.
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.mfa.enrollment_required', false);
+
+        // Al entrar a ver un inquilino (cuya política exige 2FA al staff) NO se le fuerza
+        // el alta, y un endpoint con gate de permisos responde (no 403 mfa_required): los
+        // gates personales se evalúan contra la organización del propio superadmin.
+        $this->postJson("/api/v1/admin/tenancy/tenants/{$this->tenantId}/impersonation")->assertOk();
+        $this->getJson('/api/v1/auth/me')->assertOk()
+            ->assertJsonPath('data.mfa.enrollment_required', false)
+            ->assertJsonPath('data.tenant_impersonation.organization_id', $this->tenantId);
+        $this->getJson('/api/v1/admin/customers')->assertOk();
+    }
+
     public function test_admin_cannot_enter_and_operator_cannot_be_impersonated(): void
     {
         // La organización operadora no es un inquilino: 404.
