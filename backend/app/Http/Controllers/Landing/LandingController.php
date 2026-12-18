@@ -216,19 +216,15 @@ final class LandingController
             ->where(fn (Builder $w) => $w->whereNull('brand_id')->orWhereIn('brand_id', \App\Modules\Brands\Models\Brand::query()->whereRaw('lower(code) = ?', ['nubeconecta'])->select('id')));
     }
 
-    /** Cuerpo del artículo (HTML): solo etiquetas de texto, sin atributos salvo href seguro en enlaces. */
+    /**
+     * Cuerpo del artículo/entrada (HTML) saneado por el saneador único de AUT
+     * (RN-AUT-001): una sola política de lista blanca para todo el HTML enriquecido,
+     * sin `strip_tags` propio. Blinda la salida pública aunque la fila se haya
+     * guardado antes de pasar por el editor.
+     */
     private function sanitizeHtml(string $html): string
     {
-        $html = strip_tags($html, '<p><br><ul><ol><li><strong><b><em><i><h2><h3><h4><a><blockquote><code><pre>');
-        $html = preg_replace('/<(?!a\b)(\/?)([a-z0-9]+)\s[^>]*>/i', '<$1$2>', $html) ?? '';
-
-        return preg_replace_callback('/<a\s[^>]*>/i', function (array $m): string {
-            if (preg_match('/href\s*=\s*"((?:https?:\/\/|mailto:|\/)[^"]*)"/i', $m[0], $h) === 1) {
-                return '<a href="'.e(html_entity_decode($h[1])).'" rel="noopener noreferrer">';
-            }
-
-            return '<a>';
-        }, $html) ?? '';
+        return app(\App\Modules\Automation\Contracts\RichTextSanitizer::class)->sanitize($html)->html;
     }
 
     // --- Registro de inquilinos (alta SaaS) ---------------------------------

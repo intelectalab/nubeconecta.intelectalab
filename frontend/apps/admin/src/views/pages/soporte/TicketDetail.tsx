@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { isProblem, type TicketMessageChannel, type TicketPriority, type TicketStatus } from '@hub/api';
+import { isProblem, type TicketChannel, type TicketMessageChannel, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
 import { hub } from '../../../auth/client';
 import { useApp } from '../../../app/context';
 import { href } from '../../../app/routeMeta';
@@ -16,6 +16,8 @@ const NEXT: Record<TicketStatus, TicketStatus[]> = {
   closed: ['reopened'], reopened: ['open', 'in_progress'],
 };
 const PRIORITY: Record<TicketPriority, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
+const TYPE_LABEL: Record<TicketType, string> = { incident: 'Incidente', request: 'Solicitud', question: 'Consulta', billing: 'Facturación', complaint: 'Reclamo', security: 'Seguridad' };
+const CHANNEL_LABEL: Record<TicketChannel, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp', phone: 'Teléfono', internal: 'Interno', monitoring: 'Monitoreo', assistant: 'Asistente', web_form: 'Formulario web' };
 const prioKind = (p: TicketPriority): ChipKind => (p === 'critical' ? 'danger' : p === 'high' ? 'warn' : p === 'medium' ? 'info' : 'neutral');
 const statusLabel = (s: TicketStatus) => STATUSES.find(([v]) => v === s)?.[1] ?? s;
 const fmt = (s: string) => new Date(s).toLocaleString();
@@ -84,7 +86,7 @@ export default function TicketDetail({ id }: { id: string }) {
       <div>
         <button className="btn sm ghost" type="button" onClick={() => navigate('tickets')} style={{ marginBottom: 6 }}><Icon name="cl" size="sm" /> Volver a la bandeja</button>
         <h1 tabIndex={-1}>{t?.subject ?? 'Detalle del ticket'}</h1>
-        {t ? <p><span className="mono">{t.number}</span> · {t.type} · {t.channel} · abierto {fmt(t.created_at)}</p> : null}
+        {t ? <p><span className="mono">{t.number}</span> · {TYPE_LABEL[t.type] ?? t.type} · {CHANNEL_LABEL[t.channel] ?? t.channel} · abierto {fmt(t.created_at)}</p> : null}
       </div>
       {t ? <div className="acts"><Chip kind={prioKind(t.priority)}>{PRIORITY[t.priority]}</Chip><Chip kind="outline">{statusLabel(t.status)}</Chip></div> : null}
     </div>
