@@ -41891,6 +41891,110 @@ paths:
       - Tenancy (TEN)
       x-module: TEN
       x-permission: tenancy.tenant_account.export
+  /admin/tenancy/tenants/{id}/features:
+    post:
+      description: 'Concede al inquilino una función fuera de su plan (RN-TEN-022): crea o reutiliza un complemento `saas_addons.kind=feature` y una concesión activa en `tenant_addons`. Idempotente. El operador tiene todas las funciones.'
+      operationId: grantTenantFeature
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                feature_code:
+                  description: Código de la función a conceder (uno de `saas_plans.features`).
+                  enum:
+                  - wordpress_connector
+                  - site_templates
+                  - ai_assistant
+                  - service_map
+                  - vault
+                  - api_access
+                  - outbound_webhooks
+                  - kpi_dashboard
+                  - priority_support
+                  - custom_portal_domain
+                  - custom_projects
+                  type: string
+              required:
+              - feature_code
+              type: object
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantAccountResource'
+          description: Operación exitosa; devuelve el inquilino con sus funciones efectivas.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Conceder una función a un inquilino
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant.update
+  /admin/tenancy/tenants/{id}/features/{code}:
+    delete:
+      description: Retira una función concedida por complemento (cierra las concesiones activas de ese `feature_code`). Una función incluida en el plan del inquilino reaparece, porque el plan la sigue otorgando.
+      operationId: revokeTenantFeature
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - description: Código de la función a retirar.
+        in: path
+        name: code
+        required: true
+        schema:
+          enum:
+          - wordpress_connector
+          - site_templates
+          - ai_assistant
+          - service_map
+          - vault
+          - api_access
+          - outbound_webhooks
+          - kpi_dashboard
+          - priority_support
+          - custom_portal_domain
+          - custom_projects
+          type: string
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantAccountResource'
+          description: Operación exitosa; devuelve el inquilino con sus funciones efectivas.
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+      summary: Retirar una función de un inquilino
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant.update
   /admin/tenancy/tenants/{id}/suspend:
     post:
       description: past_due → suspended (lo hace también el job `SuspendPastDueTenants`). El panel del inquilino pasa a solo lectura y su portal muestra aviso.
