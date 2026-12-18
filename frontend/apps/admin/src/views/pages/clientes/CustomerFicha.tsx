@@ -19,6 +19,7 @@ import InvoiceList from '../facturas/InvoiceList';
 import { invoicesApi } from '../facturas/shared';
 import { contractsApi, CONTRACT_CHIP } from '../contratos/shared';
 import { servicesApi, SERVICE_CHIP } from '../servicios/shared';
+import { CustomerServiceMapLive } from '../operacion/serviceMapLive';
 import { supportApi } from '../soporte/api';
 import { href } from '../../../app/routeMeta';
 import { ACTOR_LABELS, auditActionLabel, countryName, customersApi, displayName, docOf, errorText, fDate, fDateTime, fieldErrors, moneyMinor, ROLE_LABEL, STATUS_LABEL, TAX_LABEL, TYPE_LABEL, useCan, useLoad, useLookups } from './shared';
@@ -115,7 +116,7 @@ function Ficha({ ov, reload, mockTab }: { ov: Awaited<ReturnType<typeof customer
   else if (tab === 'facturas') body = <InvoiceList customerId={c.id} />;
   else if (tab === 'tickets') body = <CustomerTickets customerId={c.id} />;
   else if (tab === 'contratos') body = <CustomerContracts customerId={c.id} />;
-  else if (tab === 'mapa') body = <CustomerServiceMap customerId={c.id} />;
+  else if (tab === 'mapa') body = <CustomerServiceMapLive customerId={c.id} fallback={<CustomerServiceMap customerId={c.id} />} />;
   else if (tab === 'dominios') body = <CustomerDomains customerId={c.id} />;
   else
     body = (
