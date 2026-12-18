@@ -170,6 +170,8 @@ export const OPERATOR_HIDDEN = new Set<RouteId>([
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
   'reclamos', 'privacidad',
   'wp', 'blog',
+  // El operador no tiene clientes de portal (eso es de cada inquilino): oculta el diseño del login del portal.
+  'acceso-portal',
 ]);
 
 /**
