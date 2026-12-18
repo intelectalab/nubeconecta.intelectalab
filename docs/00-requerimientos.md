@@ -1499,7 +1499,7 @@ La consulta WHOIS y de disponibilidad se hace en el sistema contra los registrad
 
 ## 28. NubeConecta como SaaS comercial, migración desde otros sistemas y plantillas de sitio
 
-La plataforma, además de servir a GRUPO DE SOLUCIONES CREATIVAS y sus marcas, se vende como producto SaaS con el nombre **NubeConecta** a otros proveedores de hosting, dominios y cloud de Perú y Latinoamérica. La web comercial `nubeconecta.com` (Next.js + Payload CMS) es un repositorio aparte con su propio paquete de traspaso; este capítulo define lo que el sistema debe ofrecerle y lo que necesita para operar a cada proveedor como cliente.
+La plataforma se vende como producto SaaS con el nombre **NubeConecta** a proveedores de hosting, dominios y cloud de Perú y Latinoamérica. La organización operadora es **solo SaaS** (D-42): no gestiona hosting propio. El negocio de hosting de GRUPO DE SOLUCIONES CREATIVAS (sus marcas y sus clientes) vive en **AlojamientoPlus**, un sistema de ventas externo y aparte (fuera de este repo), igual que cualquier otro proveedor que aún no sea inquilino; a futuro podría migrarse a NubeConecta como un inquilino más (Modelo C, no decidido). La web comercial `nubeconecta.com` (Next.js + Payload CMS) es un repositorio aparte con su propio paquete de traspaso; este capítulo define lo que el sistema debe ofrecerle y lo que necesita para operar a cada proveedor como cliente.
 
 ### Organización operadora e inquilinos
 
