@@ -133,7 +133,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           ? <div className="card-b"><EmptyState title="Sin comprobantes" text={sub.subscribed ? 'Todavía no se ha emitido ninguna factura.' : 'Activa tu suscripción para recibir tu primera factura.'} icon="file" /></div>
           : <DataTable columns={cols} rows={sub.invoices} rowKey={(i) => i.id} caption="Comprobantes de la suscripción" />}
         {sub.subscribed && payable.length > 0 && !sub.card_payment_available
-          ? <div className="card-b"><Note>El pago en línea no está disponible ahora mismo. Contacta a tu proveedor para regularizar el pago.</Note></div>
+          ? <div className="card-b"><Note>El pago en línea no está disponible ahora mismo. Escríbele a NubeConecta para regularizar el pago.</Note></div>
           : null}
       </div>
     </>
