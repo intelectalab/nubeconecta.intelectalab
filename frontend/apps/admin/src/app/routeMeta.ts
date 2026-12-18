@@ -66,7 +66,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
-  plataforma: { t: 'Cuentas de la plataforma', g: 'Plataforma', ic: 'building' },
+  plataforma: { t: 'Tenants', g: 'Operación', ic: 'building' },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },

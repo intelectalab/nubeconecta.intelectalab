@@ -51,7 +51,7 @@ export default function PlataformaView({ param }: ViewProps) {
 
   return (
     <>
-      <PageHead title="Cuentas de la plataforma" sub="Empresas que usan tu sistema como su propio panel (inquilinos del SaaS) y sus planes de suscripción. No confundir con «Clientes», que son a quienes tú les vendes." />
+      <PageHead title="Tenants" sub="Empresas que usan tu sistema como su propio panel (inquilinos del SaaS) y sus planes de suscripción." />
       <Tabs tabs={TABS} value={tab} onChange={setTab} label="Secciones de la plataforma" />
       {tab === 'inquilinos' ? <TenantsTab /> : <PlansTab />}
     </>
@@ -76,6 +76,7 @@ function TenantsTab() {
   const [planFor, setPlanFor] = useState<Tenant | null>(null);
   const [renewFor, setRenewFor] = useState<Tenant | null>(null);
   const [featuresFor, setFeaturesFor] = useState<Tenant | null>(null);
+  const [viewFor, setViewFor] = useState<Tenant | null>(null);
 
   const toggleStatus = (t: Tenant) => {
     const suspend = t.status === 'active';
@@ -96,20 +97,25 @@ function TenantsTab() {
   };
 
   const cols: Column<Tenant>[] = [
-    { key: 'name', header: 'Empresa', render: (t) => <div><strong>{t.name}</strong><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
+    { key: 'name', header: 'Empresa', render: (t) => <div><button type="button" className="rowlink" onClick={() => setViewFor(t)}>{t.name}</button><div className="muted sm">{t.slug}</div></div>, sort: (t) => t.name },
     { key: 'plan', header: 'Plan', render: (t) => t.plan?.name ?? '—' },
     { key: 'usage', header: 'Uso (staff / clientes / servicios)', render: (t) => <UsageCell t={t} /> },
     { key: 'saas', header: 'Suscripción', render: (t) => (t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—') },
     { key: 'renewal', header: 'Renovación', render: (t) => <RenewalCell t={t} />, sort: (t) => t.saas_renewal_date ?? '' },
     {
-      key: 'actions', header: '', align: 'r', render: (t) => (canUpdate ? (
+      key: 'actions', header: '', align: 'r', render: (t) => (
         <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>
-          <button className="btn sm" onClick={() => setPlanFor(t)} disabled={activePlans.length === 0}>Plan</button>
-          <button className="btn sm" onClick={() => setFeaturesFor(t)}>Funciones</button>
-          <button className="btn sm" onClick={() => setRenewFor(t)}>Renovar</button>
-          <button className={`btn sm${t.status === 'active' ? ' danger' : ''}`} onClick={() => toggleStatus(t)}>{t.status === 'active' ? 'Suspender' : 'Reactivar'}</button>
+          <button className="btn sm" onClick={() => setViewFor(t)}>Ver</button>
+          {canUpdate ? (
+            <>
+              <button className="btn sm" onClick={() => setPlanFor(t)} disabled={activePlans.length === 0}>Plan</button>
+              <button className="btn sm" onClick={() => setFeaturesFor(t)}>Funciones</button>
+              <button className="btn sm" onClick={() => setRenewFor(t)}>Renovar</button>
+              <button className={`btn sm${t.status === 'active' ? ' danger' : ''}`} onClick={() => toggleStatus(t)}>{t.status === 'active' ? 'Suspender' : 'Reactivar'}</button>
+            </>
+          ) : null}
         </div>
-      ) : null),
+      ),
     },
   ];
 
@@ -128,7 +134,39 @@ function TenantsTab() {
       {planFor ? <PlanChangeModal tenant={planFor} plans={activePlans} onClose={() => setPlanFor(null)} onSaved={() => { setPlanFor(null); res.reload(); }} /> : null}
       {renewFor ? <RenewModal tenant={renewFor} onClose={() => setRenewFor(null)} onSaved={() => { setRenewFor(null); res.reload(); }} /> : null}
       {featuresFor ? <FeaturesModal tenant={featuresFor} onClose={() => setFeaturesFor(null)} onSaved={() => res.reload()} /> : null}
+      {viewFor ? <TenantDetailModal tenant={viewFor} onClose={() => setViewFor(null)} /> : null}
     </div>
+  );
+}
+
+/** Ficha de solo lectura del tenant: empresa, suscripción, uso y funciones activas. */
+function TenantDetailModal({ tenant: t, onClose }: { tenant: Tenant; onClose: () => void }) {
+  const feats = t.features ?? [];
+  return (
+    <Modal open bare onClose={onClose} title={t.name} sub="Ficha del tenant">
+      <div className="form-b" style={{ display: 'grid', gap: 12 }}>
+        <dl className="kv">
+          <dt>Identificador</dt><dd>{t.slug}</dd>
+          <dt>Subdominio</dt><dd>{t.subdomain || '—'}</dd>
+          <dt>País</dt><dd>{t.country || '—'}</dd>
+          <dt>Estado</dt><dd>{t.status === 'active' ? 'Activo' : 'Suspendido'}</dd>
+          <dt>Suscripción</dt><dd>{t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—'}</dd>
+          <dt>Plan</dt><dd>{t.plan?.name ?? '—'}</dd>
+          <dt>Renovación</dt><dd><RenewalCell t={t} /></dd>
+          <dt>Uso (staff / clientes / servicios)</dt><dd><UsageCell t={t} /></dd>
+          <dt>Alta</dt><dd>{fDate(t.created_at)}</dd>
+        </dl>
+        <div>
+          <div className="muted sm" style={{ marginBottom: 6 }}>Funciones activas</div>
+          {feats.length ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {feats.map((c) => <Chip key={c} kind="info">{FEATURE_LABEL[c] ?? c}</Chip>)}
+            </div>
+          ) : <span className="muted sm">Sin funciones activas.</span>}
+        </div>
+      </div>
+      <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cerrar</button></div>
+    </Modal>
   );
 }
 
