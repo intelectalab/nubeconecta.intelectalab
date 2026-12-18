@@ -10,7 +10,7 @@ import type { ViewProps } from '../../app/routes';
 import { useApp } from '../../app/context';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Toolbar } from '../../components/ui';
-import { auditActionLabel, errorText, fDateTime, useLoad } from './clientes/shared';
+import { auditActionLabel, errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 import { identityApi } from './identidad/shared';
 
 const PER = 40;
@@ -18,6 +18,10 @@ const ACTOR_TYPE: Record<string, string> = { user: 'Usuario', system: 'Sistema',
 
 export default function ActividadView(_props: ViewProps) {
   const { openClient } = useApp();
+  const can = useCan();
+  // El filtro por rol requiere poder ver roles (identity.role.view). Un admin con
+  // audit_event.view pero sin role.view no debe disparar un 403 ni ver un filtro vacío.
+  const canViewRoles = can('identity.role.view');
   const [actorQ, setActorQ] = useState('');
   const [action, setAction] = useState('');
   const [role, setRole] = useState('');
@@ -29,7 +33,7 @@ export default function ActividadView(_props: ViewProps) {
   // Al cambiar cualquier filtro, vuelve a la primera página.
   useEffect(() => { setCursor(null); }, [actorQ, action, role, actorType, from, to]);
 
-  const rolesRes = useLoad(() => identityApi.roles.list(), []);
+  const rolesRes = useLoad(() => (canViewRoles ? identityApi.roles.list() : Promise.resolve({ data: [] as Role[] })), [canViewRoles]);
   const roles = (rolesRes.data?.data ?? []) as Role[];
 
   const params = useMemo(() => ({
@@ -65,7 +69,7 @@ export default function ActividadView(_props: ViewProps) {
       <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
         <SearchBox label="Buscar por persona" placeholder="Nombre de quien actuó…" value={actorQ} onChange={setActorQ} />
         <SearchBox label="Filtrar por acción" placeholder="Ej. invoice, secret, login…" value={action} onChange={setAction} />
-        <Select label="Rol" value={role} onChange={setRole} options={[['', 'Todos los roles'], ...roles.map((r) => [r.code, r.name] as [string, string])]} />
+        {canViewRoles ? <Select label="Rol" value={role} onChange={setRole} options={[['', 'Todos los roles'], ...roles.map((r) => [r.code, r.name] as [string, string])]} /> : null}
         <Select label="Tipo de actor" value={actorType} onChange={setActorType} options={[['', 'Todos'], ['user', 'Usuario'], ['system', 'Sistema'], ['connector', 'Conector'], ['api', 'API']]} />
         <label className="field">Desde<input className="input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
         <label className="field">Hasta<input className="input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
