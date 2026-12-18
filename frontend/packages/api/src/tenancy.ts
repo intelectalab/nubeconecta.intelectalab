@@ -213,6 +213,10 @@ export function createTenancyApi(http: HttpClient) {
     renewTenant: (id: string, renewalDate: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/renew`, { saas_renewal_date: renewalDate }).then(unwrap),
     /** Conceder/retirar una función fuera del plan del inquilino (RN-TEN-022). */
     grantTenantFeature: (id: string, featureCode: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/features`, { feature_code: featureCode }).then(unwrap),
+    /** "Entrar a ver" el inquilino (solo lectura, superadmin). */
+    enterTenant: (id: string) => http.post<Envelope<{ organization_id: string; name: string; expires_at: number }>>(`${tenants}/${enc(id)}/impersonation`, {}).then(unwrap),
+    /** Salir de la vista del inquilino. */
+    exitTenant: () => http.delete<void>('/api/v1/admin/tenancy/impersonation'),
     revokeTenantFeature: (id: string, featureCode: string) => http.delete<Envelope<Tenant>>(`${tenants}/${enc(id)}/features/${enc(featureCode)}`).then(unwrap),
 
     listPlans: () => http.get<Envelope<SaasPlan[]>>(plans).then(unwrap),

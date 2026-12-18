@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Identity\Http\Middleware\EnsureActiveSession;
 use App\Modules\Identity\Http\Middleware\EnsureUserType;
 use App\Modules\Identity\Http\Middleware\ResolveTenantFromHost;
+use App\Modules\Identity\Http\Middleware\ApplyTenantImpersonation;
 use App\Modules\Identity\Http\Middleware\SetCurrentOrganization;
 use App\Modules\Tenancy\Http\Middleware\AuthenticateSaasService;
 use App\Modules\Tenancy\Http\Middleware\EnsureOperator;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'session.active' => EnsureActiveSession::class,
             'user.type' => EnsureUserType::class,
             'tenant.scope' => SetCurrentOrganization::class,
+            'tenant.impersonate' => ApplyTenantImpersonation::class,
             'operator' => EnsureOperator::class,
             'feature' => App\Shared\Http\Middleware\EnsureFeature::class,
             'tenant.not_suspended' => App\Shared\Http\Middleware\EnsureTenantNotSuspended::class,
@@ -61,7 +63,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // que session.active consulte user_sessions (scopeado). Multitenancy Fase 1.
         // tenant.not_suspended (W2): tras fijar la organización, responde 423 a las
         // escrituras del personal de un inquilino suspendido/cancelado (RN-TEN-009).
-        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended']);
+        // tenant.impersonate (solo lectura) va al final: tras validar la sesión del
+        // operador en SU organización, el superadmin puede ver un inquilino; fija la
+        // organización del inquilino y bloquea escrituras durante esa vista.
+        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended', 'tenant.impersonate']);
 
         // La API nunca redirige a una pantalla de login: responde 401 problem+json.
         $middleware->redirectGuestsTo(fn (Request $request) => ProblemRenderer::shouldRender($request) ? null : '/');

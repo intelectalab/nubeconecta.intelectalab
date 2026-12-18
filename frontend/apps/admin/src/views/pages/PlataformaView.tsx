@@ -141,7 +141,23 @@ function TenantsTab() {
 
 /** Ficha de solo lectura del tenant: empresa, suscripción, uso y funciones activas. */
 function TenantDetailModal({ tenant: t, onClose }: { tenant: Tenant; onClose: () => void }) {
+  const can = useCan();
+  const { toast } = useApp();
+  const canEnter = can('tenancy.tenant.impersonate');
+  const [entering, setEntering] = useState(false);
   const feats = t.features ?? [];
+  // "Entrar a ver": recarga el panel ya en la organización del inquilino (solo lectura).
+  const enter = async () => {
+    setEntering(true);
+    try {
+      await tenancy.enterTenant(t.id);
+      window.location.hash = '#inicio';
+      window.location.reload();
+    } catch (e) {
+      toast('No se pudo entrar', errorText(e), 'err');
+      setEntering(false);
+    }
+  };
   return (
     <Modal open bare onClose={onClose} title={t.name} sub="Ficha del tenant">
       <div className="form-b" style={{ display: 'grid', gap: 12 }}>
@@ -165,7 +181,10 @@ function TenantDetailModal({ tenant: t, onClose }: { tenant: Tenant; onClose: ()
           ) : <span className="muted sm">Sin funciones activas.</span>}
         </div>
       </div>
-      <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cerrar</button></div>
+      <div className="modal-f">
+        {canEnter ? <button type="button" className="btn primary" disabled={entering} onClick={() => void enter()}><Icon name="external" size="sm" /> {entering ? 'Entrando…' : 'Entrar a ver (solo lectura)'}</button> : null}
+        <button type="button" className="btn" onClick={onClose}>Cerrar</button>
+      </div>
     </Modal>
   );
 }

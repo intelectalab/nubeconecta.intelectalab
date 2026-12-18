@@ -14,6 +14,7 @@ use App\Modules\Identity\Services\PasswordService;
 use App\Modules\Identity\Services\SecurityPolicy;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Authorization\ImpersonationState;
+use App\Shared\Authorization\TenantImpersonationState;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -196,7 +197,11 @@ final class AuthController
     private function mePayload(User $user, Request $request): array
     {
         $required = $this->policy->mfaRequiredFor($user);
-        $org = Organization::query()->find($user->organization_id);
+        // "Entrar a ver el tenant": si hay una vista de inquilino activa, el panel
+        // se muestra con la organización del inquilino (menú y funciones del inquilino),
+        // conservando los permisos del superadmin. El backend ya bloquea las escrituras.
+        $tenantImp = $user->type === 'staff' ? TenantImpersonationState::current($request->session()) : null;
+        $org = Organization::query()->find($tenantImp['organization_id'] ?? $user->organization_id);
 
         return (new UserResource($user->load('roles')))->resolve() + [
             'permissions' => $user->permissionCodes(),
@@ -220,6 +225,12 @@ final class AuthController
             'password' => ['change_required' => $this->policy->passwordChangeRequired($user)],
             // Vista "ver como cliente" activa en esta sesión (el portal la muestra como banner de solo lectura).
             'impersonation' => $user->type === 'staff' ? ImpersonationState::current($request->session()) : null,
+            // Vista "entrar a ver el tenant" activa (el panel la muestra como banner de solo lectura).
+            'tenant_impersonation' => $tenantImp === null ? null : [
+                'organization_id' => $tenantImp['organization_id'],
+                'name' => $org?->name,
+                'expires_at' => $tenantImp['expires_at'],
+            ],
         ];
     }
 }

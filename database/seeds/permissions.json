@@ -33,6 +33,16 @@
       "operations": 3
     },
     {
+      "code": "tenancy.tenant.impersonate",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant",
+      "action": "impersonate",
+      "description": "Entrar a ver el panel de un inquilino (vista de solo lectura, auditada).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "tenancy.plan.view",
       "module_key": "tenancy",
       "module": "TEN",

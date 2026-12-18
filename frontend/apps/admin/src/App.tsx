@@ -143,6 +143,19 @@ function Shell() {
   const isTenant = !session.demo && me.organization?.kind === 'tenant';
   // El operador solo-SaaS no tiene clientes de hosting: oculta el acceso al portal del cliente.
   const isOperator = !session.demo && me.organization?.kind === 'operator';
+  // "Entrar a ver el tenant" (solo lectura): banner permanente + salir (recarga al operador).
+  const tenantImp = me.tenant_impersonation ?? null;
+  const [exitingTenant, setExitingTenant] = useState(false);
+  const exitTenantView = async () => {
+    setExitingTenant(true);
+    try {
+      await hub.tenancy.exitTenant();
+    } catch {
+      /* la sesión pudo expirar; igual recargamos */
+    }
+    window.location.hash = '#inicio';
+    window.location.reload();
+  };
   const subLoad = useLoad(() => (isTenant ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [isTenant]);
   const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null), [subLoad.data]);
   const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
@@ -595,6 +608,15 @@ function Shell() {
         </nav>
         <div className="scrim" onClick={() => setDrawer(false)} />
         <main ref={mainRef} className="main" id="main" tabIndex={-1}>
+          {tenantImp ? (
+            <div className="sub-banner crit" role="alert">
+              <Icon name="external" />
+              <span>Estás viendo a <strong>{tenantImp.name}</strong> en modo solo lectura (vista de inquilino). No puedes hacer cambios.</span>
+              <button type="button" disabled={exitingTenant} onClick={() => void exitTenantView()}>
+                {exitingTenant ? 'Saliendo…' : 'Salir de la vista'}
+              </button>
+            </div>
+          ) : null}
           {billingNotice ? (
             <div className={`sub-banner ${billingNotice.severity}`} role="alert">
               <Icon name="tri" />

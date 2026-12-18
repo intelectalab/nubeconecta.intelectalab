@@ -10,6 +10,7 @@ use App\Modules\Tenancy\Http\Controllers\MyTenantSupportTicketController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
 use App\Modules\Tenancy\Http\Controllers\TenantController;
+use App\Modules\Tenancy\Http\Controllers\TenantImpersonationController;
 use App\Modules\Tenancy\Http\Controllers\TenantSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,9 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
         Route::delete('tenants/{id}/features/{code}', [TenantController::class, 'revokeFeature'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.features.revoke');
         // Cobro SaaS (Fase 2): el operador fuerza el alta de la suscripción (cliente + servicio + factura) del inquilino.
         Route::post('tenants/{id}/subscribe', [TenantSubscriptionController::class, 'store'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.subscribe');
+        // "Entrar a ver" el inquilino (solo lectura, superadmin): inicia/termina la vista.
+        Route::post('tenants/{id}/impersonation', [TenantImpersonationController::class, 'start'])->whereUuid('id')->middleware('permission:tenancy.tenant.impersonate')->name('tenants.impersonation.start');
+        Route::delete('impersonation', [TenantImpersonationController::class, 'stop'])->name('impersonation.stop');
 
         Route::get('plans', [SaasPlanController::class, 'index'])->middleware('permission:tenancy.plan.view')->name('plans.index');
         Route::post('plans', [SaasPlanController::class, 'store'])->middleware('permission:tenancy.plan.manage')->name('plans.store');
