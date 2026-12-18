@@ -208,6 +208,8 @@ final class AuthController
                 'name' => $org->name,
                 'kind' => $org->kind,
                 'is_operator' => (bool) $org->is_operator,
+                // Funciones efectivas (plan + complementos); el panel oculta lo que no incluye (W3).
+                'features' => app(\App\Shared\Organization\TenantFeatures::class)->effective($org->id),
             ],
             'mfa' => [
                 'enabled' => $user->hasMfa(),

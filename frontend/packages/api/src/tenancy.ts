@@ -17,6 +17,7 @@ export interface SaasPlan {
   max_staff_users: number | null;
   max_customers: number | null;
   max_services: number | null;
+  max_brands: number | null;
   status: SaasPlanStatus;
   version: number;
 }
@@ -29,6 +30,7 @@ export interface SaasPlanInput {
   max_staff_users?: number | null;
   max_customers?: number | null;
   max_services?: number | null;
+  max_brands?: number | null;
   status?: SaasPlanStatus;
 }
 
@@ -39,6 +41,7 @@ export interface PlanLimits {
   staff_users: number | null;
   customers: number | null;
   services: number | null;
+  brands: number | null;
 }
 export interface PlanUsage {
   staff_users: number;
@@ -63,6 +66,8 @@ export interface Tenant {
   limits: PlanLimits;
   /** Uso actual del inquilino (lista y detalle); null si no se calculó. */
   usage: PlanUsage | null;
+  /** Funciones efectivas del inquilino (plan + complementos activos) — W3. */
+  features: string[];
   version: number;
   created_at: string | null;
 }
@@ -204,6 +209,9 @@ export function createTenancyApi(http: HttpClient) {
     reactivateTenant: (id: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/reactivate`, {}).then(unwrap),
     changeTenantPlan: (id: string, planId: string) => http.patch<Envelope<Tenant>>(`${tenants}/${enc(id)}/plan`, { saas_plan_id: planId }).then(unwrap),
     renewTenant: (id: string, renewalDate: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/renew`, { saas_renewal_date: renewalDate }).then(unwrap),
+    /** Conceder/retirar una función fuera del plan del inquilino (RN-TEN-022). */
+    grantTenantFeature: (id: string, featureCode: string) => http.post<Envelope<Tenant>>(`${tenants}/${enc(id)}/features`, { feature_code: featureCode }).then(unwrap),
+    revokeTenantFeature: (id: string, featureCode: string) => http.delete<Envelope<Tenant>>(`${tenants}/${enc(id)}/features/${enc(featureCode)}`).then(unwrap),
 
     listPlans: () => http.get<Envelope<SaasPlan[]>>(plans).then(unwrap),
     createPlan: (input: SaasPlanInput) => http.post<Envelope<SaasPlan>>(plans, input).then(unwrap),

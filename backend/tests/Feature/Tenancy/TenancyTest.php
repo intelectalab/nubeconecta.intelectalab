@@ -255,6 +255,41 @@ final class TenancyTest extends IdentityTestCase
         $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'status' => 'active']);
     }
 
+    public function test_operator_grants_and_revokes_a_feature_outside_the_plan(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+        $plan = $this->postJson('/api/v1/admin/tenancy/plans', [
+            'code' => 'sinvault', 'name' => 'Sin Vault', 'price_minor' => 1000, 'currency' => 'PEN',
+        ])->assertCreated()->json('data');
+        // El plan no incluye 'vault'.
+        DB::table('saas_plans')->where('id', $plan['id'])->update(['features' => json_encode(['kpi_dashboard'])]);
+
+        [$admin] = $this->provisionTenant('hosting-feat', 'adminfeat@hostingfeat.test');
+        $tid = $admin->organization_id;
+        DB::table('organizations')->where('id', $tid)->update(['saas_plan_id' => $plan['id']]);
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->update(['saas_plan_id' => $plan['id']]);
+
+        $this->actingAs($this->operatorSuperadmin);
+        $show = $this->getJson("/api/v1/admin/tenancy/tenants/{$tid}")->assertOk()->json('data');
+        $this->assertNotContains('vault', $show['features']);
+
+        // Conceder la función 'vault' (fuera del plan).
+        $granted = $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/features", ['feature_code' => 'vault'])
+            ->assertOk()->json('data');
+        $this->assertContains('vault', $granted['features']);
+        $this->assertDatabaseHas('saas_addons', ['kind' => 'feature', 'feature_code' => 'vault']);
+
+        // Idempotente: concederla otra vez no crea una segunda concesión activa.
+        $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/features", ['feature_code' => 'vault'])->assertOk();
+        $accountId = (string) DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->value('id');
+        $this->assertSame(1, (int) DB::table('tenant_addons')->where('tenant_account_id', $accountId)->where('status', 'active')->count());
+
+        // Retirar la función.
+        $revoked = $this->deleteJson("/api/v1/admin/tenancy/tenants/{$tid}/features/vault")
+            ->assertOk()->json('data');
+        $this->assertNotContains('vault', $revoked['features']);
+    }
+
     /**
      * @return array{0: User, 1: string}
      */

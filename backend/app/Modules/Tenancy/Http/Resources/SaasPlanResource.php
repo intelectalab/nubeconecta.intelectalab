@@ -24,6 +24,7 @@ final class SaasPlanResource extends JsonResource
             'max_staff_users' => $plan->max_staff_users,
             'max_customers' => $plan->max_customers,
             'max_services' => $plan->max_services,
+            'max_brands' => $plan->max_brands,
             'status' => $plan->status,
             'version' => $plan->version,
         ];

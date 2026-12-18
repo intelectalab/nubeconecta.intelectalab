@@ -5237,7 +5237,8 @@ CREATE TABLE saas_addons (
     organization_id            uuid NOT NULL REFERENCES organizations(id),
     code                       text NOT NULL CHECK (code ~ '^[a-z][a-z0-9_-]{1,40}$'),
     name                       text NOT NULL,
-    kind                       text NOT NULL CHECK (kind IN ('extra_customers_block','extra_brand','extra_staff_user','assisted_migration','other')),
+    kind                       text NOT NULL CHECK (kind IN ('extra_customers_block','extra_brand','extra_staff_user','assisted_migration','feature','other')),
+    feature_code               text NULL CHECK (feature_code IS NULL OR feature_code IN ('wordpress_connector','site_templates','ai_assistant','service_map','vault','api_access','outbound_webhooks','kpi_dashboard','priority_support','custom_portal_domain','custom_projects')),
     unit_size                  integer NULL CHECK (unit_size > 0),
     price_minor                bigint NOT NULL CHECK (price_minor >= 0),
     currency                   char(3) NOT NULL DEFAULT 'USD' CHECK (currency IN ('PEN','USD')),
@@ -5249,7 +5250,8 @@ CREATE TABLE saas_addons (
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     UNIQUE (organization_id, code),
-    CHECK (kind <> 'extra_customers_block' OR unit_size IS NOT NULL)
+    CHECK (kind <> 'extra_customers_block' OR unit_size IS NOT NULL),
+    CHECK (kind <> 'feature' OR feature_code IS NOT NULL)
 );
 COMMENT ON TABLE saas_addons IS 'Complementos SaaS que la operadora vende sobre un plan (M-TEN).';
 

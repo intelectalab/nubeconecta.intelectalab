@@ -72,6 +72,11 @@ final class BrandController extends ResourceController
 
     protected function beforeSave(Model $model, array $data, bool $creating): void
     {
+        // Límite de marcas del plan del inquilino (W3 / RN-TEN-013): la operadora no tiene tope.
+        if ($creating) {
+            app(\App\Shared\Organization\PlanLimits::class)->assertCanAdd('brands');
+        }
+
         $others = fn () => Brand::withTrashed()->when(! $creating, fn ($q) => $q->whereKeyNot($model->getKey()));
         if ($model->portal_domain !== null) {
             $model->portal_domain = strtolower($model->portal_domain);

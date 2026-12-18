@@ -28,6 +28,9 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
         Route::post('tenants/{id}/reactivate', [TenantController::class, 'reactivate'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.reactivate');
         Route::patch('tenants/{id}/plan', [TenantController::class, 'changePlan'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.plan');
         Route::post('tenants/{id}/renew', [TenantController::class, 'renew'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.renew');
+        // Conceder/retirar una función fuera del plan (RN-TEN-022).
+        Route::post('tenants/{id}/features', [TenantController::class, 'grantFeature'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.features.grant');
+        Route::delete('tenants/{id}/features/{code}', [TenantController::class, 'revokeFeature'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.features.revoke');
         // Cobro SaaS (Fase 2): el operador fuerza el alta de la suscripción (cliente + servicio + factura) del inquilino.
         Route::post('tenants/{id}/subscribe', [TenantSubscriptionController::class, 'store'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.subscribe');
 

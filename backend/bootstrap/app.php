@@ -52,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'user.type' => EnsureUserType::class,
             'tenant.scope' => SetCurrentOrganization::class,
             'operator' => EnsureOperator::class,
+            'feature' => App\Shared\Http\Middleware\EnsureFeature::class,
             'saas.service_token' => AuthenticateSaasService::class,
         ]);
         // tenant.scope va entre auth:sanctum y session.active: fija la organización

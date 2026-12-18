@@ -176,9 +176,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // el permiso en cada acción). En modo demo no se filtra.
   const orgKind = session.user.organization?.kind;
   const perms = session.user.permissions;
+  const features = session.user.organization?.features;
   const allowed = useCallback(
-    (r: RouteId): boolean => routeAllowed(r, { permissions: perms, orgKind, demo: session.demo }),
-    [session.demo, orgKind, perms],
+    (r: RouteId): boolean => routeAllowed(r, { permissions: perms, orgKind, demo: session.demo, features }),
+    [session.demo, orgKind, perms, features],
   );
   const allowedRef = useRef(allowed);
   allowedRef.current = allowed;

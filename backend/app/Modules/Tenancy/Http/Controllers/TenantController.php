@@ -6,12 +6,15 @@ namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Tenancy\Http\Resources\TenantResource;
+use App\Modules\Tenancy\Models\SaasAddon;
 use App\Modules\Tenancy\Models\TenantAccount;
+use App\Modules\Tenancy\Models\TenantAddon;
 use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\PlanLimits;
+use App\Shared\Organization\TenantFeatures;
 use App\Shared\Pagination\CursorPagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -143,6 +146,64 @@ final class TenantController
         $this->audit->record('tenant.plan_changed', 'organization', $org->id, null, ['saas_plan_id' => $data['saas_plan_id']]);
 
         return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+    }
+
+    /**
+     * Concede al inquilino una función que su plan no incluye (RN-TEN-022): crea (o
+     * reutiliza) un complemento `saas_addons.kind=feature` del operador y una
+     * concesión activa en `tenant_addons`. Idempotente. Permiso: tenancy.tenant.update.
+     */
+    public function grantFeature(Request $request, string $id): TenantResource
+    {
+        $data = $request->validate(['feature_code' => ['required', 'string', Rule::in(TenantFeatures::ALL)]]);
+        $org = $this->tenant($id);
+        $account = $this->accountFor($org);
+        $code = $data['feature_code'];
+
+        $addon = SaasAddon::query()->where('kind', 'feature')->where('feature_code', $code)->first()
+            ?? SaasAddon::query()->create([
+                'code' => 'feature_'.$code, 'name' => 'Función: '.$code, 'kind' => 'feature', 'feature_code' => $code,
+                'price_minor' => 0, 'currency' => 'USD', 'billing_period' => 'one_time', 'status' => 'active',
+            ]);
+
+        $active = TenantAddon::query()->where('tenant_account_id', $account->id)->where('saas_addon_id', $addon->id)->where('status', 'active')->exists();
+        if (! $active) {
+            TenantAddon::query()->create(['tenant_account_id' => $account->id, 'saas_addon_id' => $addon->id, 'status' => 'active']);
+            $this->audit->record('tenant.feature_granted', 'organization', $org->id, null, ['feature' => $code]);
+        }
+
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+    }
+
+    /** Retira una función concedida: cierra la(s) concesión(es) activa(s) de ese `feature_code`. */
+    public function revokeFeature(string $id, string $code): TenantResource
+    {
+        if (! in_array($code, TenantFeatures::ALL, true)) {
+            throw ProblemException::validation(['feature_code' => ['Función desconocida.']]);
+        }
+        $org = $this->tenant($id);
+        $account = TenantAccount::query()->where('tenant_organization_id', $org->id)->first();
+        if ($account !== null) {
+            $addonIds = SaasAddon::query()->where('kind', 'feature')->where('feature_code', $code)->pluck('id');
+            $closed = TenantAddon::query()->where('tenant_account_id', $account->id)->whereIn('saas_addon_id', $addonIds)->where('status', 'active')
+                ->update(['status' => 'ended', 'ends_at' => now()]);
+            if ($closed > 0) {
+                $this->audit->record('tenant.feature_revoked', 'organization', $org->id, null, ['feature' => $code]);
+            }
+        }
+
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+    }
+
+    /** La cuenta canónica del inquilino; 422 claro si todavía no la tiene. */
+    private function accountFor(Organization $org): TenantAccount
+    {
+        $account = TenantAccount::query()->where('tenant_organization_id', $org->id)->first();
+        if ($account === null) {
+            throw new ProblemException(422, 'tenant_account_missing', 'Este inquilino aún no tiene cuenta de suscripción.');
+        }
+
+        return $account;
     }
 
     /**

@@ -72,6 +72,7 @@ final class SaasPlanController
             'max_staff_users' => ['nullable', 'integer', 'min:1'],
             'max_customers' => ['nullable', 'integer', 'min:1'],
             'max_services' => ['nullable', 'integer', 'min:1'],
+            'max_brands' => ['nullable', 'integer', 'min:1'],
             'status' => ['sometimes', Rule::in(SaasPlan::STATUSES)],
         ];
     }

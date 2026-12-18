@@ -31,11 +31,12 @@ final class TenantResource extends JsonResource
         }
 
         $limits = $plan === null
-            ? ['staff_users' => null, 'customers' => null, 'services' => null]
+            ? ['staff_users' => null, 'customers' => null, 'services' => null, 'brands' => null]
             : [
                 'staff_users' => $plan->max_staff_users,
                 'customers' => $plan->max_customers,
                 'services' => $plan->max_services,
+                'brands' => $plan->max_brands,
             ];
 
         $renewal = $org->saas_renewal_date;
@@ -58,6 +59,8 @@ final class TenantResource extends JsonResource
             'plan' => $plan === null ? null : ['id' => $plan->id, 'code' => $plan->code, 'name' => $plan->name, 'limits' => $limits],
             'limits' => $limits,
             'usage' => $usage,
+            // Funciones efectivas del inquilino (plan + complementos activos) — W3.
+            'features' => app(\App\Shared\Organization\TenantFeatures::class)->effective($org->id),
             'version' => $org->version,
             'created_at' => $org->created_at?->toIso8601String(),
         ];

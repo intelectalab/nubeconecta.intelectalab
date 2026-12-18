@@ -13,21 +13,21 @@ use Illuminate\Support\Facades\DB;
  *
  * Decidido por tablas (no por modelos) para no acoplar Shared a los módulos.
  * `NULL` en un límite = ilimitado. La organización operadora (o sin plan) no
- * tiene topes. Métricas: `staff_users`, `customers`, `services`.
+ * tiene topes. Métricas: `staff_users`, `customers`, `services`, `brands`.
  */
 final class PlanLimits
 {
-    public const METRICS = ['staff_users', 'customers', 'services'];
+    public const METRICS = ['staff_users', 'customers', 'services', 'brands'];
 
     /** Etiqueta en español por métrica, para el mensaje de error. */
-    private const LABEL = ['staff_users' => 'usuarios internos', 'customers' => 'clientes', 'services' => 'servicios'];
+    private const LABEL = ['staff_users' => 'usuarios internos', 'customers' => 'clientes', 'services' => 'servicios', 'brands' => 'marcas'];
 
     public function __construct(private readonly CurrentOrganization $current) {}
 
     /**
      * Uso actual del inquilino por métrica.
      *
-     * @return array{staff_users:int, customers:int, services:int}
+     * @return array{staff_users:int, customers:int, services:int, brands:int}
      */
     public function usage(string $orgId): array
     {
@@ -35,13 +35,14 @@ final class PlanLimits
             'staff_users' => (int) DB::table('users')->where('organization_id', $orgId)->where('type', 'staff')->whereNull('deleted_at')->count(),
             'customers' => (int) DB::table('customers')->where('organization_id', $orgId)->whereNull('deleted_at')->count(),
             'services' => (int) DB::table('services')->where('organization_id', $orgId)->whereNull('deleted_at')->count(),
+            'brands' => (int) DB::table('brands')->where('organization_id', $orgId)->whereNull('deleted_at')->count(),
         ];
     }
 
     /**
      * Topes del plan del inquilino (NULL = ilimitado). Operadora o sin plan → todo NULL.
      *
-     * @return array{staff_users:?int, customers:?int, services:?int}
+     * @return array{staff_users:?int, customers:?int, services:?int, brands:?int}
      */
     public function limits(string $orgId): array
     {
@@ -51,16 +52,17 @@ final class PlanLimits
             ->leftJoin('tenant_accounts as ta', 'ta.tenant_organization_id', '=', 'o.id')
             ->leftJoin('saas_plans as p', 'p.id', '=', DB::raw('coalesce(ta.saas_plan_id, o.saas_plan_id)'))
             ->where('o.id', $orgId)
-            ->first(['o.is_operator', 'p.max_staff_users', 'p.max_customers', 'p.max_services']);
+            ->first(['o.is_operator', 'p.max_staff_users', 'p.max_customers', 'p.max_services', 'p.max_brands']);
 
         if ($row === null || $row->is_operator) {
-            return ['staff_users' => null, 'customers' => null, 'services' => null];
+            return ['staff_users' => null, 'customers' => null, 'services' => null, 'brands' => null];
         }
 
         return [
             'staff_users' => $row->max_staff_users === null ? null : (int) $row->max_staff_users,
             'customers' => $row->max_customers === null ? null : (int) $row->max_customers,
             'services' => $row->max_services === null ? null : (int) $row->max_services,
+            'brands' => $row->max_brands === null ? null : (int) $row->max_brands,
         ];
     }
 

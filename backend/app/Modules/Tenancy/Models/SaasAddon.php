@@ -18,13 +18,13 @@ class SaasAddon extends Model
 {
     use BelongsToOrganization, HasUuids, TracksVersionAndActor;
 
-    public const KINDS = ['extra_customers_block', 'extra_brand', 'extra_staff_user', 'assisted_migration', 'other'];
+    public const KINDS = ['extra_customers_block', 'extra_brand', 'extra_staff_user', 'assisted_migration', 'feature', 'other'];
     public const STATUSES = ['active', 'retired'];
 
     protected $table = 'saas_addons';
 
     protected $fillable = [
-        'code', 'name', 'kind', 'unit_size', 'price_minor', 'currency',
+        'code', 'name', 'kind', 'feature_code', 'unit_size', 'price_minor', 'currency',
         'billing_period', 'max_quantity', 'plan_codes', 'status',
     ];
 

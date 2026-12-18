@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
  * `vault.secret.reveal` + MFA reciente (mfa.recent) + concesión vigente (en el
  * servicio). El valor solo sale por `reveal`, nunca en listado/vista.
  */
-Route::prefix('admin/vault')->name('admin.vault.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
+Route::prefix('admin/vault')->name('admin.vault.')->middleware(['hub.auth', 'user.type:staff', 'feature:vault'])->group(function (): void {
     Route::get('secrets', [SecretController::class, 'index'])->middleware('permission:vault.secret.view')->name('secrets.index');
     Route::post('secrets', [SecretController::class, 'store'])->middleware(['permission:vault.secret.create', 'idempotency:optional'])->name('secrets.store');
     Route::get('secrets/{id}', [SecretController::class, 'show'])->whereUuid('id')->middleware('permission:vault.secret.view')->name('secrets.show');

@@ -75,6 +75,7 @@ function TenantsTab() {
   const [created, setCreated] = useState<TenantCreated | null>(null);
   const [planFor, setPlanFor] = useState<Tenant | null>(null);
   const [renewFor, setRenewFor] = useState<Tenant | null>(null);
+  const [featuresFor, setFeaturesFor] = useState<Tenant | null>(null);
 
   const toggleStatus = (t: Tenant) => {
     const suspend = t.status === 'active';
@@ -104,6 +105,7 @@ function TenantsTab() {
       key: 'actions', header: '', align: 'r', render: (t) => (canUpdate ? (
         <div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>
           <button className="btn sm" onClick={() => setPlanFor(t)} disabled={activePlans.length === 0}>Plan</button>
+          <button className="btn sm" onClick={() => setFeaturesFor(t)}>Funciones</button>
           <button className="btn sm" onClick={() => setRenewFor(t)}>Renovar</button>
           <button className={`btn sm${t.status === 'active' ? ' danger' : ''}`} onClick={() => toggleStatus(t)}>{t.status === 'active' ? 'Suspender' : 'Reactivar'}</button>
         </div>
@@ -125,7 +127,66 @@ function TenantsTab() {
       {created ? <CredentialsModal created={created} onClose={() => setCreated(null)} /> : null}
       {planFor ? <PlanChangeModal tenant={planFor} plans={activePlans} onClose={() => setPlanFor(null)} onSaved={() => { setPlanFor(null); res.reload(); }} /> : null}
       {renewFor ? <RenewModal tenant={renewFor} onClose={() => setRenewFor(null)} onSaved={() => { setRenewFor(null); res.reload(); }} /> : null}
+      {featuresFor ? <FeaturesModal tenant={featuresFor} onClose={() => setFeaturesFor(null)} onSaved={() => res.reload()} /> : null}
     </div>
+  );
+}
+
+/** Nombres claros de cada función del plan (léxico orientado al cliente). */
+const FEATURE_LABEL: Record<string, string> = {
+  wordpress_connector: 'Conector WordPress',
+  site_templates: 'Plantillas de sitio / Mi sitio',
+  ai_assistant: 'Asistente con IA',
+  service_map: 'Mapa de servicios',
+  vault: 'Bóveda de secretos',
+  api_access: 'Acceso a la API',
+  outbound_webhooks: 'Webhooks salientes',
+  kpi_dashboard: 'Panel de indicadores',
+  priority_support: 'Soporte prioritario',
+  custom_portal_domain: 'Dominio propio del portal',
+  custom_projects: 'Proyectos a medida',
+};
+const ALL_FEATURES = Object.keys(FEATURE_LABEL);
+
+/**
+ * Conceder o retirar funciones del plan a un inquilino (RN-TEN-022). Marca cada
+ * función del catálogo; conceder crea un complemento, retirar lo cierra. Una
+ * función incluida en el plan reaparece al retirarla (el plan la sigue dando).
+ */
+function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; onClose: () => void; onSaved: () => void }) {
+  const { toast } = useApp();
+  const [active, setActive] = useState<string[]>(tenant.features ?? []);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const toggle = async (code: string, on: boolean) => {
+    setBusy(code);
+    try {
+      const updated = on ? await tenancy.grantTenantFeature(tenant.id, code) : await tenancy.revokeTenantFeature(tenant.id, code);
+      setActive(updated.features ?? []);
+      toast(on ? 'Función concedida' : 'Función retirada');
+      onSaved();
+    } catch (e) {
+      toast('No se pudo', errorText(e), 'err');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Modal open bare onClose={onClose} title="Funciones del plan" sub={tenant.name}>
+      <div className="form-b" style={{ display: 'grid', gap: 6 }}>
+        <Note>El operador tiene todas las funciones. Marca una función para concederla a este inquilino aunque su plan no la incluya; desmárcala para retirarla.</Note>
+        {ALL_FEATURES.map((code) => {
+          const on = active.includes(code);
+          return (
+            <label key={code} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+              <input type="checkbox" checked={on} disabled={busy === code} onChange={(e) => toggle(code, e.target.checked)} />
+              <span>{FEATURE_LABEL[code]}</span>
+            </label>
+          );
+        })}
+      </div>
+    </Modal>
   );
 }
 
@@ -335,7 +396,7 @@ function PlansTab() {
   const cols: Column<SaasPlan>[] = [
     { key: 'name', header: 'Plan', render: (p) => <div><strong>{p.name}</strong><div className="muted sm">{p.code}</div></div>, sort: (p) => p.name },
     { key: 'price', header: 'Precio/mes', align: 'r', className: 'num', render: (p) => moneyMinor(p.price_minor, p.currency), sort: (p) => p.price_minor },
-    { key: 'limits', header: 'Límites (staff / clientes / servicios)', render: (p) => `${limit(p.max_staff_users)} / ${limit(p.max_customers)} / ${limit(p.max_services)}` },
+    { key: 'limits', header: 'Límites (staff / clientes / servicios / marcas)', render: (p) => `${limit(p.max_staff_users)} / ${limit(p.max_customers)} / ${limit(p.max_services)} / ${limit(p.max_brands)}` },
     { key: 'status', header: 'Estado', render: (p) => <Chip kind={p.status === 'active' ? 'ok' : ''}>{p.status === 'active' ? 'Activo' : 'Archivado'}</Chip> },
     {
       key: 'actions', header: '', align: 'r', render: (p) => (canManage ? (
@@ -370,6 +431,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
   const [staff, setStaff] = useState(plan?.max_staff_users != null ? String(plan.max_staff_users) : '');
   const [customers, setCustomers] = useState(plan?.max_customers != null ? String(plan.max_customers) : '');
   const [services, setServices] = useState(plan?.max_services != null ? String(plan.max_services) : '');
+  const [brands, setBrands] = useState(plan?.max_brands != null ? String(plan.max_brands) : '');
   const [busy, setBusy] = useState(false);
 
   const num = (s: string): number | null => (s.trim() === '' ? null : Math.max(1, Math.round(Number(s))));
@@ -379,7 +441,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
     setBusy(true);
     const input: SaasPlanInput = {
       code, name, price_minor: Math.max(0, Math.round(Number(price) * 100)), currency,
-      max_staff_users: num(staff), max_customers: num(customers), max_services: num(services),
+      max_staff_users: num(staff), max_customers: num(customers), max_services: num(services), max_brands: num(brands),
     };
     try {
       if (plan) await tenancy.updatePlan(plan.id, input); else await tenancy.createPlan(input);
@@ -402,6 +464,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
         <label className="field">Máx. usuarios staff<input className="input" type="number" min={1} value={staff} placeholder="∞" onChange={(e) => setStaff(e.target.value)} /></label>
         <label className="field">Máx. clientes<input className="input" type="number" min={1} value={customers} placeholder="∞" onChange={(e) => setCustomers(e.target.value)} /></label>
         <label className="field">Máx. servicios<input className="input" type="number" min={1} value={services} placeholder="∞" onChange={(e) => setServices(e.target.value)} /></label>
+        <label className="field">Máx. marcas<input className="input" type="number" min={1} value={brands} placeholder="∞" onChange={(e) => setBrands(e.target.value)} /></label>
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy}>Guardar</button></div>
       </form>
     </Modal>

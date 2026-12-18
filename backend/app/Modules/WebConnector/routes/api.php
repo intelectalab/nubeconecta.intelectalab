@@ -27,10 +27,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
-    Route::get('sites', [WpSiteController::class, 'index'])->middleware('permission:web_connector.site.view')->name('sites.index');
-    Route::post('sites', [WpSiteController::class, 'store'])->middleware(['permission:web_connector.site.create', 'idempotency:optional'])->name('sites.store');
+    Route::get('sites', [WpSiteController::class, 'index'])->middleware(['permission:web_connector.site.view', 'feature:wordpress_connector'])->name('sites.index');
+    Route::post('sites', [WpSiteController::class, 'store'])->middleware(['permission:web_connector.site.create', 'feature:wordpress_connector', 'idempotency:optional'])->name('sites.store');
 
-    Route::prefix('sites/{id}')->whereUuid('id')->name('sites.')->group(function (): void {
+    Route::prefix('sites/{id}')->whereUuid('id')->name('sites.')->middleware('feature:wordpress_connector')->group(function (): void {
         Route::get('/', [WpSiteController::class, 'show'])->middleware('permission:web_connector.site.view')->name('show');
         Route::patch('/', [WpSiteController::class, 'update'])->middleware('permission:web_connector.site.update')->name('update');
         Route::delete('/', [WpSiteController::class, 'destroy'])->middleware('permission:web_connector.site.delete')->name('destroy');
@@ -95,9 +95,9 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
 
     // «Mi sitio»: autoservicio del inquilino sobre su propio sitio comercial (fase 2).
     // La instalación se resuelve por la organización de la sesión (sin id en la URL).
-    Route::get('my-site', [MySiteController::class, 'show'])->middleware('permission:web_connector.my_site.view')->name('my-site.show');
-    Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware('permission:web_connector.my_site.update')->name('my-site.content');
-    Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'idempotency:optional'])->name('my-site.publish');
+    Route::get('my-site', [MySiteController::class, 'show'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.show');
+    Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.content');
+    Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.publish');
 });
 
 // API de lectura del plugin: primero el token del sitio (fija marca y organización), luego el límite por token.

@@ -137,6 +137,17 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   actividad: 'identity.audit_event.view',
 };
 
+/**
+ * Funciones del plan (W3 / RN-TEN-013) que exige una ruta. Un inquilino sin la
+ * función no la ve (el operador tiene todas; el backend responde 403 igualmente).
+ */
+export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
+  boveda: 'vault',
+  wp: 'wordpress_connector',
+  'mi-sitio': 'site_templates',
+  kpi: 'kpi_dashboard',
+};
+
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
 export const OPERATOR_ONLY = new Set<RouteId>(['plataforma']);
 /** Rutas exclusivas del inquilino (su web, su suscripción, su soporte a NubeConecta): no se muestran al operador. */
@@ -150,11 +161,14 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
  */
 export function routeAllowed(
   r: RouteId,
-  ctx: { permissions: readonly string[]; orgKind?: 'operator' | 'tenant' | null; demo?: boolean },
+  ctx: { permissions: readonly string[]; orgKind?: 'operator' | 'tenant' | null; demo?: boolean; features?: readonly string[] },
 ): boolean {
   if (ctx.demo) return true;
   if (OPERATOR_ONLY.has(r) && ctx.orgKind !== 'operator') return false;
   if (TENANT_ONLY.has(r) && ctx.orgKind !== 'tenant') return false;
+  // Función del plan: el inquilino sin ella no ve la ruta (el operador tiene todas).
+  const feat = ROUTE_FEATURE[r];
+  if (feat && Array.isArray(ctx.features) && !ctx.features.includes(feat)) return false;
   const need = ROUTE_PERM[r];
   return !need || ctx.permissions.includes(need);
 }
