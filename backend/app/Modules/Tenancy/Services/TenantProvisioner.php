@@ -66,7 +66,8 @@ final class TenantProvisioner
                     'is_operator' => false,
                     'kind' => 'tenant',   // M-TEN: inquilino (la guarda de tenant_accounts lo exige)
                     'saas_plan_id' => $data['saas_plan_id'] ?? null,
-                    'saas_status' => 'active',
+                    // Espejo del estado de la cuenta (que nace en prueba salvo que se indique otro).
+                    'saas_status' => ($data['skip_account'] ?? false) ? 'active' : (in_array($data['account_status'] ?? 'trial', ['trial'], true) ? 'trial' : 'active'),
                     'saas_renewal_date' => $data['saas_renewal_date'] ?? null,
                 ]);
 
@@ -154,7 +155,7 @@ final class TenantProvisioner
             return null;
         }
 
-        $status = (string) ($data['account_status'] ?? 'active');
+        $status = (string) ($data['account_status'] ?? 'trial');
         $now = now();
         $attrs = [
             'tenant_organization_id' => $organization->id,

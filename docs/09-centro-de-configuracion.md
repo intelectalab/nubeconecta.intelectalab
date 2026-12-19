@@ -360,7 +360,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `tenancy.domains.max_custom_domains` | Dominios propios por proveedor para el panel y el portal. | `2` | global | admin |
 | `tenancy.domains.verification_max_hours` | Horas de verificación antes de marcar un dominio propio como fallido. | `72` | global | admin |
 | `tenancy.offboarding.export_retention_days` | Días que la exportación de datos de una cuenta cancelada queda disponible antes del cierre. | `30` | global | admin |
-| `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | null (por definir) | global | admin |
+| `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | `30` | global | admin |
 | `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
 | `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
 | `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | JSON, ver detalle | global | admin |

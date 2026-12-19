@@ -26,7 +26,10 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
         Route::get('tenants', [TenantController::class, 'index'])->middleware('permission:tenancy.tenant.view')->name('tenants.index');
         Route::post('tenants', [TenantController::class, 'store'])->middleware(['permission:tenancy.tenant.create', 'idempotency:optional'])->name('tenants.store');
         Route::get('tenants/{id}', [TenantController::class, 'show'])->whereUuid('id')->middleware('permission:tenancy.tenant.view')->name('tenants.show');
-        Route::post('tenants/{id}/suspend', [TenantController::class, 'suspend'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.suspend');
+        Route::post('tenants/{id}/suspend', [TenantController::class, 'suspend'])->whereUuid('id')->middleware(['permission:tenancy.tenant.update', 'mfa.recent'])->name('tenants.suspend');
+        Route::post('tenants/{id}/activate', [TenantController::class, 'activate'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.activate');
+        Route::post('tenants/{id}/cancel', [TenantController::class, 'cancel'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.cancel');
+        Route::post('tenants/{id}/close', [TenantController::class, 'close'])->whereUuid('id')->middleware(['permission:tenancy.tenant.update', 'mfa.recent'])->name('tenants.close');
         Route::post('tenants/{id}/reactivate', [TenantController::class, 'reactivate'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.reactivate');
         Route::patch('tenants/{id}/plan', [TenantController::class, 'changePlan'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.plan');
         Route::post('tenants/{id}/renew', [TenantController::class, 'renew'])->whereUuid('id')->middleware('permission:tenancy.tenant.update')->name('tenants.renew');

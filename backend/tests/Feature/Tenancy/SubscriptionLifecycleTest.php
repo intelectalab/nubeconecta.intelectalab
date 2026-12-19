@@ -160,7 +160,7 @@ final class SubscriptionLifecycleTest extends IdentityTestCase
             'saas_renewal_date' => now()->subDay()->toDateString(), 'status' => 'active', 'saas_status' => 'active',
         ]);
         DB::table('tenant_accounts')->where('tenant_organization_id', $tid)
-            ->update(['status' => 'active', 'past_due_since' => null]);
+            ->update(['status' => 'active', 'activated_at' => now(), 'past_due_since' => null]);
 
         return $tid;
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Console;
 
-use App\Shared\Audit\AuditLogger;
-use App\Shared\Organization\CurrentOrganization;
+use App\Modules\Tenancy\Actions\TransitionTenantAccount;
+use App\Modules\Tenancy\Models\TenantAccount;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -29,10 +29,10 @@ final class ExpireSubscriptionsCommand extends Command
 
     protected $description = 'Marca mora y suspende inquilinos con la suscripción SaaS vencida';
 
-    public function handle(AuditLogger $audit, CurrentOrganization $org, SettingsReader $settings): int
+    public function handle(TransitionTenantAccount $transition, SettingsReader $settings): int
     {
-        $pastDue = $this->markPastDue($audit, $org);
-        $suspended = $this->suspendGraceElapsed($audit, $org, max(0, $settings->int('tenancy.past_due_grace_days', 7)));
+        $pastDue = $this->markPastDue($transition);
+        $suspended = $this->suspendGraceElapsed($transition, max(0, $settings->int('tenancy.past_due_grace_days', 7)));
 
         $this->info("En mora: {$pastDue} · Suspendidos: {$suspended}");
 
@@ -40,7 +40,7 @@ final class ExpireSubscriptionsCommand extends Command
     }
 
     /** Fase 1: trial/active vencido → past_due (con evento). No suspende ni cierra sesiones. */
-    private function markPastDue(AuditLogger $audit, CurrentOrganization $org): int
+    private function markPastDue(TransitionTenantAccount $transition): int
     {
         $today = now()->toDateString();
         $due = DB::table('organizations as o')
@@ -52,24 +52,8 @@ final class ExpireSubscriptionsCommand extends Command
             ->get(['o.id as org_id', 'o.name', 'ta.id as account_id', 'ta.organization_id as operator_id', 'ta.status as from_status']);
 
         foreach ($due as $t) {
-            DB::transaction(function () use ($t, $audit, $org): void {
-                DB::table('tenant_accounts')->where('id', $t->account_id)->update([
-                    'status' => 'past_due',
-                    'past_due_since' => now(),
-                    'updated_at' => now(),
-                ]);
-                DB::table('tenant_lifecycle_events')->insert([
-                    'organization_id' => $t->operator_id,
-                    'tenant_account_id' => $t->account_id,
-                    'from_status' => $t->from_status,
-                    'to_status' => 'past_due',
-                    'reason' => 'Vencimiento sin pago',
-                    'actor_type' => 'system',
-                    'created_at' => now(),
-                ]);
-                $org->set($t->org_id);
-                $audit->record('tenant.past_due', 'organization', $t->org_id, null, ['status' => 'past_due']);
-            });
+            $account = TenantAccount::query()->withoutGlobalScope('organization')->findOrFail($t->account_id);
+            $transition($account, 'past_due', ['reason' => 'Vencimiento sin pago', 'actor_type' => 'system']);
             $this->line("Inquilino en mora: {$t->name}");
         }
 
@@ -77,7 +61,7 @@ final class ExpireSubscriptionsCommand extends Command
     }
 
     /** Fase 2: past_due con la gracia cumplida → suspended (solo lectura; el 423 bloquea escrituras). */
-    private function suspendGraceElapsed(AuditLogger $audit, CurrentOrganization $org, int $graceDays): int
+    private function suspendGraceElapsed(TransitionTenantAccount $transition, int $graceDays): int
     {
         $cutoff = now()->subDays($graceDays);
         $overdue = DB::table('organizations as o')
@@ -89,26 +73,11 @@ final class ExpireSubscriptionsCommand extends Command
             ->get(['o.id as org_id', 'o.name', 'ta.id as account_id', 'ta.organization_id as operator_id']);
 
         foreach ($overdue as $t) {
-            DB::transaction(function () use ($t, $audit, $org): void {
-                DB::table('organizations')->where('id', $t->org_id)
-                    ->update(['status' => 'suspended', 'saas_status' => 'suspended', 'updated_at' => now()]);
-                DB::table('tenant_accounts')->where('id', $t->account_id)
-                    ->update(['status' => 'suspended', 'suspended_at' => now(), 'updated_at' => now()]);
-                DB::table('tenant_lifecycle_events')->insert([
-                    'organization_id' => $t->operator_id,
-                    'tenant_account_id' => $t->account_id,
-                    'from_status' => 'past_due',
-                    'to_status' => 'suspended',
-                    'reason' => 'Mora sin pago tras la gracia',
-                    'actor_type' => 'system',
-                    'created_at' => now(),
-                ]);
-                // No se revocan las sesiones: un inquilino suspendido sigue entrando en
-                // SOLO LECTURA para pagar/exportar/ver/soporte; el middleware 423 bloquea
-                // sus escrituras (RN-TEN-009).
-                $org->set($t->org_id);
-                $audit->record('tenant.subscription_expired', 'organization', $t->org_id, null, ['status' => 'suspended']);
-            });
+            // No se revocan las sesiones: un inquilino suspendido sigue entrando en
+            // SOLO LECTURA para pagar/exportar/ver/soporte; el middleware 423 bloquea
+            // sus escrituras (RN-TEN-009).
+            $account = TenantAccount::query()->withoutGlobalScope('organization')->findOrFail($t->account_id);
+            $transition($account, 'suspended', ['reason' => 'Mora sin pago tras la gracia', 'actor_type' => 'system']);
             $this->line("Inquilino suspendido por mora: {$t->name}");
         }
 

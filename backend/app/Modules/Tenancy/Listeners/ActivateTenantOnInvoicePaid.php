@@ -8,8 +8,8 @@ use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Services\Models\Subscription;
+use App\Modules\Tenancy\Actions\TransitionTenantAccount;
 use App\Modules\Tenancy\Models\TenantAccount;
-use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,34 +36,19 @@ final class ActivateTenantOnInvoicePaid
                 ->where('service_id', $account->operator_service_id)->orderByDesc('created_at')->value('next_invoice_date')
             : null;
 
-        $fromStatus = $account->status;
-        DB::transaction(function () use ($account, $renewal, $fromStatus, $event): void {
-            $account->forceFill([
-                'status' => 'active',
-                'activated_at' => $account->activated_at ?? now(),
-                'past_due_since' => null,
-            ])->save();
+        $invoiceNumber = Invoice::query()->withoutGlobalScope('organization')->whereKey($event->invoiceId)->value('number');
+        $reason = 'Pago de la suscripción'.($invoiceNumber !== null ? " (comprobante {$invoiceNumber})" : '');
 
+        DB::transaction(function () use ($account, $renewal, $reason): void {
+            // Toda transición pasa por la acción única (trial/past_due/suspended → active).
+            if (in_array($account->status, ['trial', 'past_due', 'suspended'], true)) {
+                app(TransitionTenantAccount::class)($account, 'active', ['reason' => $reason, 'actor_type' => 'system']);
+            }
+            // La fecha de renovación es dato de la suscripción, no del estado.
             if ($account->tenant_organization_id !== null) {
                 Organization::query()->withoutGlobalScope('organization')->whereKey($account->tenant_organization_id)
-                    ->update([
-                        'saas_status' => 'active',
-                        'status' => 'active',
-                        'saas_renewal_date' => $renewal,
-                        'updated_at' => now(),
-                    ]);
+                    ->update(['saas_renewal_date' => $renewal, 'updated_at' => now()]);
             }
-
-            $invoiceNumber = Invoice::query()->withoutGlobalScope('organization')->whereKey($event->invoiceId)->value('number');
-            $lifecycle = new TenantLifecycleEvent;
-            $lifecycle->forceFill([
-                'organization_id' => $account->organization_id,
-                'tenant_account_id' => $account->id,
-                'from_status' => $fromStatus,
-                'to_status' => 'active',
-                'reason' => 'Pago de la suscripción'.($invoiceNumber !== null ? " (comprobante {$invoiceNumber})" : ''),
-                'actor_type' => 'system',
-            ])->save();
         });
     }
 }

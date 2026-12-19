@@ -4375,6 +4375,23 @@
       "unit": "days"
     },
     {
+      "key": "tenancy.offboarding.purge_after_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días tras el cierre de una cuenta inquilina en que se borran sus datos (salvo los de conservación legal, exportados).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "tenancy.signup.auto_approve",
       "group": "SaaS (plataforma)",
       "description": "Si los registros de la web comercial se aprovisionan automáticamente al verificar el correo (true) o esperan aprobación de ventas (false).",
