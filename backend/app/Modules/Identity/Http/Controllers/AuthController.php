@@ -200,7 +200,14 @@ final class AuthController
         // "Entrar a ver el tenant": si hay una vista de inquilino activa, el panel
         // se muestra con la organización del inquilino (menú y funciones del inquilino),
         // conservando los permisos del superadmin. El backend ya bloquea las escrituras.
-        $tenantImp = $user->type === 'staff' ? TenantImpersonationState::current($request->session()) : null;
+        // Las vistas de impersonación (ver cliente / entrar al inquilino) viven en la
+        // sesión. Sin store de sesión (login desde un host no "stateful" de Sanctum,
+        // o petición por token) leerla lanzaría "Session store not set on request" (500).
+        // Igual que ApplyTenantImpersonation y EnsureActiveSession: sin sesión, no hay vista.
+        $hasSession = $request->hasSession();
+        $tenantImp = ($user->type === 'staff' && $hasSession)
+            ? TenantImpersonationState::current($request->session())
+            : null;
         $org = Organization::query()->find($tenantImp['organization_id'] ?? $user->organization_id);
 
         // Los gates de seguridad personal (2FA y cambio de contraseña) se evalúan contra
@@ -241,7 +248,7 @@ final class AuthController
             // Ajustes de visualización que el panel lee del backend (sin hardcodear).
             'display' => ['exchange_rate' => $exchangeRate],
             // Vista "ver como cliente" activa en esta sesión (el portal la muestra como banner de solo lectura).
-            'impersonation' => $user->type === 'staff' ? ImpersonationState::current($request->session()) : null,
+            'impersonation' => ($user->type === 'staff' && $hasSession) ? ImpersonationState::current($request->session()) : null,
             // Vista "entrar a ver el tenant" activa (el panel la muestra como banner de solo lectura).
             'tenant_impersonation' => $tenantImp === null ? null : [
                 'organization_id' => $tenantImp['organization_id'],

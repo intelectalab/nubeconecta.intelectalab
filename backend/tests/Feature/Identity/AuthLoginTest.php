@@ -32,6 +32,25 @@ final class AuthLoginTest extends IdentityTestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'user.logged_in', 'entity_id' => $user->id, 'actor_id' => $user->id]);
     }
 
+    public function test_login_from_non_stateful_host_does_not_500_reading_session(): void
+    {
+        // Regresión: con los sitios de inquilino encendidos, el login puede llegar desde
+        // un host que NO está en SANCTUM_STATEFUL_DOMAINS (la landing en el apex, un
+        // subdominio de inquilino). Sanctum no activa la sesión → el request no tiene
+        // store. mePayload leía $request->session() para el estado de impersonación y
+        // lanzaba "Session store not set on request" (500 → "Ocurrió un error inesperado").
+        $user = $this->makeUser(['support'], self::PASSWORD);
+
+        $this->withHeaders(['Origin' => 'https://inquilino.ejemplo.test', 'Referer' => 'https://inquilino.ejemplo.test/'])
+            ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('data.mfa_required', false)
+            ->assertJsonPath('data.user.email', $user->email)
+            // Sin sesión no hay vista de impersonación activa (se guarda, no revienta).
+            ->assertJsonPath('data.user.tenant_impersonation', null)
+            ->assertJsonPath('data.user.impersonation', null);
+    }
+
     public function test_me_exposes_configurable_exchange_rate(): void
     {
         $user = $this->makeUser(['support'], self::PASSWORD);

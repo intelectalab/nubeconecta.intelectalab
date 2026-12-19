@@ -4,6 +4,7 @@
 @section('meta_description', 'Prueba NubeConecta 14 días gratis, sin tarjeta. Crea tu cuenta y configura tu plataforma en minutos.')
 
 @php
+    $panelStaffUrl = config('hub.commercial.panel_url') ?: 'https://panel.nubeconecta.com/admin/';
     $input = 'w-full h-11 px-3 rounded-lg bg-surface-container-low text-on-surface placeholder:text-outline focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container font-body-md text-body-md transition-all shadow-sm';
     $label = 'block font-body-sm text-body-sm font-semibold text-on-surface mb-1';
     $ranges = [
@@ -141,7 +142,7 @@
                     <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
                 </button>
                 <p class="text-center text-on-surface-variant font-body-sm text-body-sm">
-                    Te enviaremos un correo para confirmar tu cuenta. ¿Ya tienes una? <a class="font-semibold text-primary-container hover:underline" href="/admin/">Entra a tu panel</a>.
+                    Te enviaremos un correo para confirmar tu cuenta. ¿Ya tienes una? <a class="font-semibold text-primary-container hover:underline" href="{{ $panelStaffUrl }}">Entra a tu panel</a>.
                 </p>
             </form>
         </div>
