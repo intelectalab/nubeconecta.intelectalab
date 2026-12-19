@@ -13,6 +13,7 @@ use App\Modules\Tenancy\Events\TenantStatusChanged;
 use App\Modules\Tenancy\Events\TenantSuspended;
 use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Models\TenantLifecycleEvent;
+use App\Modules\Tenancy\Support\TenantStatefulDomains;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,10 @@ final class TransitionTenantAccount
 
             return new $class($locked->id, $locked->organization_id, $locked->tenant_organization_id, $from, $to, $reason, $actorType);
         });
+
+        // Suspender/cancelar/cerrar (o reactivar) cambia organizations.status: el conjunto de
+        // hosts con sesión debe reflejarlo ya, no 60 s después. Tras el commit para no recachear lo viejo.
+        TenantStatefulDomains::forget();
 
         event($event);
 

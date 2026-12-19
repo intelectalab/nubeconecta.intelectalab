@@ -41,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum: las SPA (admin y portal) se autentican con cookie de sesión
         // cuando su origen está en SANCTUM_STATEFUL_DOMAINS (docs/00 §2).
         $middleware->statefulApi();
+        // W6: además de SANCTUM_STATEFUL_DOMAINS, los dominios propios ACTIVOS de los
+        // inquilinos también son stateful (conjunto cacheado desde la BD, cerrado por defecto).
+        $middleware->replaceInGroup('api', \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class, \App\Modules\Tenancy\Http\Middleware\EnsureFrontendRequestsAreStatefulForTenants::class);
 
         $middleware->api(prepend: [AssignRequestId::class, SetLocaleFromHeader::class, ResolveTenantFromHost::class, App\Modules\WebConnector\Http\Middleware\AuthenticateWpSite::class]);
 
