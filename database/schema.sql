@@ -5281,6 +5281,7 @@ CREATE TABLE tenant_accounts (
     operator_service_id        uuid NULL REFERENCES services(id),
     data_export_file_id        uuid NULL REFERENCES files(id),
     data_purge_after           date NULL,
+    data_purged_at             timestamptz NULL,
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,

@@ -13,4 +13,10 @@ final class InvalidTenantTransition extends ProblemException
     {
         return new self(422, 'invalid_tenant_transition', "No se puede pasar la cuenta de «{$from}» a «{$to}».");
     }
+
+    /** docs/03 §32: `cancelled → closed` exige la exportación generada antes de cerrar. */
+    public static function missingExport(): self
+    {
+        return new self(422, 'tenant_export_required', 'No se puede cerrar la cuenta sin la exportación de datos generada.');
+    }
 }

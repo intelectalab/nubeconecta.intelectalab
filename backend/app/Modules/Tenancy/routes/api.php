@@ -6,6 +6,7 @@ use App\Modules\Tenancy\Http\Controllers\PublicExchangeRateController;
 use App\Modules\Tenancy\Http\Controllers\PublicPlatformStatusController;
 use App\Modules\Tenancy\Http\Controllers\PublicSaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\MySubscriptionController;
+use App\Modules\Tenancy\Http\Controllers\MyTenantDataExportController;
 use App\Modules\Tenancy\Http\Controllers\MyTenantSupportTicketController;
 use App\Modules\Tenancy\Http\Controllers\SaasPlanController;
 use App\Modules\Tenancy\Http\Controllers\SaasSignupController;
@@ -114,3 +115,13 @@ Route::prefix('public')->name('public.')->middleware('throttle:60,1')->group(fun
     Route::get('platform-status', [PublicPlatformStatusController::class, 'show'])->name('platform-status');
     Route::get('exchange-rates/latest', [PublicExchangeRateController::class, 'latest'])->name('exchange-rates.latest');
 });
+
+/**
+ * Descarga de la exportación de datos del inquilino cancelado (RN-TEN-010, Tramo 3).
+ * Autoservicio del staff del inquilino (NO lleva `operator`); la cuenta se resuelve por su organización.
+ */
+Route::prefix('admin/tenancy/my-subscription')->name('admin.tenancy.my-subscription.')
+    ->middleware(['hub.auth', 'user.type:staff'])
+    ->group(function (): void {
+        Route::get('data-export', [MyTenantDataExportController::class, 'download'])->middleware('permission:tenancy.tenant_subscription.export')->name('data-export');
+    });

@@ -72,6 +72,19 @@ final class TenantLifecycleJobsTest extends IdentityTestCase
         return app()->call([new $job, 'handle']);
     }
 
+    /** Simula la exportación generada al cancelar (docs/03 §32 exige su presencia para cerrar). */
+    private function giveExport(string $accountId): void
+    {
+        $orgId = (string) DB::table('tenant_accounts')->where('id', $accountId)->value('organization_id');
+        $fileId = (string) Str::uuid();
+        DB::table('files')->insert([
+            'id' => $fileId, 'organization_id' => $orgId, 'disk' => 'local', 'path' => "exports/{$fileId}.zip",
+            'original_name' => 'export.zip', 'mime_type' => 'application/zip', 'size_bytes' => 10,
+            'visibility' => 'internal', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('tenant_accounts')->where('id', $accountId)->update(['data_export_file_id' => $fileId]);
+    }
+
     public function test_expired_trial_without_payment_goes_past_due_and_future_trial_is_untouched(): void
     {
         $due = $this->account('t-due', ['trial_ends_at' => now()->subHour()]);
@@ -151,6 +164,7 @@ final class TenantLifecycleJobsTest extends IdentityTestCase
     {
         $old = $this->account('c-old', ['status' => 'cancelled', 'cancelled_at' => now()->subDays(31)]);
         $recent = $this->account('c-recent', ['status' => 'cancelled', 'cancelled_at' => now()->subDays(5)]);
+        $this->giveExport($old);   // docs/03 §32: sin exportación no se cierra
         $this->setSetting('tenancy.offboarding.export_retention_days', 30);
 
         $this->assertSame(1, $this->runJob(CloseCancelledTenants::class));
@@ -159,6 +173,20 @@ final class TenantLifecycleJobsTest extends IdentityTestCase
         $this->assertNotNull(DB::table('tenant_accounts')->where('id', $old)->value('data_purge_after'));
         $this->assertDatabaseHas('tenant_lifecycle_events', ['tenant_account_id' => $old, 'from_status' => 'cancelled', 'to_status' => 'closed']);
         $this->assertSame(0, $this->runJob(CloseCancelledTenants::class));
+    }
+
+    public function test_cancelled_without_export_is_not_closed(): void
+    {
+        // docs/03 §32 / RN-TEN-010: el cierre exige la exportación generada; sin ella no se purga.
+        $noExport = $this->account('c-noexp', ['status' => 'cancelled', 'cancelled_at' => now()->subDays(31)]);
+        $this->setSetting('tenancy.offboarding.export_retention_days', 30);
+
+        $this->assertSame(0, $this->runJob(CloseCancelledTenants::class));
+        $this->assertSame('cancelled', $this->statusOf($noExport));
+
+        $this->giveExport($noExport);   // en cuanto existe la exportación, cierra
+        $this->assertSame(1, $this->runJob(CloseCancelledTenants::class));
+        $this->assertSame('closed', $this->statusOf($noExport));
     }
 
     public function test_orchestrator_command_runs_the_chain_without_double_stepping(): void

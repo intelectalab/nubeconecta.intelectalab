@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 675,
+  "count": 676,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -119,6 +119,16 @@
       "entity": "tenant_support_ticket",
       "action": "create",
       "description": "Abrir y responder tickets de soporte a NubeConecta desde el panel del inquilino.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "export",
+      "description": "Descargar los datos del propio inquilino al cancelar su cuenta (exportación completa, sin secretos).",
       "scope": "staff",
       "operations": 2
     },

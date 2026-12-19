@@ -40717,6 +40717,33 @@ paths:
       - Tenancy (TEN)
       x-module: TEN
       x-permission: tenancy.tenant_subscription.export
+  /admin/tenancy/my-subscription/data-export:
+    get:
+      description: Descarga autenticada del paquete de datos (.zip) del inquilino cancelado, sin valores de secretos. Disponible solo mientras la cuenta esté cancelada y dentro de `tenancy.offboarding.export_retention_days` días desde la cancelación (RN-TEN-010); fuera de esa ventana responde 410.
+      operationId: downloadMyTenantDataExport
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: Operación exitosa.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          description: La exportación ya venció.
+      summary: Descargar mi exportación de datos
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_subscription.export
   /admin/tenancy/my-support-tickets:
     get:
       description: 'Para el personal del inquilino: tickets que su cuenta abrió a NubeConecta, con estado, prioridad y vencimientos del SLA. Solo los de su propia cuenta (RN-TEN-018).'

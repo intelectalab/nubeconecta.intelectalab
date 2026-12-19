@@ -74,6 +74,11 @@ final class TransitionTenantAccount
                 throw InvalidTenantTransition::between($from, $to);
             }
 
+            // docs/03 §32: el cierre exige la exportación generada; sin ella no se purga (RN-TEN-010).
+            if ($to === 'closed' && $locked->data_export_file_id === null) {
+                throw InvalidTenantTransition::missingExport();
+            }
+
             $now = now();
             $locked->status = $to;
             match ($to) {

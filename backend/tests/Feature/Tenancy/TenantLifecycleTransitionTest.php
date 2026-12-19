@@ -19,6 +19,7 @@ use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Event;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -70,6 +71,9 @@ final class TenantLifecycleTransitionTest extends IdentityTestCase
         $from = 'trial';
         $version = (int) $account->version;
         foreach ($steps as [$to, $col, $eventClass, $mirror]) {
+            if ($to === 'closed') {
+                $this->giveExport($account->id);   // docs/03 §32: el cierre exige la exportación generada
+            }
             $act($account, $to, ['reason' => "a {$to}", 'actor_type' => 'operator']);
             $row = DB::table('tenant_accounts')->where('id', $account->id)->first();
             $this->assertSame($to, $row->status);
@@ -189,5 +193,18 @@ final class TenantLifecycleTransitionTest extends IdentityTestCase
         $this->app['auth']->forgetGuards();
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertOk();
         $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'totp', 'code' => Totp::code($user->mfa_secret)])->assertOk();
+    }
+
+    /** Simula la exportación generada al cancelar (docs/03 §32 la exige para cerrar). */
+    private function giveExport(string $accountId): void
+    {
+        $orgId = (string) DB::table('tenant_accounts')->where('id', $accountId)->value('organization_id');
+        $fileId = (string) Str::uuid();
+        DB::table('files')->insert([
+            'id' => $fileId, 'organization_id' => $orgId, 'disk' => 'local', 'path' => "exports/{$fileId}.zip",
+            'original_name' => 'export.zip', 'mime_type' => 'application/zip', 'size_bytes' => 10,
+            'visibility' => 'internal', 'scan_status' => 'clean', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('tenant_accounts')->where('id', $accountId)->update(['data_export_file_id' => $fileId]);
     }
 }
