@@ -9,7 +9,7 @@
  *   …mutar datos en memoria…; refresh(); toast('Pago registrado', 'F001-…');
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { conv, dualMoneyText, money as fmtMoney, moneyRaw, NF0, NF2, SYM, TC } from '../data/format';
+import { conv, dualMoneyText, money as fmtMoney, moneyRaw, NF0, NF2, setExchangeRate, SYM, TC } from '../data/format';
 import { BR } from '../data';
 import type { BrandFilter, BrandId, Cur, CurView, MoneyPair, RoleName } from '../data/types';
 import { href as mkHref, parseHash, ROUTE_META, routeAllowed, type RouteId } from './routeMeta';
@@ -171,6 +171,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const toastId = useRef(0);
+
+  // La consolidación "Todo en S/ / US$" usa la tasa USD↔PEN configurable que el backend
+  // expone en me.display.exchange_rate (ajuste tenancy.public.usd_pen_rate), no un valor fijo.
+  const exchangeRate = session.user.display?.exchange_rate;
+  useEffect(() => {
+    // Solo reconsolida si la tasa cambió de verdad (evita un refetch inútil cuando coincide).
+    if (setExchangeRate(exchangeRate)) setDataVersion((v) => v + 1);
+  }, [exchangeRate]);
 
   // Acceso por permiso real + tipo de organización (solo oculta; el backend aplica
   // el permiso en cada acción). En modo demo no se filtra.

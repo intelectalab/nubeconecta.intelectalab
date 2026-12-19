@@ -16,6 +16,7 @@ use App\Shared\Audit\AuditLogger;
 use App\Shared\Authorization\ImpersonationState;
 use App\Shared\Authorization\TenantImpersonationState;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -210,6 +211,13 @@ final class AuthController
             $this->policy->passwordChangeRequired($user),
         ]);
 
+        // Tipo de cambio USD↔PEN configurable (ajuste de la org de la sesión). El panel
+        // lo usa para consolidar "Todo en S/ / US$" con la tasa real y no un valor fijo
+        // en el código (regla 1: ningún valor de negocio hardcodeado).
+        $exchangeRate = $org === null
+            ? 3.75
+            : (float) $this->organization->runAs($org->id, static fn (): mixed => app(SettingsReader::class)->get('tenancy.public.usd_pen_rate', 3.75));
+
         return (new UserResource($user->load('roles')))->resolve() + [
             'permissions' => $user->permissionCodes(),
             // La organización de la sesión: separa menús de operador (Plataforma) de los
@@ -230,6 +238,8 @@ final class AuthController
                 'enrollment_required' => $required && ! $user->hasMfa(),
             ],
             'password' => ['change_required' => $changeRequired],
+            // Ajustes de visualización que el panel lee del backend (sin hardcodear).
+            'display' => ['exchange_rate' => $exchangeRate],
             // Vista "ver como cliente" activa en esta sesión (el portal la muestra como banner de solo lectura).
             'impersonation' => $user->type === 'staff' ? ImpersonationState::current($request->session()) : null,
             // Vista "entrar a ver el tenant" activa (el panel la muestra como banner de solo lectura).

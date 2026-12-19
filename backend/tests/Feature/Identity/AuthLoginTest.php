@@ -32,6 +32,20 @@ final class AuthLoginTest extends IdentityTestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'user.logged_in', 'entity_id' => $user->id, 'actor_id' => $user->id]);
     }
 
+    public function test_me_exposes_configurable_exchange_rate(): void
+    {
+        $user = $this->makeUser(['support'], self::PASSWORD);
+        $this->actingAs($user);
+
+        // El panel lee la tasa USD↔PEN del backend (no un 3.75 fijo en el código). Por
+        // defecto, el valor de respaldo del ajuste tenancy.public.usd_pen_rate.
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.display.exchange_rate', 3.75);
+
+        // Es configurable: al cambiar el ajuste de la org, me lo refleja.
+        $this->setSetting('tenancy.public.usd_pen_rate', 3.9);
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.display.exchange_rate', 3.9);
+    }
+
     public function test_wrong_password_locks_account_after_max_attempts_with_same_response(): void
     {
         $user = $this->makeUser([], self::PASSWORD);

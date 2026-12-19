@@ -49,6 +49,8 @@ export interface Me extends User {
     enrollment_required: boolean;
   };
   password: { change_required: boolean };
+  /** Ajustes de visualización del backend; exchange_rate es la tasa USD↔PEN configurable (no hardcodeada). */
+  display?: { exchange_rate: number };
   /** Vista "ver como cliente" activa en la sesión (solo staff); null si no hay. */
   impersonation?: { customer_id: string; started_at: number; expires_at: number } | null;
   /** Vista "entrar a ver el tenant" activa (solo lectura): el panel muestra un banner y la org del inquilino. */

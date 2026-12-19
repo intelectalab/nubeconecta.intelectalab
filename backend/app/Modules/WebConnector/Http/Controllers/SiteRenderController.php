@@ -109,11 +109,25 @@ final class SiteRenderController
         $schema = $this->site->schema($version);
         $brand = Brand::query()->withoutGlobalScope('organization')->find($model->brand_id);
 
+        $data = $this->site->withDefaults($content, $schema);
+        $plans = $this->site->sellablePlans($model);
+
+        // En la VISTA PREVIA (no en el sitio publicado) rellenamos las secciones que el
+        // revendedor aún no configuró con ejemplos, para que vea el diseño completo y no
+        // una sección vacía. El sitio público nunca muestra datos de ejemplo: ahí solo va
+        // lo real (planes del catálogo, contacto que el revendedor escribió).
+        if ($preview) {
+            $data = $this->site->withPreviewExamples($data);
+            if ($plans === []) {
+                $plans = $this->site->examplePlans();
+            }
+        }
+
         $html = view('sitio.show', [
             'brandName' => $brand?->name ?? 'Mi sitio',
             'palette' => $brand !== null ? BrandPalette::forBrand($brand) : BrandPalette::vars([]),
-            'data' => $this->site->withDefaults($content, $schema),
-            'plans' => $this->site->sellablePlans($model),
+            'data' => $data,
+            'plans' => $plans,
             'preview' => $preview,
         ])->render();
 

@@ -12,6 +12,7 @@ use App\Modules\WebConnector\Services\SiteTemplateService;
 use App\Shared\Organization\CurrentOrganization;
 use Database\Seeders\SiteTemplateSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -154,6 +155,28 @@ final class MySiteTest extends IdentityTestCase
         $res->assertSee('Plan Básico');     // plan vendible con su nombre público
         $res->assertSee('S/');              // y su precio en soles
         $res->assertDontSee('Plan Oculto'); // el no vendible no aparece
+    }
+
+    public function test_preview_shows_example_plans_and_contact_but_published_hides_them(): void
+    {
+        // Instalación sin productos de catálogo ni contacto escrito: en el sitio real
+        // las secciones "Planes" y "Contacto" van vacías hasta que el revendedor las llene.
+        $install = $this->installFor($this->orgId);
+
+        // Vista previa (firmada): rellena esas secciones con ejemplos para no verse vacías.
+        $previewUrl = URL::temporarySignedRoute('sitio.preview', now()->addMinutes(5), ['install' => $install->id]);
+        $preview = $this->get($previewUrl)->assertOk();
+        $preview->assertSee('Profesional');         // plan de ejemplo
+        $preview->assertSee('contacto@tumarca.pe'); // contacto de ejemplo
+
+        // Publicado: NUNCA muestra datos de ejemplo, solo lo real (aquí, nada).
+        DB::table('site_template_installs')->where('id', $install->id)->update([
+            'published_content' => json_encode(['portada' => ['titulo' => 'Mi hosting']]),
+            'content_published_at' => now(),
+        ]);
+        $published = $this->get('/sitio/ver/'.$install->id)->assertOk();
+        $published->assertDontSee('Profesional');
+        $published->assertDontSee('contacto@tumarca.pe');
     }
 
     /** Inserta categoría+producto+plan+precio+listing vendibles de una marca (patrón de WebConnectorTest). */

@@ -158,7 +158,7 @@ export default function InicioView(_props: ViewProps) {
           meta={
             D.count === 0 ? 'Sin nodos registrados' : (
               <>
-                {D.hot ? <span className="delta-dn">{D.hot} nodos sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodos
+                {D.hot ? <span className="delta-dn">{D.hot} nodo{D.hot === 1 ? '' : 's'} sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodo{D.count === 1 ? '' : 's'}
               </>
             )
           }

@@ -142,6 +142,9 @@ services:
       # Multitenancy: dominio base para subdominios por inquilino (<sub>.<base>).
       # Vacío = resolución por host desactivada. Requiere DNS wildcard + Caddy on-demand.
       HUB_TENANT_BASE_DOMAIN: ${HUB_TENANT_BASE_DOMAIN:-}
+      # Tramo 4: servir el sitio comercial PUBLICADO del inquilino en la raíz de su
+      # host (en vez de redirigir al panel). Requiere el wildcard ya activo. Reversible.
+      HUB_SERVE_TENANT_SITES: ${HUB_SERVE_TENANT_SITES:-}
     secrets: &php-secrets
       - laravel_app_key
       - db_owner_password
