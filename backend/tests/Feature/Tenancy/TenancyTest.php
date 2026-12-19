@@ -248,6 +248,8 @@ final class TenancyTest extends IdentityTestCase
 
         [$admin] = $this->provisionTenant('hosting-exp', 'adminexp@hostingexp.test');
         $tid = $admin->organization_id;
+        // Cuenta ya activa (pagó): el vencimiento de una PRUEBA va por trial_ends_at (RN-TEN-008).
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->update(['status' => 'active', 'activated_at' => now()->subMonth()]);
         // Venció ayer.
         DB::table('organizations')->where('id', $tid)->update([
             'saas_renewal_date' => now()->subDay()->toDateString(), 'saas_status' => 'active', 'status' => 'active',

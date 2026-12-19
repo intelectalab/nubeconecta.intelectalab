@@ -32,8 +32,8 @@ Schedule::job(new GenerateRenewalInvoices, 'billing')->dailyAt('06:00')->onOneSe
 // Cobranza (M-BIL §9): vencidos y avisos de la secuencia (RN-BIL-031), sin recargo por mora (D-04).
 Schedule::job(new RunDunningSequence, 'billing')->dailyAt('07:00')->onOneServer()->withoutOverlapping();
 
-// Multitenancy Fase 3: suspende inquilinos con la suscripción SaaS vencida.
-Schedule::command('tenancy:expire-subscriptions')->dailyAt('02:00')->onOneServer()->withoutOverlapping();
+// Multitenancy: ciclo de vida diario (fin de prueba, mora, suspensión, cancelación y cierre; docs/03 §32).
+Schedule::command('tenancy:run-lifecycle')->dailyAt('02:00')->onOneServer()->withoutOverlapping();
 
 // Dominios: avisa al cliente de dominios próximos a vencer (30/15/7/0 días).
 Schedule::job(new SendDomainExpiryNotices, 'default')->dailyAt('08:00')->onOneServer()->withoutOverlapping();

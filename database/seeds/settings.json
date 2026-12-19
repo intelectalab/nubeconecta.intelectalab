@@ -4375,6 +4375,40 @@
       "unit": "days"
     },
     {
+      "key": "tenancy.suspended_to_cancel_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días en estado suspendido antes de cancelar automáticamente la cuenta del inquilino (docs/03 §32).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
+      "key": "tenancy.offboarding.export_retention_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días tras la cancelación en que el inquilino puede exportar sus datos antes de cerrar la cuenta (RN-TEN-010).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "tenancy.offboarding.purge_after_days",
       "group": "SaaS (plataforma)",
       "description": "Días tras el cierre de una cuenta inquilina en que se borran sus datos (salvo los de conservación legal, exportados).",
