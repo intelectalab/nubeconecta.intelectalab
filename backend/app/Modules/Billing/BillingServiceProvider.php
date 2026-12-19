@@ -19,6 +19,7 @@ use App\Modules\Billing\Listeners\CancelInvoicesFromOrder;
 use App\Modules\Billing\Listeners\CancelRenewalsFromService;
 use App\Modules\Billing\Listeners\DraftInvoiceFromOrder;
 use App\Modules\Billing\Listeners\IssueCreditNoteOnRefund;
+use App\Modules\Billing\Listeners\NotifyOrgOfSale;
 use App\Modules\Billing\Listeners\SendDunningNotice;
 use App\Modules\Billing\Listeners\SendInvoiceIssuedNotice;
 use App\Modules\Billing\Listeners\SendPaymentReceipt;
@@ -26,6 +27,7 @@ use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\CollectionsService;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Billing\Services\PaymentService;
+use App\Shared\Organization\Platform;
 use App\Modules\Billing\Services\ProofStorage;
 use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Orders\Events\OrderCancelled;
@@ -60,11 +62,11 @@ final class BillingServiceProvider extends ServiceProvider
         // Credenciales de Mercado Pago: primero la Bóveda (si el operador las cargó
         // en "Servicios externos"), con respaldo al .env para no cortar el cobro vivo.
         $this->app->bind(CardGatewayConnector::class, function ($app): CardGatewayConnector {
-            $account = ProviderAccount::withoutGlobalScope('organization')
+            $account = Platform::crossOrg(fn () => ProviderAccount::withoutGlobalScope('organization')
                 ->where('connector', 'mercadopago')
                 ->where('connector_enabled', true)
                 ->orderByDesc('last_tested_at')
-                ->first();
+                ->first());
             if ($account !== null) {
                 $creds = $app->make(VaultService::class)->connectorCredentials('provider_account', (string) $account->id);
                 if (is_array($creds) && ! empty($creds['access_token'])) {
@@ -91,6 +93,8 @@ final class BillingServiceProvider extends ServiceProvider
         // Avisos por correo al cliente (M-BIL): factura emitida, pago recibido y cobranza.
         Event::listen(InvoiceIssued::class, SendInvoiceIssuedNotice::class);
         Event::listen(InvoicePaid::class, SendPaymentReceipt::class);
+        // Venta de tienda/checkout pagada → aviso en la campana al personal vendedor ("¡Nueva venta!").
+        Event::listen(InvoicePaid::class, NotifyOrgOfSale::class);
         Event::listen(DunningNoticeDue::class, SendDunningNotice::class);
         RateLimiter::for('card-webhooks', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
         RateLimiter::for('card-confirm', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
