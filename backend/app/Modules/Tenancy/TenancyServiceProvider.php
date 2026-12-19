@@ -35,13 +35,16 @@ final class TenancyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpireSubscriptionsCommand::class, CreateWebTokenCommand::class]);
+            $this->commands([ExpireSubscriptionsCommand::class, \App\Modules\Tenancy\Console\ComputeTenantUsageCommand::class, CreateWebTokenCommand::class]);
         }
 
         $this->loadViewsFrom(__DIR__.'/resources/views', 'tenancy');
 
         // Cobro SaaS (Fase 2): al pagarse la factura de la suscripción, se activa el inquilino.
         Event::listen(InvoicePaid::class, ActivateTenantOnInvoicePaid::class);
+
+        // Aviso de consumo al cruzar el umbral del plan (RN-TEN-011).
+        Event::listen(\App\Modules\Tenancy\Events\TenantUsageWarning::class, \App\Modules\Tenancy\Listeners\NotifyTenantUsageWarning::class);
 
         // Al cancelarse una cuenta se exportan sus datos (RN-TEN-010, Tramo 3).
         Event::listen(TenantCancelled::class, ExportTenantDataOnCancel::class);

@@ -32,6 +32,8 @@ Schedule::job(new GenerateRenewalInvoices, 'billing')->dailyAt('06:00')->onOneSe
 // Cobranza (M-BIL §9): vencidos y avisos de la secuencia (RN-BIL-031), sin recargo por mora (D-04).
 Schedule::job(new RunDunningSequence, 'billing')->dailyAt('07:00')->onOneServer()->withoutOverlapping();
 
+// Multitenancy: consumo diario contra el plan (RN-TEN-011), antes del ciclo de vida.
+Schedule::command('tenancy:compute-usage')->dailyAt('01:30')->onOneServer()->withoutOverlapping();
 // Multitenancy: ciclo de vida diario (fin de prueba, mora, suspensión, cancelación y cierre; docs/03 §32).
 Schedule::command('tenancy:run-lifecycle')->dailyAt('02:00')->onOneServer()->withoutOverlapping();
 

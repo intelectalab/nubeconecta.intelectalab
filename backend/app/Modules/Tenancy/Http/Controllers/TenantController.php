@@ -176,6 +176,8 @@ final class TenantController
             'saas_plan_id' => ['required', 'uuid', Rule::exists('saas_plans', 'id')->where(fn ($q) => $q->where('organization_id', $this->operatorOrgId())->where('status', 'active')->whereNull('deleted_at'))],
         ]);
         $org = $this->tenant($id);
+        // RN-TEN-011: no se baja a un plan cuyo tope es menor que el consumo actual.
+        app(PlanLimits::class)->assertCanChangePlan($org->id, $data['saas_plan_id']);
         $org->update(['saas_plan_id' => $data['saas_plan_id']]);
         // Fuente de verdad del plan: la cuenta canónica (W0). El espejo saas_plan_id ya quedó arriba.
         TenantAccount::query()->where('tenant_organization_id', $org->id)->update(['saas_plan_id' => $data['saas_plan_id']]);

@@ -4358,6 +4358,40 @@
       "unit": "days"
     },
     {
+      "key": "tenancy.usage.warning_percent",
+      "group": "SaaS (plataforma)",
+      "description": "Porcentaje del límite del plan desde el que se avisa al proveedor (RN-TEN-011).",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "percent"
+    },
+    {
+      "key": "tenancy.usage.over_limit_grace_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días para subir de plan o sumar bloques tras superar un límite; pasado el plazo solo se impiden altas nuevas, nunca se borran ni bloquean datos (RN-TEN-011).",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "tenancy.past_due_grace_days",
       "group": "SaaS (plataforma)",
       "description": "Días en estado de mora (past_due) antes de suspender automáticamente la cuenta del inquilino (RN-TEN-009).",
