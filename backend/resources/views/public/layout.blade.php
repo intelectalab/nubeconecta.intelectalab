@@ -11,11 +11,51 @@
     <link rel="mask-icon" href="/favicon.svg" color="#0056b2">
     <meta name="theme-color" content="#0056b2">
 
+    {{-- Canonical autorreferenciado (host www; apex 301→www) --}}
+    <link rel="canonical" href="{{ url()->current() }}">
+
     {{-- Open Graph --}}
     <meta property="og:type" content="website">
     <meta property="og:title" content="@yield('title', 'NubeConecta')">
     <meta property="og:description" content="@yield('meta_description', 'Vende hosting, dominios y cloud con tu propia marca.')">
     <meta property="og:site_name" content="NubeConecta">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:locale" content="es_PE">
+    <meta property="og:image" content="{{ url('/img/logo-nubeconecta.png') }}">
+
+    {{-- Twitter Card --}}
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="@yield('title', 'NubeConecta')">
+    <meta name="twitter:description" content="@yield('meta_description', 'Vende hosting, dominios y cloud con tu propia marca.')">
+    <meta name="twitter:image" content="{{ url('/img/logo-nubeconecta.png') }}">
+
+    {{-- Datos estructurados Organization + WebSite (JSON-LD). Se genera con json_encode para
+         no colisionar con las directivas @ de Blade; Googlebot lo lee aunque la CSP sea estricta
+         (no es script ejecutable). --}}
+    @php
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'Organization',
+                    '@id' => url('/') . '#organization',
+                    'name' => 'NubeConecta',
+                    'url' => url('/'),
+                    'logo' => url('/img/logo-nubeconecta.png'),
+                    'description' => 'Plataforma de marca blanca para vender hosting, dominios y cloud con tu propia marca: catálogo, facturación electrónica SUNAT, cobranza, portal del cliente y soporte.',
+                ],
+                [
+                    '@type' => 'WebSite',
+                    '@id' => url('/') . '#website',
+                    'name' => 'NubeConecta',
+                    'url' => url('/'),
+                    'inLanguage' => 'es',
+                    'publisher' => ['@id' => url('/') . '#organization'],
+                ],
+            ],
+        ];
+    @endphp
+    <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 
     {{-- Fuentes (TODO F4: self-host por rendimiento/privacidad) --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
