@@ -59,6 +59,7 @@ export * from './mail';
 export * from './tenancy';
 export * from './vault';
 export * from './blog';
+export * from './automation';
 export * from './serviceMap';
 export * from './automation';
 

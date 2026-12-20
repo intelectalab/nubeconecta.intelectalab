@@ -11,7 +11,7 @@ export type RouteId =
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
-  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
+  | 'migraciones' | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -73,6 +73,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
+  migraciones: { t: 'Migración desde otros sistemas', g: 'Configuración', ic: 'file' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },
@@ -138,6 +139,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   tenant: 'tenancy.tenant.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
   'mi-dominios': 'tenancy.tenant_domain.view',
+  migraciones: 'automation.external_migration.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
   'acceso-portal': 'settings.setting.view',
@@ -192,6 +194,9 @@ export const OPERATOR_HIDDEN = new Set<RouteId>([
   'wp', 'blog',
   // El operador no tiene clientes de portal (eso es de cada inquilino): oculta el diseño del login del portal.
   'acceso-portal',
+  // La migración desde otros sistemas trae clientes/servicios/dominios/facturas de hosting:
+  // es para el inquilino que llega de otro panel, no para el operador SaaS.
+  'migraciones',
 ]);
 
 /**
