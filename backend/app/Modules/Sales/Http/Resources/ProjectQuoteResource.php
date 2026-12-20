@@ -45,6 +45,9 @@ final class ProjectQuoteResource extends JsonResource
                     'hours' => $i->hours === null ? null : (string) $i->hours, 'sort_order' => $i->sort_order,
                 ])->values()->all() : [],
             ])->values()->all(),
+            'clauses' => ($version->relationLoaded('clauses') ? $version->clauses : collect())->map(fn ($c): array => [
+                'id' => $c->id, 'kind' => $c->kind, 'body' => $c->body, 'sort_order' => $c->sort_order, 'proposal_clause_id' => $c->proposal_clause_id,
+            ])->values()->all(),
             'total_minor' => $total,
             'conditional_subtotal_minor' => $conditional,
             'committed_subtotal_minor' => $total - $conditional,

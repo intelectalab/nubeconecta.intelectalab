@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 676,
+  "count": 680,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -5259,6 +5259,46 @@
       "entity": "pipeline_stage",
       "action": "view",
       "description": "Ver etapas del embudo",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "sales.proposal_clause.create",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "create",
+      "description": "Crear condiciones en la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.delete",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "delete",
+      "description": "Eliminar condiciones de la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.update",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "update",
+      "description": "Editar condiciones de la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.view",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "view",
+      "description": "Ver la biblioteca de condiciones de propuestas",
       "scope": "staff",
       "operations": 2
     },

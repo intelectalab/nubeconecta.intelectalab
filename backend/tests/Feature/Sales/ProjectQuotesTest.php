@@ -307,4 +307,63 @@ final class ProjectQuotesTest extends IdentityTestCase
         $this->actAs($admin);
         $this->assertProblem($this->getJson('/api/v1/admin/project-quotes'), 403, 'feature_not_in_plan');
     }
+
+    /** @return list<array<string, mixed>> */
+    private function clausesFromLibrary(): array
+    {
+        $a = $this->postJson('/api/v1/admin/proposal-clauses', ['kind' => 'excludes', 'body' => 'Texto original de exclusión.'])->assertCreated()->json('data');
+        $b = $this->postJson('/api/v1/admin/proposal-clauses', ['kind' => 'condition', 'body' => 'Cada fase se factura al aceptarse.'])->assertCreated()->json('data');
+
+        return [
+            ['kind' => $a['kind'], 'body' => $a['body'], 'proposal_clause_id' => $a['id']],
+            ['kind' => $b['kind'], 'body' => $b['body'], 'proposal_clause_id' => $b['id']],
+        ];
+    }
+
+    public function test_clauses_are_an_immutable_copy_of_the_library(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAs($admin);
+        $clauses = $this->clausesFromLibrary();
+        $quote = $this->createProject($this->party(), ['clauses' => $clauses]);
+        $this->assertCount(2, $quote['current_version_data']['clauses']);
+        $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/send', ['version' => $quote['version']])->assertOk();
+
+        // Editar la biblioteca no cambia la propuesta enviada.
+        $this->patchJson('/api/v1/admin/proposal-clauses/'.$clauses[0]['proposal_clause_id'], ['body' => 'Texto CAMBIADO en la biblioteca.'])->assertOk();
+        $html = $this->get('/api/v1/admin/project-quotes/'.$quote['id'].'/document')->assertOk()->getContent();
+        $this->assertStringContainsString('Texto original de exclusión.', $html);
+        $this->assertStringNotContainsString('CAMBIADO', $html);
+        $this->assertStringContainsString('No incluye', $html);
+        $this->assertStringContainsString('Condiciones', $html);
+        $this->get('/api/v1/admin/project-quotes/'.$quote['id'].'/document?format=pdf')->assertOk();
+        $this->assertSame(['Texto original de exclusión.', 'Cada fase se factura al aceptarse.'], DB::table('quote_clauses')->orderBy('sort_order')->pluck('body')->all());
+
+        // Borrarla de la biblioteca tampoco rompe la versión: solo pierde el rastro.
+        $this->deleteJson('/api/v1/admin/proposal-clauses/'.$clauses[0]['proposal_clause_id'])->assertNoContent();
+        $this->assertSame(2, DB::table('quote_clauses')->count());
+        $this->assertSame(1, DB::table('quote_clauses')->whereNull('proposal_clause_id')->count());
+        $this->assertStringContainsString('Texto original de exclusión.', $this->get('/api/v1/admin/project-quotes/'.$quote['id'].'/document')->getContent());
+        $this->getJson('/api/v1/admin/project-quotes/'.$quote['id'])->assertOk()->assertJsonCount(2, 'data.current_version_data.clauses');
+    }
+
+    public function test_clauses_are_optional_validated_and_carried_to_new_versions(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAs($admin);
+        $party = $this->party();
+        $this->assertSame([], $this->createProject($party)['current_version_data']['clauses']);
+        $this->assertProblem($this->postJson('/api/v1/admin/project-quotes', $this->payload($party, ['clauses' => [['kind' => 'warranty', 'body' => 'x']]]), $this->key()), 422, 'validation_failed');
+
+        $quote = $this->createProject($party, ['clauses' => $this->clausesFromLibrary()]);
+        // PATCH sin `clauses`: se arrastran a la versión 2.
+        $v2 = $this->patchJson('/api/v1/admin/project-quotes/'.$quote['id'], ['version' => $quote['version'], 'project_name' => 'Otro'])->assertOk()->json('data');
+        $this->assertSame(2, $v2['current_version']);
+        $this->assertSame(array_column($quote['current_version_data']['clauses'], 'body'), array_column($v2['current_version_data']['clauses'], 'body'));
+        $this->assertSame(4, DB::table('quote_clauses')->count());
+        // PATCH con `clauses`: reemplaza solo en la versión nueva.
+        $v3 = $this->patchJson('/api/v1/admin/project-quotes/'.$quote['id'], ['version' => $v2['version'], 'clauses' => [['kind' => 'assumption', 'body' => 'Única.']]])->assertOk()->json('data');
+        $this->assertSame(['Única.'], array_column($v3['current_version_data']['clauses'], 'body'));
+        $this->assertSame(5, DB::table('quote_clauses')->count());
+    }
 }

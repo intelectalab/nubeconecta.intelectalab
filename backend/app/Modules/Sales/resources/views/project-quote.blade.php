@@ -201,6 +201,22 @@
         </div>
     @endforeach
 
+    @php
+        $clauseTitles = ['includes' => 'Incluye', 'excludes' => 'No incluye', 'assumption' => 'Supuestos', 'clarification' => 'Aclaraciones', 'condition' => 'Condiciones'];
+    @endphp
+    @foreach ($clauseTitles as $clauseKind => $clauseTitle)
+        @if (! empty($doc['clauses'][$clauseKind]))
+            <div class="terms">
+                <h4>{{ $clauseTitle }}</h4>
+                <ul>
+                    @foreach ($doc['clauses'][$clauseKind] as $clauseBody)
+                        <li>{{ $clauseBody }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+    @endforeach
+
     @if ($doc['terms'])
         <div class="terms">
             <h4>Términos y condiciones</h4>

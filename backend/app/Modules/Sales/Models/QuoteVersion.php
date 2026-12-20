@@ -31,6 +31,11 @@ class QuoteVersion extends Model
         return $this->hasMany(QuoteItem::class, 'quote_version_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    public function clauses(): HasMany
+    {
+        return $this->hasMany(QuoteClause::class, 'quote_version_id')->orderBy('sort_order')->orderBy('id');
+    }
+
     public function phases(): HasMany
     {
         return $this->hasMany(QuotePhase::class, 'quote_version_id')->orderBy('sort_order')->orderBy('id');

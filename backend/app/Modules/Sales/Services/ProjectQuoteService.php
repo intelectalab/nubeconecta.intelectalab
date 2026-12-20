@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Services;
 
 use App\Modules\Sales\Models\Quote;
+use App\Modules\Sales\Models\ProposalClause;
+use App\Modules\Sales\Models\QuoteClause;
 use App\Modules\Sales\Models\QuotePhase;
 use App\Modules\Sales\Models\QuotePhaseItem;
 use App\Modules\Sales\Models\QuoteVersion;
@@ -28,7 +30,7 @@ class ProjectQuoteService extends QuoteService
     {
         $rules = array_filter(parent::rules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
 
-        return $rules + $this->headerRules() + $this->catalogProhibitions() + ['phases' => ['required', 'array', 'min:1', 'max:30']] + $this->phaseRules();
+        return $rules + $this->headerRules() + $this->catalogProhibitions() + ['phases' => ['required', 'array', 'min:1', 'max:30']] + $this->phaseRules() + $this->clauseRules();
     }
 
     public function updateRules(): array
@@ -36,7 +38,7 @@ class ProjectQuoteService extends QuoteService
         $rules = array_filter(parent::updateRules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
         $rules['phases'] = ['sometimes', 'array', 'min:1', 'max:30'];
 
-        return $rules + $this->headerRules(true) + $this->catalogProhibitions() + $this->phaseRules();
+        return $rules + $this->headerRules(true) + $this->catalogProhibitions() + $this->phaseRules() + $this->clauseRules();
     }
 
     /** @return array<string, mixed> */
@@ -59,6 +61,18 @@ class ProjectQuoteService extends QuoteService
         return [
             'items' => ['prohibited'], 'product_id' => ['prohibited'], 'plan_id' => ['prohibited'],
             'phases.*.product_id' => ['prohibited'], 'phases.*.plan_id' => ['prohibited'],
+        ];
+    }
+
+    /** Condiciones copiadas a la propuesta (RN-SAL-015); `proposal_clause_id` es solo rastro del origen. @return array<string, mixed> */
+    private function clauseRules(): array
+    {
+        return [
+            'clauses' => ['sometimes', 'array', 'max:200'],
+            'clauses.*.kind' => ['required', Rule::in(ProposalClause::KINDS)],
+            'clauses.*.body' => ['required', 'string', 'min:1', 'max:5000'],
+            'clauses.*.sort_order' => ['sometimes', 'integer', 'min:0'],
+            'clauses.*.proposal_clause_id' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 
@@ -97,6 +111,7 @@ class ProjectQuoteService extends QuoteService
             ])->save();
             $version = $this->createProjectVersion($quote, 1, $data, $total);
             $this->createPhases($version, $phases);
+            $this->createClauses($version, array_values($data['clauses'] ?? []));
             $this->audit->record('quote.created', 'quote', $quote->id, null, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
 
             return $this->loaded($quote);
@@ -119,7 +134,7 @@ class ProjectQuoteService extends QuoteService
             $leadId = array_key_exists('lead_id', $data) ? $data['lead_id'] : $quote->lead_id;
             $this->assertParty($customerId, $leadId);
 
-            $previous = $quote->currentVersion()->with('phases.items')->first();
+            $previous = $quote->currentVersion()->with(['phases.items', 'clauses'])->first();
             $before = $quote->attributesToArray() + ['current_version_data' => $previous?->attributesToArray()];
             $phases = array_values($data['phases'] ?? $this->phasesAsInput($previous));
             if ($phases === []) {
@@ -140,6 +155,7 @@ class ProjectQuoteService extends QuoteService
             }
             $version = $this->createProjectVersion($quote, $quote->current_version, $data + $carry, $total);
             $this->createPhases($version, $phases);
+            $this->createClauses($version, array_values($data['clauses'] ?? $this->clausesAsInput($previous)));
             $this->audit->record('quote.updated', 'quote', $quote->id, $before, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
 
             return $this->loaded($quote);
@@ -148,7 +164,7 @@ class ProjectQuoteService extends QuoteService
 
     public function document(Quote $quote): array
     {
-        $quote->loadMissing(['currentVersion.phases.items']);
+        $quote->loadMissing(['currentVersion.phases.items', 'currentVersion.clauses']);
         $version = $quote->currentVersion;
         $doc = parent::document($quote);
 
@@ -168,6 +184,9 @@ class ProjectQuoteService extends QuoteService
             'issued_on' => $version?->issued_on?->toDateString(), 'revised_on' => $version?->revised_on?->toDateString(),
         ];
         $doc['phases'] = $phases;
+        $doc['clauses'] = ($version?->clauses ?? collect())->groupBy('kind')->map(
+            fn ($rows): array => $rows->map(fn (QuoteClause $c): string => $c->body)->values()->all(),
+        )->all();
         $doc['conditional_subtotal_minor'] = $conditional;
         $doc['committed_subtotal_minor'] = $doc['total_minor'] - $conditional;
         $doc['total_weeks_min'] = $this->sumWeeks($phases, 'min_weeks');
@@ -179,7 +198,7 @@ class ProjectQuoteService extends QuoteService
 
     protected function loaded(Quote $quote): Quote
     {
-        return parent::loaded($quote)->load(['currentVersion.phases.items']);
+        return parent::loaded($quote)->load(['currentVersion.phases.items', 'currentVersion.clauses']);
     }
 
     /** @param list<array<string, mixed>> $phases */
@@ -244,6 +263,26 @@ class ProjectQuoteService extends QuoteService
                 ])->save();
             }
         }
+    }
+
+    /** @param list<array<string, mixed>> $clauses */
+    private function createClauses(QuoteVersion $version, array $clauses): void
+    {
+        foreach ($clauses as $i => $data) {
+            $row = new QuoteClause;
+            $row->forceFill([
+                'quote_version_id' => $version->id, 'proposal_clause_id' => $data['proposal_clause_id'] ?? null,
+                'kind' => $data['kind'], 'body' => $data['body'], 'sort_order' => $data['sort_order'] ?? $i,
+            ])->save();
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function clausesAsInput(?QuoteVersion $version): array
+    {
+        return ($version?->clauses ?? collect())->map(fn (QuoteClause $c): array => [
+            'kind' => $c->kind, 'body' => $c->body, 'sort_order' => $c->sort_order, 'proposal_clause_id' => $c->proposal_clause_id,
+        ])->values()->all();
     }
 
     /** @return list<array<string, mixed>> */

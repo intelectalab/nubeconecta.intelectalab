@@ -2359,6 +2359,37 @@ CREATE TABLE quote_phase_items (
 CREATE INDEX ON quote_phase_items (organization_id, quote_phase_id);
 COMMENT ON TABLE quote_phase_items IS 'Alcance detallado de una fase: componente, actividades y horas.';
 
+CREATE TABLE proposal_clauses (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id uuid NOT NULL REFERENCES organizations(id),
+    kind            text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    title           text NULL,
+    body            text NOT NULL,
+    tags            text[] NOT NULL DEFAULT '{}',
+    is_active       boolean NOT NULL DEFAULT true,
+    sort_order      integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON proposal_clauses (organization_id, kind);
+COMMENT ON TABLE proposal_clauses IS 'Biblioteca editable de condiciones de propuestas (incluye, no incluye, supuestos, aclaraciones, condiciones). Editarla no cambia propuestas ya creadas (RN-SAL-015).';
+
+CREATE TABLE quote_clauses (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id   uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    proposal_clause_id uuid NULL REFERENCES proposal_clauses(id) ON DELETE SET NULL,   -- solo rastro del origen; es una copia, no una referencia viva
+    kind               text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    body               text NOT NULL,
+    sort_order         integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_clauses (organization_id, quote_version_id);
+COMMENT ON TABLE quote_clauses IS 'Condiciones copiadas a una versión de propuesta (RN-SAL-015): inmutables aunque la biblioteca cambie o se borre.';
+
 -- ===== Módulo Contracts (CTR) =====
 
 CREATE TABLE contract_templates (
