@@ -26,6 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -200,6 +201,7 @@ final class PaymentService
             $invoices = $this->lockInvoices($payment->allocations()->pluck('invoice_id')->all());
             foreach ($invoices as $invoice) {
                 $this->recalculate($invoice);
+                $this->reconcileCreditNoteExcess($invoice);
             }
             $this->audit->record('payment.voided', 'payment', $payment->id, $before, $payment->refresh()->attributesToArray(),
                 ['reason' => $reason, 'reverted' => $payment->allocations()->get(['invoice_id', 'amount_minor'])->toArray()], $payment->customer_id);
@@ -268,6 +270,7 @@ final class PaymentService
                 $payment->forceFill(['status' => 'refunded', 'refunded_at' => now(), 'refund_authorized_by' => $refund->authorized_by])->save();
                 foreach ($this->lockInvoices($payment->allocations()->pluck('invoice_id')->all()) as $invoice) {
                     $this->recalculate($invoice);
+                    $this->reconcileCreditNoteExcess($invoice);
                 }
                 $this->audit->record('payment.refunded', 'payment', $payment->id, $pBefore, $payment->refresh()->attributesToArray(),
                     ['refund_id' => $refund->id, 'amount_minor' => $refund->amount_minor], $payment->customer_id);
@@ -322,6 +325,53 @@ final class PaymentService
         }
 
         return false;
+    }
+
+    /**
+     * Tras revertir un pago (anulación o reembolso), el saldo a favor que una nota de
+     * crédito dejó sobre este comprobante deja de estar justificado en la parte que
+     * sostenía el pago revertido: si no, el cliente conservaría el saldo a favor Y
+     * recuperaría el pago (doble beneficio). Se consume ese excedente con un asiento
+     * `debit` en `credit_balances` hasta dejar solo lo que la nota de crédito aún
+     * excede al comprobante (`pagos_validados + notas_vigentes − total`), nunca < 0.
+     * Requiere el comprobante ya bloqueado (se llama tras `recalculate`).
+     */
+    private function reconcileCreditNoteExcess(Invoice $invoice): void
+    {
+        $recorded = (int) DB::table('credit_balances')
+            ->where('invoice_id', $invoice->id)
+            ->where('source_type', 'credit_note')
+            ->selectRaw("coalesce(sum(case when direction = 'credit' then amount_minor else -amount_minor end), 0) as net")
+            ->value('net');
+        if ($recorded <= 0) {
+            return;
+        }
+        $paid = (int) PaymentAllocation::query()->where('invoice_id', $invoice->id)
+            ->whereHas('payment', fn ($q) => $q->where('status', 'validated'))->sum('amount_minor');
+        $credited = (int) Invoice::query()->where('references_invoice_id', $invoice->id)->where('type', 'credit_note')
+            ->where('status', '!=', 'void')->sum('total_minor');
+        $stillJustified = max(0, $paid + $credited - $invoice->total_minor);
+        $reverse = $recorded - $stillJustified;
+        if ($reverse <= 0) {
+            return;
+        }
+        DB::table('credit_balances')->insert([
+            'id' => (string) Str::uuid7(),
+            'organization_id' => $invoice->organization_id,
+            'customer_id' => $invoice->customer_id,
+            'direction' => 'debit',
+            'amount_minor' => $reverse,
+            'currency' => trim((string) $invoice->currency),
+            'source_type' => 'credit_note',
+            'source_id' => $invoice->id,
+            'invoice_id' => $invoice->id,
+            'notes' => 'Reverso de saldo a favor por anulación o reembolso del pago del comprobante '.$invoice->fullNumber(),
+            'created_by' => Auth::id(),
+            'updated_by' => Auth::id(),
+        ]);
+        $this->audit->record('credit_balance.reversed', 'invoice', $invoice->id, null,
+            ['amount_minor' => $reverse, 'currency' => trim((string) $invoice->currency), 'reason' => 'payment_reversed'],
+            ['invoice_id' => $invoice->id], $invoice->customer_id);
     }
 
     /**

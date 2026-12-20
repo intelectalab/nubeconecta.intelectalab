@@ -75,13 +75,24 @@ final class InboundMailTest extends IdentityTestCase
         $this->assertStringContainsString('mi sitio no carga', $message->body);
     }
 
-    public function test_reply_with_ticket_number_in_subject_appends_and_reopens(): void
+    public function test_verified_contact_reply_appends_and_reopens(): void
     {
-        $ticketId = $this->postJson('/api/v1/admin/tickets', ['brand_id' => $this->brand, 'channel' => 'email', 'subject' => 'Caso previo'])->assertCreated()->json('data.id');
+        // Cliente + contacto conocido (se empareja por correo).
+        $customerId = $this->postJson('/api/v1/admin/customers', [
+            'type' => 'company', 'legal_name' => 'Cliente Conocido SAC', 'tax_id_type' => 'ruc', 'tax_id' => '20100070970',
+            'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $this->brand,
+        ])->assertCreated()->json('data.id');
+        $contact = new Contact(['name' => 'Juan Cliente', 'email' => 'juan@conocido.test', 'roles' => ['technical']]);
+        $contact->customer_id = $customerId;
+        $contact->save();
+
+        // Abre su ticket por correo y lo cerramos.
+        $ticketId = $this->inbound(['from_email' => 'juan@conocido.test'])->assertOk()->json('ticket_id');
         $number = Ticket::query()->findOrFail($ticketId)->number;
         Ticket::query()->whereKey($ticketId)->update(['status' => 'closed', 'resolved_at' => now(), 'closed_at' => now()]);
 
-        $res = $this->inbound(['subject' => 'Re: Respuesta a su ticket '.$number.' — sigue sin funcionar'])
+        // La respuesta del MISMO contacto sí se adjunta como mensaje del cliente y reabre el ticket.
+        $res = $this->inbound(['from_email' => 'juan@conocido.test', 'subject' => 'Re: su ticket '.$number.' — sigue sin funcionar'])
             ->assertOk()
             ->assertJsonPath('status', 'appended')
             ->assertJsonPath('number', $number);
@@ -91,7 +102,66 @@ final class InboundMailTest extends IdentityTestCase
         $this->assertSame('reopened', $ticket->status);
         $this->assertSame(1, $ticket->reopened_count);
         $this->assertNotNull($ticket->last_customer_activity_at);
-        $this->assertSame(1, TicketMessage::query()->where('ticket_id', $ticketId)->where('author_type', 'customer')->count());
+        $this->assertSame(2, TicketMessage::query()->where('ticket_id', $ticketId)->where('author_type', 'customer')->count());
+    }
+
+    public function test_unverified_sender_with_ticket_number_does_not_inject_and_opens_new_ticket(): void
+    {
+        // Ticket de agente (sin cliente ni contacto), cerrado.
+        $ticketId = $this->postJson('/api/v1/admin/tickets', ['brand_id' => $this->brand, 'channel' => 'email', 'subject' => 'Caso previo'])->assertCreated()->json('data.id');
+        $number = Ticket::query()->findOrFail($ticketId)->number;
+        Ticket::query()->whereKey($ticketId)->update(['status' => 'closed', 'resolved_at' => now(), 'closed_at' => now()]);
+
+        // Un remitente desconocido que cita el número (correlativo adivinable) NO se inyecta ni lo
+        // reabre: abre un ticket nuevo —sin vincular— que anota el número citado para revisión.
+        $res = $this->inbound(['subject' => 'Re: Respuesta a su ticket '.$number.' — sigue sin funcionar'])
+            ->assertOk()
+            ->assertJsonPath('status', 'created');
+        $this->assertNotSame($ticketId, $res->json('ticket_id'));
+
+        $original = Ticket::query()->findOrFail($ticketId);
+        $this->assertSame('closed', $original->status);
+        $this->assertSame(0, $original->reopened_count);
+        $this->assertSame(0, TicketMessage::query()->where('ticket_id', $ticketId)->count());
+
+        $nuevo = Ticket::query()->findOrFail($res->json('ticket_id'));
+        $this->assertSame($number, $nuevo->custom['inbound_referenced_ticket'] ?? null);
+        $this->assertSame(1, TicketMessage::query()->where('ticket_id', $nuevo->id)->where('author_type', 'customer')->count());
+    }
+
+    public function test_known_contact_cannot_inject_into_another_customers_ticket(): void
+    {
+        // Cliente A con su ticket abierto por correo.
+        $a = $this->postJson('/api/v1/admin/customers', [
+            'type' => 'company', 'legal_name' => 'Cliente A SAC', 'tax_id_type' => 'ruc', 'tax_id' => '20100070970',
+            'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $this->brand,
+        ])->assertCreated()->json('data.id');
+        $ca = new Contact(['name' => 'Ana A', 'email' => 'ana@a.test', 'roles' => ['technical']]);
+        $ca->customer_id = $a;
+        $ca->save();
+        $ticketA = $this->inbound(['from_email' => 'ana@a.test'])->assertOk()->json('ticket_id');
+        $number = Ticket::query()->findOrFail($ticketA)->number;
+
+        // Cliente B con su contacto (otro cliente distinto).
+        $b = $this->postJson('/api/v1/admin/customers', [
+            'type' => 'individual', 'legal_name' => 'Beto B', 'tax_id_type' => 'dni', 'tax_id' => '45600011',
+            'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $this->brand,
+        ])->assertCreated()->json('data.id');
+        $cb = new Contact(['name' => 'Beto B', 'email' => 'beto@b.test', 'roles' => ['technical']]);
+        $cb->customer_id = $b;
+        $cb->save();
+
+        // Beto, contacto de OTRO cliente, cita el número del ticket de Ana: no se inyecta;
+        // abre su propio ticket (vinculado a su cliente).
+        $res = $this->inbound(['from_email' => 'beto@b.test', 'subject' => 'Re: ticket '.$number])
+            ->assertOk()
+            ->assertJsonPath('status', 'created');
+        $this->assertNotSame($ticketA, $res->json('ticket_id'));
+
+        // El ticket de Ana no recibe el mensaje de Beto (sigue con su único mensaje del cliente);
+        // el ticket nuevo es del cliente de Beto.
+        $this->assertSame(1, TicketMessage::query()->where('ticket_id', $ticketA)->where('author_type', 'customer')->count());
+        $this->assertSame($b, Ticket::query()->findOrFail($res->json('ticket_id'))->customer_id);
     }
 
     public function test_duplicate_message_id_is_ignored(): void
