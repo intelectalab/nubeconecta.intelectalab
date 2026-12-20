@@ -11,6 +11,7 @@ use App\Modules\Billing\Console\GenerateRenewalsCommand;
 use App\Modules\Billing\Console\RunDunningCommand;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Billing\Contracts\EInvoiceConnector;
+use App\Modules\Billing\Contracts\MilestoneInvoicer;
 use App\Modules\Billing\Events\DunningNoticeDue;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\InvoicePaid;
@@ -26,6 +27,7 @@ use App\Modules\Billing\Listeners\SendPaymentReceipt;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\CollectionsService;
 use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Billing\Services\MilestoneInvoiceService;
 use App\Modules\Billing\Services\PaymentService;
 use App\Shared\Organization\Platform;
 use App\Modules\Billing\Services\ProofStorage;
@@ -55,6 +57,7 @@ final class BillingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(InvoiceService::class);
+        $this->app->scoped(MilestoneInvoicer::class, MilestoneInvoiceService::class);
         $this->app->scoped(PaymentService::class);
         $this->app->scoped(CollectionsService::class);
         $this->app->scoped(ProofStorage::class);

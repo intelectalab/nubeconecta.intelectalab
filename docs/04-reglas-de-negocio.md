@@ -206,7 +206,7 @@ Cada regla tiene un identificador estable `RN-<CÓDIGO>-NNN` con el código cort
 | ID | Regla | Origen | Cómo se prueba |
 |---|---|---|---|
 | RN-WRK-001 | Una fase condicionada (`on_trigger`) u opcional solo se activa con motivo escrito (la condición que se cumplió o la decisión del cliente) y queda en auditoría; una fase que no se ejecutará se descarta con motivo. | §30 | E: activar sin motivo → 422 (CHECK). |
-| RN-WRK-002 | Un hito pasa a `delivered` al entregarse al cliente y a `accepted` solo con el acta de aceptación firmada adjunta. | §30 | E: aceptar sin acta → 422 (CHECK). |
+| RN-WRK-002 | Un hito pasa a `delivered` al entregarse al cliente y a `accepted` solo con el acta de aceptación firmada adjunta. | §30 | E: aceptar sin acta → 422 (CHECK). Un hito se entrega antes de aceptarse (`active → delivered → accepted`; otro orden → 409). |
 | RN-WRK-003 | Al aceptarse un hito con monto, se emite su factura (cargo único, "Fase N: nombre") y se guarda en el hito; un reintento no emite otra. Las fases pendientes o descartadas nunca se facturan. | §7, §10, §30 | I: aceptar dos veces el mismo hito → una sola factura. |
 | RN-WRK-004 | Al aceptarse un hito, su soporte posterior corre hasta `accepted_at` + `support_days_per_phase` de la propuesta; cuando todos los hitos están aceptados o descartados, el proyecto se completa y su soporte de salida en vivo corre `golive_support_months`. Un ticket del cliente dentro de esos plazos se marca "soporte incluido"; fuera de ellos, "fuera de soporte" para cotizarlo aparte. | §30 | U: fase aceptada el 1 con 7 días → soporte hasta el 8. |
 

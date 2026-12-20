@@ -359,7 +359,8 @@
         "services.service.suspend",
         "services.service.terminate",
         "providers.provider_account.approve",
-        "work.task.approve"
+        "work.task.approve",
+        "work.work_milestone.accept"
       ],
       "restrictions": [
         {

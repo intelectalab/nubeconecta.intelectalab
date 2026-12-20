@@ -28505,7 +28505,7 @@ paths:
       - Work (WRK)
       operationId: acceptWorkMilestone
       summary: Registrar la aceptación del hito con su acta y facturarlo
-      description: 'Exige el acta firmada; emite la factura del hito por su monto y fija el fin del soporte de la fase (RN-WRK-012).'
+      description: 'Solo desde `delivered`. Exige el acta firmada (RN-WRK-002); emite la factura del hito por su monto con el contrato de Billing, una sola vez aunque se repita la aceptación (RN-WRK-003), y fija el fin del soporte de la fase (RN-WRK-004).'
       x-permission: work.work_milestone.accept
       x-module: WRK
       parameters:
@@ -56285,6 +56285,9 @@ components:
       properties:
         reason:
           type: string
+        version:
+          type: integer
+          description: Versión vista del hito (opcional); si no coincide responde 409.
     WorkMilestoneAcceptInput:
       type: object
       description: Aceptación del hito por el cliente.
@@ -56296,6 +56299,9 @@ components:
         accepted_at:
           type: string
           format: date-time
+        version:
+          type: integer
+          description: Versión vista del hito (opcional); si no coincide responde 409.
       required:
       - acceptance_file_id
     QuoteCollection:

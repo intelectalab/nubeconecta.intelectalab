@@ -32,6 +32,7 @@ final class MilestonePlanner implements ProjectMilestonePlanner
             $project->forceFill([
                 'code' => $plan['code'], 'name' => $plan['name'], 'customer_id' => $plan['customer_id'], 'owner_id' => $plan['owner_id'],
                 'quote_id' => $plan['quote_id'], 'status' => 'active', 'hours_budget' => $hours > 0 ? $hours : null,
+                'support_days_per_phase' => $plan['support_days_per_phase'] ?? null, 'golive_support_months' => $plan['golive_support_months'] ?? null,
             ])->save();
 
             $firstAlways = null;

@@ -3367,6 +3367,8 @@ CREATE TABLE work_projects (
     hours_budget    numeric(8,2) NULL CHECK (hours_budget >= 0),
     quote_id          uuid NULL REFERENCES quotes(id),   -- propuesta de proyecto de la que nace (RN-SAL-014)
     golive_support_until date NULL,   -- fin del soporte tras la salida en vivo (RN-WRK-004)
+    support_days_per_phase integer NULL CHECK (support_days_per_phase >= 0),   -- RN-WRK-004: días de soporte por fase aceptada (copiados de la propuesta)
+    golive_support_months  integer NULL CHECK (golive_support_months >= 0),   -- RN-WRK-004: meses de soporte tras la salida en vivo
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,

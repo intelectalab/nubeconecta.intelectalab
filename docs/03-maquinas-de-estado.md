@@ -1096,7 +1096,37 @@ stateDiagram-v2
 
 ---
 
-## 37. Flujos de negocio A a W
+## 37. `work_milestones.status`
+
+Estados: `pending`, `active`, `delivered`, `accepted`, `skipped`. Finales: `accepted`, `skipped`.
+
+Hito de un proyecto a medida, uno por fase de la propuesta aceptada (WRK, docs/00 §30, RN-WRK-001 a RN-WRK-004). La primera fase `always` nace `active`; las demás, `pending`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending : propuesta aceptada
+    [*] --> active : primera fase "always"
+    pending --> active : activar (con motivo si no es "always")
+    pending --> skipped : descartar con motivo
+    active --> skipped : descartar con motivo
+    active --> delivered : entregar al cliente
+    delivered --> accepted : aceptar con acta y facturar
+    accepted --> [*]
+    skipped --> [*]
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Evento emitido | Efectos |
+|---|---|---|---|---|---|---|
+| pending | active | `POST /admin/work-milestones/{id}/activate` | `work.work_milestone.update` | Fase `on_trigger` u `optional`: motivo escrito (`activation_reason`, RN-WRK-001) | `WorkMilestoneActivated` | `activated_at` |
+| pending / active | skipped | `POST /admin/work-milestones/{id}/skip` | `work.work_milestone.update` | Motivo escrito (`skipped_reason`) | `WorkMilestoneSkipped` | Nunca se factura; si ya no queda ningún hito abierto, el proyecto pasa a `completed` |
+| active | delivered | `POST /admin/work-milestones/{id}/deliver` | `work.work_milestone.update` | — | `WorkMilestoneDelivered` | `delivered_at` |
+| delivered | accepted | `POST /admin/work-milestones/{id}/accept` | `work.work_milestone.accept` (no `support`) | Acta firmada existente (`acceptance_file_id`, RN-WRK-002); proyecto con cliente y hito con moneda si el monto es mayor que cero | `WorkMilestoneAccepted` | Factura del hito por el contrato `Billing/Contracts/MilestoneInvoicer` (una por hito, `invoice_id`, RN-WRK-003); `support_until` = `accepted_at` + `support_days_per_phase`; repetir la aceptación no emite otra factura |
+
+El proyecto (`work_projects.status`) pasa de `active` a `completed` cuando todos sus hitos están `accepted` o `skipped`: emite `WorkProjectCompleted` y fija `golive_support_until` = hoy + `golive_support_months` (RN-WRK-004).
+
+---
+
+## 38. Flujos de negocio A a W
 
 Cada paso indica la máquina y la transición que mueve. Las pruebas de extremo a extremo (Playwright) recorren cada flujo completo (docs/00 §11).
 

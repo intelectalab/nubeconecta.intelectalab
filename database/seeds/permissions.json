@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 680,
+  "count": 683,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -6741,6 +6741,36 @@
       "description": "Ver registros de horas",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "work.work_milestone.accept",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "accept",
+      "description": "Aceptar un hito con su acta firmada y facturarlo",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "work.work_milestone.update",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "update",
+      "description": "Activar, entregar o descartar hitos de proyectos a medida",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "work.work_milestone.view",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "view",
+      "description": "Ver los hitos de proyectos a medida",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "work.work_project.create",

@@ -528,6 +528,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `quote_clauses.kind`: `includes`, `excludes`, `assumption`, `clarification`, `condition`
 - `work_milestones.activation`: `always`, `on_trigger`, `optional`
 - `work_milestones.status`: `pending`, `active`, `delivered`, `accepted`, `skipped`
+- `work_projects.support_days_per_phase`, `work_projects.golive_support_months`: soporte por fase y tras la salida en vivo, copiados de la propuesta al crear el proyecto (RN-WRK-004)
 - `saas_addons.currency`: `PEN`, `USD`
 - `saas_addons.billing_period`: `monthly`, `one_time`
 - `saas_addons.status`: `active`, `retired`
@@ -616,6 +617,7 @@ Nombres en inglés, PascalCase, en pasado; se emiten después del commit de la t
 - DrTest: `DrTestFailed`, `DrTestRecorded`
 - Service: `ServiceActivated`, `ServiceCancelled`, `ServiceCreated`, `ServiceHandedOver`, `ServiceReactivated`, `ServiceSuspended`, `ServiceTerminated`
 - Subscription: `SubscriptionCancelled`, `SubscriptionPaused`, `SubscriptionResumed`, `SubscriptionStarted`
+- WorkMilestone: `WorkMilestoneActivated`, `WorkMilestoneDelivered`, `WorkMilestoneAccepted`, `WorkMilestoneSkipped`; WorkProject: `WorkProjectCompleted` (RN-WRK-001 a RN-WRK-004)
 - Task: `TaskBlocked`, `TaskCancelled`, `TaskCompleted`, `TaskCreated`, `TaskReturned`, `TaskStarted`, `TaskSubmittedForReview`, `TaskUnblocked`
 - Ticket: `TicketAssigned`, `TicketClosed`, `TicketCreated`, `TicketEscalated`, `TicketReopened`, `TicketResolved`, `TicketResumed`, `TicketStarted`, `TicketWaiting`
 - Role: `RoleCopied`, `RoleCreated`, `RoleDeleted`, `RolePermissionsChanged`

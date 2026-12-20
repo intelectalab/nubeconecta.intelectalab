@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Work\Http\Controllers\TaskController;
+use App\Modules\Work\Http\Controllers\WorkMilestoneController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
@@ -15,4 +16,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('tasks/{id}/assign', [TaskController::class, 'assign'])->whereUuid('id')->middleware('permission:work.task.update')->name('tasks.assign');
     Route::post('tasks/{id}/approve', [TaskController::class, 'approve'])->whereUuid('id')->middleware('permission:work.task.approve')->name('tasks.approve');
     Route::delete('tasks/{id}', [TaskController::class, 'destroy'])->whereUuid('id')->middleware('permission:work.task.delete')->name('tasks.destroy');
+    Route::get('work-projects/{id}/milestones', [WorkMilestoneController::class, 'index'])->whereUuid('id')->middleware('permission:work.work_milestone.view')->name('work-milestones.index');
+    Route::post('work-milestones/{id}/activate', [WorkMilestoneController::class, 'activate'])->whereUuid('id')->middleware(['permission:work.work_milestone.update', 'idempotency:optional'])->name('work-milestones.activate');
+    Route::post('work-milestones/{id}/deliver', [WorkMilestoneController::class, 'deliver'])->whereUuid('id')->middleware(['permission:work.work_milestone.update', 'idempotency:optional'])->name('work-milestones.deliver');
+    Route::post('work-milestones/{id}/skip', [WorkMilestoneController::class, 'skip'])->whereUuid('id')->middleware(['permission:work.work_milestone.update', 'idempotency:optional'])->name('work-milestones.skip');
+    Route::post('work-milestones/{id}/accept', [WorkMilestoneController::class, 'accept'])->whereUuid('id')->middleware(['permission:work.work_milestone.accept', 'idempotency:optional'])->name('work-milestones.accept');
 });

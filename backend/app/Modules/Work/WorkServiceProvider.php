@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Work;
 
 use App\Modules\Work\Contracts\ProjectMilestonePlanner;
+use App\Modules\Work\Services\MilestoneLifecycle;
 use App\Modules\Work\Services\MilestonePlanner;
 use App\Modules\Work\Services\TaskService;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,7 @@ final class WorkServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TaskService::class);
+        $this->app->scoped(MilestoneLifecycle::class);
         $this->app->scoped(ProjectMilestonePlanner::class, MilestonePlanner::class);
     }
 
