@@ -19,6 +19,7 @@ const TareasView = lazy(() => import('../views/pages/TareasView'));
 const CrmView = lazy(() => import('../views/pages/CrmView'));
 const SolicitudesView = lazy(() => import('../views/pages/SolicitudesView'));
 const CotizacionesView = lazy(() => import('../views/pages/CotizacionesView'));
+const ProyectosView = lazy(() => import('../views/pages/ProyectosView'));
 const ContratosView = lazy(() => import('../views/pages/ContratosView'));
 const CatalogoView = lazy(() => import('../views/pages/CatalogoView'));
 const CobranzaView = lazy(() => import('../views/pages/CobranzaView'));
@@ -84,6 +85,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   crm: CrmView,
   solicitudes: SolicitudesView,
   cotizaciones: CotizacionesView,
+  proyectos: ProyectosView,
   contratos: ContratosView,
   catalogo: CatalogoView,
   cobranza: CobranzaView,
