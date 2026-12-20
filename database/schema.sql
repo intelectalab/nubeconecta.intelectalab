@@ -2291,6 +2291,8 @@ CREATE TABLE quote_versions (
     modality        text NULL,
     issued_on       date NULL,
     revised_on      date NULL,
+    support_days_per_phase integer NULL CHECK (support_days_per_phase >= 0),   -- RN-WRK-004: días de soporte por fase (propuesta de proyecto)
+    golive_support_months  integer NULL CHECK (golive_support_months >= 0),   -- meses de soporte tras la salida en vivo
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
@@ -2390,6 +2392,30 @@ CREATE TABLE quote_clauses (
 );
 CREATE INDEX ON quote_clauses (organization_id, quote_version_id);
 COMMENT ON TABLE quote_clauses IS 'Condiciones copiadas a una versión de propuesta (RN-SAL-015): inmutables aunque la biblioteca cambie o se borre.';
+
+CREATE TABLE quote_scenarios (
+    id                          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id             uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id            uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    name                        text NOT NULL,
+    mechanism                   text NULL,   -- criterio con el que elige el cliente (p. ej. cuánta pérdida de datos tolera)
+    service_amount_minor        bigint NOT NULL DEFAULT 0 CHECK (service_amount_minor >= 0),
+    currency                    char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    provider_estimate_min_minor bigint NULL CHECK (provider_estimate_min_minor >= 0),   -- consumo estimado de nube: lo factura el proveedor, no suma al total
+    provider_estimate_max_minor bigint NULL CHECK (provider_estimate_max_minor >= 0),
+    provider_currency           char(3) NULL CHECK (provider_currency ~ '^[A-Z]{3}$'),
+    provider_period             text NULL CHECK (provider_period IN ('monthly','one_time')),
+    note                        text NULL,
+    is_recommended              boolean NOT NULL DEFAULT false,
+    sort_order                  integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (provider_estimate_min_minor IS NULL OR provider_estimate_max_minor IS NULL OR provider_estimate_min_minor <= provider_estimate_max_minor)
+);
+CREATE INDEX ON quote_scenarios (organization_id, quote_version_id);
+CREATE UNIQUE INDEX ON quote_scenarios (quote_version_id) WHERE is_recommended;
+COMMENT ON TABLE quote_scenarios IS 'Escenarios a elegir de una versión de propuesta de proyecto; informan al cliente y no suman al total (el consumo del proveedor lo factura el proveedor).';
 
 -- ===== Módulo Contracts (CTR) =====
 

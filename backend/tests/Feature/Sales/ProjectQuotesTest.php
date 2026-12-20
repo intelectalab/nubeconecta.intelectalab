@@ -447,4 +447,20 @@ final class ProjectQuotesTest extends IdentityTestCase
         $this->actAs($this->makeUser(['support'], self::PASSWORD, mfa: true));
         $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $foreignFile])->assertForbidden();
     }
+
+    public function test_scenarios_and_support_ride_along_without_touching_the_total(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAs($admin);
+        $quote = $this->createProject($this->party(), ['scenarios' => [
+            ['name' => 'Base', 'service_amount' => ['amount_minor' => 99999, 'currency' => 'PEN'],
+                'provider_estimate_min' => ['amount_minor' => 5000, 'currency' => 'USD'], 'provider_period' => 'monthly', 'is_recommended' => true],
+        ]]);
+        $version = $quote['current_version_data'];
+        $this->assertSame(920050, $version['total_minor']);
+        $this->assertSame(920050, $version['one_time_total_minor']);
+        $this->assertSame(1, count($version['scenarios']));
+        $this->assertSame(7, $version['support_days_per_phase']);
+        $this->assertSame(3, $version['golive_support_months']);
+    }
 }

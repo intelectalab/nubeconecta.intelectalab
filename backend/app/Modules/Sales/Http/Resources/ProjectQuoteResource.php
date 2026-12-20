@@ -48,6 +48,14 @@ final class ProjectQuoteResource extends JsonResource
             'clauses' => ($version->relationLoaded('clauses') ? $version->clauses : collect())->map(fn ($c): array => [
                 'id' => $c->id, 'kind' => $c->kind, 'body' => $c->body, 'sort_order' => $c->sort_order, 'proposal_clause_id' => $c->proposal_clause_id,
             ])->values()->all(),
+            'support_days_per_phase' => $version->support_days_per_phase, 'golive_support_months' => $version->golive_support_months,
+            'scenarios' => ($version->relationLoaded('scenarios') ? $version->scenarios : collect())->map(fn ($s): array => [
+                'id' => $s->id, 'name' => $s->name, 'mechanism' => $s->mechanism,
+                'service_amount' => ['amount_minor' => $s->service_amount_minor, 'currency' => trim((string) $s->currency)],
+                'provider_estimate_min' => $s->provider_estimate_min_minor === null ? null : ['amount_minor' => $s->provider_estimate_min_minor, 'currency' => trim((string) $s->provider_currency)],
+                'provider_estimate_max' => $s->provider_estimate_max_minor === null ? null : ['amount_minor' => $s->provider_estimate_max_minor, 'currency' => trim((string) $s->provider_currency)],
+                'provider_period' => $s->provider_period, 'note' => $s->note, 'is_recommended' => $s->is_recommended, 'sort_order' => $s->sort_order,
+            ])->values()->all(),
             'total_minor' => $total,
             'conditional_subtotal_minor' => $conditional,
             'committed_subtotal_minor' => $total - $conditional,
