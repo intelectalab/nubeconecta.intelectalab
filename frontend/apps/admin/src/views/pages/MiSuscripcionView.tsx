@@ -7,7 +7,7 @@
  * inquilino (p. ej. la operadora), la API responde 404 y la vista lo explica.
  */
 import { useState } from 'react';
-import { type MySubscription, type MySubscriptionInvoice, type TenantAccountStatus } from '@hub/api';
+import { type MySubscription, type MySubscriptionInvoice, type TenantAccountStatus, type TenantUsageLimits } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
@@ -24,6 +24,28 @@ const STATUS_LABEL: Record<TenantAccountStatus, string> = {
   trial: 'En prueba', active: 'Activa', past_due: 'Pago pendiente', suspended: 'Suspendida', cancelled: 'Cancelada', closed: 'Cerrada',
 };
 const CYCLE_LABEL: Record<string, string> = { monthly: 'mensual', annual: 'anual' };
+
+const METRIC_LABEL: Record<keyof TenantUsageLimits, string> = {
+  staff_users: 'Usuarios internos', customers: 'Clientes', services: 'Servicios', brands: 'Marcas',
+};
+const METRICS: (keyof TenantUsageLimits)[] = ['customers', 'services', 'staff_users', 'brands'];
+
+function UsageBar({ metric, used, cap }: { metric: keyof TenantUsageLimits; used: number; cap: number | null }) {
+  const pct = cap === null || cap <= 0 ? 0 : Math.min(100, Math.round((used / cap) * 100));
+  const near = cap !== null && pct >= 90;
+  const full = cap !== null && used >= cap;
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+        <span>{METRIC_LABEL[metric]}</span>
+        <span className="muted">{used}{cap === null ? ' · ilimitado' : ` / ${cap}`}</span>
+      </div>
+      {cap !== null ? <div style={{ height: 7, borderRadius: 4, background: 'var(--surface-3, #e5e7eb)', overflow: 'hidden' }}>
+        <div style={{ width: `${pct}%`, height: '100%', background: full ? 'var(--danger, #dc2626)' : near ? 'var(--warn, #d97706)' : 'var(--primary, #2563eb)' }} />
+      </div> : null}
+    </div>
+  );
+}
 
 const INVOICE_CHIP: Record<string, 'ok' | 'info' | 'warn' | 'danger' | ''> = {
   paid: 'ok', issued: 'info', partially_paid: 'warn', overdue: 'danger', draft: '', void: '',
@@ -109,7 +131,16 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           <div className="muted sm">Estado</div>
           <div style={{ marginTop: 8 }}><Chip kind={STATUS_CHIP[sub.status] ?? ''}>{STATUS_LABEL[sub.status] ?? sub.status}</Chip></div>
           {sub.status === 'trial' && sub.trial_ends_at ? <div className="muted sm" style={{ marginTop: 6 }}>Prueba hasta el {fDate(sub.trial_ends_at)}</div> : null}
+          {sub.status !== 'trial' && sub.next_billing_date ? <div className="muted sm" style={{ marginTop: 6 }}>Próximo cobro el {fDate(sub.next_billing_date)}</div> : null}
         </div></div>
+      </div>
+
+      <div className="card" style={{ marginTop: 12 }}>
+        <div className="card-h">Consumo de tu plan</div>
+        <div className="card-b" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+          {METRICS.map((m) => <UsageBar key={m} metric={m} used={sub.usage[m] ?? 0} cap={sub.limits[m]} />)}
+        </div>
+        <div className="card-b" style={{ paddingTop: 0 }}><div className="muted sm">Cuando llegues a un tope no podrás crear más de ese recurso; para ampliarlo, cambia de plan o contrata un complemento con NubeConecta.</div></div>
       </div>
 
       {sub.status === 'past_due' ? <Note kind="warn" style={{ marginTop: 12 }}>Tienes un pago pendiente. Paga tu factura para evitar la suspensión del servicio.</Note> : null}

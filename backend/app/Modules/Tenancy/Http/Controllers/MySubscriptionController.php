@@ -12,6 +12,7 @@ use App\Modules\Tenancy\Services\TenantBillingService;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -43,6 +44,14 @@ final class MySubscriptionController
         $plan = $account->saas_plan_id === null ? null
             : \App\Modules\Tenancy\Models\SaasPlan::query()->withoutGlobalScope('organization')->find($account->saas_plan_id);
 
+        // Consumo y límites efectivos (plan + complementos) del propio inquilino, para
+        // que vea qué puede crear antes de toparse con plan_limit_reached (H3). Reusa el
+        // mismo cálculo que ve el operador (PlanLimits), sin cruzar organizaciones.
+        $planLimits = app(\App\Shared\Organization\PlanLimits::class);
+        $usage = $planLimits->usage($account->organization_id);
+        $limits = $planLimits->limits($account->organization_id);
+        $renewalDate = DB::table('organizations')->where('id', $account->organization_id)->value('saas_renewal_date');
+
         $invoices = $account->operator_customer_id === null ? [] : Invoice::query()->withoutGlobalScope('organization')
             ->where('organization_id', $account->organization_id)
             ->where('customer_id', $account->operator_customer_id)
@@ -64,7 +73,10 @@ final class MySubscriptionController
             'status' => $account->status,
             'billing_cycle' => $account->billing_cycle,
             'trial_ends_at' => $account->trial_ends_at?->toDateString(),
+            'next_billing_date' => $renewalDate === null ? null : (string) $renewalDate,
             'subscribed' => $account->operator_service_id !== null,
+            'usage' => $usage,
+            'limits' => $limits,
             'plan' => $plan === null ? null : [
                 'code' => $plan->code,
                 'name' => $plan->name,

@@ -118,12 +118,26 @@ export interface MySubscriptionInvoice {
   payable: boolean;
 }
 
+/** Consumo y topes efectivos (plan + complementos); null = sin límite. */
+export interface TenantUsageLimits {
+  staff_users: number | null;
+  customers: number | null;
+  services: number | null;
+  brands: number | null;
+}
+
 export interface MySubscription {
   status: TenantAccountStatus;
   billing_cycle: BillingCycle;
   trial_ends_at: string | null;
+  /** Próxima fecha de cobro (renovación), si está programada. */
+  next_billing_date: string | null;
   /** Ya tiene servicio/suscripción creado en la operadora. */
   subscribed: boolean;
+  /** Consumo actual por recurso. */
+  usage: TenantUsageLimits;
+  /** Topes del plan por recurso (null = ilimitado). */
+  limits: TenantUsageLimits;
   plan: { code: string; name: string; price_minor: number; currency: Currency; priority_support: boolean } | null;
   card_payment_available: boolean;
   invoices: MySubscriptionInvoice[];
