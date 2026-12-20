@@ -610,7 +610,7 @@ Nombres en inglés, PascalCase, en pasado; se emiten después del commit de la t
 - PaymentCheckout: `PaymentCheckoutApproved`, `PaymentCheckoutCancelled`, `PaymentCheckoutCreated`, `PaymentCheckoutDeclined`, `PaymentCheckoutExpired`
 - PaymentDispute: `PaymentDisputeEvidenceSubmitted`, `PaymentDisputeLost`, `PaymentDisputeOpened`, `PaymentDisputeWon`
 - PaymentRefund: `PaymentRefundAuthorized`, `PaymentRefundFailed`, `PaymentRefundRequested`, `PaymentRefundSucceeded`
-- Quote: `QuoteAccepted`, `QuoteCreated`, `QuoteExpired`, `QuoteRejected`, `QuoteSent`
+- Quote: `QuoteAccepted`, `QuoteCreated`, `QuoteExpired`, `QuoteRejected`, `QuoteSent`, `ProjectQuoteAccepted` (propuesta `kind = project` aceptada con su proyecto de Work creado, RN-SAL-014)
 - QuoteVersion: `QuoteVersionCreated`
 - RestoreRequest: `RestoreRequestApproved`, `RestoreRequestCancelled`, `RestoreRequestCompleted`, `RestoreRequestFailed`, `RestoreRequestRejected`, `RestoreRequestStarted`, `RestoreRequested`
 - DrTest: `DrTestFailed`, `DrTestRecorded`

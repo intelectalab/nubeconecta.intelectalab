@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Modules\Billing\Support\AmountInWords;
+use App\Modules\Sales\Http\Resources\ProjectQuoteResource;
 use App\Modules\Sales\Http\Resources\QuoteResource;
 use App\Modules\Sales\Models\Quote;
 use App\Modules\Sales\Services\QuoteService;
+use App\Shared\Organization\TenantFeatures;
 use App\Shared\Pagination\CursorPagination;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -79,7 +81,18 @@ final class QuoteController
     }
 
     public function send(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->send(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
-    public function accept(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->accept(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
+    /** `acceptQuote`: en una cotización `kind = project` acepta con escenario y crea el proyecto de Work (RN-SAL-014). */
+    public function accept(Request $request, string $id): QuoteResource|ProjectQuoteResource
+    {
+        if (Quote::query()->ofKind('project')->whereKey($id)->exists()) {
+            app(TenantFeatures::class)->assertHas('custom_projects');
+
+            return app(ProjectQuoteController::class)->accept($request, $id);
+        }
+        $data = $request->validate(['version' => ['required', 'integer']]);
+
+        return new QuoteResource($this->quotes->accept(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version']));
+    }
     public function expire(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->expire(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
 
     public function reject(Request $request, string $id): QuoteResource

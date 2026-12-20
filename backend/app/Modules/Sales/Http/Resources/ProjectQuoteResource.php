@@ -27,6 +27,7 @@ final class ProjectQuoteResource extends JsonResource
         $conditional = (int) $phases->where('activation', '!=', 'always')->sum('amount_minor');
         $total = (int) $phases->sum('amount_minor');
 
+        $data['accepted_scenario_id'] = $this->resource->accepted_scenario_id;
         $data['current_version_data'] = [
             'id' => $version->id, 'version_number' => $version->version_number, 'locale' => $version->locale,
             'currency' => trim((string) $version->currency), 'valid_until' => $version->valid_until?->toDateString(),

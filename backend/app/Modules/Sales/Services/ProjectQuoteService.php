@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Modules\Sales\Events\ProjectQuoteAccepted;
 use App\Modules\Sales\Models\Quote;
 use App\Modules\Sales\Models\ProposalClause;
 use App\Modules\Sales\Models\QuoteClause;
@@ -11,7 +12,10 @@ use App\Modules\Sales\Models\QuotePhase;
 use App\Modules\Sales\Models\QuotePhaseItem;
 use App\Modules\Sales\Models\QuoteScenario;
 use App\Modules\Sales\Models\QuoteVersion;
+use App\Modules\Work\Contracts\ProjectMilestonePlanner;
+use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
+use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +39,50 @@ class ProjectQuoteService extends QuoteService
 
     /** Campos de cabecera del proyecto guardados en cada versión. */
     private const HEADER = ['project_name', 'service_label', 'modality', 'issued_on', 'revised_on'];
+
+    public function __construct(AuditLogger $audit, CurrentOrganization $organization, private readonly ProjectMilestonePlanner $planner)
+    {
+        parent::__construct($audit, $organization);
+    }
+
+    /**
+     * Acepta la propuesta (sent → accepted, RN-SAL-014): exige el escenario elegido si la versión tiene escenarios,
+     * lo guarda en `accepted_scenario_id` y pide a Work (contrato `ProjectMilestonePlanner`) el proyecto con un
+     * hito por fase. Todo en una transacción; un reintento no crea otro proyecto (idempotente por `quote_id`).
+     */
+    public function accept(Quote $quote, int $version, ?string $scenarioId = null): Quote
+    {
+        return DB::transaction(function () use ($quote, $version, $scenarioId): Quote {
+            $locked = Quote::query()->lockForUpdate()->findOrFail($quote->id);
+            if ($locked->kind !== 'project') {
+                throw ProblemException::validation(['kind' => ['La cotización no es una propuesta de proyecto.']]);
+            }
+            $current = QuoteVersion::query()->where('quote_id', $locked->id)->where('version_number', $locked->current_version)->with(['phases', 'scenarios'])->firstOrFail();
+            if ($current->scenarios->isNotEmpty()) {
+                if ($scenarioId === null || ! $current->scenarios->contains('id', $scenarioId)) {
+                    throw ProblemException::validation(['scenario_id' => ['Elige uno de los escenarios de la propuesta para aceptarla.']]);
+                }
+            } elseif ($scenarioId !== null) {
+                throw ProblemException::validation(['scenario_id' => ['La propuesta no tiene escenarios.']]);
+            }
+
+            $accepted = $this->transition($locked, $version, 'sent', 'accepted', ['accepted_at' => now(), 'accepted_scenario_id' => $scenarioId], 'quote.accepted', ['scenario_id' => $scenarioId]);
+
+            $result = $this->planner->planFromQuote([
+                'quote_id' => $accepted->id, 'code' => $accepted->number, 'name' => $current->project_name ?: $accepted->number,
+                'customer_id' => $accepted->customer_id, 'owner_id' => $accepted->owner_id,
+                'support_days_per_phase' => $current->support_days_per_phase, 'golive_support_months' => $current->golive_support_months,
+                'phases' => $current->phases->sortBy([['sort_order', 'asc'], ['code', 'asc']])->map(fn (QuotePhase $p): array => [
+                    'quote_phase_id' => $p->id, 'name' => $p->name, 'sort_order' => (int) $p->sort_order, 'activation' => $p->activation,
+                    'hours' => $p->hours === null ? null : (string) $p->hours, 'amount_minor' => (int) $p->amount_minor, 'currency' => trim((string) $p->currency),
+                ])->values()->all(),
+            ]);
+            $this->audit->record('quote.project_created', 'quote', $accepted->id, null, ['work_project_id' => $result['work_project_id'], 'milestones' => $result['milestone_count']], [], $accepted->customer_id);
+            ProjectQuoteAccepted::dispatch((string) $accepted->organization_id, $accepted->id, $result['work_project_id']);
+
+            return $accepted;
+        });
+    }
 
     public function rules(): array
     {

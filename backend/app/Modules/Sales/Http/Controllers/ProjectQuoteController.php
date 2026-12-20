@@ -86,6 +86,13 @@ final class ProjectQuoteController
         return new ProjectQuoteResource($this->quotes->send($this->base()->findOrFail($id), (int) $data['version']));
     }
 
+    public function accept(Request $request, string $id): ProjectQuoteResource
+    {
+        $data = $request->validate(['version' => ['required', 'integer'], 'scenario_id' => ['sometimes', 'nullable', 'uuid']]);
+
+        return new ProjectQuoteResource($this->quotes->accept($this->base()->findOrFail($id), (int) $data['version'], $data['scenario_id'] ?? null));
+    }
+
     /** Fija el plano subido en la versión vigente del borrador (`generateQuoteDiagram`, RN-SAL-013). */
     public function diagram(Request $request, string $id): JsonResponse
     {

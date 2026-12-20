@@ -2416,6 +2416,7 @@ CREATE TABLE quote_scenarios (
 CREATE INDEX ON quote_scenarios (organization_id, quote_version_id);
 CREATE UNIQUE INDEX ON quote_scenarios (quote_version_id) WHERE is_recommended;
 COMMENT ON TABLE quote_scenarios IS 'Escenarios a elegir de una versión de propuesta de proyecto; informan al cliente y no suman al total (el consumo del proveedor lo factura el proveedor).';
+ALTER TABLE quotes ADD COLUMN accepted_scenario_id uuid NULL REFERENCES quote_scenarios(id);   -- escenario elegido al aceptar (RN-SAL-014)
 
 -- ===== Módulo Contracts (CTR) =====
 
@@ -3364,12 +3365,47 @@ CREATE TABLE work_projects (
     starts_on         date NULL,
     due_on            date NULL,
     hours_budget    numeric(8,2) NULL CHECK (hours_budget >= 0),
+    quote_id          uuid NULL REFERENCES quotes(id),   -- propuesta de proyecto de la que nace (RN-SAL-014)
+    golive_support_until date NULL,   -- fin del soporte tras la salida en vivo (RN-WRK-004)
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     UNIQUE (organization_id, code)
 );
 COMMENT ON TABLE work_projects IS 'Proyectos internos (migraciones, regularizaciones, implementaciones) que agrupan tareas.';
+CREATE UNIQUE INDEX work_projects_quote_uq ON work_projects (quote_id) WHERE quote_id IS NOT NULL;
+
+CREATE TABLE work_milestones (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    work_project_id    uuid NOT NULL REFERENCES work_projects(id) ON DELETE CASCADE,
+    quote_phase_id     uuid NULL REFERENCES quote_phases(id),
+    name               text NOT NULL,
+    sort_order         integer NOT NULL DEFAULT 0,
+    activation         text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),
+    status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','delivered','accepted','skipped')),
+    hours_budget       numeric(8,2) NULL CHECK (hours_budget >= 0),
+    amount_minor       bigint NOT NULL DEFAULT 0 CHECK (amount_minor >= 0),
+    currency           char(3) NULL CHECK (currency IN ('PEN','USD')),
+    activated_at       timestamptz NULL,
+    activation_reason  text NULL,
+    delivered_at       timestamptz NULL,
+    accepted_at        timestamptz NULL,
+    acceptance_file_id uuid NULL REFERENCES files(id),
+    invoice_id         uuid NULL REFERENCES invoices(id),
+    support_until      date NULL,
+    skipped_reason     text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (status NOT IN ('active','delivered','accepted') OR activation = 'always' OR (activation_reason IS NOT NULL AND length(btrim(activation_reason)) > 0)),
+    CHECK (status <> 'accepted' OR acceptance_file_id IS NOT NULL),
+    CHECK (status <> 'skipped' OR (skipped_reason IS NOT NULL AND length(btrim(skipped_reason)) > 0))
+);
+CREATE INDEX work_milestones_project_idx ON work_milestones (organization_id, work_project_id, sort_order);
+CREATE UNIQUE INDEX work_milestones_phase_uq ON work_milestones (work_project_id, quote_phase_id) WHERE quote_phase_id IS NOT NULL;
+CREATE UNIQUE INDEX work_milestones_invoice_uq ON work_milestones (invoice_id) WHERE invoice_id IS NOT NULL;
+COMMENT ON TABLE work_milestones IS 'Hitos de un proyecto a medida, uno por fase de la propuesta: activación, entrega, acta, factura y fin del soporte de la fase (docs/00 §30).';
 
 CREATE TABLE problems (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
