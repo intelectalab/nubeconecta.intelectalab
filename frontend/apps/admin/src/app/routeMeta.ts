@@ -138,6 +138,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   'mi-sitio': 'web_connector.my_site.view',
   plataforma: 'tenancy.tenant.view',
   tenant: 'tenancy.tenant.view',
+  'mi-suscripcion': 'billing.invoice.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
   'mi-dominios': 'tenancy.tenant_domain.view',
   identidad: 'brands.legal_entity.view',
