@@ -324,6 +324,8 @@ export interface ProjectQuoteVersion {
 export interface ProjectQuote extends Omit<Quote, 'current_version_data'> {
   accepted_scenario_id: string | null;
   current_version_data?: ProjectQuoteVersion | null;
+  /** Solo en el detalle (get): id del proyecto de Work para listar sus hitos; null si aún no se aceptó. */
+  work_project_id?: string | null;
   /** `diagram_missing`: se puede enviar sin plano, pero se advierte (RN-SAL-013). */
   warnings?: string[];
 }

@@ -22,4 +22,10 @@ interface ProjectMilestonePlanner
      * @return array{work_project_id: string, created: bool, milestone_count: int}
      */
     public function planFromQuote(array $plan): array;
+
+    /**
+     * Id del proyecto de trabajo creado al aceptar una propuesta, o null si aún no existe.
+     * Lo usa Sales para mostrar los hitos de una propuesta aceptada sin importar modelos de Work.
+     */
+    public function projectIdForQuote(string $quoteId): ?string;
 }

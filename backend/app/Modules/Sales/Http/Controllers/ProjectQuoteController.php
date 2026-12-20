@@ -8,6 +8,7 @@ use App\Modules\Billing\Support\AmountInWords;
 use App\Modules\Sales\Http\Resources\ProjectQuoteResource;
 use App\Modules\Sales\Models\Quote;
 use App\Modules\Sales\Services\ProjectQuoteService;
+use App\Modules\Work\Contracts\ProjectMilestonePlanner;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Organization\TenantFeatures;
 use App\Shared\Pagination\CursorPagination;
@@ -32,6 +33,7 @@ final class ProjectQuoteController
         private readonly ProjectQuoteService $quotes,
         private readonly TenantFeatures $features,
         private readonly CurrentOrganization $organization,
+        private readonly ProjectMilestonePlanner $milestones,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -61,8 +63,11 @@ final class ProjectQuoteController
     public function show(string $id): ProjectQuoteResource
     {
         $this->assertCanRead();
+        $quote = $this->base()->with(self::WITH)->findOrFail($id);
+        // Hitos del proyecto creado al aceptar (RN-SAL-014): el panel los lista con este id.
+        $quote->work_project_id = $this->milestones->projectIdForQuote($quote->id);
 
-        return new ProjectQuoteResource($this->base()->with(self::WITH)->findOrFail($id));
+        return new ProjectQuoteResource($quote);
     }
 
     public function store(Request $request): JsonResponse

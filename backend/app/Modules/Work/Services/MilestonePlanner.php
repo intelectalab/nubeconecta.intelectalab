@@ -15,6 +15,13 @@ final class MilestonePlanner implements ProjectMilestonePlanner
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
+    public function projectIdForQuote(string $quoteId): ?string
+    {
+        $id = WorkProject::query()->where('quote_id', $quoteId)->value('id');
+
+        return $id === null ? null : (string) $id;
+    }
+
     public function planFromQuote(array $plan): array
     {
         return DB::transaction(function () use ($plan): array {

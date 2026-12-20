@@ -28,6 +28,8 @@ final class ProjectQuoteResource extends JsonResource
         $total = (int) $phases->sum('amount_minor');
 
         $data['accepted_scenario_id'] = $this->resource->accepted_scenario_id;
+        // Presente solo en el detalle (show): id del proyecto de Work para listar sus hitos.
+        $data['work_project_id'] = $this->resource->work_project_id ?? null;
         $data['current_version_data'] = [
             'id' => $version->id, 'version_number' => $version->version_number, 'locale' => $version->locale,
             'currency' => trim((string) $version->currency), 'valid_until' => $version->valid_until?->toDateString(),
