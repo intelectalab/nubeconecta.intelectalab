@@ -71,6 +71,22 @@ final class AuditLogger
             'hash' => '',
         ]);
 
+        // Reenvío a los webhooks salientes del inquilino (AUT). Nunca debe romper la
+        // escritura auditada: si algo falla, se registra y se sigue.
+        try {
+            app(\App\Shared\Webhooks\OutboundWebhookForwarder::class)->forward(
+                $id,
+                $organizationId ?? $this->organization->id(),
+                $action,
+                $entityType,
+                $entityId,
+                $customerId,
+                $after,
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $id;
     }
 

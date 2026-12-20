@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Vault;
 
+use App\Modules\Vault\Contracts\SigningSecretStore;
 use App\Modules\Vault\Services\VaultCipher;
 use App\Modules\Vault\Services\VaultService;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,8 @@ final class VaultServiceProvider extends ServiceProvider
     {
         $this->app->scoped(VaultCipher::class);
         $this->app->scoped(VaultService::class);
+        // Otros módulos (AUT) solo usan la bóveda por su contrato, nunca el servicio.
+        $this->app->bind(SigningSecretStore::class, VaultService::class);
     }
 
     public function boot(): void

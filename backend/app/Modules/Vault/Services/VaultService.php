@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Vault\Services;
 
 use App\Models\User;
+use App\Modules\Vault\Contracts\SigningSecretStore;
 use App\Modules\Vault\Models\OneTimeLink;
 use App\Modules\Vault\Models\Secret;
 use App\Modules\Vault\Models\SecretAccessLog;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
  * MFA reciente (la exige el middleware mfa.recent de la ruta), límite por hora y
  * bitácora. El valor nunca se registra ni sale en listados.
  */
-final class VaultService
+final class VaultService implements SigningSecretStore
 {
     public function __construct(
         private readonly VaultCipher $cipher,
@@ -228,6 +229,38 @@ final class VaultService
             (string) base64_decode(str_replace(["\n", "\r"], '', (string) $row->ct), true),
             (string) base64_decode(str_replace(["\n", "\r"], '', (string) $row->nonce), true),
         );
+    }
+
+    public function createSigningSecret(string $ownerType, string $ownerId, string $name): array
+    {
+        $plaintext = bin2hex(random_bytes(32));
+        $secret = $this->create([
+            'kind' => 'other',
+            'name' => $name,
+            'owner_type' => $ownerType,
+            'owner_id' => $ownerId,
+        ], $plaintext);
+
+        return ['secret_id' => $secret->id, 'plaintext' => $plaintext];
+    }
+
+    public function rotateSigningSecret(string $secretId): string
+    {
+        $plaintext = bin2hex(random_bytes(32));
+        $this->updateValue(Secret::query()->findOrFail($secretId), $plaintext);
+
+        return $plaintext;
+    }
+
+    public function revealSigningSecret(string $secretId): string
+    {
+        return $this->decrypt(Secret::query()->findOrFail($secretId));
+    }
+
+    public function deleteSigningSecret(string $secretId): void
+    {
+        DB::table('secrets')->where('id', $secretId)->whereNull('deleted_at')
+            ->update(['deleted_at' => now(), 'updated_at' => now()]);
     }
 
     public function log(Secret $secret, ?User $user, string $action, ?string $reason, Request $request): void

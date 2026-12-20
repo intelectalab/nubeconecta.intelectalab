@@ -55,6 +55,7 @@ const PlantillasView = lazy(() => import('../views/pages/PlantillasView'));
 const SeguridadView = lazy(() => import('../views/pages/SeguridadView'));
 const RolesView = lazy(() => import('../views/pages/RolesView'));
 const TokensApiView = lazy(() => import('../views/pages/TokensApiView'));
+const WebhooksView = lazy(() => import('../views/pages/WebhooksView'));
 const ActividadView = lazy(() => import('../views/pages/ActividadView'));
 
 /** Props uniformes que recibe toda vista. */
@@ -124,5 +125,6 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   seguridad: SeguridadView,
   roles: RolesView,
   'tokens-api': TokensApiView,
+  webhooks: WebhooksView,
   actividad: ActividadView,
 };

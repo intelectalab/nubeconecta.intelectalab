@@ -154,7 +154,7 @@ export const FEATURE_LABEL: Record<string, string> = {
 };
 const ALL_FEATURES = Object.keys(FEATURE_LABEL);
 /** Reservadas en el contrato pero sin implementar: no se ofrecen para asignar (regla 12). */
-const UNAVAILABLE_FEATURES = ['ai_assistant', 'outbound_webhooks'];
+const UNAVAILABLE_FEATURES = ['ai_assistant'];
 /**
  * Funciones que el operador puede marcar: las implementadas, más las que el plan o el
  * inquilino ya tuviera (para poder verlas y retirarlas aunque hayan dejado de ofrecerse).

@@ -367,6 +367,9 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
 | `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
 | `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |
+| `automation.webhooks.max_attempts` | Intentos máximos de entrega de un webhook saliente antes de darlo por fallido. | `5` | global | admin |
+| `automation.webhooks.backoff_seconds` | Espera base en segundos entre reintentos de un webhook saliente; crece de forma exponencial. | `60` | global | admin |
+| `automation.webhooks.timeout_seconds` | Tiempo máximo de espera de la respuesta del endpoint de un webhook saliente. | `10` | global | admin |
 | `web_connector.site_templates.preview_hours` | Horas que vive el sitio de vista previa de una plantilla sin publicar. | `72` | global | admin |
 | `web_connector.site_templates.max_attempts` | Reintentos de una instalación de plantilla fallida. | `3` | global | admin |
 | `web_connector.site_templates.network_url` | URL de la red WordPress Multisite donde se crean los sitios de plantilla. | null (por definir) | global | admin |
