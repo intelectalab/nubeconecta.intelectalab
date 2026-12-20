@@ -43,6 +43,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::middleware('feature:custom_projects')->group(function (): void {
         Route::post('project-quotes', [ProjectQuoteController::class, 'store'])->middleware(['permission:sales.quote.create', 'idempotency'])->name('project-quotes.store');
         Route::patch('project-quotes/{id}', [ProjectQuoteController::class, 'update'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('project-quotes.update');
+        Route::post('project-quotes/{id}/diagram', [ProjectQuoteController::class, 'diagram'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('project-quotes.diagram');
         Route::post('project-quotes/{id}/send', [ProjectQuoteController::class, 'send'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('project-quotes.send');
         Route::delete('project-quotes/{id}', [ProjectQuoteController::class, 'destroy'])->whereUuid('id')->middleware('permission:sales.quote.delete')->name('project-quotes.destroy');
     });

@@ -86,6 +86,15 @@ final class ProjectQuoteController
         return new ProjectQuoteResource($this->quotes->send($this->base()->findOrFail($id), (int) $data['version']));
     }
 
+    /** Fija el plano subido en la versión vigente del borrador (`generateQuoteDiagram`, RN-SAL-013). */
+    public function diagram(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate(['source' => ['required', Rule::in(['architecture', 'upload'])], 'file_id' => ['required_if:source,upload', 'nullable', 'uuid']]);
+        $file = $this->quotes->setDiagram($this->base()->findOrFail($id), $data);
+
+        return response()->json(['data' => $file]);
+    }
+
     public function destroy(Request $request, string $id): JsonResponse
     {
         $data = $request->validate(['version' => ['required', 'integer']]);

@@ -201,6 +201,17 @@
         </div>
     @endforeach
 
+    @if (! empty($doc['diagram']))
+        <div class="terms">
+            <h4>Plano</h4>
+            @if (! empty($doc['diagram']['data_uri']))
+                <img src="{{ $doc['diagram']['data_uri'] }}" alt="Plano" style="max-width: 100%;">
+            @else
+                <p>Plano adjunto: {{ $doc['diagram']['name'] }}</p>
+            @endif
+        </div>
+    @endif
+
     @php
         $clauseTitles = ['includes' => 'Incluye', 'excludes' => 'No incluye', 'assumption' => 'Supuestos', 'clarification' => 'Aclaraciones', 'condition' => 'Condiciones'];
     @endphp

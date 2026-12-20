@@ -19335,7 +19335,7 @@ paths:
       - Sales (SAL)
       operationId: generateQuoteDiagram
       summary: Generar el plano de la arquitectura para la versión vigente
-      description: 'Dibuja la arquitectura de la versión (zonas, componentes, conexiones y color por fase) y la congela en quote_versions.diagram_file_id; también acepta un plano subido. El PDF de la propuesta lo incluye (RN-SAL-013).'
+      description: 'Dibuja la arquitectura de la versión (zonas, componentes, conexiones y color por fase) y la congela en quote_versions.diagram_file_id; también acepta un plano subido. El PDF de la propuesta lo incluye (RN-SAL-013). Tramo 4: solo source = upload (PNG, JPG, WEBP o PDF ya subido por /admin/files) sobre el borrador de una propuesta de proyecto, con la función custom_projects; el endpoint de propuestas de proyecto es POST /admin/project-quotes/{id}/diagram y la respuesta de la propuesta trae warnings = [diagram_missing] si no hay plano.'
       x-permission: sales.quote.update
       x-module: SAL
       parameters:

@@ -32,7 +32,7 @@ final class ProjectQuoteResource extends JsonResource
             'currency' => trim((string) $version->currency), 'valid_until' => $version->valid_until?->toDateString(),
             'one_time_total_minor' => $version->one_time_total_minor, 'recurring_total_minor' => $version->recurring_total_minor,
             'tax_minor' => $version->tax_minor, 'terms' => $version->terms, 'change_note' => $version->change_note,
-            'pdf_file_id' => $version->pdf_file_id, 'created_at' => $version->created_at,
+            'pdf_file_id' => $version->pdf_file_id, 'diagram_file_id' => $version->diagram_file_id, 'created_at' => $version->created_at,
             'project_name' => $version->project_name, 'service_label' => $version->service_label, 'modality' => $version->modality,
             'issued_on' => $version->issued_on?->toDateString(), 'revised_on' => $version->revised_on?->toDateString(),
             'phases' => $phases->map(fn (QuotePhase $p): array => [
@@ -52,6 +52,9 @@ final class ProjectQuoteResource extends JsonResource
             'conditional_subtotal_minor' => $conditional,
             'committed_subtotal_minor' => $total - $conditional,
         ];
+
+        // Enviar sin plano se permite, pero se advierte (RN-SAL-013).
+        $data['warnings'] = $version->diagram_file_id === null ? ['diagram_missing'] : [];
 
         return $data;
     }

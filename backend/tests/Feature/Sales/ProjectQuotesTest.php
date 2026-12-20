@@ -11,6 +11,7 @@ use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -365,5 +366,85 @@ final class ProjectQuotesTest extends IdentityTestCase
         $v3 = $this->patchJson('/api/v1/admin/project-quotes/'.$quote['id'], ['version' => $v2['version'], 'clauses' => [['kind' => 'assumption', 'body' => 'Única.']]])->assertOk()->json('data');
         $this->assertSame(['Única.'], array_column($v3['current_version_data']['clauses'], 'body'));
         $this->assertSame(5, DB::table('quote_clauses')->count());
+    }
+
+    /** Inserta un archivo ya subido (como lo deja /admin/files) en la organización de la sesión. */
+    private function uploadedFile(string $mime = 'image/png', string $scan = 'clean'): string
+    {
+        Storage::fake('local');
+        $id = (string) Str::uuid();
+        $path = 'organizations/x/plano-'.$id.'.png';
+        Storage::disk('local')->put($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+        DB::table('files')->insert([
+            'id' => $id, 'organization_id' => app(CurrentOrganization::class)->id(), 'disk' => 'local', 'path' => $path,
+            'original_name' => 'plano.png', 'mime_type' => $mime, 'size_bytes' => 70, 'scan_status' => $scan, 'visibility' => 'internal',
+        ]);
+
+        return $id;
+    }
+
+    public function test_diagram_is_set_on_the_draft_carried_to_new_versions_and_frozen_when_sent(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAs($admin);
+        $quote = $this->createProject($this->party());
+        $this->assertSame(['diagram_missing'], $quote['warnings']);
+        $file = $this->uploadedFile();
+
+        $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $file])
+            ->assertOk()->assertJsonPath('data.id', $file);
+        $this->assertSame($file, DB::table('quote_versions')->where('quote_id', $quote['id'])->where('version_number', 1)->value('diagram_file_id'));
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'quote.diagram_set')->count());
+
+        // Nueva versión: arrastra el plano; la anterior conserva el suyo.
+        $v2 = $this->patchJson('/api/v1/admin/project-quotes/'.$quote['id'], ['version' => $quote['version'], 'project_name' => 'Otro'])->assertOk()->json('data');
+        $this->assertSame($file, $v2['current_version_data']['diagram_file_id']);
+        $this->assertSame([], $v2['warnings']);
+        $this->assertSame(2, DB::table('quote_versions')->where('diagram_file_id', $file)->count());
+
+        // El documento incluye el plano; enviada, queda congelado (409).
+        $this->assertStringContainsString('data:image/png;base64,', $this->get('/api/v1/admin/project-quotes/'.$quote['id'].'/document')->getContent());
+        $sent = $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/send', ['version' => $v2['version']])->assertOk()->json('data');
+        $this->assertProblem($this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $this->uploadedFile()]), 409, 'invalid_transition');
+        $this->assertSame($file, DB::table('quote_versions')->where('quote_id', $quote['id'])->where('version_number', 2)->value('diagram_file_id'));
+        $this->assertSame($file, $sent['current_version_data']['diagram_file_id']);
+    }
+
+    public function test_diagram_validation_rejects_bad_source_and_files(): void
+    {
+        [$admin] = $this->makeTenant();
+        $this->actAs($admin);
+        $quote = $this->createProject($this->party());
+        $url = '/api/v1/admin/project-quotes/'.$quote['id'].'/diagram';
+        $this->assertProblem($this->postJson($url, ['source' => 'architecture']), 422, 'validation_failed');
+        $this->assertProblem($this->postJson($url, ['source' => 'upload']), 422, 'validation_failed');
+        $this->assertProblem($this->postJson($url, ['source' => 'upload', 'file_id' => (string) Str::uuid()]), 422, 'validation_failed');
+        $this->assertProblem($this->postJson($url, ['source' => 'upload', 'file_id' => $this->uploadedFile('text/plain')]), 422, 'validation_failed');
+        $this->assertProblem($this->postJson($url, ['source' => 'upload', 'file_id' => $this->uploadedFile('image/png', 'infected')]), 422, 'validation_failed');
+        $this->assertNull(DB::table('quote_versions')->where('quote_id', $quote['id'])->value('diagram_file_id'));
+    }
+
+    public function test_diagram_needs_the_feature_the_permission_and_stays_inside_the_organization(): void
+    {
+        [$adminA] = $this->makeTenant();
+        $this->actAs($adminA);
+        $quote = $this->createProject($this->party());
+        $foreignFile = $this->uploadedFile();
+
+        // Otra organización: ni la propuesta ni el archivo ajeno son alcanzables.
+        [$adminB] = $this->makeTenant();
+        $this->actAs($adminB);
+        $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $foreignFile])->assertNotFound();
+        $own = $this->createProject($this->party());
+        $this->assertProblem($this->postJson('/api/v1/admin/project-quotes/'.$own['id'].'/diagram', ['source' => 'upload', 'file_id' => $foreignFile]), 422, 'validation_failed');
+
+        // Sin la función: 403 feature_not_in_plan.
+        [$noFeature] = $this->makeTenant([]);
+        $this->actAs($noFeature);
+        $this->assertProblem($this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $foreignFile]), 403, 'feature_not_in_plan');
+
+        // Sin permiso sales.quote.update: 403.
+        $this->actAs($this->makeUser(['support'], self::PASSWORD, mfa: true));
+        $this->postJson('/api/v1/admin/project-quotes/'.$quote['id'].'/diagram', ['source' => 'upload', 'file_id' => $foreignFile])->assertForbidden();
     }
 }

@@ -219,7 +219,7 @@ Todo prospecto guarda su canal de origen, automático cuando el canal lo permite
 
 - Propuesta de proyecto por fases con escenarios (530)
 - Biblioteca de condiciones para propuestas (531)
-- Plano de arquitectura en la propuesta (532)
+- Plano de arquitectura en la propuesta (532). Tramo 4: plano subido (`source = upload`) fijado en `quote_versions.diagram_file_id` del borrador, arrastrado a cada versión nueva e inmutable una vez enviada; el PDF lo incluye. Dibujarlo desde una arquitectura (`source = architecture`) queda para cuando exista MAP (422 mientras tanto).
 
 - Cotizaciones con cargos únicos y recurrentes
 - Conversión de cotización a contrato y pedido

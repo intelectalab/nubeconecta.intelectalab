@@ -2285,6 +2285,7 @@ CREATE TABLE quote_versions (
     terms           text NULL,
     change_note     text NULL,
     pdf_file_id     uuid NULL REFERENCES files(id),
+    diagram_file_id uuid NULL REFERENCES files(id),   -- plano subido de la propuesta de proyecto, congelado con la versión (RN-SAL-013)
     project_name    text NULL,   -- cabecera de la propuesta de proyecto (kind = project)
     service_label   text NULL,
     modality        text NULL,

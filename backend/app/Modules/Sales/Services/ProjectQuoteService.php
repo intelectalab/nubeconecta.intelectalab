@@ -13,6 +13,8 @@ use App\Modules\Sales\Models\QuoteVersion;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 use Illuminate\Validation\Rule;
 
 /**
@@ -23,6 +25,12 @@ use Illuminate\Validation\Rule;
  */
 class ProjectQuoteService extends QuoteService
 {
+    /** Tipos de archivo admitidos como plano subido (los mismos que acepta el módulo Files). */
+    private const DIAGRAM_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'];
+
+    /** Imágenes que el PDF incrusta; un plano en PDF se cita por nombre. */
+    private const DIAGRAM_EMBEDDABLE = ['image/png', 'image/jpeg', 'image/webp'];
+
     /** Campos de cabecera del proyecto guardados en cada versión. */
     private const HEADER = ['project_name', 'service_label', 'modality', 'issued_on', 'revised_on'];
 
@@ -149,7 +157,7 @@ class ProjectQuoteService extends QuoteService
                 'current_version' => $quote->current_version + 1,
             ])->save();
 
-            $carry = ['currency' => $currency, 'valid_until' => $quote->valid_until, 'locale' => $previous?->locale ?? 'es', 'terms' => $previous?->terms];
+            $carry = ['currency' => $currency, 'valid_until' => $quote->valid_until, 'locale' => $previous?->locale ?? 'es', 'terms' => $previous?->terms, 'diagram_file_id' => $previous?->diagram_file_id];
             foreach (self::HEADER as $field) {
                 $carry[$field] = $previous?->{$field};
             }
@@ -187,6 +195,7 @@ class ProjectQuoteService extends QuoteService
         $doc['clauses'] = ($version?->clauses ?? collect())->groupBy('kind')->map(
             fn ($rows): array => $rows->map(fn (QuoteClause $c): string => $c->body)->values()->all(),
         )->all();
+        $doc['diagram'] = $this->diagramForDocument($version?->diagram_file_id);
         $doc['conditional_subtotal_minor'] = $conditional;
         $doc['committed_subtotal_minor'] = $doc['total_minor'] - $conditional;
         $doc['total_weeks_min'] = $this->sumWeeks($phases, 'min_weeks');
@@ -194,6 +203,70 @@ class ProjectQuoteService extends QuoteService
         $doc['total_hours'] = $this->sumHours($phases);
 
         return $doc;
+    }
+
+    /**
+     * Plano subido de la propuesta (RN-SAL-013, `generateQuoteDiagram` con source = upload): se fija en la
+     * versión vigente del borrador y queda congelado al enviarla (editar crea una versión nueva que lo arrastra).
+     * El origen `architecture` depende del mapa de servicios (RN-MAP-013) y todavía no está disponible.
+     *
+     * @param array{source: string, file_id?: ?string} $data
+     * @return array<string, mixed> Datos públicos del archivo
+     */
+    public function setDiagram(Quote $quote, array $data): array
+    {
+        if (($data['source'] ?? null) !== 'upload') {
+            throw ProblemException::validation(['source' => ['Solo se admite un plano subido; dibujarlo desde una arquitectura aún no está disponible.']]);
+        }
+        $org = $this->organization->id();
+        $file = DB::table('files')->where('id', $data['file_id'] ?? null)->where('organization_id', $org)->whereNull('deleted_at')->first();
+        if ($file === null) {
+            throw ProblemException::validation(['file_id' => ['El archivo del plano no existe.']]);
+        }
+        if (! in_array($file->mime_type, self::DIAGRAM_MIMES, true) || $file->scan_status === 'infected') {
+            throw ProblemException::validation(['file_id' => ['El plano debe ser una imagen (PNG, JPG, WEBP) o un PDF sin riesgos detectados.']]);
+        }
+
+        return DB::transaction(function () use ($quote, $file): array {
+            $quote = Quote::query()->lockForUpdate()->findOrFail($quote->id);
+            if ($quote->kind !== 'project') {
+                throw ProblemException::validation(['kind' => ['La cotización no es una propuesta de proyecto.']]);
+            }
+            if ($quote->status !== 'draft') {
+                throw new ProblemException(409, 'invalid_transition', 'El plano de una propuesta enviada está congelado: edite una versión nueva.', ['status' => $quote->status]);
+            }
+            $version = $quote->currentVersion()->lockForUpdate()->firstOrFail();
+            $before = ['diagram_file_id' => $version->diagram_file_id];
+            $version->forceFill(['diagram_file_id' => $file->id])->save();
+            $this->audit->record('quote.diagram_set', 'quote', $quote->id, $before, ['diagram_file_id' => $file->id, 'version_id' => $version->id, 'current_version' => $quote->current_version], [], $quote->customer_id);
+
+            return [
+                'id' => $file->id, 'original_name' => $file->original_name, 'mime_type' => $file->mime_type,
+                'size_bytes' => (int) $file->size_bytes, 'scan_status' => $file->scan_status,
+            ];
+        });
+    }
+
+    /** @return array{file_id:string,name:string,mime_type:string,data_uri:?string}|null */
+    private function diagramForDocument(?string $fileId): ?array
+    {
+        if ($fileId === null) {
+            return null;
+        }
+        $file = DB::table('files')->where('id', $fileId)->where('organization_id', $this->organization->id())->first();
+        if ($file === null) {
+            return null;
+        }
+        $uri = null;
+        if (in_array($file->mime_type, self::DIAGRAM_EMBEDDABLE, true)) {
+            try {
+                $uri = 'data:'.$file->mime_type.';base64,'.base64_encode((string) Storage::disk((string) $file->disk)->get((string) $file->path));
+            } catch (Throwable) {
+                $uri = null;
+            }
+        }
+
+        return ['file_id' => $file->id, 'name' => $file->original_name, 'mime_type' => $file->mime_type, 'data_uri' => $uri];
     }
 
     protected function loaded(Quote $quote): Quote
@@ -238,6 +311,7 @@ class ProjectQuoteService extends QuoteService
             'currency' => $data['currency'] ?? $quote->currency, 'valid_until' => $data['valid_until'] ?? $quote->valid_until,
             'one_time_total_minor' => $total, 'recurring_total_minor' => 0, 'tax_minor' => 0,
             'terms' => $data['terms'] ?? null, 'change_note' => $data['change_note'] ?? null,
+            'diagram_file_id' => $data['diagram_file_id'] ?? null,
         ], array_fill_keys(self::HEADER, null), array_intersect_key($data, array_flip(self::HEADER))))->save();
 
         return $version;
