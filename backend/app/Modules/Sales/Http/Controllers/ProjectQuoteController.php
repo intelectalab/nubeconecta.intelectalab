@@ -26,7 +26,7 @@ use Illuminate\Validation\Rule;
  */
 final class ProjectQuoteController
 {
-    private const WITH = ['currentVersion.phases.items', 'currentVersion.clauses', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name'];
+    private const WITH = ['currentVersion.phases.items', 'currentVersion.clauses', 'currentVersion.scenarios', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name'];
 
     public function __construct(
         private readonly ProjectQuoteService $quotes,

@@ -9,9 +9,11 @@ use App\Modules\Sales\Models\ProposalClause;
 use App\Modules\Sales\Models\QuoteClause;
 use App\Modules\Sales\Models\QuotePhase;
 use App\Modules\Sales\Models\QuotePhaseItem;
+use App\Modules\Sales\Models\QuoteScenario;
 use App\Modules\Sales\Models\QuoteVersion;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -30,7 +32,7 @@ class ProjectQuoteService extends QuoteService
     {
         $rules = array_filter(parent::rules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
 
-        return $rules + $this->headerRules() + $this->catalogProhibitions() + ['phases' => ['required', 'array', 'min:1', 'max:30']] + $this->phaseRules() + $this->clauseRules();
+        return $rules + $this->headerRules() + $this->catalogProhibitions() + ['phases' => ['required', 'array', 'min:1', 'max:30']] + $this->phaseRules() + $this->clauseRules() + $this->scenarioRules() + $this->supportRules();
     }
 
     public function updateRules(): array
@@ -38,7 +40,7 @@ class ProjectQuoteService extends QuoteService
         $rules = array_filter(parent::updateRules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
         $rules['phases'] = ['sometimes', 'array', 'min:1', 'max:30'];
 
-        return $rules + $this->headerRules(true) + $this->catalogProhibitions() + $this->phaseRules() + $this->clauseRules();
+        return $rules + $this->headerRules(true) + $this->catalogProhibitions() + $this->phaseRules() + $this->clauseRules() + $this->scenarioRules() + $this->supportRules();
     }
 
     /** @return array<string, mixed> */
@@ -73,6 +75,59 @@ class ProjectQuoteService extends QuoteService
             'clauses.*.body' => ['required', 'string', 'min:1', 'max:5000'],
             'clauses.*.sort_order' => ['sometimes', 'integer', 'min:0'],
             'clauses.*.proposal_clause_id' => ['sometimes', 'nullable', 'uuid'],
+        ];
+    }
+
+    /** Soporte por propuesta (RN-WRK-004); si no llega, se toma el ajuste. @return array<string, mixed> */
+    private function supportRules(): array
+    {
+        return [
+            'support_days_per_phase' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3650'],
+            'golive_support_months' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:120'],
+        ];
+    }
+
+    /**
+     * Escenarios a elegir (§30): informan al cliente, no suman al total. El consumo del proveedor
+     * (cualquier moneda ISO) lo factura el proveedor. A lo sumo uno recomendado: se valida en el servicio.
+     *
+     * @return array<string, mixed>
+     */
+    private function scenarioRules(): array
+    {
+        return [
+            'scenarios' => ['sometimes', 'array', 'max:20', function (string $attribute, mixed $value, \Closure $fail): void {
+                $scenarios = array_filter((array) $value, 'is_array');
+                if (count(array_filter($scenarios, fn (array $s): bool => filter_var($s['is_recommended'] ?? false, FILTER_VALIDATE_BOOLEAN))) > 1) {
+                    $fail('Solo un escenario puede ser el recomendado.');
+                }
+                foreach ($scenarios as $s) {
+                    $min = $s['provider_estimate_min'] ?? null;
+                    $max = $s['provider_estimate_max'] ?? null;
+                    if (is_array($min) && is_array($max) && isset($min['amount_minor'], $max['amount_minor'])) {
+                        if (($min['currency'] ?? null) !== ($max['currency'] ?? null)) {
+                            $fail('El rango de consumo del proveedor debe usar una sola moneda.');
+                        } elseif ((int) $min['amount_minor'] > (int) $max['amount_minor']) {
+                            $fail('El consumo mínimo estimado no puede superar al máximo.');
+                        }
+                    }
+                }
+            }],
+            'scenarios.*.name' => ['required', 'string', 'max:200'],
+            'scenarios.*.mechanism' => ['nullable', 'string', 'max:2000'],
+            'scenarios.*.service_amount' => ['required', 'array'],
+            'scenarios.*.service_amount.amount_minor' => ['required', 'integer', 'min:0'],
+            'scenarios.*.service_amount.currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+            'scenarios.*.provider_estimate_min' => ['nullable', 'array'],
+            'scenarios.*.provider_estimate_min.amount_minor' => ['required_with:scenarios.*.provider_estimate_min.currency', 'integer', 'min:0'],
+            'scenarios.*.provider_estimate_min.currency' => ['required_with:scenarios.*.provider_estimate_min.amount_minor', 'string', 'regex:/^[A-Z]{3}$/'],
+            'scenarios.*.provider_estimate_max' => ['nullable', 'array'],
+            'scenarios.*.provider_estimate_max.amount_minor' => ['required_with:scenarios.*.provider_estimate_max.currency', 'integer', 'min:0'],
+            'scenarios.*.provider_estimate_max.currency' => ['required_with:scenarios.*.provider_estimate_max.amount_minor', 'string', 'regex:/^[A-Z]{3}$/'],
+            'scenarios.*.provider_period' => ['nullable', Rule::in(QuoteScenario::PERIODS)],
+            'scenarios.*.note' => ['nullable', 'string', 'max:2000'],
+            'scenarios.*.is_recommended' => ['sometimes', 'boolean'],
+            'scenarios.*.sort_order' => ['sometimes', 'integer', 'min:0'],
         ];
     }
 
@@ -112,6 +167,7 @@ class ProjectQuoteService extends QuoteService
             $version = $this->createProjectVersion($quote, 1, $data, $total);
             $this->createPhases($version, $phases);
             $this->createClauses($version, array_values($data['clauses'] ?? []));
+            $this->createScenarios($version, array_values($data['scenarios'] ?? []));
             $this->audit->record('quote.created', 'quote', $quote->id, null, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
 
             return $this->loaded($quote);
@@ -134,7 +190,7 @@ class ProjectQuoteService extends QuoteService
             $leadId = array_key_exists('lead_id', $data) ? $data['lead_id'] : $quote->lead_id;
             $this->assertParty($customerId, $leadId);
 
-            $previous = $quote->currentVersion()->with(['phases.items', 'clauses'])->first();
+            $previous = $quote->currentVersion()->with(['phases.items', 'clauses', 'scenarios'])->first();
             $before = $quote->attributesToArray() + ['current_version_data' => $previous?->attributesToArray()];
             $phases = array_values($data['phases'] ?? $this->phasesAsInput($previous));
             if ($phases === []) {
@@ -149,13 +205,14 @@ class ProjectQuoteService extends QuoteService
                 'current_version' => $quote->current_version + 1,
             ])->save();
 
-            $carry = ['currency' => $currency, 'valid_until' => $quote->valid_until, 'locale' => $previous?->locale ?? 'es', 'terms' => $previous?->terms];
+            $carry = ['support_days_per_phase' => $previous?->support_days_per_phase, 'golive_support_months' => $previous?->golive_support_months, 'currency' => $currency, 'valid_until' => $quote->valid_until, 'locale' => $previous?->locale ?? 'es', 'terms' => $previous?->terms];
             foreach (self::HEADER as $field) {
                 $carry[$field] = $previous?->{$field};
             }
             $version = $this->createProjectVersion($quote, $quote->current_version, $data + $carry, $total);
             $this->createPhases($version, $phases);
             $this->createClauses($version, array_values($data['clauses'] ?? $this->clausesAsInput($previous)));
+            $this->createScenarios($version, array_values($data['scenarios'] ?? $this->scenariosAsInput($previous)));
             $this->audit->record('quote.updated', 'quote', $quote->id, $before, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
 
             return $this->loaded($quote);
@@ -164,7 +221,7 @@ class ProjectQuoteService extends QuoteService
 
     public function document(Quote $quote): array
     {
-        $quote->loadMissing(['currentVersion.phases.items', 'currentVersion.clauses']);
+        $quote->loadMissing(['currentVersion.phases.items', 'currentVersion.clauses', 'currentVersion.scenarios']);
         $version = $quote->currentVersion;
         $doc = parent::document($quote);
 
@@ -187,6 +244,15 @@ class ProjectQuoteService extends QuoteService
         $doc['clauses'] = ($version?->clauses ?? collect())->groupBy('kind')->map(
             fn ($rows): array => $rows->map(fn (QuoteClause $c): string => $c->body)->values()->all(),
         )->all();
+        $doc['scenarios'] = ($version?->scenarios ?? collect())->map(fn (QuoteScenario $s): array => [
+            'id' => $s->id, 'name' => $s->name, 'mechanism' => $s->mechanism,
+            'service_amount_minor' => (int) $s->service_amount_minor, 'currency' => trim((string) $s->currency),
+            'provider_estimate_min_minor' => $s->provider_estimate_min_minor, 'provider_estimate_max_minor' => $s->provider_estimate_max_minor,
+            'provider_currency' => $s->provider_currency === null ? null : trim((string) $s->provider_currency), 'provider_period' => $s->provider_period,
+            'provider_billed_by_provider' => true, // lo factura el proveedor; no suma al total
+            'note' => $s->note, 'is_recommended' => (bool) $s->is_recommended,
+        ])->values()->all();
+        $doc['support'] = ['days_per_phase' => $version?->support_days_per_phase, 'golive_months' => $version?->golive_support_months];
         $doc['conditional_subtotal_minor'] = $conditional;
         $doc['committed_subtotal_minor'] = $doc['total_minor'] - $conditional;
         $doc['total_weeks_min'] = $this->sumWeeks($phases, 'min_weeks');
@@ -198,7 +264,7 @@ class ProjectQuoteService extends QuoteService
 
     protected function loaded(Quote $quote): Quote
     {
-        return parent::loaded($quote)->load(['currentVersion.phases.items', 'currentVersion.clauses']);
+        return parent::loaded($quote)->load(['currentVersion.phases.items', 'currentVersion.clauses', 'currentVersion.scenarios']);
     }
 
     /** @param list<array<string, mixed>> $phases */
@@ -232,12 +298,15 @@ class ProjectQuoteService extends QuoteService
     /** @param array<string, mixed> $data */
     private function createProjectVersion(Quote $quote, int $number, array $data, int $total): QuoteVersion
     {
+        $settings = app(SettingsReader::class);
         $version = new QuoteVersion;
         $version->forceFill(array_merge([
             'quote_id' => $quote->id, 'version_number' => $number, 'locale' => $data['locale'] ?? 'es',
             'currency' => $data['currency'] ?? $quote->currency, 'valid_until' => $data['valid_until'] ?? $quote->valid_until,
             'one_time_total_minor' => $total, 'recurring_total_minor' => 0, 'tax_minor' => 0,
             'terms' => $data['terms'] ?? null, 'change_note' => $data['change_note'] ?? null,
+            'support_days_per_phase' => $data['support_days_per_phase'] ?? $settings->int('sales.project_quotes.support_days_per_phase', 7),
+            'golive_support_months' => $data['golive_support_months'] ?? $settings->int('sales.project_quotes.golive_support_months', 3),
         ], array_fill_keys(self::HEADER, null), array_intersect_key($data, array_flip(self::HEADER))))->save();
 
         return $version;
@@ -275,6 +344,38 @@ class ProjectQuoteService extends QuoteService
                 'kind' => $data['kind'], 'body' => $data['body'], 'sort_order' => $data['sort_order'] ?? $i,
             ])->save();
         }
+    }
+
+    /** @param list<array<string, mixed>> $scenarios */
+    private function createScenarios(QuoteVersion $version, array $scenarios): void
+    {
+        foreach ($scenarios as $i => $data) {
+            $min = $data['provider_estimate_min'] ?? null;
+            $max = $data['provider_estimate_max'] ?? null;
+            $row = new QuoteScenario;
+            $row->forceFill([
+                'quote_version_id' => $version->id, 'name' => $data['name'], 'mechanism' => $data['mechanism'] ?? null,
+                'service_amount_minor' => (int) $data['service_amount']['amount_minor'],
+                'currency' => $data['service_amount']['currency'] ?? $version->currency,
+                'provider_estimate_min_minor' => $min === null ? null : (int) $min['amount_minor'],
+                'provider_estimate_max_minor' => $max === null ? null : (int) $max['amount_minor'],
+                'provider_currency' => ($min['currency'] ?? $max['currency'] ?? null),
+                'provider_period' => $data['provider_period'] ?? null, 'note' => $data['note'] ?? null,
+                'is_recommended' => (bool) ($data['is_recommended'] ?? false), 'sort_order' => $data['sort_order'] ?? $i,
+            ])->save();
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function scenariosAsInput(?QuoteVersion $version): array
+    {
+        return ($version?->scenarios ?? collect())->map(fn (QuoteScenario $s): array => [
+            'name' => $s->name, 'mechanism' => $s->mechanism,
+            'service_amount' => ['amount_minor' => (int) $s->service_amount_minor, 'currency' => trim((string) $s->currency)],
+            'provider_estimate_min' => $s->provider_estimate_min_minor === null ? null : ['amount_minor' => $s->provider_estimate_min_minor, 'currency' => trim((string) $s->provider_currency)],
+            'provider_estimate_max' => $s->provider_estimate_max_minor === null ? null : ['amount_minor' => $s->provider_estimate_max_minor, 'currency' => trim((string) $s->provider_currency)],
+            'provider_period' => $s->provider_period, 'note' => $s->note, 'is_recommended' => (bool) $s->is_recommended, 'sort_order' => $s->sort_order,
+        ])->values()->all();
     }
 
     /** @return list<array<string, mixed>> */

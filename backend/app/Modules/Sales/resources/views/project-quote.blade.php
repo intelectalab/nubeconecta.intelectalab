@@ -201,6 +201,42 @@
         </div>
     @endforeach
 
+    @if (! empty($doc['scenarios']))
+        @php $provPeriod = ['monthly' => '/mes', 'one_time' => ' (único)']; @endphp
+        <div class="terms">
+            <h4>Escenarios a elegir</h4>
+            <table class="scope">
+                <thead><tr><th>Escenario</th><th>Criterio</th><th class="n">Precio del servicio</th><th>Consumo estimado del proveedor</th></tr></thead>
+                <tbody>
+                @foreach ($doc['scenarios'] as $sc)
+                    <tr>
+                        <td>{{ $sc['name'] }}@if ($sc['is_recommended']) <span class="tag">Recomendado</span>@endif @if ($sc['note'])<br><small>{{ $sc['note'] }}</small>@endif</td>
+                        <td>{{ $sc['mechanism'] ?? '—' }}</td>
+                        <td class="n mono">{{ $sc['currency'] === 'USD' ? 'US$' : 'S/' }} {{ $money($sc['service_amount_minor']) }}</td>
+                        <td>
+                            @if ($sc['provider_estimate_min_minor'] !== null || $sc['provider_estimate_max_minor'] !== null)
+                                {{ $sc['provider_currency'] }} {{ $money((int) ($sc['provider_estimate_min_minor'] ?? $sc['provider_estimate_max_minor'])) }}@if ($sc['provider_estimate_min_minor'] !== null && $sc['provider_estimate_max_minor'] !== null && $sc['provider_estimate_min_minor'] !== $sc['provider_estimate_max_minor']) – {{ $money($sc['provider_estimate_max_minor']) }}@endif{{ $provPeriod[$sc['provider_period'] ?? ''] ?? '' }}
+                                <br><small>Lo factura el proveedor; no está incluido en el total.</small>
+                            @else
+                                —
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+            <p><small>Los escenarios son opciones para elegir y no se suman al total de la propuesta.</small></p>
+        </div>
+    @endif
+
+    @if ($doc['support']['days_per_phase'] !== null || $doc['support']['golive_months'] !== null)
+        <div class="terms">
+            <h4>Soporte</h4>
+            @if ($doc['support']['days_per_phase'] !== null)<p>{{ $doc['support']['days_per_phase'] }} días de soporte por correo después de entregar cada fase.</p>@endif
+            @if ($doc['support']['golive_months'] !== null)<p>{{ $doc['support']['golive_months'] }} meses de soporte después de la salida en vivo.</p>@endif
+        </div>
+    @endif
+
     @php
         $clauseTitles = ['includes' => 'Incluye', 'excludes' => 'No incluye', 'assumption' => 'Supuestos', 'clarification' => 'Aclaraciones', 'condition' => 'Condiciones'];
     @endphp
