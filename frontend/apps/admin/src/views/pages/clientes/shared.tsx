@@ -51,7 +51,17 @@ export const moneyMinor = (minor: number, cur: string) => (MONEY[cur] ?? MONEY.P
 const DT = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 const D = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium' });
 export const fDateTime = (iso: string | null | undefined) => (iso ? DT.format(new Date(iso)) : '—');
-export const fDate = (iso: string | null | undefined) => (iso ? D.format(new Date(iso)) : '—');
+/**
+ * Una fecha sin hora (YYYY-MM-DD) se interpreta como día calendario local, no como
+ * medianoche UTC: así no se corre un día en husos negativos (p. ej. Lima, UTC-5).
+ * Los timestamps completos (con hora) se formatean tal cual.
+ */
+export const fDate = (iso: string | null | undefined) => {
+  if (!iso) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
+  return D.format(d);
+};
 
 /** Etiquetas en español de las acciones de auditoría que se muestran en el historial (resto: entidad + verbo). */
 const AUDIT_ENTITY: Record<string, string> = {
