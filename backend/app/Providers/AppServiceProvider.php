@@ -44,7 +44,14 @@ class AppServiceProvider extends ServiceProvider
         // cada arranque. Sin credenciales en la Bóveda, sigue el .env (sin corte).
         $this->app->afterResolving('mail.manager', function ($manager, $app): void {
             try {
+                // Solo la cuenta de la ORGANIZACIÓN OPERADORA: el correo del sistema no debe
+                // salir por el SMTP que haya cargado un inquilino (evita secuestro del envío).
+                $operatorId = \Illuminate\Support\Facades\DB::table('organizations')->where('is_operator', true)->value('id');
+                if ($operatorId === null) {
+                    return;
+                }
                 $account = ProviderAccount::withoutGlobalScope('organization')
+                    ->where('organization_id', $operatorId)
                     ->where('connector', 'elastic_email')
                     ->where('connector_enabled', true)
                     ->orderByDesc('last_tested_at')

@@ -16,9 +16,17 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 trait ThrottlesPublicVisitors
 {
-    /** IP del visitante que reenvía el plugin (X-Hub-Visitor-Ip); si no viene o no es válida, la del servidor. */
+    /**
+     * IP del visitante. Solo se confía en la cabecera X-Hub-Visitor-Ip cuando la reenvía
+     * el plugin (token `read`, servidor a servidor). Con el token `embed` la clave es
+     * pública en el navegador y el propio atacante controlaría esa cabecera para evadir el
+     * límite por IP: en ese caso se usa siempre la IP real de la conexión.
+     */
     protected function visitorIp(Request $request): string
     {
+        if ($request->attributes->get('wp_site_token_scope') === 'embed') {
+            return (string) $request->ip();
+        }
         $header = trim((string) $request->header('X-Hub-Visitor-Ip', ''));
 
         return filter_var($header, FILTER_VALIDATE_IP) !== false ? $header : (string) $request->ip();

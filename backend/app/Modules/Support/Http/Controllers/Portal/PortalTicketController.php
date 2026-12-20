@@ -85,7 +85,7 @@ final class PortalTicketController
             'subject' => ['required', 'string', 'max:500'],
             'type' => ['sometimes', Rule::in(['incident', 'request', 'question', 'billing'])],
             'priority' => ['sometimes', Rule::in(['critical', 'high', 'medium', 'low'])],
-            'body' => ['sometimes', 'string', 'min:1'],
+            'body' => ['sometimes', 'string', 'min:1', 'max:20000'],
         ]);
         $org = app(CurrentOrganization::class)->id();
 
@@ -156,7 +156,7 @@ final class PortalTicketController
     {
         $customer = $this->customer($request);
         $contact = $this->contact($request, $customer);
-        $data = $request->validate(['body' => ['required', 'string', 'min:1']]);
+        $data = $request->validate(['body' => ['required', 'string', 'min:1', 'max:20000']]);
         $ticket = Ticket::query()->where('customer_id', $customer->id)->whereNull('deleted_at')->findOrFail($id);
 
         $message = DB::transaction(function () use ($ticket, $contact, $data): TicketMessage {

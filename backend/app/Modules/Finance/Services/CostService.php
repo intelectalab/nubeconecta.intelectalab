@@ -27,7 +27,8 @@ final class CostService
             'allocation_method' => ['sometimes', Rule::in(['resources', 'percentage', 'usage', 'manual', 'none'])],
             'resource_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('resources', 'id')->where('organization_id', $org)],
             'provider_account_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('provider_accounts', 'id')->where('organization_id', $org)],
-            'provider_bill_id' => ['sometimes', 'nullable', 'uuid'], 'payment_id' => ['sometimes', 'nullable', 'uuid'],
+            'provider_bill_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('provider_bills', 'id')->where('organization_id', $org)],
+            'payment_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('payments', 'id')->where('organization_id', $org)],
             'description' => ['sometimes', 'nullable', 'string'],
         ];
     }
