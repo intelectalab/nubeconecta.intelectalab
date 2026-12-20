@@ -23,17 +23,23 @@ final class SettlementReconciliationTest extends SalesFlowTestCase
 
     private function payment(string $externalId, int $amountMinor): void
     {
-        (new Payment)->forceFill([
+        $this->paymentWith($externalId, $amountMinor, 'PEN', 'reported');
+    }
+
+    /** @param array<string,mixed> $extra */
+    private function paymentWith(string $externalId, int $amountMinor, string $currency, string $status, array $extra = []): void
+    {
+        (new Payment)->forceFill(array_merge([
             'customer_id' => $this->rucCustomer,
             'payment_method_id' => $this->method->id,
-            'status' => 'reported',
+            'status' => $status,
             'amount_minor' => $amountMinor,
-            'currency' => 'PEN',
+            'currency' => $currency,
             'fee_minor' => 0,
             'external_id' => $externalId,
             'reported_via' => 'webhook',
             'received_at' => now(),
-        ])->save();
+        ], $extra))->save();
     }
 
     /** @return array<string,mixed> resumen de la importación */
@@ -91,6 +97,48 @@ final class SettlementReconciliationTest extends SalesFlowTestCase
         $this->assertSame(30000, $sum['gross_minor']);
         $this->assertSame(1300, $sum['fee_minor']);
         $this->assertSame(28700, $sum['net_minor']);
+    }
+
+    /** D3: un importe con separador de miles no debe perder magnitud. */
+    public function test_thousands_separator_is_parsed_without_losing_magnitude(): void
+    {
+        $this->payment('MP-TH', 125000);   // «1,250» = mil doscientos cincuenta (antes se leía 1.25)
+        $this->payment('MP-EU', 125075);   // «1.250,75» formato europeo
+        $this->payment('MP-US', 125075);   // «1,250.75» formato US
+
+        $csv = implode("\n", [
+            'fecha,tipo,external_id,bruto,comision,moneda',
+            '2026-12-10,cobro,MP-TH,"1,250",0,PEN',
+            '2026-12-10,cobro,MP-EU,"1.250,75",0,PEN',
+            '2026-12-10,cobro,MP-US,"1,250.75",0,PEN',
+        ]);
+
+        $sum = $this->import($csv);
+        $this->assertSame(3, $sum['matched']);
+        $this->assertDatabaseHas('payment_settlement_lines', ['external_id' => 'MP-TH', 'gross_minor' => 125000, 'status' => 'matched']);
+        $this->assertDatabaseHas('payment_settlement_lines', ['external_id' => 'MP-EU', 'gross_minor' => 125075, 'status' => 'matched']);
+        $this->assertDatabaseHas('payment_settlement_lines', ['external_id' => 'MP-US', 'gross_minor' => 125075, 'status' => 'matched']);
+    }
+
+    /** D4: un cobro no cuadra con un pago en otra moneda ni con uno ya revertido. */
+    public function test_charge_does_not_match_a_different_currency_or_a_reversed_payment(): void
+    {
+        // Mismo id externo pero el pago está en USD → no es el mismo cobro.
+        $this->paymentWith('MP-USD', 45000, 'USD', 'reported');
+        // Pago rechazado → no es un ingreso vigente (igual que refunded/charged_back, excluidos por el mismo filtro).
+        $this->paymentWith('MP-REJ', 45000, 'PEN', 'rejected', ['rejection_reason' => 'tarjeta rechazada']);
+
+        $csv = implode("\n", [
+            'fecha,tipo,external_id,bruto,comision,moneda',
+            '2026-12-10,cobro,MP-USD,450.00,0,PEN',
+            '2026-12-10,cobro,MP-REJ,450.00,0,PEN',
+        ]);
+
+        $sum = $this->import($csv);
+        $this->assertSame(0, $sum['matched']);
+        $this->assertSame(2, $sum['unmatched']);
+        $this->assertDatabaseHas('payment_settlement_lines', ['external_id' => 'MP-USD', 'status' => 'unmatched']);
+        $this->assertDatabaseHas('payment_settlement_lines', ['external_id' => 'MP-REJ', 'status' => 'unmatched']);
     }
 
     public function test_bad_header_is_rejected(): void

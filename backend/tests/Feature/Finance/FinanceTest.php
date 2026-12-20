@@ -57,6 +57,20 @@ final class FinanceTest extends IdentityTestCase
         $this->assertProblem($this->patchJson("/api/v1/admin/costs/{$cost}", ['version' => 99, 'description' => 'Actualizado']), 409, 'version_conflict');
     }
 
+    /** D7: un costo con asignaciones no baja por debajo de lo asignado ni cambia de moneda. */
+    public function test_cost_cannot_drop_below_allocated_or_change_currency(): void
+    {
+        $cost = $this->createCost(1000);
+        $this->postJson('/api/v1/admin/cost-allocations', $this->allocationPayload($cost, ['amount_minor' => 700]))->assertCreated();
+
+        // Bajar el monto por debajo de lo ya asignado (700) → 422.
+        $this->assertProblem($this->patchJson("/api/v1/admin/costs/{$cost}", ['version' => 1, 'amount_minor' => 500]), 422, 'validation_failed');
+        // Cambiar la moneda con asignaciones → 422.
+        $this->assertProblem($this->patchJson("/api/v1/admin/costs/{$cost}", ['version' => 1, 'cost_currency' => 'USD']), 422, 'validation_failed');
+        // Subirlo por encima de lo asignado sí se permite.
+        $this->patchJson("/api/v1/admin/costs/{$cost}", ['version' => 1, 'amount_minor' => 1200])->assertOk();
+    }
+
     public function test_profitability_sums_allocated_costs_for_service_and_period(): void
     {
         foreach ([400, 650] as $amount) {

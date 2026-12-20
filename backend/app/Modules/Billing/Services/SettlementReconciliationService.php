@@ -114,7 +114,7 @@ final class SettlementReconciliationService
      * pago y el estado resultante; los reembolsos/contracargos/ajustes se dejan
      * sin emparejar (visibles para revisión manual de finanzas).
      *
-     * @param array{type:string, external_id:string, gross_minor:int} $line
+     * @param array{type:string, external_id:string, gross_minor:int, currency:string} $line
      * @return array{payment_id:?string, status:string}
      */
     private function matchCharge(string $org, string $paymentMethodId, array $line): array
@@ -123,10 +123,16 @@ final class SettlementReconciliationService
             return ['payment_id' => null, 'status' => 'unmatched'];
         }
 
+        // Solo cuadra con un pago VIGENTE y de la MISMA moneda: un pago rechazado,
+        // reembolsado o con contracargo ya no representa un ingreso, y un pago en otra
+        // moneda con el mismo id externo no es el mismo cobro (D4). Si no hay uno así,
+        // la línea queda `unmatched` para que finanzas la revise.
         $payment = Payment::query()
             ->where('organization_id', $org)
             ->where('payment_method_id', $paymentMethodId)
             ->where('external_id', $line['external_id'])
+            ->whereIn('status', ['reported', 'validated'])
+            ->where('currency', $line['currency'])
             ->first();
 
         if ($payment === null) {
@@ -180,7 +186,16 @@ final class SettlementReconciliationService
         ];
     }
 
-    /** Convierte un importe decimal («450.00», «-12,50», «1,250.75») a céntimos. */
+    /**
+     * Convierte un importe a céntimos con aritmética de cadena (nunca float), distinguiendo
+     * el separador de miles del decimal (D3). Acepta «450.00», «-12,50», «1,250.75»
+     * (US: coma de miles, punto decimal), «1.250,75» (coma decimal) y «1,250» (mil
+     * doscientos cincuenta, sin decimales, que antes se leía como 1.25).
+     *
+     * Reglas: si aparecen los dos separadores, el que esté más a la derecha es el decimal
+     * y el otro es de miles. Si solo hay uno, es de miles cuando se repite o cuando va
+     * seguido de exactamente 3 dígitos (grupo de millar); en otro caso es decimal.
+     */
     private function toMinor(string $value): int
     {
         $value = trim($value);
@@ -188,18 +203,36 @@ final class SettlementReconciliationService
             throw new \InvalidArgumentException('importe vacío');
         }
         $negative = str_starts_with($value, '-');
-        $digits = preg_replace('/[^\d.,]/', '', $value) ?? '';
-        // Normaliza separadores: la última coma o punto es el decimal.
-        $digits = str_replace(',', '.', $digits);
-        if (substr_count($digits, '.') > 1) {
-            $parts = explode('.', $digits);
-            $dec = array_pop($parts);
-            $digits = implode('', $parts).'.'.$dec;
-        }
-        if (! is_numeric($digits)) {
+        $clean = preg_replace('/[^\d.,]/', '', $value) ?? '';
+        if (preg_match('/\d/', $clean) !== 1) {
             throw new \InvalidArgumentException("importe inválido «{$value}»");
         }
-        $minor = (int) round((float) $digits * 100);
+
+        $hasDot = str_contains($clean, '.');
+        $hasComma = str_contains($clean, ',');
+        if ($hasDot && $hasComma) {
+            $decimalSep = strrpos($clean, '.') > strrpos($clean, ',') ? '.' : ',';
+        } elseif ($hasDot || $hasComma) {
+            $sep = $hasDot ? '.' : ',';
+            $after = strlen($clean) - strrpos($clean, $sep) - 1;
+            $decimalSep = (substr_count($clean, $sep) === 1 && $after !== 3) ? $sep : null;
+        } else {
+            $decimalSep = null;
+        }
+
+        if ($decimalSep === null) {
+            $intPart = preg_replace('/\D/', '', $clean) ?? '';
+            $decPart = '';
+        } else {
+            $clean = str_replace($decimalSep === '.' ? ',' : '.', '', $clean);
+            [$intPart, $decPart] = array_pad(explode($decimalSep, $clean, 2), 2, '');
+            $intPart = preg_replace('/\D/', '', $intPart) ?? '';
+            $decPart = preg_replace('/\D/', '', $decPart) ?? '';
+        }
+
+        $intPart = $intPart === '' ? '0' : $intPart;
+        $decPart = substr(str_pad($decPart, 2, '0'), 0, 2); // exactamente 2 decimales, sin float
+        $minor = (int) $intPart * 100 + (int) $decPart;
 
         return $negative ? -$minor : $minor;
     }
