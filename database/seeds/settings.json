@@ -3759,6 +3759,55 @@
       "unit": "s"
     },
     {
+      "key": "automation.external_migration.max_file_mb",
+      "group": "Migración desde otros sistemas",
+      "description": "Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema.",
+      "type": "integer",
+      "default": 500,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "MB"
+    },
+    {
+      "key": "automation.external_migration.batch_size",
+      "group": "Migración desde otros sistemas",
+      "description": "Registros por lote al importar una migración.",
+      "type": "integer",
+      "default": 500,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "automation.external_migration.report_retention_days",
+      "group": "Migración desde otros sistemas",
+      "description": "Días que se conservan los reportes de migración.",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
       "key": "dashboard.calculation.daily_time",
       "group": "Indicadores (KPI)",
       "description": "Hora local (zona de la organización) del cálculo diario y mensual de los indicadores de frecuencia daily y monthly.",

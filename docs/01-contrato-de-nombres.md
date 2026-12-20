@@ -446,7 +446,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 
 ### AUT
 
-- `external_migrations.source_system`: `whmcs`, `blesta`, `boxbilling`, `hostbill`, `clientexec`, `csv`
+- `external_migrations.source_system`: `whmcs`, `blesta`, `boxbilling`, `hostbill`, `clientexec`, `whm`, `custom_api`, `csv`
 - `external_migrations.source_kind`: `database_dump`, `api`, `csv_bundle`
 - `external_migrations.entities`: `customers`, `contacts`, `products`, `services`, `domains`, `invoices`, `payments`, `tickets`
 - `external_migrations.status`: `draft`, `analyzing`, `mapped`, `dry_run_ready`, `importing`, `completed`, `failed`, `cancelled`

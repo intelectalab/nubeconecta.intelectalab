@@ -5567,6 +5567,57 @@ CREATE UNIQUE INDEX tenant_domains_hostname_live ON tenant_domains (hostname) WH
 CREATE INDEX tenant_lifecycle_events_org_acct_created_idx ON tenant_lifecycle_events (organization_id, tenant_account_id, created_at DESC);
 
 -- =====================================================================
+-- Migración desde otros sistemas de hosting (AUT, docs/00 §28; máquina 35)
+-- organization_id = organización que RECIBE los datos; la migración se crea y
+-- ejecuta dentro del contexto de esa organización (el operador entra al inquilino
+-- por impersonación), de modo que no hay escrituras cruzadas entre organizaciones.
+-- =====================================================================
+
+CREATE TABLE external_migrations (
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id      uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id    uuid NULL REFERENCES tenant_accounts(id),          -- traza del inquilino cuando lo migra el operador; null si el inquilino migra lo suyo
+    source_system        text NOT NULL CHECK (source_system IN ('whmcs','blesta','boxbilling','hostbill','clientexec','whm','custom_api','csv')),
+    source_kind          text NOT NULL CHECK (source_kind IN ('database_dump','api','csv_bundle')),
+    source_version       text NULL,
+    file_id              uuid NULL REFERENCES files(id),                    -- volcado o paquete CSV subido
+    credentials_secret_id uuid NULL REFERENCES secrets(id),                 -- credenciales de solo lectura en la Bóveda (origen por API)
+    entities             jsonb NOT NULL DEFAULT '[]',                       -- subconjunto de customers/contacts/products/services/domains/invoices/payments/tickets
+    mapping              jsonb NOT NULL DEFAULT '{}',                       -- mapeo de productos, estados y monedas
+    counts               jsonb NOT NULL DEFAULT '{}',                       -- conteos por entidad del análisis
+    status               text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','analyzing','mapped','dry_run_ready','importing','completed','failed','cancelled')),
+    report_file_id       uuid NULL REFERENCES files(id),                    -- reporte de simulación o final
+    error_message        text NULL,
+    started_at           timestamptz NULL,
+    finished_at          timestamptz NULL,
+    version              integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (source_kind <> 'api' OR credentials_secret_id IS NOT NULL),      -- origen por API exige credenciales
+    CHECK (source_kind = 'api' OR file_id IS NOT NULL)                      -- volcado/CSV exige archivo
+);
+CREATE INDEX ON external_migrations (organization_id, status, created_at DESC);
+COMMENT ON TABLE external_migrations IS 'Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec, una API a medida o CSV: análisis, mapeo, simulación, importación reanudable y reporte (máquina 35).';
+
+CREATE TABLE external_migration_items (
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id      uuid NOT NULL REFERENCES organizations(id),
+    external_migration_id uuid NOT NULL REFERENCES external_migrations(id) ON DELETE CASCADE,
+    entity               text NOT NULL CHECK (entity IN ('customers','contacts','products','services','domains','invoices','payments','tickets')),
+    external_id          text NOT NULL,                                     -- id del registro en el sistema de origen
+    target_table         text NULL,                                        -- tabla de destino cuando se importa
+    target_id            uuid NULL,                                         -- id nuevo en el destino
+    status               text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','imported','skipped','error')),
+    error_message        text NULL,
+    payload_sha256       char(64) NULL,                                     -- huella del registro de origen; permite reimportar sin duplicar
+    version              integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (external_migration_id, entity, external_id)                     -- cada registro de origen una sola vez (RN-AUT-021: idempotencia)
+);
+CREATE INDEX ON external_migration_items (organization_id, external_migration_id, status);
+
+-- =====================================================================
 -- Tablas solo de inserción: bloqueo por trigger (también para el dueño)
 -- =====================================================================
 

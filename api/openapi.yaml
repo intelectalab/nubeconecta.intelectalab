@@ -69291,6 +69291,8 @@ components:
           - boxbilling
           - hostbill
           - clientexec
+          - whm
+          - custom_api
           - csv
         source_version:
           type: string
@@ -69383,6 +69385,8 @@ components:
           - boxbilling
           - hostbill
           - clientexec
+          - whm
+          - custom_api
           - csv
         source_version:
           type: string

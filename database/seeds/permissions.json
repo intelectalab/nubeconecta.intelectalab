@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 683,
+  "count": 688,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -271,6 +271,56 @@
       "description": "Ver exportaciones",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "automation.external_migration.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "view",
+      "description": "Ver migraciones desde otros sistemas",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "automation.external_migration.create",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "create",
+      "description": "Crear una migración desde otro sistema",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.update",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "update",
+      "description": "Analizar, mapear, simular o cancelar una migración",
+      "scope": "staff",
+      "operations": 4
+    },
+    {
+      "code": "automation.external_migration.execute",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "execute",
+      "description": "Ejecutar la importación de una migración simulada",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration_item.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration_item",
+      "action": "view",
+      "description": "Ver los registros de una migración",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "automation.import.approve",
