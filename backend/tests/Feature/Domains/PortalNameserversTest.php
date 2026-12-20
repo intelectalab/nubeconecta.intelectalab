@@ -139,9 +139,25 @@ final class PortalNameserversTest extends IdentityTestCase
         Http::fake();
         $this->asCustomer();
 
-        $this->postJson("/api/v1/portal/domains/{$domain->id}/nameservers", ['mode' => 'custom', 'nameservers' => ['ns1.mio.com', 'ns2.mio.com']])
+        $res = $this->postJson("/api/v1/portal/domains/{$domain->id}/nameservers", ['mode' => 'custom', 'nameservers' => ['ns1.mio.com', 'ns2.mio.com']])
             ->assertStatus(400);
+        // P4: el detalle de operador («Servicios externos») no se filtra al cliente.
+        $this->assertStringNotContainsString('Servicios externos', (string) $res->getContent());
         $this->getJson("/api/v1/portal/domains/{$domain->id}")->assertJsonPath('data.can_manage_dns', false);
+
+        Http::assertNothingSent();
+    }
+
+    /** P4: un dominio que no está activo no se gestiona desde el portal (sin llamar al registrador). */
+    public function test_inactive_domain_cannot_change_nameservers(): void
+    {
+        $domain = $this->domain($this->account());
+        $domain->forceFill(['status' => 'expired'])->save();
+        Http::fake();
+        $this->asCustomer();
+
+        $this->postJson("/api/v1/portal/domains/{$domain->id}/nameservers", ['mode' => 'custom', 'nameservers' => ['ns1.mio.com', 'ns2.mio.com']])
+            ->assertStatus(409);
 
         Http::assertNothingSent();
     }

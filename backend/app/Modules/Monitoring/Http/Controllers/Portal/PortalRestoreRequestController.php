@@ -6,7 +6,7 @@ namespace App\Modules\Monitoring\Http\Controllers\Portal;
 
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Customers\Support\PortalCustomer;
-use App\Modules\Monitoring\Http\Resources\RestoreRequestResource;
+use App\Modules\Monitoring\Http\Resources\PortalRestoreRequestResource;
 use App\Modules\Monitoring\Models\RestoreRequest;
 use App\Modules\Monitoring\Services\RestoreRequestService;
 use App\Shared\Pagination\CursorPagination;
@@ -28,15 +28,15 @@ final class PortalRestoreRequestController
         $query = RestoreRequest::query()->with(['service:id,label,code', 'ticket:id,number,status'])
             ->where('customer_id', PortalCustomer::id($request));
 
-        return CursorPagination::respond($query, $request, ['created_at', 'status', 'code'], RestoreRequestResource::class, '-created_at');
+        return CursorPagination::respond($query, $request, ['created_at', 'status', 'code'], PortalRestoreRequestResource::class, '-created_at');
     }
 
-    public function show(Request $request, string $id): RestoreRequestResource
+    public function show(Request $request, string $id): PortalRestoreRequestResource
     {
         $req = RestoreRequest::query()->with(['service:id,label,code', 'ticket:id,number,status'])
             ->where('customer_id', PortalCustomer::id($request))->findOrFail($id);
 
-        return new RestoreRequestResource($req);
+        return new PortalRestoreRequestResource($req);
     }
 
     public function store(Request $request): JsonResponse
@@ -56,15 +56,15 @@ final class PortalRestoreRequestController
 
         $req = $this->service->create($data, 'portal', (string) $request->user()->getAuthIdentifier(), $contactId);
 
-        return (new RestoreRequestResource($req->load(['service:id,label,code', 'ticket:id,number,status'])))->response()->setStatusCode(201);
+        return (new PortalRestoreRequestResource($req->load(['service:id,label,code', 'ticket:id,number,status'])))->response()->setStatusCode(201);
     }
 
-    public function cancel(Request $request, string $id): RestoreRequestResource
+    public function cancel(Request $request, string $id): PortalRestoreRequestResource
     {
         $req = RestoreRequest::query()->where('customer_id', PortalCustomer::id($request))->findOrFail($id);
         $data = $request->validate(['version' => ['required', 'integer']]);
         \App\Shared\Concurrency\VersionGuard::check($req, $data['version']);
 
-        return new RestoreRequestResource($this->service->cancel($req)->load(['service:id,label,code', 'ticket:id,number,status']));
+        return new PortalRestoreRequestResource($this->service->cancel($req)->load(['service:id,label,code', 'ticket:id,number,status']));
     }
 }
