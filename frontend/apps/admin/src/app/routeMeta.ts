@@ -11,7 +11,7 @@ export type RouteId =
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
-  | 'migraciones' | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
+  | 'identidad' | 'migraciones' | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -73,6 +73,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
+  identidad: { t: 'Datos fiscales y de cobro', g: 'Configuración', ic: 'building' },
   migraciones: { t: 'Migración desde otros sistemas', g: 'Configuración', ic: 'file' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
@@ -139,6 +140,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   tenant: 'tenancy.tenant.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
   'mi-dominios': 'tenancy.tenant_domain.view',
+  identidad: 'brands.legal_entity.view',
   migraciones: 'automation.external_migration.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
