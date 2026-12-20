@@ -24,6 +24,11 @@ x-laravel-env: &laravel-env
   MAIL_FROM_ADDRESS: no-reply@nubeconecta.test
   MAIL_FROM_NAME: NubeConecta
   HUB_PORTAL_URL: ${HUB_PORTAL_URL:-http://localhost:3001}
+  # Antivirus de subidas (ClamAV). Desactivado por defecto; actívalo con FILES_SCAN_ENABLED=true
+  # en infra/.env para que el servicio `clamav` escanee cada archivo subido.
+  FILES_SCAN_ENABLED: ${FILES_SCAN_ENABLED:-false}
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: 3310
   # The portal SPA runs on Vite :3001; Sanctum must classify its origin as stateful.
   SANCTUM_STATEFUL_DOMAINS: localhost,localhost:3000,localhost:3001,localhost:8080,127.0.0.1,127.0.0.1:3000,127.0.0.1:3001,127.0.0.1:8080,::1
 
@@ -118,6 +123,24 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    networks:
+      - hub_net
+
+  # Antivirus (ClamAV / clamd). Escanea las subidas por INSTREAM en el puerto 3310.
+  # Tarda ~1-2 min en cargar las firmas al arrancar (healthcheck). Solo se usa cuando
+  # FILES_SCAN_ENABLED=true; si no, el contenedor puede quedarse apagado sin afectar nada.
+  clamav:
+    image: clamav/clamav:stable
+    container_name: hub_clamav
+    restart: unless-stopped
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "false"
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
     networks:
       - hub_net
 

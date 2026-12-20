@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Files\Services;
 
+use App\Modules\Files\Jobs\ScanUploadedFile;
 use App\Modules\Files\Models\File;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
@@ -86,7 +87,7 @@ final class FileService
         $attemptedUpload = false;
 
         try {
-            return DB::transaction(function () use ($file, $opts, $mime, $size, $disk, $path, $storage, $visibility, &$attemptedUpload): File {
+            $model = DB::transaction(function () use ($file, $opts, $mime, $size, $disk, $path, $storage, $visibility, &$attemptedUpload): File {
                 $realPath = $file->getRealPath();
                 if ($realPath === false || $realPath === null) {
                     throw new RuntimeException('No se pudo leer el archivo subido.');
@@ -140,10 +141,23 @@ final class FileService
 
             throw $exception;
         }
+
+        // Antivirus (CLAUDE.md regla 11): si está activo, el archivo queda pendiente y
+        // un job lo escana fuera de la petición. Desactivado → queda 'pending' como hasta ahora.
+        if ((bool) config('hub.files.scan.enabled')) {
+            ScanUploadedFile::dispatch((string) $model->id, (string) $organizationId);
+        }
+
+        return $model;
     }
 
     public function temporaryUrl(File $file, int $minutes = 5): string
     {
+        // Un archivo marcado como infectado por el antivirus nunca se entrega.
+        if ($file->scan_status === 'infected') {
+            throw new ProblemException(410, 'file_unavailable', 'El archivo no está disponible.');
+        }
+
         $storage = Storage::disk((string) $file->disk);
 
         // s3 y el disco local (serve=true) firman la URL; la ruta de servido exige esa
