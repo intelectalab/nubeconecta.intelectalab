@@ -150,11 +150,63 @@ function initMobileNav() {
     }
 }
 
+// Consentimiento de cookies. El banner (public/partials/cookie-consent.blade.php) solo se
+// renderiza si hay analítica configurada; aquí se muestra, se recuerda la elección y, al
+// aceptar, se carga GA4/Meta. Los IDs llegan por data-* (no hay <script> inline, por la CSP).
+function initCookieConsent() {
+    const box = document.getElementById('cookie-consent');
+    if (!box) return;
+    const KEY = 'nc_cookie_consent';
+    const ga4 = box.dataset.ga4 || '';
+    const meta = box.dataset.meta || '';
+    let loaded = false;
+
+    function read() { try { return window.localStorage.getItem(KEY); } catch (e) { return null; } }
+    function write(v) { try { window.localStorage.setItem(KEY, v); } catch (e) {} }
+
+    function loadAnalytics() {
+        if (loaded) return;
+        loaded = true;
+        if (ga4) {
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () { window.dataLayer.push(arguments); };
+            window.gtag('js', new Date());
+            window.gtag('config', ga4, { anonymize_ip: true });
+            const g = document.createElement('script');
+            g.async = true;
+            g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ga4);
+            document.head.appendChild(g);
+        }
+        if (meta) {
+            !(function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+            window.fbq('init', meta);
+            window.fbq('track', 'PageView');
+        }
+    }
+
+    const stored = read();
+    if (stored === 'accepted') { loadAnalytics(); return; }
+    if (stored === 'rejected') return;
+
+    box.hidden = false;
+    // Dos cuadros para que la transición de aparición se aplique tras mostrar el banner.
+    window.requestAnimationFrame(() => box.classList.remove('opacity-0', 'translate-y-2'));
+    box.addEventListener('click', (ev) => {
+        const btn = ev.target.closest ? ev.target.closest('[data-cookie-choice]') : null;
+        if (!btn) return;
+        const choice = btn.getAttribute('data-cookie-choice');
+        write(choice);
+        box.hidden = true;
+        if (choice === 'accepted') loadAnalytics();
+    });
+}
+
 function init() {
     initPricingToggles();
     initFaqAccordions();
     initSubdomainCheck();
     initMobileNav();
+    initCookieConsent();
 }
 
 if (document.readyState === 'loading') {
