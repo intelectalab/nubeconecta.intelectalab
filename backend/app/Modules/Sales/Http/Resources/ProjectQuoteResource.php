@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Http\Resources;
+
+use App\Modules\Sales\Models\QuotePhase;
+use App\Modules\Sales\Models\QuotePhaseItem;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Propuesta de proyecto (quotes.kind = project) con fases y alcance de la versión
+ * vigente. Es del panel del inquilino; el portal y la web nunca la reciben.
+ */
+final class ProjectQuoteResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $data = (new QuoteResource($this->resource))->toArray($request);
+        $version = $this->resource->relationLoaded('currentVersion') ? $this->resource->currentVersion : null;
+        if ($version === null) {
+            return $data;
+        }
+
+        $phases = $version->relationLoaded('phases') ? $version->phases : collect();
+        $conditional = (int) $phases->where('activation', '!=', 'always')->sum('amount_minor');
+        $total = (int) $phases->sum('amount_minor');
+
+        $data['current_version_data'] = [
+            'id' => $version->id, 'version_number' => $version->version_number, 'locale' => $version->locale,
+            'currency' => trim((string) $version->currency), 'valid_until' => $version->valid_until?->toDateString(),
+            'one_time_total_minor' => $version->one_time_total_minor, 'recurring_total_minor' => $version->recurring_total_minor,
+            'tax_minor' => $version->tax_minor, 'terms' => $version->terms, 'change_note' => $version->change_note,
+            'pdf_file_id' => $version->pdf_file_id, 'created_at' => $version->created_at,
+            'project_name' => $version->project_name, 'service_label' => $version->service_label, 'modality' => $version->modality,
+            'issued_on' => $version->issued_on?->toDateString(), 'revised_on' => $version->revised_on?->toDateString(),
+            'phases' => $phases->map(fn (QuotePhase $p): array => [
+                'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'summary' => $p->summary,
+                'min_weeks' => $p->min_weeks, 'max_weeks' => $p->max_weeks, 'hours' => $p->hours === null ? null : (string) $p->hours,
+                'amount_minor' => $p->amount_minor, 'currency' => trim((string) $p->currency), 'activation' => $p->activation,
+                'trigger_description' => $p->trigger_description, 'sort_order' => $p->sort_order,
+                'items' => $p->relationLoaded('items') ? $p->items->map(fn (QuotePhaseItem $i): array => [
+                    'id' => $i->id, 'component' => $i->component, 'activities' => $i->activities,
+                    'hours' => $i->hours === null ? null : (string) $i->hours, 'sort_order' => $i->sort_order,
+                ])->values()->all() : [],
+            ])->values()->all(),
+            'total_minor' => $total,
+            'conditional_subtotal_minor' => $conditional,
+            'committed_subtotal_minor' => $total - $conditional,
+        ];
+
+        return $data;
+    }
+}

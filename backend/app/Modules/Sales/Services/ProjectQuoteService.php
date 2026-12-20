@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Services;
+
+use App\Modules\Sales\Models\Quote;
+use App\Modules\Sales\Models\QuotePhase;
+use App\Modules\Sales\Models\QuotePhaseItem;
+use App\Modules\Sales\Models\QuoteVersion;
+use App\Shared\Concurrency\VersionGuard;
+use App\Shared\Http\Problem\ProblemException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Propuesta de proyecto a medida (docs/00 §30, RN-SAL-012): cotización `kind = project`
+ * con fases y alcance. Reutiliza numeración, transiciones, concurrencia y auditoría de
+ * QuoteService, pero no admite ítems de catálogo: el total de la versión es la suma de
+ * los montos de sus fases (`one_time_total_minor`; sin recurrentes ni IGV).
+ */
+class ProjectQuoteService extends QuoteService
+{
+    /** Campos de cabecera del proyecto guardados en cada versión. */
+    private const HEADER = ['project_name', 'service_label', 'modality', 'issued_on', 'revised_on'];
+
+    public function rules(): array
+    {
+        $rules = array_filter(parent::rules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
+
+        return $rules + $this->headerRules() + $this->catalogProhibitions() + ['phases' => ['required', 'array', 'min:1', 'max:30']] + $this->phaseRules();
+    }
+
+    public function updateRules(): array
+    {
+        $rules = array_filter(parent::updateRules(), fn (string $key): bool => ! str_starts_with($key, 'items'), ARRAY_FILTER_USE_KEY);
+        $rules['phases'] = ['sometimes', 'array', 'min:1', 'max:30'];
+
+        return $rules + $this->headerRules(true) + $this->catalogProhibitions() + $this->phaseRules();
+    }
+
+    /** @return array<string, mixed> */
+    private function headerRules(bool $sometimes = false): array
+    {
+        $lead = $sometimes ? ['sometimes', 'nullable'] : ['nullable'];
+
+        return [
+            'project_name' => [...$lead, 'string', 'max:200'],
+            'service_label' => [...$lead, 'string', 'max:200'],
+            'modality' => [...$lead, 'string', 'max:200'],
+            'issued_on' => [...$lead, 'date'],
+            'revised_on' => [...$lead, 'date'],
+        ];
+    }
+
+    /** Una propuesta de proyecto no lleva productos ni planes del catálogo (RN-SAL-012): 422. */
+    private function catalogProhibitions(): array
+    {
+        return [
+            'items' => ['prohibited'], 'product_id' => ['prohibited'], 'plan_id' => ['prohibited'],
+            'phases.*.product_id' => ['prohibited'], 'phases.*.plan_id' => ['prohibited'],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function phaseRules(): array
+    {
+        return [
+            'phases.*.name' => ['required', 'string', 'max:200'],
+            'phases.*.summary' => ['nullable', 'string', 'max:2000'],
+            'phases.*.min_weeks' => ['nullable', 'integer', 'min:0', 'max:520'],
+            'phases.*.max_weeks' => ['nullable', 'integer', 'min:0', 'max:520', 'gte:phases.*.min_weeks'],
+            'phases.*.hours' => ['nullable', 'numeric', 'min:0', 'max:999999', 'decimal:0,2'],
+            'phases.*.amount_minor' => ['required', 'integer', 'min:0'],
+            'phases.*.activation' => ['required', Rule::in(QuotePhase::ACTIVATIONS)],
+            'phases.*.trigger_description' => ['nullable', 'string', 'max:2000', 'required_if:phases.*.activation,on_trigger'],
+            'phases.*.items' => ['sometimes', 'array', 'max:100'],
+            'phases.*.items.*.component' => ['required', 'string', 'max:300'],
+            'phases.*.items.*.activities' => ['required', 'string', 'max:5000'],
+            'phases.*.items.*.hours' => ['nullable', 'numeric', 'min:0', 'max:999999', 'decimal:0,2'],
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    public function create(array $data, ?string $idempotencyKey = null): Quote
+    {
+        $this->assertParty($data['customer_id'] ?? null, $data['lead_id'] ?? null);
+        $phases = array_values($data['phases']);
+        $total = $this->phasesTotal($phases);
+
+        return DB::transaction(function () use ($data, $phases, $total): Quote {
+            $quote = new Quote;
+            $quote->forceFill([
+                'number' => $this->nextNumber(), 'brand_id' => $data['brand_id'], 'customer_id' => $data['customer_id'] ?? null,
+                'lead_id' => $data['lead_id'] ?? null, 'owner_id' => $data['owner_id'] ?? null, 'currency' => $data['currency'],
+                'valid_until' => $data['valid_until'] ?? null, 'kind' => 'project', 'status' => 'draft', 'current_version' => 1,
+            ])->save();
+            $version = $this->createProjectVersion($quote, 1, $data, $total);
+            $this->createPhases($version, $phases);
+            $this->audit->record('quote.created', 'quote', $quote->id, null, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
+
+            return $this->loaded($quote);
+        });
+    }
+
+    /** Edita la propuesta: crea una versión nueva; si no llegan `phases`, copia las de la vigente. @param array<string, mixed> $data */
+    public function updateDraft(Quote $quote, array $data): Quote
+    {
+        return DB::transaction(function () use ($quote, $data): Quote {
+            $quote = Quote::query()->lockForUpdate()->findOrFail($quote->id);
+            VersionGuard::check($quote, $data['version']);
+            if ($quote->kind !== 'project') {
+                throw ProblemException::validation(['kind' => ['La cotización no es una propuesta de proyecto.']]);
+            }
+            if ($quote->status !== 'draft') {
+                throw new ProblemException(409, 'invalid_transition', 'Solo se edita una cotización en borrador.', ['status' => $quote->status]);
+            }
+            $customerId = array_key_exists('customer_id', $data) ? $data['customer_id'] : $quote->customer_id;
+            $leadId = array_key_exists('lead_id', $data) ? $data['lead_id'] : $quote->lead_id;
+            $this->assertParty($customerId, $leadId);
+
+            $previous = $quote->currentVersion()->with('phases.items')->first();
+            $before = $quote->attributesToArray() + ['current_version_data' => $previous?->attributesToArray()];
+            $phases = array_values($data['phases'] ?? $this->phasesAsInput($previous));
+            if ($phases === []) {
+                throw ProblemException::validation(['phases' => ['La propuesta necesita al menos una fase.']]);
+            }
+            $total = $this->phasesTotal($phases);
+            $currency = $data['currency'] ?? $quote->currency;
+
+            $quote->forceFill([
+                'customer_id' => $customerId, 'lead_id' => $leadId, 'owner_id' => array_key_exists('owner_id', $data) ? $data['owner_id'] : $quote->owner_id,
+                'currency' => $currency, 'valid_until' => array_key_exists('valid_until', $data) ? $data['valid_until'] : $quote->valid_until,
+                'current_version' => $quote->current_version + 1,
+            ])->save();
+
+            $carry = ['currency' => $currency, 'valid_until' => $quote->valid_until, 'locale' => $previous?->locale ?? 'es', 'terms' => $previous?->terms];
+            foreach (self::HEADER as $field) {
+                $carry[$field] = $previous?->{$field};
+            }
+            $version = $this->createProjectVersion($quote, $quote->current_version, $data + $carry, $total);
+            $this->createPhases($version, $phases);
+            $this->audit->record('quote.updated', 'quote', $quote->id, $before, $this->auditState($quote, $version, $this->totalsArray($total)) + ['kind' => 'project'], [], $quote->customer_id);
+
+            return $this->loaded($quote);
+        });
+    }
+
+    public function document(Quote $quote): array
+    {
+        $quote->loadMissing(['currentVersion.phases.items']);
+        $version = $quote->currentVersion;
+        $doc = parent::document($quote);
+
+        $phases = ($version?->phases ?? collect())->map(fn (QuotePhase $p): array => [
+            'id' => $p->id, 'code' => (int) $p->code, 'name' => $p->name, 'summary' => $p->summary,
+            'min_weeks' => $p->min_weeks, 'max_weeks' => $p->max_weeks, 'hours' => $p->hours === null ? null : (string) $p->hours,
+            'amount_minor' => (int) $p->amount_minor, 'activation' => $p->activation, 'trigger_description' => $p->trigger_description,
+            'items' => $p->items->map(fn (QuotePhaseItem $i): array => [
+                'component' => $i->component, 'activities' => $i->activities, 'hours' => $i->hours === null ? null : (string) $i->hours,
+            ])->values()->all(),
+        ])->values()->all();
+
+        $conditional = array_sum(array_map(fn (array $p): int => $p['activation'] === 'always' ? 0 : $p['amount_minor'], $phases));
+        $doc['kind'] = 'project';
+        $doc['project'] = [
+            'name' => $version?->project_name, 'service_label' => $version?->service_label, 'modality' => $version?->modality,
+            'issued_on' => $version?->issued_on?->toDateString(), 'revised_on' => $version?->revised_on?->toDateString(),
+        ];
+        $doc['phases'] = $phases;
+        $doc['conditional_subtotal_minor'] = $conditional;
+        $doc['committed_subtotal_minor'] = $doc['total_minor'] - $conditional;
+        $doc['total_weeks_min'] = $this->sumWeeks($phases, 'min_weeks');
+        $doc['total_weeks_max'] = $this->sumWeeks($phases, 'max_weeks');
+        $doc['total_hours'] = $this->sumHours($phases);
+
+        return $doc;
+    }
+
+    protected function loaded(Quote $quote): Quote
+    {
+        return parent::loaded($quote)->load(['currentVersion.phases.items']);
+    }
+
+    /** @param list<array<string, mixed>> $phases */
+    private function phasesTotal(array $phases): int
+    {
+        return array_sum(array_map(fn (array $p): int => (int) $p['amount_minor'], $phases));
+    }
+
+    /** @return array{one_time_total_minor:int,recurring_total_minor:int,tax_minor:int} */
+    private function totalsArray(int $total): array
+    {
+        return ['one_time_total_minor' => $total, 'recurring_total_minor' => 0, 'tax_minor' => 0];
+    }
+
+    /** @param list<array<string, mixed>> $phases */
+    private function sumWeeks(array $phases, string $key): ?int
+    {
+        $values = array_filter(array_column($phases, $key), fn ($v) => $v !== null);
+
+        return $values === [] ? null : (int) array_sum($values);
+    }
+
+    /** @param list<array<string, mixed>> $phases */
+    private function sumHours(array $phases): ?string
+    {
+        $values = array_filter(array_column($phases, 'hours'), fn ($v) => $v !== null);
+
+        return $values === [] ? null : number_format((float) array_sum(array_map('floatval', $values)), 2, '.', '');
+    }
+
+    /** @param array<string, mixed> $data */
+    private function createProjectVersion(Quote $quote, int $number, array $data, int $total): QuoteVersion
+    {
+        $version = new QuoteVersion;
+        $version->forceFill(array_merge([
+            'quote_id' => $quote->id, 'version_number' => $number, 'locale' => $data['locale'] ?? 'es',
+            'currency' => $data['currency'] ?? $quote->currency, 'valid_until' => $data['valid_until'] ?? $quote->valid_until,
+            'one_time_total_minor' => $total, 'recurring_total_minor' => 0, 'tax_minor' => 0,
+            'terms' => $data['terms'] ?? null, 'change_note' => $data['change_note'] ?? null,
+        ], array_fill_keys(self::HEADER, null), array_intersect_key($data, array_flip(self::HEADER))))->save();
+
+        return $version;
+    }
+
+    /** @param list<array<string, mixed>> $phases */
+    private function createPhases(QuoteVersion $version, array $phases): void
+    {
+        foreach (array_values($phases) as $sort => $data) {
+            $phase = new QuotePhase;
+            $phase->forceFill([
+                'quote_version_id' => $version->id, 'code' => $sort + 1, 'name' => $data['name'], 'summary' => $data['summary'] ?? null,
+                'min_weeks' => $data['min_weeks'] ?? null, 'max_weeks' => $data['max_weeks'] ?? null, 'hours' => $data['hours'] ?? null,
+                'amount_minor' => (int) $data['amount_minor'], 'currency' => $version->currency, 'activation' => $data['activation'],
+                'trigger_description' => $data['activation'] === 'on_trigger' ? $data['trigger_description'] : ($data['trigger_description'] ?? null),
+                'sort_order' => $sort,
+            ])->save();
+            foreach (array_values($data['items'] ?? []) as $itemSort => $item) {
+                $row = new QuotePhaseItem;
+                $row->forceFill([
+                    'quote_phase_id' => $phase->id, 'component' => $item['component'], 'activities' => $item['activities'],
+                    'hours' => $item['hours'] ?? null, 'sort_order' => $itemSort,
+                ])->save();
+            }
+        }
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function phasesAsInput(?QuoteVersion $version): array
+    {
+        return ($version?->phases ?? collect())->map(fn (QuotePhase $p): array => [
+            'name' => $p->name, 'summary' => $p->summary, 'min_weeks' => $p->min_weeks, 'max_weeks' => $p->max_weeks,
+            'hours' => $p->hours, 'amount_minor' => (int) $p->amount_minor, 'activation' => $p->activation,
+            'trigger_description' => $p->trigger_description,
+            'items' => $p->items->map(fn (QuotePhaseItem $i): array => ['component' => $i->component, 'activities' => $i->activities, 'hours' => $i->hours])->values()->all(),
+        ])->values()->all();
+    }
+}

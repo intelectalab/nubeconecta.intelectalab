@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Sales\Http\Controllers\LeadController;
+use App\Modules\Sales\Http\Controllers\ProjectQuoteController;
 use App\Modules\Sales\Http\Controllers\QuoteController;
 use App\Modules\Sales\Http\Controllers\WebSubmissionLeadController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,18 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('quotes/{id}/reject', [QuoteController::class, 'reject'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('quotes.reject');
     Route::post('quotes/{id}/expire', [QuoteController::class, 'expire'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('quotes.expire');
     Route::delete('quotes/{id}', [QuoteController::class, 'destroy'])->whereUuid('id')->middleware('permission:sales.quote.delete')->name('quotes.destroy');
+
+    // Propuestas de proyecto a medida (§30, RN-SAL-012). Escrituras con la función `custom_projects`;
+    // lecturas sin `feature:` (solo lectura al retirar la función, lo decide el controlador).
+    Route::get('project-quotes', [ProjectQuoteController::class, 'index'])->middleware('permission:sales.quote.view')->name('project-quotes.index');
+    Route::get('project-quotes/{id}', [ProjectQuoteController::class, 'show'])->whereUuid('id')->middleware('permission:sales.quote.view')->name('project-quotes.show');
+    Route::get('project-quotes/{id}/document', [ProjectQuoteController::class, 'document'])->whereUuid('id')->middleware('permission:sales.quote.view')->name('project-quotes.document');
+    Route::middleware('feature:custom_projects')->group(function (): void {
+        Route::post('project-quotes', [ProjectQuoteController::class, 'store'])->middleware(['permission:sales.quote.create', 'idempotency'])->name('project-quotes.store');
+        Route::patch('project-quotes/{id}', [ProjectQuoteController::class, 'update'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('project-quotes.update');
+        Route::post('project-quotes/{id}/send', [ProjectQuoteController::class, 'send'])->whereUuid('id')->middleware('permission:sales.quote.update')->name('project-quotes.send');
+        Route::delete('project-quotes/{id}', [ProjectQuoteController::class, 'destroy'])->whereUuid('id')->middleware('permission:sales.quote.delete')->name('project-quotes.destroy');
+    });
 
     Route::get('leads', [LeadController::class, 'index'])->middleware('permission:sales.lead.view')->name('leads.index');
     Route::post('leads', [LeadController::class, 'store'])->middleware(['permission:sales.lead.create', 'idempotency:optional'])->name('leads.store');

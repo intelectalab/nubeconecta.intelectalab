@@ -2254,6 +2254,7 @@ CREATE TABLE quotes (
     status          text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','sent','accepted','rejected','expired')),
     current_version integer NOT NULL DEFAULT 1 CHECK (current_version >= 1),
     currency        char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    kind            text NOT NULL DEFAULT 'standard' CHECK (kind IN ('standard','project')),   -- project = propuesta de proyecto a medida (función custom_projects, RN-SAL-012)
     valid_until     date NULL,
     sent_at         timestamptz NULL,
     accepted_at     timestamptz NULL,
@@ -2284,6 +2285,11 @@ CREATE TABLE quote_versions (
     terms           text NULL,
     change_note     text NULL,
     pdf_file_id     uuid NULL REFERENCES files(id),
+    project_name    text NULL,   -- cabecera de la propuesta de proyecto (kind = project)
+    service_label   text NULL,
+    modality        text NULL,
+    issued_on       date NULL,
+    revised_on      date NULL,
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
@@ -2313,6 +2319,45 @@ CREATE TABLE quote_items (
 );
 CREATE INDEX ON quote_items (organization_id, quote_version_id);
 COMMENT ON TABLE quote_items IS 'Líneas de una versión de cotización: únicas o recurrentes.';
+
+CREATE TABLE quote_phases (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    code             integer NOT NULL DEFAULT 1 CHECK (code >= 1),
+    name             text NOT NULL,
+    summary          text NULL,
+    min_weeks        integer NULL CHECK (min_weeks >= 0),
+    max_weeks        integer NULL CHECK (max_weeks >= 0),
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    amount_minor     bigint NOT NULL DEFAULT 0 CHECK (amount_minor >= 0),
+    currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    activation       text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),
+    trigger_description text NULL,
+    sort_order       integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (min_weeks IS NULL OR max_weeks IS NULL OR max_weeks >= min_weeks),
+    CHECK (activation <> 'on_trigger' OR (trigger_description IS NOT NULL AND length(btrim(trigger_description)) > 0))
+);
+CREATE INDEX ON quote_phases (organization_id, quote_version_id);
+COMMENT ON TABLE quote_phases IS 'Fases de una versión de propuesta de proyecto (quotes.kind = project): duración, horas, monto y activación. El total de la versión es la suma de sus fases.';
+
+CREATE TABLE quote_phase_items (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_phase_id   uuid NOT NULL REFERENCES quote_phases(id) ON DELETE CASCADE,
+    component        text NOT NULL,
+    activities       text NOT NULL,
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    sort_order       integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_phase_items (organization_id, quote_phase_id);
+COMMENT ON TABLE quote_phase_items IS 'Alcance detallado de una fase: componente, actividades y horas.';
 
 -- ===== Módulo Contracts (CTR) =====
 

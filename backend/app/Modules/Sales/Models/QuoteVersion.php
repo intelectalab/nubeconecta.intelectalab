@@ -21,7 +21,7 @@ class QuoteVersion extends Model
 
     protected function casts(): array
     {
-        return ['version_number' => 'integer', 'one_time_total_minor' => 'integer', 'recurring_total_minor' => 'integer', 'tax_minor' => 'integer', 'valid_until' => 'date', 'version' => 'integer'];
+        return ['version_number' => 'integer', 'one_time_total_minor' => 'integer', 'recurring_total_minor' => 'integer', 'tax_minor' => 'integer', 'valid_until' => 'date', 'issued_on' => 'date', 'revised_on' => 'date', 'version' => 'integer'];
     }
 
     public function quote(): BelongsTo { return $this->belongsTo(Quote::class); }
@@ -29,5 +29,10 @@ class QuoteVersion extends Model
     public function items(): HasMany
     {
         return $this->hasMany(QuoteItem::class, 'quote_version_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function phases(): HasMany
+    {
+        return $this->hasMany(QuotePhase::class, 'quote_version_id')->orderBy('sort_order')->orderBy('id');
     }
 }

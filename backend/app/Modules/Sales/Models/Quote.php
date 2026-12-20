@@ -21,13 +21,15 @@ class Quote extends Model
 {
     use BelongsToOrganization, HasUuids, SoftDeletes, TracksVersionAndActor;
 
+    public const KINDS = ['standard', 'project'];
+
     public const STATUSES = ['draft', 'sent', 'accepted', 'rejected', 'expired'];
 
     protected $table = 'quotes';
 
-    protected $fillable = ['brand_id', 'customer_id', 'lead_id', 'owner_id', 'currency', 'valid_until'];
+    protected $fillable = ['brand_id', 'customer_id', 'lead_id', 'owner_id', 'currency', 'valid_until', 'kind'];
 
-    protected $attributes = ['status' => 'draft', 'current_version' => 1, 'version' => 1];
+    protected $attributes = ['kind' => 'standard', 'status' => 'draft', 'current_version' => 1, 'version' => 1];
 
     protected function casts(): array
     {
@@ -46,6 +48,13 @@ class Quote extends Model
         // (mismo motivo que Service::subscription). hasOne + orderByDesc toma la primera por padre.
         return $this->hasOne(QuoteVersion::class)->orderByDesc('version_number');
     }
+
+    public function scopeOfKind(Builder $query, string $kind): Builder
+    {
+        return $query->where($this->getTable().'.kind', $kind);
+    }
+
+    public function isProject(): bool { return $this->kind === 'project'; }
 
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
     public function lead(): BelongsTo { return $this->belongsTo(Lead::class); }

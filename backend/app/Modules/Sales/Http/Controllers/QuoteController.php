@@ -27,7 +27,7 @@ final class QuoteController
             'filter.brand_id' => ['sometimes', 'uuid'], 'filter.currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
-        $query = Quote::query()->with(['currentVersion.items', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name']);
+        $query = Quote::query()->ofKind('standard')->with(['currentVersion.items', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name']);
         foreach (['status', 'customer_id', 'brand_id', 'currency'] as $column) {
             $value = $request->input("filter.{$column}");
             if (is_string($value) && $value !== '') { $query->where($column, $value); }
@@ -44,7 +44,7 @@ final class QuoteController
     /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
     public function summary(): JsonResponse
     {
-        $row = Quote::query()->selectRaw(
+        $row = Quote::query()->ofKind('standard')->selectRaw(
             'count(*) as total,'
             ." count(*) filter (where status = 'draft') as draft,"
             ." count(*) filter (where status = 'sent') as sent,"
@@ -69,36 +69,36 @@ final class QuoteController
 
     public function show(string $id): QuoteResource
     {
-        return new QuoteResource(Quote::query()->with(['currentVersion.items', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name'])->findOrFail($id));
+        return new QuoteResource(Quote::query()->ofKind('standard')->with(['currentVersion.items', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name'])->findOrFail($id));
     }
 
     public function update(Request $request, string $id): QuoteResource
     {
-        $quote = $this->quotes->updateDraft(Quote::query()->findOrFail($id), $request->validate($this->quotes->updateRules()));
+        $quote = $this->quotes->updateDraft(Quote::query()->ofKind('standard')->findOrFail($id), $request->validate($this->quotes->updateRules()));
         return new QuoteResource($quote);
     }
 
-    public function send(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->send(Quote::query()->findOrFail($id), (int) $data['version'])); }
-    public function accept(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->accept(Quote::query()->findOrFail($id), (int) $data['version'])); }
-    public function expire(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->expire(Quote::query()->findOrFail($id), (int) $data['version'])); }
+    public function send(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->send(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
+    public function accept(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->accept(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
+    public function expire(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->expire(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
 
     public function reject(Request $request, string $id): QuoteResource
     {
         $data = $request->validate(['version' => ['required', 'integer'], 'reason' => ['required', 'string', 'min:1', 'max:2000']]);
-        return new QuoteResource($this->quotes->reject(Quote::query()->findOrFail($id), $data['reason'], (int) $data['version']));
+        return new QuoteResource($this->quotes->reject(Quote::query()->ofKind('standard')->findOrFail($id), $data['reason'], (int) $data['version']));
     }
 
     public function destroy(Request $request, string $id): JsonResponse
     {
         $data = $request->validate(['version' => ['required', 'integer']]);
-        $this->quotes->deleteDraft(Quote::query()->findOrFail($id), (int) $data['version']);
+        $this->quotes->deleteDraft(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version']);
         return response()->json(null, 204);
     }
 
     /** Representación impresa de la cotización: `?format=pdf` descarga el PDF; si no, HTML (`?download=1` como adjunto). */
     public function document(Request $request, string $id): Response
     {
-        $quote = Quote::query()->findOrFail($id);
+        $quote = Quote::query()->ofKind('standard')->findOrFail($id);
         if ($request->query('format') === 'pdf') {
             return $this->renderPdf($quote);
         }
