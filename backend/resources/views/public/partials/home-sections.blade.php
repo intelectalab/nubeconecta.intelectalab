@@ -1,7 +1,7 @@
 @php($apUrl = config('hub.commercial.alojamientoplus_url') ?: 'https://alojamientoplus.com')
 <!-- 3. DEMO VIDEO SECTION -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="demo-video">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">DEMO</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -72,7 +72,7 @@
 </section>
 <!-- 4. WHAT YOU CAN SELL -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="que-puedes-vender">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">CATÁLOGO</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -168,7 +168,7 @@
 <!-- 5. FEATURE BLOCKS (6 blocks alternating backgrounds & sides) -->
 <!-- 5a. Facturación y cobranza (White, Text Left, Mockup Right) -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="facturacion-y-cobranza">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">COBRANZA SIN FRICCIÓN</span>
 <h3 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -244,7 +244,7 @@
 </section>
 <!-- 5b. Portal del cliente (Sky, Mockup Left, Text Right) -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="portal-del-cliente">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup with Teal/Emerald Branding -->
 <div class="lg:col-span-7 order-2 lg:order-1">
 <div class="rounded-xl bg-surface-container-lowest shadow-lg overflow-hidden">
@@ -329,7 +329,7 @@
 </section>
 <!-- 5c. Soporte con SLA (White, Text Left, Mockup Right) -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="soporte-y-sla">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">ATENCIÓN AL CLIENTE</span>
 <h3 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -401,7 +401,7 @@
 </section>
 <!-- 5d. Mapa de servicios (Sky, Mockup Left, Text Right) -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="mapa-de-servicios">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup Node Diagram -->
 <div class="lg:col-span-7 order-2 lg:order-1">
 <div class="rounded-xl bg-surface-container-lowest p-6 shadow-md flex flex-col gap-4">
@@ -488,7 +488,7 @@
 </section>
 <!-- 5e. Webs conectadas (White, Text Left, Mockup Right) -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="webs-conectadas">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <div class="lg:col-span-5 flex flex-col items-start gap-4">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">INTEGRACIÓN WORDPRESS</span>
 <h3 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -549,7 +549,7 @@
 </section>
 <!-- 5f. Asistente con IA (Sky, Mockup Left, Text Right) -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="asistente-ia">
-<div class="max-w-[1200px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<div class="max-w-[1280px] mx-auto px-margin grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
 <!-- Mockup AI Chat -->
 <div class="lg:col-span-7 order-2 lg:order-1">
 <div class="rounded-xl bg-surface-container-lowest p-6 shadow-md flex flex-col gap-3 max-w-[520px] mx-auto">
@@ -617,7 +617,7 @@
 </section>
 <!-- 6. BRAND CUSTOMIZATION -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">PERSONALIZACIÓN TOTAL</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -693,7 +693,7 @@
 </section>
 <!-- 7. NUMBERS BAND -->
 <section class="w-full bg-on-secondary-fixed py-16 md:py-[96px] text-on-primary">
-<div class="max-w-[1200px] mx-auto px-margin">
+<div class="max-w-[1280px] mx-auto px-margin">
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
 <div class="flex flex-col items-center">
 <span class="font-headline-lg text-[64px] font-bold leading-tight">17</span>
@@ -716,7 +716,7 @@
 </section>
 <!-- 8. LOCAL COMPLIANCE -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">NORMATIVA LOCAL</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -752,7 +752,7 @@
 </section>
 <!-- 9. COMPARISON TABLE -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">COMPARATIVA</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -830,7 +830,7 @@
 </section>
 <!-- 10. TESTIMONIALS -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">CASOS DE ÉXITO</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -882,7 +882,7 @@
 </section>
 <!-- 11. PRICING -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="precios">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">PRECIOS TRANSPARENTES</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -910,7 +910,8 @@
 <!-- 4 Cards -->
 {{-- PRICING-WIRE-START: planes reales desde saas_plans; si no hay, cae al diseño estático --}}
 @if(!empty($plans) && $plans->isNotEmpty())
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+@php($planCount = $plans->count())
+<div class="grid grid-cols-1 md:grid-cols-2 {{ $planCount >= 4 ? 'lg:grid-cols-4' : ($planCount === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2') }} gap-6 items-stretch mx-auto {{ $planCount <= 3 ? 'max-w-[1040px]' : '' }}">
     @foreach($plans as $plan)
     @php($featured = $loop->iteration === 2)
     <div class="p-6 rounded-[14px] {{ $featured ? 'bg-surface-container-lowest shadow-xl relative ring-2 ring-primary-container' : 'bg-surface-container-low shadow-sm' }} flex flex-col justify-between">
@@ -1052,7 +1053,7 @@
 </section>
 <!-- 12. FAQ -->
 <section class="w-full bg-surface-container-low py-16 md:py-[96px]" id="faq">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">RESOLUCIÓN DE DUDAS</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -1154,7 +1155,7 @@
 </section>
 <!-- 13. BLOG PREVIEW -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin flex flex-col gap-12">
+<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
 <div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
 <span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">ACTUALIDAD Y GUÍAS</span>
 <h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
@@ -1253,7 +1254,7 @@
 </section>
 <!-- 14. FINAL CTA -->
 <section class="w-full bg-surface-container-lowest pb-[96px]">
-<div class="max-w-[1200px] mx-auto px-margin">
+<div class="max-w-[1280px] mx-auto px-margin">
 <div class="rounded-3xl bg-on-secondary-fixed p-10 md:p-16 text-on-primary flex flex-col items-center text-center gap-8 shadow-2xl relative overflow-hidden">
 <!-- Decorative subtle radial glow -->
 <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary-container/20 rounded-full blur-3xl pointer-events-none"></div>

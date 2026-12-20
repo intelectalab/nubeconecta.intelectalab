@@ -5,7 +5,7 @@
 @section('content')
     {{-- 1. HERO --}}
     <section class="w-full bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest to-surface-container-low py-12 md:py-[96px] relative overflow-hidden">
-        <div class="max-w-[1200px] mx-auto px-margin">
+        <div class="max-w-[1280px] mx-auto px-margin">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
                 <div class="lg:col-span-6 flex flex-col items-start gap-space-md">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container text-primary font-eyebrow text-eyebrow font-semibold">
