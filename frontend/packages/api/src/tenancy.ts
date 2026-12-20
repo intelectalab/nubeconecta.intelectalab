@@ -281,6 +281,8 @@ export function createTenancyApi(http: HttpClient) {
       http.post<Envelope<{ subscribed: boolean; invoice_id: string | null; balance_minor: number | null }>>(`${mySub}/subscribe`, {}, { idempotencyKey }).then(unwrap),
     payMine: (idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<{ invoice_id: string; redirect_url: string }>>(`${mySub}/pay`, {}, { idempotencyKey }).then(unwrap),
+    /** Descarga (ZIP) de la exportación de datos del inquilino (RN-TEN-010). */
+    downloadMyData: () => http.getBlob('/api/v1/admin/tenancy/my-subscription/data-export', 'application/zip, application/json'),
 
     /** Soporte de NubeConecta al propio inquilino (P-TEN-06). El backend resuelve la cuenta por la organización de la sesión. */
     listMyTickets: (params: ListParams = {}) =>

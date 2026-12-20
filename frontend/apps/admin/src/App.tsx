@@ -27,7 +27,7 @@ import { initials, useSession } from './auth/session';
 import { hub } from './auth/client';
 import type { Attention, UserNotification } from '@hub/api';
 import { filterParam } from './app/filterParam';
-import { LIVE, useCan, useLoad } from './views/pages/clientes/shared';
+import { fDate, LIVE, useCan, useLoad } from './views/pages/clientes/shared';
 import type { BrandFilter, CurView } from './data/types';
 
 interface BellItem {
@@ -62,8 +62,17 @@ function relTime(iso: string): string {
 function subscriptionNotice(sub: import('@hub/api').MySubscription | null): { severity: 'warn' | 'crit'; text: string } | null {
   if (!sub) return null;
   const open = sub.invoices.filter((i) => i.payable);
+  if (sub.status === 'closed') {
+    return { severity: 'crit', text: 'Tu cuenta está cerrada. Si necesitas tus datos, escríbele a NubeConecta.' };
+  }
+  if (sub.status === 'cancelled') {
+    return { severity: 'crit', text: 'Tu suscripción fue cancelada. Descarga tus datos desde «Mi suscripción» antes del cierre definitivo.' };
+  }
   if (sub.status === 'suspended') {
     return { severity: 'crit', text: 'Tu suscripción está suspendida por falta de pago. Regulariza para reactivar el servicio.' };
+  }
+  if (sub.status === 'trial' && sub.trial_ends_at) {
+    return { severity: 'warn', text: `Tu periodo de prueba termina el ${fDate(sub.trial_ends_at)}. Activa tu suscripción desde «Mi suscripción» para no perder el servicio.` };
   }
   if (open.length === 0) return null;
   const today = new Date().toISOString().slice(0, 10);

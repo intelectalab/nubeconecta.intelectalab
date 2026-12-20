@@ -12,7 +12,7 @@ import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui';
-import { errorText, fDate, moneyMinor, useLoad } from './clientes/shared';
+import { downloadBlob, errorText, fDate, moneyMinor, useCan, useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
 
 const tenancy = hub.tenancy;
@@ -74,7 +74,24 @@ export default function MiSuscripcionView(_props: ViewProps) {
 
 function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   const { toast, dialogs } = useApp();
+  const can = useCan();
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const canExport = can('tenancy.tenant_subscription.export');
+  const ending = sub.status === 'cancelled' || sub.status === 'closed';
+
+  const exportData = async () => {
+    setExporting(true);
+    try {
+      const blob = await tenancy.downloadMyData();
+      downloadBlob(blob, `mis-datos-${new Date().toISOString().slice(0, 10)}.zip`);
+      toast('Exportación lista', 'Se descargó un ZIP con tus datos.');
+    } catch (e) {
+      toast('No se pudo exportar', errorText(e), 'err');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const payable = sub.invoices.filter((i) => i.payable);
   const canPay = sub.card_payment_available && payable.length > 0;
@@ -167,6 +184,21 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           ? <div className="card-b"><Note>El pago en línea no está disponible ahora mismo. Escríbele a NubeConecta para regularizar el pago.</Note></div>
           : null}
       </div>
+
+      {canExport ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="card-h">Tus datos</div>
+          <div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <strong>Exportar mis datos</strong>
+              <div className="muted sm">{ending
+                ? 'Tu suscripción terminó. Descarga una copia de tus datos (clientes, servicios, dominios y comprobantes) antes del cierre definitivo.'
+                : 'Descarga en cualquier momento una copia de tus datos en un archivo ZIP.'}</div>
+            </div>
+            <button className={`btn ${ending ? 'primary' : ''}`} onClick={exportData} disabled={exporting}>{exporting ? 'Preparando…' : 'Descargar ZIP'}</button>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
