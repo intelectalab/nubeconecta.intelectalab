@@ -57,35 +57,45 @@ final class CsvBundleReader implements ExternalSourceReader
                 return []; // el paquete no trae esa entidad
             }
 
-            $lines = preg_split('/\r\n|\r|\n/', trim($raw)) ?: [];
-            if ($lines === [] || $lines[0] === '') {
-                return [];
-            }
-            $header = str_getcsv(array_shift($lines));
-            $header = array_map(static fn ($h) => trim((string) $h), $header);
+            // Se parsea el CSV completo con fgetcsv (no línea a línea): así un campo
+            // entrecomillado con saltos de línea —una dirección o nota— no parte la fila.
+            $raw = ltrim($raw, "\xEF\xBB\xBF"); // quita el BOM UTF-8 si lo trae
+            $handle = fopen('php://temp', 'r+');
+            fwrite($handle, $raw);
+            rewind($handle);
 
-            $out = [];
-            $i = 0;
-            foreach ($lines as $line) {
-                if ($line === '') {
-                    continue;
+            try {
+                $header = fgetcsv($handle);
+                if (! is_array($header) || $header === [null]) {
+                    return [];
                 }
-                $i++;
-                $cols = str_getcsv($line);
-                $data = [];
-                foreach ($header as $idx => $key) {
-                    $data[$key] = isset($cols[$idx]) ? trim((string) $cols[$idx]) : '';
-                }
-                // id externo: columna id/external_id si existe; si no, el número de fila.
-                $externalId = $data['external_id'] ?? $data['id'] ?? ('row-'.$i);
-                $out[] = [
-                    'external_id' => (string) $externalId,
-                    'data' => $data,
-                    'sha256' => hash('sha256', $line),
-                ];
-            }
+                $header = array_map(static fn ($h) => trim((string) $h), $header);
 
-            return $out;
+                $out = [];
+                $i = 0;
+                while (($cols = fgetcsv($handle)) !== false) {
+                    // fgetcsv devuelve [null] en una línea en blanco: se omite.
+                    if (! is_array($cols) || $cols === [null]) {
+                        continue;
+                    }
+                    $i++;
+                    $data = [];
+                    foreach ($header as $idx => $key) {
+                        $data[$key] = isset($cols[$idx]) ? trim((string) $cols[$idx]) : '';
+                    }
+                    // id externo: columna id/external_id si existe; si no, el número de fila.
+                    $externalId = $data['external_id'] ?? $data['id'] ?? ('row-'.$i);
+                    $out[] = [
+                        'external_id' => (string) $externalId,
+                        'data' => $data,
+                        'sha256' => hash('sha256', json_encode($data) ?: ''),
+                    ];
+                }
+
+                return $out;
+            } finally {
+                fclose($handle);
+            }
         } finally {
             $zip->close();
         }

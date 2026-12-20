@@ -29,9 +29,14 @@ final class ExternalMigrationController
 
     public function index(Request $request): JsonResponse
     {
+        // Los filtros llegan como filter[...] (parámetro Filter del OpenAPI), no planos.
+        $request->validate([
+            'filter.status' => ['sometimes', 'nullable', Rule::in(ExternalMigration::STATUSES)],
+            'filter.source_system' => ['sometimes', 'nullable', Rule::in(ExternalMigration::SOURCE_SYSTEMS)],
+        ]);
         $query = ExternalMigration::query()
-            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('source_system'), fn ($q, $s) => $q->where('source_system', $s));
+            ->when($request->input('filter.status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->input('filter.source_system'), fn ($q, $s) => $q->where('source_system', $s));
 
         return CursorPagination::respond($query, $request, ['created_at', 'status', 'source_system'], ExternalMigrationResource::class, 'created_at');
     }
@@ -43,13 +48,16 @@ final class ExternalMigrationController
 
     public function store(Request $request): JsonResponse
     {
+        // Las referencias deben pertenecer a la organización actual: nunca un archivo, un
+        // secreto de la Bóveda ni una cuenta de inquilino de otra organización.
+        $orgId = app(\App\Shared\Organization\CurrentOrganization::class)->id();
         $data = $request->validate([
             'source_system' => ['required', Rule::in(ExternalMigration::SOURCE_SYSTEMS)],
             'source_kind' => ['required', Rule::in(ExternalMigration::SOURCE_KINDS)],
             'source_version' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'file_id' => ['sometimes', 'nullable', 'uuid'],
-            'credentials_secret_id' => ['sometimes', 'nullable', 'uuid'],
-            'tenant_account_id' => ['sometimes', 'nullable', 'uuid'],
+            'file_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('files', 'id')->where('organization_id', $orgId)->whereNull('deleted_at')],
+            'credentials_secret_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('secrets', 'id')->where('organization_id', $orgId)],
+            'tenant_account_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('tenant_accounts', 'id')->where('organization_id', $orgId)],
             'entities' => ['required', 'array', 'min:1'],
             'entities.*' => [Rule::in(ExternalMigration::ENTITIES)],
             'mapping' => ['sometimes', 'array'],
@@ -150,18 +158,21 @@ final class ExternalMigrationController
 
     public function items(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'external_migration_id' => ['required', 'uuid'],
-            'status' => ['sometimes', Rule::in(ExternalMigrationItem::STATUSES)],
-            'entity' => ['sometimes', Rule::in(ExternalMigration::ENTITIES)],
+        // Los filtros llegan como filter[...] (parámetro Filter del OpenAPI), no planos.
+        $request->validate([
+            'filter.external_migration_id' => ['required', 'uuid'],
+            'filter.status' => ['sometimes', 'nullable', Rule::in(ExternalMigrationItem::STATUSES)],
+            'filter.entity' => ['sometimes', 'nullable', Rule::in(ExternalMigration::ENTITIES)],
         ]);
-        if (! ExternalMigration::query()->whereKey($data['external_migration_id'])->exists()) {
+        $migrationId = (string) $request->input('filter.external_migration_id');
+        // query() aplica el scope de organización: una migración de otra org da notFound.
+        if (! ExternalMigration::query()->whereKey($migrationId)->exists()) {
             throw ProblemException::notFound();
         }
         $query = ExternalMigrationItem::query()
-            ->where('external_migration_id', $data['external_migration_id'])
-            ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('entity'), fn ($q, $e) => $q->where('entity', $e));
+            ->where('external_migration_id', $migrationId)
+            ->when($request->input('filter.status'), fn ($q, $s) => $q->where('status', $s))
+            ->when($request->input('filter.entity'), fn ($q, $e) => $q->where('entity', $e));
 
         return CursorPagination::respond($query, $request, ['created_at', 'status', 'entity'], ExternalMigrationItemResource::class, 'created_at');
     }

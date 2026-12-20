@@ -113,7 +113,12 @@ final class RunExternalMigration implements ShouldQueue
         // se vuelve a recorrer la cola de items —idempotente por la restricción única—
         // pero no se transiciona de nuevo (completed es estado terminal).
         $alreadyCompleted = $migration->status === 'completed';
-        $batchSize = max(1, $settings->int('automation.external_migration.batch_size', 500));
+        // El ajuste se lee en el contexto de la organización de la migración (su herencia
+        // global→marca→…): en una cola real el contexto por defecto no es el del inquilino.
+        $batchSize = max(1, app(\App\Shared\Organization\CurrentOrganization::class)->runAs(
+            $migration->organization_id,
+            fn () => $settings->int('automation.external_migration.batch_size', 500),
+        ));
         $imported = $skipped = $errors = 0;
         $processed = 0;
 

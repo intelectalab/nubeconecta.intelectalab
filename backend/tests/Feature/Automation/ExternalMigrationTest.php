@@ -136,6 +136,58 @@ final class ExternalMigrationTest extends IdentityTestCase
         $this->assertSame(2, DB::table('external_migration_items')->where('external_migration_id', $id)->count());
     }
 
+    public function test_items_and_index_filter_with_bracket_notation(): void
+    {
+        $admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+        $this->actAs($admin);
+        $org = (string) $admin->organization_id;
+
+        $fileId = $this->makeBundle($org, [
+            'customers' => "id,legal_name,email\n1,Cliente Uno SAC,uno@test.pe\n2,Cliente Dos EIRL,dos@test.pe",
+        ]);
+        $id = $this->createMigration($fileId, ['customers']);
+        $this->postJson("/api/v1/admin/automation/external-migrations/{$id}/analyze", [], $this->key())->assertOk();
+        $this->postJson("/api/v1/admin/automation/external-migrations/{$id}/dry-run", [], $this->key())->assertOk();
+        $this->postJson("/api/v1/admin/automation/external-migrations/{$id}/run", [], $this->key())->assertOk();
+
+        // Los registros procesados se listan con filter[external_migration_id] (parámetro
+        // Filter del OpenAPI), no plano. Debe responder 200 con las filas, no 422.
+        $res = $this->getJson('/api/v1/admin/automation/external-migration-items?'.http_build_query(['filter' => ['external_migration_id' => $id]]))->assertOk();
+        $this->assertCount(2, $res->json('data'));
+
+        // El filtro de estado sí discrimina. El destino aún no tiene contrato de importación
+        // por módulo, así que los registros quedan en 'skipped' (no 'imported').
+        $skipped = $this->getJson('/api/v1/admin/automation/external-migration-items?'.http_build_query(['filter' => ['external_migration_id' => $id, 'status' => 'skipped']]))->assertOk();
+        $this->assertCount(2, $skipped->json('data'));
+        $errored = $this->getJson('/api/v1/admin/automation/external-migration-items?'.http_build_query(['filter' => ['external_migration_id' => $id, 'status' => 'error']]))->assertOk();
+        $this->assertCount(0, $errored->json('data'));
+
+        // Sin el id de la migración, 422 (requerido).
+        $this->getJson('/api/v1/admin/automation/external-migration-items')->assertStatus(422);
+
+        // El índice filtra por estado de la migración (completed vs draft).
+        $completed = $this->getJson('/api/v1/admin/automation/external-migrations?'.http_build_query(['filter' => ['status' => 'completed']]))->assertOk();
+        $this->assertContains($id, array_column($completed->json('data'), 'id'));
+        $draft = $this->getJson('/api/v1/admin/automation/external-migrations?'.http_build_query(['filter' => ['status' => 'draft']]))->assertOk();
+        $this->assertNotContains($id, array_column($draft->json('data'), 'id'));
+    }
+
+    public function test_csv_handles_quoted_newlines_without_splitting_rows(): void
+    {
+        $admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+        $this->actAs($admin);
+        $org = (string) $admin->organization_id;
+
+        // La segunda columna de la fila 1 trae comas y un salto de línea entrecomillados:
+        // debe seguir siendo UNA fila, no tres. Son 2 clientes, no 3.
+        $csv = "id,legal_name,note\n1,\"Acme, Soluciones SAC\",\"Av. Primera 123\nPiso 4, Lima\"\n2,Beta EIRL,ok";
+        $fileId = $this->makeBundle($org, ['customers' => $csv]);
+        $id = $this->createMigration($fileId, ['customers']);
+
+        $res = $this->postJson("/api/v1/admin/automation/external-migrations/{$id}/analyze", [], $this->key())->assertOk();
+        $this->assertSame(2, $res->json('data.counts.customers'));
+    }
+
     public function test_dry_run_from_draft_is_rejected(): void
     {
         $admin = $this->makeUser(['admin'], self::PASSWORD, mfa: true);

@@ -36,21 +36,25 @@ final class MySubscriptionController
     {
         $account = $this->account();
 
-        // La disponibilidad del pago en línea (medio card_gateway + pasarela) se
-        // evalúa en el contexto de la OPERADORA, donde vive ese medio; si se
-        // consultara en el contexto del inquilino saldría siempre false.
+        // Consumo y topes efectivos (plan + complementos) del propio INQUILINO, para que
+        // vea qué puede crear antes de toparse con plan_limit_reached (H3). Se calcula AQUÍ,
+        // con el contexto aún fijado en la org del inquilino (así lo resolvió account()), y
+        // NO después de set(operadora): usage() cuenta users/customers/services/brands del
+        // inquilino y, bajo RLS (T-45), fijar la operadora los filtraría a 0. Es el mismo
+        // contexto en que corre assertCanAdd. OJO: son de tenant_organization_id, no de
+        // $account->organization_id (la operadora dueña de la cuenta).
+        $planLimits = app(\App\Shared\Organization\PlanLimits::class);
+        $usage = $planLimits->usage($account->tenant_organization_id);
+        $limits = $planLimits->limits($account->tenant_organization_id);
+        $renewalDate = DB::table('organizations')->where('id', $account->tenant_organization_id)->value('saas_renewal_date');
+
+        // La disponibilidad del pago en línea (medio card_gateway + pasarela) y las facturas
+        // viven en la OPERADORA; se consultan con su contexto. Si se consultara en el del
+        // inquilino, card_payment_available saldría siempre false.
         $this->organization->set($account->organization_id);
 
         $plan = $account->saas_plan_id === null ? null
             : \App\Modules\Tenancy\Models\SaasPlan::query()->withoutGlobalScope('organization')->find($account->saas_plan_id);
-
-        // Consumo y límites efectivos (plan + complementos) del propio inquilino, para
-        // que vea qué puede crear antes de toparse con plan_limit_reached (H3). Reusa el
-        // mismo cálculo que ve el operador (PlanLimits), sin cruzar organizaciones.
-        $planLimits = app(\App\Shared\Organization\PlanLimits::class);
-        $usage = $planLimits->usage($account->organization_id);
-        $limits = $planLimits->limits($account->organization_id);
-        $renewalDate = DB::table('organizations')->where('id', $account->organization_id)->value('saas_renewal_date');
 
         $invoices = $account->operator_customer_id === null ? [] : Invoice::query()->withoutGlobalScope('organization')
             ->where('organization_id', $account->organization_id)
