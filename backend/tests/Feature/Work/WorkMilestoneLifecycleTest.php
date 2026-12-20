@@ -127,6 +127,7 @@ final class WorkMilestoneLifecycleTest extends IdentityTestCase
     {
         [$admin] = $this->makeTenant();
         $this->actAs($admin);
+        DB::table('tax_rates')->insert(['organization_id' => $admin->organization_id, 'code' => 'igv', 'name' => 'IGV', 'rate_percent' => '18.0000', 'effective_from' => '2011-03-01']);
         $party = $this->party();
         $quote = $this->sent($party);
         $this->postJson('/api/v1/admin/quotes/'.$quote['id'].'/accept', ['version' => $quote['version']])->assertOk();

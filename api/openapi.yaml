@@ -56100,10 +56100,6 @@ components:
             type: string
         is_active:
           type: boolean
-        deleted_at:
-          type: string
-          format: date-time
-          readOnly: true
     ProposalClauseInput:
       type: object
       description: Datos de escritura de una condición de la biblioteca.

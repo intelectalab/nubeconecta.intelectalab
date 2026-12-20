@@ -30,14 +30,55 @@ class ProposalClause extends Model
     protected function tags(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value): array => $value === null || $value === '{}' ? [] : array_map(
-                fn (string $t): string => stripcslashes(trim($t, '"')),
-                str_getcsv(trim($value, '{}'), ',', '"', '\\'),
-            ),
+            get: fn (?string $value): array => self::parsePgTextArray($value),
             set: fn (mixed $value): string => '{'.implode(',', array_map(
                 fn ($t): string => '"'.str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $t).'"',
                 array_values((array) $value),
             )).'}',
         );
+    }
+
+    /**
+     * Parser del literal text[] de PostgreSQL (p.ej. `{pago,"a \"b\""}`) a una lista de cadenas.
+     * No usa str_getcsv, cuyo manejo del escape es defectuoso con comillas internas.
+     *
+     * @return list<string>
+     */
+    private static function parsePgTextArray(?string $value): array
+    {
+        if ($value === null || $value === '' || $value === '{}') {
+            return [];
+        }
+        $inner = substr($value, 1, -1);
+        $len = strlen($inner);
+        $result = [];
+        $i = 0;
+        while ($i < $len) {
+            if ($inner[$i] === '"') {
+                $i++;
+                $buf = '';
+                while ($i < $len && $inner[$i] !== '"') {
+                    if ($inner[$i] === '\\' && $i + 1 < $len) {
+                        $i++;
+                    }
+                    $buf .= $inner[$i];
+                    $i++;
+                }
+                $i++; // comilla de cierre
+                $result[] = $buf;
+            } else {
+                $buf = '';
+                while ($i < $len && $inner[$i] !== ',') {
+                    $buf .= $inner[$i];
+                    $i++;
+                }
+                $result[] = $buf;
+            }
+            if ($i < $len && $inner[$i] === ',') {
+                $i++;
+            }
+        }
+
+        return $result;
     }
 }
