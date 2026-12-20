@@ -11,9 +11,11 @@ type LoginBranding = {
   colors: { bg_from: string | null; bg_mid: string | null; bg_to: string | null; accent: string | null };
 };
 const FALLBACK: LoginBranding = {
-  brand_name: 'NubeConecta', logo_url: null,
+  // Marca neutra de pre-carga: el portal es marca blanca y no debe mostrar el nombre del
+  // operador a los clientes de un inquilino. La marca real llega de /public/login-branding.
+  brand_name: 'Portal de clientes', logo_url: null,
   hero_title: 'Tu infraestructura en la nube, dominios y finanzas bajo control',
-  hero_subtitle: 'Portal seguro para clientes corporativos de NubeConecta. Supervisa tus servidores, renueva dominios, paga facturas con comprobantes SUNAT y contacta a la guardia técnica 24/7.',
+  hero_subtitle: 'Portal seguro para clientes corporativos. Supervisa tus servicios, renueva dominios, paga facturas con comprobantes SUNAT y contacta al soporte.',
   bullets: [
     { icon: 'shield', title: 'Verificación en dos pasos', text: 'Recomendado: compatible con Google y Microsoft Authenticator.' },
     { icon: 'card', title: 'Pasarela de Pagos Cifrada', text: 'Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA.' },
@@ -62,7 +64,7 @@ function writeStored(data: LoginBranding): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* modo privado / almacenamiento bloqueado */ }
 }
 
-function useLoginBranding() {
+export function useLoginBranding() {
   const [branding, setBranding] = useState<LoginBranding>(() => brandingCache ?? readStored() ?? FALLBACK);
   useEffect(() => {
     let active = true;
