@@ -26,11 +26,11 @@
                             </div>
                         @endforeach
                     </div>
-                    <div class="flex flex-wrap items-center gap-4 pt-4">
-                        <a class="h-12 px-7 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold inline-flex items-center justify-center transition-all duration-150 shadow-[0_4px_14px_rgba(0,86,178,0.28)] active:scale-[0.99]" href="{{ route('landing.registro') }}">
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 pt-4 w-full">
+                        <a class="h-12 px-7 rounded-[10px] bg-primary-container hover:bg-primary text-on-primary font-body-md text-body-md font-semibold inline-flex items-center justify-center transition-all duration-150 shadow-[0_4px_14px_rgba(0,86,178,0.28)] active:scale-[0.99] w-full sm:w-auto" href="{{ route('landing.registro') }}">
                             Empieza gratis
                         </a>
-                        <a class="h-12 px-6 rounded-[10px] bg-surface-container-lowest hover:bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 shadow-sm active:scale-[0.99]" href="#demo-video">
+                        <a class="h-12 px-6 rounded-[10px] bg-surface-container-lowest hover:bg-surface-container-low text-on-secondary-fixed font-body-md text-body-md font-semibold inline-flex items-center justify-center gap-2 transition-all duration-150 shadow-sm active:scale-[0.99] w-full sm:w-auto" href="#demo-video">
                             <span class="material-symbols-outlined text-primary-container text-[20px]" style="font-variation-settings: 'FILL' 1;">play_circle</span>
                             <span>Ver demo en video</span>
                         </a>

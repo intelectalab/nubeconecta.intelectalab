@@ -122,10 +122,39 @@ function initSubdomainCheck() {
     }
 }
 
+// Menú móvil/tablet: el abrir/cerrar lo hace el checkbox #navToggle (CSS puro), pero el
+// ícono (menu/close) y el cierre al elegir un enlace necesitan JS, porque los íconos no son
+// hermanos del input y `peer-checked:` no los alcanza.
+function initMobileNav() {
+    const toggle = document.getElementById('navToggle');
+    if (!toggle) return;
+    const menuIcon = document.getElementById('navMenuIcon');
+    const closeIcon = document.getElementById('navCloseIcon');
+    const panel = document.getElementById('navMobilePanel');
+
+    function sync() {
+        if (menuIcon) menuIcon.classList.toggle('hidden', toggle.checked);
+        if (closeIcon) closeIcon.classList.toggle('hidden', !toggle.checked);
+    }
+    toggle.addEventListener('change', sync);
+    sync();
+
+    // Al tocar un enlace del menú (anclas de la misma página incluidas), cerrarlo.
+    if (panel) {
+        panel.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', () => {
+                toggle.checked = false;
+                sync();
+            });
+        });
+    }
+}
+
 function init() {
     initPricingToggles();
     initFaqAccordions();
     initSubdomainCheck();
+    initMobileNav();
 }
 
 if (document.readyState === 'loading') {

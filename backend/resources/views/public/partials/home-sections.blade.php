@@ -13,7 +13,7 @@
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-stretch">
 <!-- 16:9 Video Player Viewport -->
-<div class="lg:col-span-7 min-w-0 rounded-2xl bg-on-secondary-fixed overflow-hidden shadow-xl relative aspect-video lg:aspect-auto flex items-center justify-center group cursor-pointer">
+<a href="{{ route('landing.videos') }}" aria-label="Ver el recorrido en video" class="lg:col-span-7 min-w-0 rounded-2xl bg-on-secondary-fixed overflow-hidden shadow-xl relative aspect-video lg:aspect-auto flex items-center justify-center group cursor-pointer">
 <!-- Background Dashboard Preview Representation -->
 <div class="absolute inset-0 bg-gradient-to-tr from-on-secondary-fixed via-secondary/40 to-surface-variant/20 opacity-80 group-hover:scale-105 transition-transform duration-500"></div>
 <div class="absolute inset-0 p-6 flex flex-col justify-between opacity-40">
@@ -30,11 +30,7 @@
 <div class="relative z-10 w-20 h-20 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-2xl transition-transform duration-200 group-hover:scale-110 active:scale-95">
 <span class="material-symbols-outlined text-[42px] ml-1" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
 </div>
-<!-- Duration Badge -->
-<div class="absolute bottom-4 right-4 z-10 px-3 py-1 rounded-md bg-on-secondary-fixed/90 backdrop-blur-sm text-on-primary font-code-sm text-code-sm font-semibold">
-            06:14
-          </div>
-</div>
+</a>
 <!-- Chapters Card -->
 <div class="lg:col-span-5 rounded-2xl bg-surface-container-lowest p-6 shadow-md flex flex-col justify-between">
 <div>
@@ -42,23 +38,23 @@
               Capítulos del recorrido
             </h3>
 <div class="flex flex-col gap-3 font-body-md text-body-md">
-<div class="flex items-center gap-3 p-2.5 rounded-lg bg-surface-container-low text-on-secondary-fixed hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-3 p-2.5 rounded-lg bg-surface-container-low text-on-secondary-fixed transition-colors">
 <span class="font-code-sm text-code-sm font-semibold text-primary-container bg-surface-container-lowest px-2 py-1 rounded">00:00</span>
 <span class="font-medium">Configura tu marca y colores</span>
 </div>
-<div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-surface-container-low text-on-secondary-fixed transition-colors cursor-pointer">
+<div class="flex items-center gap-3 p-2.5 rounded-lg text-on-secondary-fixed transition-colors">
 <span class="font-code-sm text-code-sm font-semibold text-primary-container bg-surface-container-low px-2 py-1 rounded">01:20</span>
 <span class="font-medium">Carga tu catálogo y planes</span>
 </div>
-<div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-surface-container-low text-on-secondary-fixed transition-colors cursor-pointer">
+<div class="flex items-center gap-3 p-2.5 rounded-lg text-on-secondary-fixed transition-colors">
 <span class="font-code-sm text-code-sm font-semibold text-primary-container bg-surface-container-low px-2 py-1 rounded">02:40</span>
 <span class="font-medium">Conecta tu pasarela de pago</span>
 </div>
-<div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-surface-container-low text-on-secondary-fixed transition-colors cursor-pointer">
+<div class="flex items-center gap-3 p-2.5 rounded-lg text-on-secondary-fixed transition-colors">
 <span class="font-code-sm text-code-sm font-semibold text-primary-container bg-surface-container-low px-2 py-1 rounded">03:50</span>
 <span class="font-medium">Publica tu web con WordPress</span>
 </div>
-<div class="flex items-center gap-3 p-2.5 rounded-lg hover:bg-surface-container-low text-on-secondary-fixed transition-colors cursor-pointer">
+<div class="flex items-center gap-3 p-2.5 rounded-lg text-on-secondary-fixed transition-colors">
 <span class="font-code-sm text-code-sm font-semibold text-primary-container bg-surface-container-low px-2 py-1 rounded">05:10</span>
 <span class="font-medium">Tu primer cobro y factura SUNAT</span>
 </div>
@@ -199,7 +195,7 @@
 <span>Pago con tarjeta, PayPal o transferencia con voucher</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#facturacion-y-cobranza">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -268,10 +264,10 @@
 <span class="font-headline-sm text-[18px] font-bold text-on-secondary-fixed">Servidor Cloud Pro #84</span>
 <span class="font-body-sm text-[12px] text-tertiary-container font-semibold block">En línea · IP 190.233.45.12</span>
 </div>
-<a class="px-3.5 py-1.5 rounded-lg bg-[#004D40] text-on-primary font-body-sm text-body-sm font-semibold flex items-center gap-1.5 shadow-sm" href="#">
+<span class="px-3.5 py-1.5 rounded-lg bg-[#004D40] text-on-primary font-body-sm text-body-sm font-semibold flex items-center gap-1.5 shadow-sm" aria-hidden="true">
 <span>Ingresar a cPanel</span>
 <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-</a>
+</span>
 </div>
 <!-- Bandwidth & Disk Gauges -->
 <div class="grid grid-cols-2 gap-4">
@@ -324,7 +320,7 @@
 <span>Acceso directo SSO a cPanel</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#portal-del-cliente">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -360,7 +356,7 @@
 <span>Notas internas y asignación técnica</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#soporte-y-sla">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -483,7 +479,7 @@
 <span>Historial de cambios auditable</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#mapa-de-servicios">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -519,7 +515,7 @@
 <span>Plantillas de sitio listas para usar</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#webs-conectadas">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -578,9 +574,9 @@
 <span class="font-code-sm font-bold text-on-secondary-fixed">Cloud E-commerce</span>
 <span class="block font-code-sm text-[12px] text-primary-container">S/ 89/mes</span>
 </div>
-<button class="px-3 py-1 rounded bg-primary-container text-on-primary font-body-sm text-[12px] font-semibold" type="button">
+<span class="inline-block px-3 py-1 rounded bg-primary-container text-on-primary font-body-sm text-[12px] font-semibold" aria-hidden="true">
                 Contratar
-              </button>
+              </span>
 </div>
 </div>
 </div>
@@ -612,7 +608,7 @@
 <span>Límites de uso configurables</span>
 </div>
 </div>
-<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="#asistente-ia">
+<a class="font-body-md text-body-md font-semibold text-primary-container hover:text-primary flex items-center gap-1 mt-3" href="{{ route('landing.videos') }}">
 <span>Ver cómo funciona</span>
 <span class="text-[18px]">→</span>
 </a>
@@ -635,9 +631,9 @@
 <!-- Left: Settings panel & live preview -->
 <div class="lg:col-span-6 rounded-xl bg-surface-container-low p-6 shadow-md flex flex-col gap-4">
 <div class="flex items-center gap-2 border-b border-surface-container pb-3">
-<button class="px-3 py-1 rounded bg-surface-container-lowest font-body-sm font-semibold text-on-secondary-fixed shadow-sm" type="button">Logo</button>
-<button class="px-3 py-1 rounded text-on-surface-variant hover:text-on-secondary-fixed font-body-sm" type="button">Colores</button>
-<button class="px-3 py-1 rounded text-on-surface-variant hover:text-on-secondary-fixed font-body-sm" type="button">Dominio</button>
+<span class="px-3 py-1 rounded bg-surface-container-lowest font-body-sm font-semibold text-on-secondary-fixed shadow-sm" aria-hidden="true">Logo</span>
+<span class="px-3 py-1 rounded text-on-surface-variant font-body-sm" aria-hidden="true">Colores</span>
+<span class="px-3 py-1 rounded text-on-surface-variant font-body-sm" aria-hidden="true">Dominio</span>
 </div>
 <div class="flex items-center justify-between bg-surface-container-lowest p-3 rounded-lg">
 <span class="font-body-sm text-body-sm font-medium">Color Primario Corporativo</span>
