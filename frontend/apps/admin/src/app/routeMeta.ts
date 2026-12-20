@@ -5,7 +5,7 @@
  */
 export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
-  | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
+  | 'crm' | 'solicitudes' | 'cotizaciones' | 'proyectos' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
@@ -43,6 +43,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   crm: { t: 'Embudo de ventas', g: 'Comercial', ic: 'funnel' },
   solicitudes: { t: 'Solicitudes web', g: 'Comercial', ic: 'inbox' },
   cotizaciones: { t: 'Cotizaciones', g: 'Comercial', ic: 'receipt' },
+  proyectos: { t: 'Proyectos a medida', g: 'Comercial', ic: 'layers' },
   contratos: { t: 'Contratos', g: 'Comercial', ic: 'contract' },
   catalogo: { t: 'Catálogo de productos', g: 'Comercial', ic: 'tag' },
   cobranza: { t: 'Bandeja de cobranza', g: 'Finanzas', ic: 'wallet' },
@@ -105,6 +106,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   crm: 'sales.lead.view',
   solicitudes: 'web_connector.form_submission.view',
   cotizaciones: 'sales.quote.view',
+  proyectos: 'sales.quote.view',
   contratos: 'contracts.contract.view',
   catalogo: 'catalog.product.view',
   cobranza: 'billing.dunning_event.view',
@@ -147,6 +149,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
  */
 export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
   boveda: 'vault',
+  proyectos: 'custom_projects',
   wp: 'wordpress_connector',
   'mi-sitio': 'site_templates',
   'mi-dominios': 'custom_portal_domain',
