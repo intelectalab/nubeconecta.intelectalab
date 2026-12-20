@@ -125,4 +125,7 @@ Route::prefix('admin/tenancy/my-subscription')->name('admin.tenancy.my-subscript
     ->middleware(['hub.auth', 'user.type:staff'])
     ->group(function (): void {
         Route::get('data-export', [MyTenantDataExportController::class, 'download'])->middleware('permission:tenancy.tenant_subscription.export')->name('data-export');
+        // Autoservicio del inquilino (H4): cambiar de plan y programar la cancelación al fin del periodo.
+        Route::patch('/', [MySubscriptionController::class, 'changePlan'])->middleware(['permission:tenancy.tenant_subscription.update', 'idempotency:optional'])->name('change-plan');
+        Route::post('cancel', [MySubscriptionController::class, 'cancel'])->middleware(['permission:tenancy.tenant_subscription.update', 'idempotency:optional'])->name('cancel');
     });

@@ -140,6 +140,10 @@ export interface MySubscription {
   limits: TenantUsageLimits;
   plan: { code: string; name: string; price_minor: number; currency: Currency; priority_support: boolean } | null;
   card_payment_available: boolean;
+  /** Fecha programada de cancelación (fin del periodo pagado), si el inquilino la pidió. */
+  cancel_at: string | null;
+  /** Planes activos a los que el inquilino puede cambiarse. */
+  available_plans: { id: string; code: string; name: string; price_minor: number; currency: Currency }[];
   invoices: MySubscriptionInvoice[];
 }
 
@@ -285,6 +289,12 @@ export function createTenancyApi(http: HttpClient) {
     downloadMyData: () => http.getBlob('/api/v1/admin/tenancy/my-subscription/data-export', 'application/zip, application/json'),
     /** Descarga el comprobante (PDF) de una factura de la propia suscripción. */
     downloadMyInvoice: (id: string) => http.getBlob(`${mySub}/invoices/${enc(id)}/document?format=pdf`, 'application/pdf, application/json'),
+    /** El inquilino cambia su propio plan (aplica ya; el precio nuevo se cobra en la próxima renovación). */
+    changeMyPlan: (saasPlanId: string) =>
+      http.patch<Envelope<{ saas_plan_id: string }>>('/api/v1/admin/tenancy/my-subscription', { saas_plan_id: saasPlanId }).then(unwrap),
+    /** Programa la cancelación de la suscripción al final del periodo pagado. */
+    cancelMySubscription: (reason: string) =>
+      http.post<Envelope<{ status: string; cancel_at: string }>>('/api/v1/admin/tenancy/my-subscription/cancel', { reason }).then(unwrap),
 
     /** Soporte de NubeConecta al propio inquilino (P-TEN-06). El backend resuelve la cuenta por la organización de la sesión. */
     listMyTickets: (params: ListParams = {}) =>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Console;
 
 use App\Modules\Tenancy\Actions\TransitionTenantAccount;
+use App\Modules\Tenancy\Jobs\Lifecycle\CancelScheduledTenants;
 use App\Modules\Tenancy\Jobs\Lifecycle\CancelSuspendedTenants;
 use App\Modules\Tenancy\Jobs\Lifecycle\CloseCancelledTenants;
 use App\Modules\Tenancy\Jobs\Lifecycle\ExpireTenantTrials;
@@ -35,11 +36,12 @@ final class ExpireSubscriptionsCommand extends Command
         $trials = (new ExpireTenantTrials)->handle($transition);
         $pastDue = (new MarkPastDueTenants)->handle($transition);
         $suspended = (new SuspendPastDueTenants)->handle($transition, $settings);
+        $scheduled = (new CancelScheduledTenants)->handle($transition);
         $cancelled = (new CancelSuspendedTenants)->handle($transition, $settings);
         $closed = (new CloseCancelledTenants)->handle($transition, $settings);
         $purged = (new PurgeClosedTenants)->handle($audit);
 
-        $this->info("Pruebas vencidas: {$trials} · En mora: {$pastDue} · Suspendidos: {$suspended} · Cancelados: {$cancelled} · Cerrados: {$closed} · Purgados: {$purged}");
+        $this->info("Pruebas vencidas: {$trials} · En mora: {$pastDue} · Suspendidos: {$suspended} · Cancelación programada: {$scheduled} · Cancelados: {$cancelled} · Cerrados: {$closed} · Purgados: {$purged}");
 
         return self::SUCCESS;
     }

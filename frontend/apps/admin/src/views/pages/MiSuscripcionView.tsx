@@ -78,6 +78,8 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [docBusy, setDocBusy] = useState<string | null>(null);
+  const [planId, setPlanId] = useState('');
+  const [reason, setReason] = useState('');
   const canExport = can('tenancy.tenant_subscription.export');
   const ending = sub.status === 'cancelled' || sub.status === 'closed';
 
@@ -104,6 +106,58 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
     } finally {
       setDocBusy(null);
     }
+  };
+
+  const otherPlans = sub.available_plans.filter((p) => p.code !== sub.plan?.code);
+  const canCancel = !sub.cancel_at && (sub.status === 'active' || sub.status === 'trial' || sub.status === 'past_due' || sub.status === 'suspended');
+
+  const doChangePlan = () => {
+    const target = sub.available_plans.find((p) => p.id === planId);
+    if (!target) return;
+    dialogs.confirm({
+      title: 'Cambiar de plan',
+      body: <p>Tu plan cambiará a <strong>{target.name}</strong>. Los nuevos límites aplican de inmediato; el precio nuevo se cobra en tu próxima renovación.</p>,
+      okLabel: 'Cambiar de plan',
+      onOk: async () => {
+        setBusy(true);
+        try {
+          await tenancy.changeMyPlan(planId);
+          toast('Plan actualizado', 'Tu nuevo plan ya está activo.');
+          setPlanId('');
+          reload();
+        } catch (e) {
+          toast('No se pudo cambiar de plan', errorText(e), 'err');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
+  };
+
+  const doCancel = () => {
+    const r = reason.trim();
+    if (r.length < 3) {
+      toast('Falta el motivo', 'Cuéntanos por qué quieres cancelar.', 'err');
+      return;
+    }
+    dialogs.confirm({
+      title: 'Cancelar suscripción',
+      body: <p>Tu suscripción se cancelará al <strong>final del periodo que ya pagaste</strong>. Hasta entonces sigues usando el servicio con normalidad; después podrás descargar una copia de tus datos.</p>,
+      okLabel: 'Programar cancelación',
+      onOk: async () => {
+        setBusy(true);
+        try {
+          await tenancy.cancelMySubscription(r);
+          toast('Cancelación programada', 'Se cancelará al terminar tu periodo pagado.');
+          setReason('');
+          reload();
+        } catch (e) {
+          toast('No se pudo cancelar', errorText(e), 'err');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   const payable = sub.invoices.filter((i) => i.payable);
@@ -176,6 +230,8 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
 
       {sub.status === 'past_due' ? <Note kind="warn" style={{ marginTop: 12 }}>Tienes un pago pendiente. Paga tu factura para evitar la suspensión del servicio.</Note> : null}
 
+      {sub.cancel_at ? <Note kind="warn" style={{ marginTop: 12 }}>Tu suscripción está programada para cancelarse el {fDate(sub.cancel_at)}. Si pagas o reactivas antes de esa fecha, seguirá activa.</Note> : null}
+
       {!sub.subscribed ? (
         <div className="card" style={{ marginTop: 12 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
@@ -198,6 +254,33 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           ? <div className="card-b"><Note>El pago en línea no está disponible ahora mismo. Escríbele a NubeConecta para regularizar el pago.</Note></div>
           : null}
       </div>
+
+      {sub.subscribed && !ending && (otherPlans.length > 0 || canCancel) ? (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="card-h">Gestionar mi suscripción</div>
+          {otherPlans.length > 0 ? (
+            <div className="card-b" style={{ display: 'flex', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+              <label style={{ display: 'grid', gap: 4, flex: '1 1 260px' }}>
+                <span className="sm">Cambiar de plan</span>
+                <select className="input" value={planId} onChange={(e) => setPlanId(e.target.value)}>
+                  <option value="">Elige un plan…</option>
+                  {otherPlans.map((p) => <option key={p.id} value={p.id}>{p.name} — {moneyMinor(p.price_minor, p.currency)}</option>)}
+                </select>
+                <span className="muted sm">El plan nuevo aplica de inmediato; el precio se cobra en tu próxima renovación.</span>
+              </label>
+              <button className="btn" onClick={doChangePlan} disabled={busy || planId === ''}>Cambiar de plan</button>
+            </div>
+          ) : null}
+          {canCancel ? (
+            <div className="card-b" style={{ borderTop: otherPlans.length > 0 ? '1px solid var(--border, #e5e7eb)' : undefined }}>
+              <strong>Cancelar mi suscripción</strong>
+              <div className="muted sm" style={{ marginTop: 2, marginBottom: 8 }}>Se cancela al final del periodo que ya pagaste. Cuéntanos el motivo.</div>
+              <textarea className="input" rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Motivo de la cancelación" style={{ width: '100%' }} />
+              <div style={{ marginTop: 8 }}><button className="btn danger" onClick={doCancel} disabled={busy || reason.trim().length < 3}>Programar cancelación</button></div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {canExport ? (
         <div className="card" style={{ marginTop: 12 }}>

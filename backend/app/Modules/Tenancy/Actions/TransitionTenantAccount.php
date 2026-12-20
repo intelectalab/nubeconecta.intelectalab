@@ -157,6 +157,7 @@ final class TransitionTenantAccount
         $a->activated_at ??= $now;
         $a->past_due_since = null;
         $a->suspended_at = null;
+        $a->cancel_at = null; // reactivar deshace una cancelación programada (H4)
     }
 
     private function fillPastDue(TenantAccount $a, \DateTimeInterface $now): void

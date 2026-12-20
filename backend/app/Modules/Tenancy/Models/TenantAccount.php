@@ -32,6 +32,7 @@ class TenantAccount extends Model
         'trial_ends_at', 'activated_at', 'past_due_since', 'suspended_at',
         'cancelled_at', 'closed_at', 'cancellation_reason',
         'operator_customer_id', 'operator_service_id', 'data_export_file_id', 'data_purge_after', 'data_purged_at',
+        'cancel_at',
     ];
 
     protected $attributes = ['version' => 1, 'status' => 'trial', 'billing_cycle' => 'monthly', 'country' => 'PE'];
@@ -47,6 +48,7 @@ class TenantAccount extends Model
             'closed_at' => 'datetime',
             'data_purge_after' => 'date',
             'data_purged_at' => 'datetime',
+            'cancel_at' => 'datetime',
             'version' => 'integer',
         ];
     }

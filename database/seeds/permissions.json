@@ -133,6 +133,26 @@
       "operations": 2
     },
     {
+      "code": "tenancy.tenant_subscription.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "view",
+      "description": "Ver la propia suscripción del inquilino a NubeConecta (plan, estado, consumo y comprobantes).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_subscription.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "update",
+      "description": "El inquilino cambia su propio plan y programa la cancelación de su suscripción al final del periodo.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
       "code": "assistant.conversation.update",
       "module_key": "assistant",
       "module": "AIA",
