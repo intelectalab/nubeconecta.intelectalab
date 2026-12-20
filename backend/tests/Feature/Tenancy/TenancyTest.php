@@ -89,6 +89,27 @@ final class TenancyTest extends IdentityTestCase
         ])->assertOk()->assertJsonPath('data.features', ['site_templates']);
     }
 
+    public function test_unimplemented_features_cannot_be_sold_in_a_plan(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+
+        // Una función reservada pero sin implementar (vapor) no se puede asignar a un plan.
+        $this->postJson('/api/v1/admin/tenancy/plans', [
+            'code' => 'vapor', 'name' => 'Vapor', 'price_minor' => 100, 'currency' => 'PEN',
+            'features' => ['site_templates', 'ai_assistant'],
+        ])->assertStatus(422);
+
+        // Pero un plan que YA la tuviera (legado) se sigue pudiendo editar sin perderla.
+        $plan = \App\Modules\Tenancy\Models\SaasPlan::query()->create([
+            'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 100, 'currency' => 'PEN',
+            'features' => ['site_templates', 'api_access'], 'status' => 'active',
+        ]);
+        $this->patchJson("/api/v1/admin/tenancy/plans/{$plan->id}", [
+            'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 200, 'currency' => 'PEN',
+            'features' => ['site_templates', 'api_access'],
+        ])->assertOk();
+    }
+
     public function test_tenant_onboarding_creates_brand_and_installs_chosen_template(): void
     {
         $this->actingAs($this->operatorSuperadmin);

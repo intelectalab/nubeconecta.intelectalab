@@ -20,6 +20,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::middleware(['hub.auth', 'user.type:staff', 'throttle:60,1'])->get('admin/dashboard', DashboardController::class)->name('admin.dashboard');
     Route::middleware(['hub.auth', 'user.type:staff', 'throttle:60,1'])->get('admin/dashboard/renewals', DashboardRenewalsController::class)->name('admin.dashboard.renewals');
     Route::middleware(['hub.auth', 'user.type:staff', 'throttle:60,1'])->get('admin/attention', AttentionController::class)->name('admin.attention');
-    Route::middleware(['hub.auth', 'user.type:staff', 'throttle:60,1'])->get('admin/kpis', KpiController::class)->name('admin.kpis');
-    Route::middleware(['hub.auth', 'user.type:staff', 'throttle:60,1'])->get('admin/kpis/series', KpiSeriesController::class)->name('admin.kpis.series');
+    // El panel de indicadores es una función del plan (kpi_dashboard, RN-TEN-013): el
+    // inquilino sin ella recibe 403 feature_not_in_plan. El resumen del inicio
+    // (admin/dashboard*, admin/attention) NO se gatea: es común a todo el personal.
+    Route::middleware(['hub.auth', 'user.type:staff', 'feature:kpi_dashboard', 'throttle:60,1'])->get('admin/kpis', KpiController::class)->name('admin.kpis');
+    Route::middleware(['hub.auth', 'user.type:staff', 'feature:kpi_dashboard', 'throttle:60,1'])->get('admin/kpis/series', KpiSeriesController::class)->name('admin.kpis.series');
 });

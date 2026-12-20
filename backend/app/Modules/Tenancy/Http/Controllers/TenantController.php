@@ -193,7 +193,8 @@ final class TenantController
      */
     public function grantFeature(Request $request, string $id): TenantResource
     {
-        $data = $request->validate(['feature_code' => ['required', 'string', Rule::in(TenantFeatures::ALL)]]);
+        // Solo se concede lo implementado (no se vende una función vacía); retirar sí admite el catálogo completo.
+        $data = $request->validate(['feature_code' => ['required', 'string', Rule::in(TenantFeatures::AVAILABLE)]]);
         $org = $this->tenant($id);
         $account = $this->accountFor($org);
         $code = $data['feature_code'];

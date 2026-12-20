@@ -153,6 +153,14 @@ export const FEATURE_LABEL: Record<string, string> = {
   custom_projects: 'Proyectos a medida',
 };
 const ALL_FEATURES = Object.keys(FEATURE_LABEL);
+/** Reservadas en el contrato pero sin implementar: no se ofrecen para asignar (regla 12). */
+const UNAVAILABLE_FEATURES = ['ai_assistant', 'api_access', 'outbound_webhooks'];
+/**
+ * Funciones que el operador puede marcar: las implementadas, más las que el plan o el
+ * inquilino ya tuviera (para poder verlas y retirarlas aunque hayan dejado de ofrecerse).
+ */
+const assignableFeatures = (current: readonly string[] = []): string[] =>
+  ALL_FEATURES.filter((c) => !UNAVAILABLE_FEATURES.includes(c) || current.includes(c));
 
 /**
  * Conceder o retirar funciones del plan a un inquilino (RN-TEN-022). Marca cada
@@ -182,7 +190,7 @@ export function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; on
     <Modal open bare onClose={onClose} title="Funciones del plan" sub={tenant.name}>
       <div className="form-b" style={{ display: 'grid', gap: 6 }}>
         <Note>El operador tiene todas las funciones. Marca una función para concederla a este inquilino aunque su plan no la incluya; desmárcala para retirarla.</Note>
-        {ALL_FEATURES.map((code) => {
+        {assignableFeatures(active).map((code) => {
           const on = active.includes(code);
           return (
             <label key={code} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
@@ -477,7 +485,7 @@ function PlanForm({ plan, onClose, onSaved }: { plan: SaasPlan | null; onClose: 
         <fieldset className="field" style={{ gridColumn: '1 / -1', border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
           <legend style={{ padding: '0 6px' }}>Funciones incluidas en el plan</legend>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 6 }}>
-            {ALL_FEATURES.map((code) => (
+            {assignableFeatures(features).map((code) => (
               <label key={code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input type="checkbox" checked={features.includes(code)} onChange={(e) => toggleFeature(code, e.target.checked)} />
                 <span>{FEATURE_LABEL[code]}</span>
