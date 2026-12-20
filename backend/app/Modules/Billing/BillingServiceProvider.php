@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Billing;
 
 use App\Modules\Billing\Connectors\FakeEInvoiceConnector;
-use App\Modules\Billing\Connectors\MercadoPagoConnector;
 use App\Modules\Billing\Connectors\UnconfiguredEInvoiceConnector;
 use App\Modules\Billing\Console\GenerateRenewalsCommand;
 use App\Modules\Billing\Console\RunDunningCommand;
@@ -24,19 +23,17 @@ use App\Modules\Billing\Listeners\NotifyOrgOfSale;
 use App\Modules\Billing\Listeners\SendDunningNotice;
 use App\Modules\Billing\Listeners\SendInvoiceIssuedNotice;
 use App\Modules\Billing\Listeners\SendPaymentReceipt;
+use App\Modules\Billing\Services\CardGatewayResolver;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\CollectionsService;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Billing\Services\MilestoneInvoiceService;
 use App\Modules\Billing\Services\PaymentService;
-use App\Shared\Organization\Platform;
-use Illuminate\Support\Facades\DB;
 use App\Modules\Billing\Services\ProofStorage;
 use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Orders\Events\OrderCancelled;
-use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Services\Events\ServiceCancelled;
-use App\Modules\Vault\Services\VaultService;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -63,31 +60,14 @@ final class BillingServiceProvider extends ServiceProvider
         $this->app->scoped(CollectionsService::class);
         $this->app->scoped(ProofStorage::class);
         $this->app->scoped(CardPaymentService::class);
-        // Credenciales de Mercado Pago: primero la Bóveda (si el operador las cargó
-        // en "Servicios externos"), con respaldo al .env para no cortar el cobro vivo.
-        $this->app->bind(CardGatewayConnector::class, function ($app): CardGatewayConnector {
-            // Solo la cuenta de la ORGANIZACIÓN OPERADORA: nunca la de un inquilino, para
-            // que un inquilino no pueda desviar los cobros del sistema a su Mercado Pago
-            // (su cuenta no debe elegirse por tener el last_tested_at más reciente).
-            $account = Platform::crossOrg(function () {
-                $operatorId = DB::table('organizations')->where('is_operator', true)->value('id');
-
-                return $operatorId === null ? null : ProviderAccount::withoutGlobalScope('organization')
-                    ->where('organization_id', $operatorId)
-                    ->where('connector', 'mercadopago')
-                    ->where('connector_enabled', true)
-                    ->orderByDesc('last_tested_at')
-                    ->first();
-            });
-            if ($account !== null) {
-                $creds = $app->make(VaultService::class)->connectorCredentials('provider_account', (string) $account->id);
-                if (is_array($creds) && ! empty($creds['access_token'])) {
-                    return MercadoPagoConnector::withCredentials($creds);
-                }
-            }
-
-            return MercadoPagoConnector::fromConfig();
-        });
+        $this->app->scoped(CardGatewayResolver::class);
+        // Pasarela de tarjetas POR ORGANIZACIÓN (D-46): se resuelve la cuenta de Mercado
+        // Pago de la organización EN CONTEXTO (el checkout de un inquilino usa la suya; la
+        // operadora la suya o el .env). Resolver por la organización del contexto —y nunca
+        // "la cuenta probada más recientemente de cualquiera"— evita que un inquilino desvíe
+        // los cobros del sistema (su checkout corre en SU organización, no en la operadora).
+        $this->app->bind(CardGatewayConnector::class, fn ($app): CardGatewayConnector => $app->make(CardGatewayResolver::class)
+            ->forOrganization($app->make(CurrentOrganization::class)->idOrNull()));
         $this->app->bind(EInvoiceConnector::class, function (): EInvoiceConnector {
             $driver = (string) config('hub.billing.einvoice.driver', 'fake');
 

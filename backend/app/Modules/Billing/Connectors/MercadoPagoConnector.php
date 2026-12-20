@@ -50,6 +50,25 @@ final class MercadoPagoConnector implements CardGatewayConnector
                 $config[$key] = (string) $credentials[$key];
             }
         }
+        // Id de la cuenta de proveedor (D-46): viaja en el notification_url para que el
+        // webhook sepa a qué inquilino pertenece el cobro y use SU clave de webhook.
+        if (! empty($credentials['account_id'])) {
+            $config['account_id'] = (string) $credentials['account_id'];
+        }
+
+        return new self($config);
+    }
+
+    /**
+     * Conector SIN credenciales de cobro: para un inquilino que todavía no cargó su
+     * propia cuenta de Mercado Pago. `isConfigured()` es false → el pago con tarjeta
+     * queda no disponible para él (nunca se cobra por la cuenta de otra organización).
+     */
+    public static function unconfigured(): self
+    {
+        $config = (array) config('hub.billing.card_gateway.mercadopago', []);
+        $config['portal_url'] = (string) config('hub.billing.card_gateway.portal_url', '');
+        unset($config['access_token'], $config['webhook_secret']);
 
         return new self($config);
     }
@@ -239,8 +258,13 @@ final class MercadoPagoConnector implements CardGatewayConnector
         if (! str_starts_with($url, 'https://')) {
             return null; // MP no llega a http/localhost: queda la confirmación por retorno del portal (README).
         }
+        $url .= (str_contains($url, '?') ? '&' : '?').'source_news=webhooks';
+        // Enrutamiento por inquilino (D-46): el webhook lee este id para elegir la cuenta.
+        if (($account = $this->str('account_id')) !== '') {
+            $url .= '&mp_account='.rawurlencode($account);
+        }
 
-        return $url.(str_contains($url, '?') ? '&' : '?').'source_news=webhooks';
+        return $url;
     }
 
     private function http(): PendingRequest

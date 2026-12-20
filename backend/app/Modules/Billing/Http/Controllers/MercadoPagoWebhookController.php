@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Http\Controllers;
 
-use App\Modules\Billing\Contracts\CardGatewayConnector;
+use App\Modules\Billing\Services\CardGatewayResolver;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
@@ -22,12 +22,24 @@ use Illuminate\Support\Str;
  */
 final class MercadoPagoWebhookController
 {
-    public function __invoke(Request $request, CardGatewayConnector $gateway, CardPaymentService $cards, CurrentOrganization $organization): JsonResponse
+    public function __invoke(Request $request, CardGatewayResolver $resolver, CardPaymentService $cards, CurrentOrganization $organization): JsonResponse
     {
+        $query = self::rawQuery((string) $request->server('QUERY_STRING', ''));
+        // Enrutamiento por inquilino (D-46): el notification_url trae ?mp_account=<id de la
+        // cuenta de proveedor>. Se fija ESA organización ANTES de verificar la firma, para usar
+        // su clave de webhook y registrar el pago en su organización (sin esto caería a la
+        // operadora: hallazgo D6). Sin el parámetro (o cuenta inexistente) → operadora, como antes.
+        $accountId = (string) ($query['mp_account'] ?? '');
+        if ($accountId !== '' && preg_match('/^[0-9a-f-]{36}$/i', $accountId) === 1) {
+            $orgId = $resolver->accountOrganization($accountId);
+            if ($orgId !== null) {
+                $organization->set($orgId);
+            }
+        }
+        $gateway = $resolver->forOrganization($organization->idOrNull());
         if (! $cards->enabled()) {
             throw new ProblemException(503, 'card_gateway_disabled', 'El pago con tarjeta no está configurado.');
         }
-        $query = self::rawQuery((string) $request->server('QUERY_STRING', ''));
         $body = (array) $request->json()->all();
         $dataId = (string) ($query['data.id'] ?? data_get($body, 'data.id', ''));
         $type = (string) ($query['type'] ?? $body['type'] ?? $query['topic'] ?? '');
