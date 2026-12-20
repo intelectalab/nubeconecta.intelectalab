@@ -7,6 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Models\User;
 use App\Modules\Notifications\Mail\NotificationMail;
 use App\Modules\Notifications\Services\NotificationService;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -68,6 +69,27 @@ final class NotificationsTest extends IdentityTestCase
     {
         $this->actingAs($this->makeUser(['sales'], mfa: true));
         $this->assertProblem($this->postJson('/api/v1/admin/notification-templates', ['code' => 'forbidden', 'channel' => 'email', 'body' => '<p>x</p>']), 403, 'forbidden');
+    }
+
+    public function test_brand_email_from_is_used_as_sender(): void
+    {
+        // Marca con su propio remitente (marca blanca del correo, D-46).
+        $entity = $this->postJson('/api/v1/admin/legal-entities', ['legal_name' => 'Emisora SAC', 'tax_id' => '20000000091'])->assertCreated()->json('data.id');
+        $brand = $this->postJson('/api/v1/admin/brands', ['code' => 'mkt', 'name' => 'Marca', 'portal_domain' => 'mkt.test', 'default_legal_entity_id' => $entity, 'email_from' => 'hola@marca.test', 'email_from_name' => 'Marca Soporte'])->assertCreated()->json('data.id');
+        $this->makeTemplate('test.brandfrom', '<p>Hola</p>');
+        $org = app(CurrentOrganization::class)->id();
+
+        app(NotificationService::class)->send(['event' => 'test.brandfrom', 'template_code' => 'test.brandfrom', 'brand_id' => $brand, 'recipient_address' => 'p@e.test', 'dedupe_key' => 'bf-1']);
+
+        Mail::assertQueued(NotificationMail::class, fn (NotificationMail $m): bool => $m->fromAddress === 'hola@marca.test' && $m->fromName === 'Marca Soporte' && $m->organizationId === $org);
+    }
+
+    public function test_sender_falls_back_when_brand_has_no_email_from(): void
+    {
+        // Sin marca no hay remitente propio: se usa el del sistema (fromAddress null).
+        $this->makeTemplate('test.nofrom', '<p>Hola</p>');
+        app(NotificationService::class)->send(['event' => 'test.nofrom', 'template_code' => 'test.nofrom', 'recipient_address' => 'p@e.test', 'dedupe_key' => 'nf-1']);
+        Mail::assertQueued(NotificationMail::class, fn (NotificationMail $m): bool => $m->fromAddress === null);
     }
 
     private function makeTemplate(string $code, string $body): void

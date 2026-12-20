@@ -62,7 +62,8 @@ final class NotificationService
             ])->save();
             $delivery = NotificationDelivery::query()->where('dedupe_key', $dedupeKey)->firstOrFail();
             $this->recordEvent($delivery, 'queued');
-            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId));
+            [$fromAddress, $fromName] = $this->brandFrom($params['brand_id'] ?? null, $orgId);
+            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId, $fromAddress, $fromName));
             return $delivery;
             });
         } catch (QueryException $exception) {
@@ -81,6 +82,29 @@ final class NotificationService
             'occurred_at' => now(),
             'created_by' => auth()->id(),
         ])->save() ? NotificationDeliveryEvent::query()->where('notification_delivery_id', $delivery->id)->latest('created_at')->firstOrFail() : throw new \RuntimeException('No se pudo registrar el evento de notificación.');
+    }
+
+    /**
+     * Remitente del correo según la marca (marca blanca, D-46): `email_from` /
+     * `email_from_name` de la marca del aviso, si pertenece a la organización que
+     * envía. Sin marca o sin remitente configurado → [null, null] (remitente por
+     * defecto del sistema).
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function brandFrom(?string $brandId, string $orgId): array
+    {
+        if ($brandId === null) {
+            return [null, null];
+        }
+        $brand = DB::table('brands')->where('id', $brandId)->where('organization_id', $orgId)->first(['email_from', 'email_from_name']);
+        if ($brand === null) {
+            return [null, null];
+        }
+        $from = trim((string) ($brand->email_from ?? ''));
+        $name = trim((string) ($brand->email_from_name ?? ''));
+
+        return [$from !== '' ? $from : null, $name !== '' ? $name : null];
     }
 
     private function resolveTemplate(string $code, ?string $brandId, string $locale): NotificationTemplate

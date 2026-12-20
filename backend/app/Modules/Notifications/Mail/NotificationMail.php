@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Notifications\Mail;
 
 use App\Modules\Notifications\Models\NotificationDeliveryEvent;
+use App\Modules\Notifications\Services\TenantMailer;
 use App\Shared\Audit\AuditLogger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,8 @@ final class NotificationMail extends Mailable implements ShouldQueue
         public readonly bool $isHtml,
         public readonly string $deliveryId,
         public readonly string $organizationId,
+        public readonly ?string $fromAddress = null,
+        public readonly ?string $fromName = null,
     ) {
         $this->onQueue('notifications');
         $this->afterCommit();
@@ -43,6 +46,16 @@ final class NotificationMail extends Mailable implements ShouldQueue
 
     public function send($mailer)
     {
+        // Transporte POR INQUILINO (D-46): si la organización del aviso tiene su propio
+        // SMTP (cuenta elastic_email en su Bóveda), sale por ahí; si no, por el mailer por
+        // defecto (operadora). El remitente lo fija la marca (brands.email_from).
+        $tenantMailer = app(TenantMailer::class)->forOrganization($this->organizationId);
+        if ($tenantMailer !== null) {
+            $mailer = $tenantMailer;
+        }
+        if ($this->fromAddress !== null && $this->fromAddress !== '') {
+            $this->from($this->fromAddress, $this->fromName);
+        }
         $result = parent::send($mailer);
         $this->record('sent');
         app(AuditLogger::class)->record('notification.sent', 'notification_delivery', $this->deliveryId, null, ['channel' => 'email'], organizationId: $this->organizationId);

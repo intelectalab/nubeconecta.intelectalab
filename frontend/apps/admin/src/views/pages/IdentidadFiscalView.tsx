@@ -6,7 +6,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import {
-  type BankAccount, type BankAccountInput, type BankAccountType, type CursorPage, type DocumentSeries, type DocumentSeriesInput,
+  type BankAccount, type BankAccountInput, type BankAccountType, type Brand, type CursorPage, type DocumentSeries, type DocumentSeriesInput,
   type DocumentType, type LegalEntity, type LegalEntityInput,
 } from '@hub/api';
 import { hub } from '../../auth/client';
@@ -15,8 +15,8 @@ import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui'
 import { errorText, useCan, useLoad, type Loadable } from './clientes/shared';
 
 const api = hub.brands;
-type Tab = 'entidades' | 'bancos' | 'series' | 'pagos';
-const TABS: [Tab, string][] = [['entidades', 'Entidades emisoras'], ['bancos', 'Cuentas bancarias'], ['series', 'Series de comprobante'], ['pagos', 'Medios de pago']];
+type Tab = 'entidades' | 'bancos' | 'series' | 'correo' | 'pagos';
+const TABS: [Tab, string][] = [['entidades', 'Entidades emisoras'], ['bancos', 'Cuentas bancarias'], ['series', 'Series de comprobante'], ['correo', 'Correo de la marca'], ['pagos', 'Medios de pago']];
 
 const CURRENCIES: [string, string][] = [['PEN', 'Soles (PEN)'], ['USD', 'Dólares (USD)']];
 const ACCOUNT_TYPES: [BankAccountType, string][] = [['checking', 'Corriente'], ['savings', 'Ahorros'], ['detraction', 'Detracciones']];
@@ -44,7 +44,8 @@ export default function IdentidadFiscalView() {
     {tab === 'entidades' ? <LegalEntitiesSection load={entities} rows={entityRows} />
       : tab === 'bancos' ? <BankAccountsSection entities={entityRows} />
         : tab === 'series' ? <DocumentSeriesSection entities={entityRows} />
-          : <PaymentMethodsSection />}
+          : tab === 'correo' ? <BrandSenderSection />
+            : <PaymentMethodsSection />}
   </>;
 }
 
@@ -262,6 +263,65 @@ function DocumentSeriesSection({ entities }: { entities: LegalEntity[] }) {
             <td className="nw">{canUpdate ? <button className="btn sm" type="button" onClick={() => setEditing(s)}>Editar</button> : null}{' '}{canDelete ? <button className="btn sm danger" type="button" onClick={() => void remove(s)}>Eliminar</button> : null}</td>
           </tr>)}</tbody></table></div>
             : <EmptyState title="Sin series de comprobante" text="Cree al menos una serie (por ejemplo F001 para facturas) para poder emitir." />}
+    </section>
+  </>;
+}
+
+/* ------------------------------------------------------------------ Correo de la marca */
+function BrandSenderSection() {
+  const { toast } = useApp();
+  const can = useCan();
+  const canView = can('brands.brand.view');
+  const canUpdate = can('brands.brand.update');
+  const load = useLoad(() => canView ? api.list({ size: 100, sort: 'code' }) : Promise.resolve(null), []);
+  const rows = load.data?.data ?? [];
+  const [editing, setEditing] = useState<Brand | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!canView) return <section className="card card-b"><Note kind="warn">No tiene permiso para ver las marcas.</Note></section>;
+
+  const submit = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (!editing) return;
+    const f = new FormData(ev.currentTarget);
+    const input = {
+      email_from: String(f.get('email_from') ?? '').trim() || null,
+      email_from_name: String(f.get('email_from_name') ?? '').trim() || null,
+      support_email: String(f.get('support_email') ?? '').trim() || null,
+    };
+    setBusy(true);
+    try {
+      await api.update(editing.id, editing.version, input);
+      toast('Remitente de correo guardado', editing.name);
+      setEditing(null); load.reload();
+    } catch (err) { toast('No se pudo guardar', errorText(err), 'err'); }
+    finally { setBusy(false); }
+  };
+
+  return <>
+    <section className="card card-b" style={{ marginBottom: 16 }}>
+      <div className="card-h"><h2 className="sec">Correo de la marca</h2></div>
+      <p className="sub">Define desde qué dirección salen los correos a tus clientes (confirmaciones, facturas, avisos). Para que se envíen por tu propia cuenta de correo, además carga sus credenciales en «Servicios externos».</p>
+      {editing ? <form className="card-b" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
+        <div className="grid g-3">
+          <label className="field">Remitente (correo)<input className="input" type="email" name="email_from" defaultValue={editing.email_from ?? ''} maxLength={200} placeholder="hola@tudominio.com" /></label>
+          <label className="field">Nombre del remitente<input className="input" name="email_from_name" defaultValue={editing.email_from_name ?? ''} maxLength={200} placeholder="Soporte de Tu Marca" /></label>
+          <label className="field">Correo de soporte<input className="input" type="email" name="support_email" defaultValue={editing.support_email ?? ''} maxLength={200} placeholder="soporte@tudominio.com" /></label>
+        </div>
+        <div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>{' '}<button className="btn" type="button" onClick={() => setEditing(null)}>Cancelar</button></div>
+      </form> : null}
+    </section>
+    <section className="card" aria-busy={load.loading}>
+      {load.error ? <div className="card-b"><Note kind="warn" role="alert">No se pudieron cargar las marcas: {errorText(load.error)} <button className="btn sm" type="button" onClick={load.reload}>Reintentar</button></Note></div>
+        : load.loading ? <Skeleton variant="table" rows={2} />
+          : rows.length ? <div className="tw"><table className="t"><thead><tr><th>Marca</th><th>Remitente</th><th>Nombre</th><th>Soporte</th><th /></tr></thead><tbody>{rows.map((b) => <tr key={b.id}>
+            <td>{b.name}</td>
+            <td className="mono sub">{b.email_from ?? '—'}</td>
+            <td className="sub">{b.email_from_name ?? '—'}</td>
+            <td className="mono sub">{b.support_email ?? '—'}</td>
+            <td className="nw">{canUpdate ? <button className="btn sm" type="button" onClick={() => setEditing(b)}>Editar</button> : null}</td>
+          </tr>)}</tbody></table></div>
+            : <EmptyState title="Sin marcas" text="Tu plataforma todavía no tiene una marca configurada." />}
     </section>
   </>;
 }
