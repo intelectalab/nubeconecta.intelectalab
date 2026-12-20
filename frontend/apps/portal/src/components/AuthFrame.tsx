@@ -19,8 +19,11 @@ const FALLBACK: LoginBranding = {
     { icon: 'card', title: 'Pasarela de Pagos Cifrada', text: 'Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA.' },
     { icon: 'restore', title: 'Respaldos Diarios Automatizados', text: 'Historial de 14 a 30 días con restauración asistida sin recargo adicional.' },
   ],
-  footer_line1: 'NubeConecta · GRUPO DE SOLUCIONES CREATIVAS · RUC 20607431117',
-  footer_line2: 'Soporte NOC: guardia@nubeconecta.pe',
+  // Pie neutro mientras carga el branding real por /public/login-branding: el portal es
+  // marca blanca y no debe mostrar la identidad del operador (RUC, razón social, correo) a
+  // los clientes de un inquilino. La marca real llega del backend por organización.
+  footer_line1: '',
+  footer_line2: '',
   colors: { bg_from: null, bg_mid: null, bg_to: null, accent: null },
 };
 const STORAGE_KEY = 'nubeconecta.login_branding';

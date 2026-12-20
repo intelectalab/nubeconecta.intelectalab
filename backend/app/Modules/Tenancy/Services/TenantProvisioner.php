@@ -18,6 +18,7 @@ use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
 use App\Modules\WebConnector\Services\SiteTemplateService;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -42,6 +43,7 @@ final class TenantProvisioner
         private readonly CurrentOrganization $current,
         private readonly IdentitySeeder $seeder,
         private readonly SiteTemplateService $siteTemplates,
+        private readonly SettingsReader $settings,
     ) {}
 
     /**
@@ -170,7 +172,8 @@ final class TenantProvisioner
         ];
         // Timestamps que exigen los CHECK de la tabla según el estado.
         if ($status === 'trial') {
-            $attrs['trial_ends_at'] = $data['trial_ends_at'] ?? $now->copy()->addDays(14);
+            $trialDays = max(1, $this->settings->int('tenancy.trial_days', 14));
+            $attrs['trial_ends_at'] = $data['trial_ends_at'] ?? $now->copy()->addDays($trialDays);
         }
         if (in_array($status, ['active', 'past_due'], true)) {
             $attrs['activated_at'] = $now;
