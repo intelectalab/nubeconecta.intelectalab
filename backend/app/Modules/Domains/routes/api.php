@@ -35,6 +35,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 // Portal del cliente: sus propios dominios (solo lectura).
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
     Route::get('domains', [PortalDomainController::class, 'index'])->middleware('permission:portal.domain.view')->name('domains.index');
-    Route::post('domains/{id}/nameservers', [PortalDomainNameserverController::class, 'update'])->whereUuid('id')->middleware(['permission:portal.domain.view', 'idempotency:optional'])->name('domains.nameservers');
+    // P1: cambiar los servidores DNS es una operación de dominio (solo cliente administrador), no una lectura;
+    // exige portal.domain_operation.create, que customer_user tiene denegado (el OpenAPI ya lo declara así).
+    Route::post('domains/{id}/nameservers', [PortalDomainNameserverController::class, 'update'])->whereUuid('id')->middleware(['permission:portal.domain_operation.create', 'idempotency:optional'])->name('domains.nameservers');
     Route::get('domains/{id}', [PortalDomainController::class, 'show'])->whereUuid('id')->middleware('permission:portal.domain.view')->name('domains.show');
 });

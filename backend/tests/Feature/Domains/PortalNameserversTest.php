@@ -73,9 +73,24 @@ final class PortalNameserversTest extends IdentityTestCase
 
     private function asCustomer(): void
     {
+        $this->asUser($this->customer);
+    }
+
+    private function asUser(User $user): void
+    {
         $this->flushSession();
         $this->app['auth']->forgetGuards();
-        $this->actingAs($this->customer);
+        $this->actingAs($user);
+    }
+
+    /** Un usuario de cliente NO administrador (customer_user). */
+    private function customerUser(): User
+    {
+        $contactId = $this->postJson("/api/v1/admin/customers/{$this->customerId}/contacts", [
+            'name' => 'Usuario', 'email' => 'u@dns.test', 'roles' => ['technical'], 'portal_role' => 'customer_user',
+        ])->assertCreated()->json('data.id');
+
+        return User::query()->findOrFail(Contact::query()->findOrFail($contactId)->user_id);
     }
 
     public function test_hosting_mode_applies_config_defaults(): void
@@ -144,6 +159,21 @@ final class PortalNameserversTest extends IdentityTestCase
         // P4: el detalle de operador («Servicios externos») no se filtra al cliente.
         $this->assertStringNotContainsString('Servicios externos', (string) $res->getContent());
         $this->getJson("/api/v1/portal/domains/{$domain->id}")->assertJsonPath('data.can_manage_dns', false);
+
+        Http::assertNothingSent();
+    }
+
+    /** P1: un usuario de cliente no administrador no puede cambiar los DNS ni ve el editor. */
+    public function test_customer_user_cannot_change_dns(): void
+    {
+        $domain = $this->domain($this->account());
+        $user = $this->customerUser();
+        Http::fake();
+        $this->asUser($user);
+
+        $this->getJson("/api/v1/portal/domains/{$domain->id}")->assertOk()->assertJsonPath('data.can_manage_dns', false);
+        $this->postJson("/api/v1/portal/domains/{$domain->id}/nameservers", ['mode' => 'custom', 'nameservers' => ['ns1.mio.com', 'ns2.mio.com']])
+            ->assertStatus(403);
 
         Http::assertNothingSent();
     }
