@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Http\Controllers;
 
+use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Services\CardPaymentService;
+use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Services\TenantBillingService;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -137,6 +140,34 @@ final class MySubscriptionController
             'invoice_id' => $invoice->id,
             'redirect_url' => $result['redirect_url'],
         ]], 201);
+    }
+
+    /**
+     * GET /admin/my-subscription/invoices/{id}/document — descarga el comprobante de una
+     * factura de la propia suscripción (HTML imprimible o PDF con ?format=pdf). La factura
+     * vive en la operadora y se acota SIEMPRE al cliente de este inquilino: una factura de
+     * otro cliente/inquilino responde 404. Reusa el renderizador de Billing (igual que el portal).
+     */
+    public function document(Request $request, string $id, InvoiceService $invoices): Response
+    {
+        $account = $this->account();
+        if ($account->operator_customer_id === null) {
+            throw ProblemException::notFound();
+        }
+
+        $this->organization->set($account->organization_id);
+        $invoice = Invoice::query()->withoutGlobalScope('organization')
+            ->where('organization_id', $account->organization_id)
+            ->where('customer_id', $account->operator_customer_id)
+            ->where('status', '<>', 'draft')
+            ->whereKey($id)
+            ->firstOr(fn () => throw ProblemException::notFound());
+
+        if ($request->query('format') === 'pdf') {
+            return InvoiceController::renderPdf($invoices, $invoice);
+        }
+
+        return InvoiceController::render($invoices, $invoice, $request->boolean('download'));
     }
 
     /** La cuenta del inquilino del usuario autenticado (su propia organización). */

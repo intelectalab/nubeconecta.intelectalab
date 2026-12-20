@@ -192,6 +192,40 @@ final class TenantBillingTest extends SalesFlowTestCase
         $this->assertSame(1, DB::table('payment_checkouts')->count());
     }
 
+    public function test_tenant_can_download_its_subscription_invoice_document(): void
+    {
+        [$account, $admin] = $this->makeTenant('hosting-doc', 'admindoc@hostingdoc.test', 'basico', 'monthly');
+        app(CurrentOrganization::class)->set($this->operatorId);
+        $invoice = app(TenantBillingService::class)->subscribe($account->refresh())['invoice'];
+
+        $this->actAs($admin);
+        // HTML imprimible por defecto.
+        $html = $this->get("/api/v1/admin/my-subscription/invoices/{$invoice->id}/document");
+        $html->assertOk();
+        $this->assertStringContainsString('text/html', (string) $html->headers->get('Content-Type'));
+        $html->assertSee($invoice->fullNumber());
+
+        // PDF con ?format=pdf.
+        $pdf = $this->get("/api/v1/admin/my-subscription/invoices/{$invoice->id}/document?format=pdf");
+        $pdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('Content-Type'));
+    }
+
+    public function test_tenant_cannot_download_another_tenants_invoice(): void
+    {
+        [$accountA] = $this->makeTenant('hosting-da', 'da@hostingda.test', 'basico', 'monthly');
+        [$accountB, $adminB] = $this->makeTenant('hosting-db', 'db@hostingdb.test', 'pro', 'annual');
+
+        app(CurrentOrganization::class)->set($this->operatorId);
+        $invA = app(TenantBillingService::class)->subscribe($accountA->refresh())['invoice'];
+        app(CurrentOrganization::class)->set($this->operatorId);
+        app(TenantBillingService::class)->subscribe($accountB->refresh());
+
+        // B intenta bajar la factura de A → 404 (acotada a su propio operator_customer_id).
+        $this->actAs($adminB);
+        $this->get("/api/v1/admin/my-subscription/invoices/{$invA->id}/document")->assertNotFound();
+    }
+
     // --- helpers --------------------------------------------------------
 
     /**

@@ -283,6 +283,8 @@ export function createTenancyApi(http: HttpClient) {
       http.post<Envelope<{ invoice_id: string; redirect_url: string }>>(`${mySub}/pay`, {}, { idempotencyKey }).then(unwrap),
     /** Descarga (ZIP) de la exportación de datos del inquilino (RN-TEN-010). */
     downloadMyData: () => http.getBlob('/api/v1/admin/tenancy/my-subscription/data-export', 'application/zip, application/json'),
+    /** Descarga el comprobante (PDF) de una factura de la propia suscripción. */
+    downloadMyInvoice: (id: string) => http.getBlob(`${mySub}/invoices/${enc(id)}/document?format=pdf`, 'application/pdf, application/json'),
 
     /** Soporte de NubeConecta al propio inquilino (P-TEN-06). El backend resuelve la cuenta por la organización de la sesión. */
     listMyTickets: (params: ListParams = {}) =>

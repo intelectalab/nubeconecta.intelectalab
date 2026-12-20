@@ -77,6 +77,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   const can = useCan();
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [docBusy, setDocBusy] = useState<string | null>(null);
   const canExport = can('tenancy.tenant_subscription.export');
   const ending = sub.status === 'cancelled' || sub.status === 'closed';
 
@@ -90,6 +91,18 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
       toast('No se pudo exportar', errorText(e), 'err');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const downloadInvoice = async (i: MySubscriptionInvoice) => {
+    setDocBusy(i.id);
+    try {
+      const blob = await tenancy.downloadMyInvoice(i.id);
+      downloadBlob(blob, `${i.number || 'comprobante'}.pdf`);
+    } catch (e) {
+      toast('No se pudo descargar', errorText(e), 'err');
+    } finally {
+      setDocBusy(null);
     }
   };
 
@@ -134,6 +147,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
     { key: 'total', header: 'Total', align: 'r', className: 'num', render: (i) => moneyMinor(i.total_minor, i.currency), sort: (i) => i.total_minor },
     { key: 'balance', header: 'Saldo', align: 'r', className: 'num', render: (i) => (i.balance_minor > 0 ? moneyMinor(i.balance_minor, i.currency) : '—') },
     { key: 'status', header: 'Estado', render: (i) => <Chip kind={INVOICE_CHIP[i.status] ?? ''}>{INVOICE_LABEL[i.status] ?? i.status}</Chip> },
+    { key: 'doc', header: '', align: 'r', render: (i) => <button className="btn sm ghost" onClick={() => downloadInvoice(i)} disabled={docBusy === i.id}>{docBusy === i.id ? 'Descargando…' : 'PDF'}</button> },
   ];
 
   return (

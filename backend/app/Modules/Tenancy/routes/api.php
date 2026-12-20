@@ -60,6 +60,7 @@ Route::prefix('admin/my-subscription')->name('admin.my-subscription.')
     ->middleware(['hub.auth', 'user.type:staff', 'permission:billing.invoice.view'])
     ->group(function (): void {
         Route::get('/', [MySubscriptionController::class, 'show'])->name('show');
+        Route::get('invoices/{id}/document', [MySubscriptionController::class, 'document'])->whereUuid('id')->name('invoices.document');
         Route::post('subscribe', [MySubscriptionController::class, 'subscribe'])->middleware('idempotency:optional')->name('subscribe');
         Route::post('pay', [MySubscriptionController::class, 'pay'])->middleware('idempotency:optional')->name('pay');
     });
