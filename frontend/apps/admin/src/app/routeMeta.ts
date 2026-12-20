@@ -5,7 +5,7 @@
  */
 export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
-  | 'crm' | 'solicitudes' | 'cotizaciones' | 'proyectos' | 'contratos' | 'catalogo'
+  | 'crm' | 'solicitudes' | 'cotizaciones' | 'proyectos' | 'biblioteca-condiciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
@@ -44,6 +44,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   solicitudes: { t: 'Solicitudes web', g: 'Comercial', ic: 'inbox' },
   cotizaciones: { t: 'Cotizaciones', g: 'Comercial', ic: 'receipt' },
   proyectos: { t: 'Proyectos a medida', g: 'Comercial', ic: 'layers' },
+  'biblioteca-condiciones': { t: 'Biblioteca de condiciones', g: 'Comercial', ic: 'contract' },
   contratos: { t: 'Contratos', g: 'Comercial', ic: 'contract' },
   catalogo: { t: 'Catálogo de productos', g: 'Comercial', ic: 'tag' },
   cobranza: { t: 'Bandeja de cobranza', g: 'Finanzas', ic: 'wallet' },
@@ -107,6 +108,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   solicitudes: 'web_connector.form_submission.view',
   cotizaciones: 'sales.quote.view',
   proyectos: 'sales.quote.view',
+  'biblioteca-condiciones': 'sales.proposal_clause.view',
   contratos: 'contracts.contract.view',
   catalogo: 'catalog.product.view',
   cobranza: 'billing.dunning_event.view',
@@ -154,6 +156,7 @@ export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
   'mi-sitio': 'site_templates',
   'mi-dominios': 'custom_portal_domain',
   kpi: 'kpi_dashboard',
+  'biblioteca-condiciones': 'custom_projects',
 };
 
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
@@ -175,6 +178,9 @@ export const OPERATOR_HIDDEN = new Set<RouteId>([
   'dominios', 'pedidos',
   // El operador vende la suscripción SaaS, así que conserva el grupo Comercial
   // (CRM, Solicitudes, Cotizaciones, Contratos). Dominios y el resto de hosting sí se ocultan.
+  // Proyectos a medida y su biblioteca de condiciones son para que el INQUILINO venda a sus
+  // clientes (función custom_projects): el operador no las usa, se ocultan.
+  'proyectos', 'biblioteca-condiciones',
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
   'reclamos', 'privacidad',
   'wp', 'blog',
