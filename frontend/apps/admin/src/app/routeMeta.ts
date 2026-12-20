@@ -68,8 +68,8 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
-  plataforma: { t: 'Tenants', g: 'Operación', ic: 'building' },
-  tenant: { t: 'Ficha del tenant', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
+  plataforma: { t: 'Cuentas de la plataforma', g: 'Operación', ic: 'building' },
+  tenant: { t: 'Ficha de la cuenta', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
@@ -93,9 +93,9 @@ export const isRouteId = (r: string): r is RouteId => Object.prototype.hasOwnPro
  * Permiso de vista (x-permission del backend) que exige cada ruta para salir en el
  * menú y en el buscador, y para poder navegar a ella. Es solo ocultamiento: el
  * backend aplica el permiso en cada acción (policy) y el aislamiento por
- * organización por debajo (CLAUDE.md regla 4). Las rutas sin entrada (Inicio y Mi
- * suscripción) no exigen permiso propio: Inicio es común a todo el personal y Mi
- * suscripción se controla por tipo de organización (abajo). Los códigos salen de
+ * organización por debajo (CLAUDE.md regla 4). La ruta sin permiso propio (Inicio)
+ * es común a todo el personal; las rutas del inquilino (Mi suscripción, etc.) exigen
+ * su permiso Y además se filtran por tipo de organización (abajo). Los códigos salen de
  * database/seeds/permissions.json; el seeder los expande desde los comodines del
  * rol, así que la comprobación es por igualdad exacta contra /me.permissions.
  */
