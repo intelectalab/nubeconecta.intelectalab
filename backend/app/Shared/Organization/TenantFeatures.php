@@ -28,14 +28,15 @@ final class TenantFeatures
     public const AVAILABLE = [
         'wordpress_connector', 'site_templates', 'service_map', 'vault',
         'kpi_dashboard', 'priority_support', 'custom_portal_domain', 'custom_projects',
+        'api_access',
     ];
 
     /**
      * Reservadas en el contrato (docs/01 §520) pero SIN implementación todavía: no se
-     * pueden asignar ni conceder hasta que exista su módulo (AIA, API pública del
-     * inquilino, webhooks salientes). Siguen en el catálogo para no perder el código.
+     * pueden asignar ni conceder hasta que exista su módulo (AIA el asistente, y los
+     * webhooks salientes). Siguen en el catálogo para no perder el código.
      */
-    public const UNAVAILABLE = ['ai_assistant', 'api_access', 'outbound_webhooks'];
+    public const UNAVAILABLE = ['ai_assistant', 'outbound_webhooks'];
 
     /** Catálogo completo de funciones gateables (docs/01 §520). La operadora las tiene todas. */
     public const ALL = [...self::AVAILABLE, ...self::UNAVAILABLE];

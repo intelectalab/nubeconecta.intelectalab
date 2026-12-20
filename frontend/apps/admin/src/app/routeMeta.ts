@@ -11,7 +11,7 @@ export type RouteId =
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
-  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
+  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -79,6 +79,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   plantillas: { t: 'Plantillas de correo', g: 'Configuración', ic: 'mail' },
   seguridad: { t: 'Seguridad', g: 'Configuración', ic: 'lock' },
   roles: { t: 'Usuarios y roles', g: 'Configuración', ic: 'users' },
+  'tokens-api': { t: 'Tokens de API', g: 'Configuración', ic: 'key' },
   actividad: { t: 'Actividad del sistema', g: 'Configuración', ic: 'activity' },
 };
 
@@ -142,6 +143,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   plantillas: 'automation.notification_template.view',
   seguridad: 'identity.security_policy.view',
   roles: 'identity.role.view',
+  'tokens-api': 'identity.api_token.view',
   actividad: 'identity.audit_event.view',
 };
 
@@ -157,6 +159,7 @@ export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
   'mi-dominios': 'custom_portal_domain',
   kpi: 'kpi_dashboard',
   'biblioteca-condiciones': 'custom_projects',
+  'tokens-api': 'api_access',
 };
 
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */

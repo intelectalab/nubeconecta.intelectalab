@@ -102,11 +102,11 @@ final class TenancyTest extends IdentityTestCase
         // Pero un plan que YA la tuviera (legado) se sigue pudiendo editar sin perderla.
         $plan = \App\Modules\Tenancy\Models\SaasPlan::query()->create([
             'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 100, 'currency' => 'PEN',
-            'features' => ['site_templates', 'api_access'], 'status' => 'active',
+            'features' => ['site_templates', 'ai_assistant'], 'status' => 'active',
         ]);
         $this->patchJson("/api/v1/admin/tenancy/plans/{$plan->id}", [
             'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 200, 'currency' => 'PEN',
-            'features' => ['site_templates', 'api_access'],
+            'features' => ['site_templates', 'ai_assistant'],
         ])->assertOk();
     }
 
