@@ -177,23 +177,30 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
 /**
  * Módulos de venta e infraestructura de hosting que el operador NO usa: NubeConecta
  * vende solo la suscripción SaaS, no productos de hosting (docs/00 §28; el hosting
- * propio de AlojamientoPlus es externo). Son el negocio de cada inquilino, no del
- * operador, así que se le ocultan a la organización operadora. El inquilino sigue
- * viéndolos (menú completo del prototipo). El operador gestiona a sus inquilinos en
- * "Cuentas de la plataforma" (su único módulo de clientes), y conserva Servicios,
- * Facturas/Cobranza, Catálogo, Tickets, Monitoreo, Servicios externos, Bóveda y
- * Configuración para cobrarles y atenderlos. "Clientes" (de hosting) es de cada inquilino.
+ * propio de cada marca es el negocio de su inquilino, no del operador). Se le ocultan
+ * a la organización operadora; el inquilino sigue viéndolos (menú completo del prototipo).
+ * El operador gestiona a sus inquilinos en "Cuentas de la plataforma" (su único módulo
+ * de clientes) y conserva Facturas/Cobranza, Tickets, Monitoreo, Servicios externos,
+ * Bóveda y Configuración para cobrarles y atenderlos. Sus planes vendibles viven en
+ * "Cuentas de la plataforma" (saas_plans), no en el Catálogo de hosting.
  */
 export const OPERATOR_HIDDEN = new Set<RouteId>([
   'clientes', 'cliente',
   'dominios', 'pedidos',
-  // El operador vende la suscripción SaaS, así que conserva el grupo Comercial
-  // (CRM, Solicitudes, Cotizaciones, Contratos). Dominios y el resto de hosting sí se ocultan.
+  // El operador vende la suscripción SaaS (sus planes viven en "Cuentas de la plataforma",
+  // no en el Catálogo). Conserva el grupo Comercial (CRM, Solicitudes, Cotizaciones,
+  // Contratos) para vender la suscripción; el resto del negocio de hosting —Servicios
+  // aprovisionados y Catálogo de productos— se le oculta.
+  'servicios', 'catalogo',
   // Proyectos a medida y su biblioteca de condiciones son para que el INQUILINO venda a sus
   // clientes (función custom_projects): el operador no las usa, se ocultan.
   'proyectos', 'biblioteca-condiciones',
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
-  'reclamos', 'privacidad',
+  // Libro de Reclamaciones: obligación B2C frente a consumidores; el operador vende SaaS B2B,
+  // así que se le oculta. ARCO (Datos personales) NO se oculta: el operador también trata
+  // datos personales de los contactos de sus inquilinos (Ley 29733) y debe poder atender
+  // sus solicitudes de derechos.
+  'reclamos',
   'wp', 'blog',
   // El operador no tiene clientes de portal (eso es de cada inquilino): oculta el diseño del login del portal.
   'acceso-portal',
