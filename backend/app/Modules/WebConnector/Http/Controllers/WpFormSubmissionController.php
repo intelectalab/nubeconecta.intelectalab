@@ -45,6 +45,23 @@ final class WpFormSubmissionController
         $this->assertVisitorWithinLimit('wcn-form', $site->organization_id, $ipHash, $max, 'Demasiados envíos desde esta conexión. Intenta de nuevo más tarde.');
         $this->recordVisitorHit('wcn-form', $site->organization_id, $ipHash, 3600);
 
+        // El widget envía cada valor con la CLAVE del campo del formulario (que el inquilino
+        // elige libremente); el plugin puede enviar ya las claves canónicas. Antes de validar
+        // mapeamos clave de campo → `maps_to` (name/email/phone/company/message), de modo que
+        // el nombre que el inquilino dé a sus campos no importe. Solo rellena una clave canónica
+        // AUSENTE a partir de su alias: nunca pisa un valor canónico ya enviado (plugin).
+        $aliases = DB::table('web_form_fields')->where('web_form_id', $form->id)
+            ->whereNotNull('maps_to')->get(['key', 'maps_to']);
+        $mapped = [];
+        foreach ($aliases as $alias) {
+            if ($alias->key !== $alias->maps_to && $request->has($alias->key) && ! $request->has($alias->maps_to)) {
+                $mapped[$alias->maps_to] = $request->input($alias->key);
+            }
+        }
+        if ($mapped !== []) {
+            $request->merge($mapped);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:190'],

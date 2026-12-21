@@ -678,6 +678,42 @@ final class WebConnectorTest extends IdentityTestCase
         $this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid, ['X-Hub-Visitor-Ip' => '198.51.100.8'])->assertStatus(202);
     }
 
+    public function test_submission_maps_tenant_field_keys_to_canonical_contract(): void
+    {
+        $brand = $this->brand('marca-maps');
+        ['token' => $token] = $this->activeSite($brand);
+        $org = DB::table('organizations')->value('id');
+
+        // Formulario cuyo inquilino nombró los campos en español (claves != maps_to).
+        $formId = (string) Str::uuid();
+        DB::table('web_forms')->insert(['id' => $formId, 'organization_id' => $org, 'brand_id' => $brand, 'code' => 'contacto-es', 'name' => 'Contacto', 'status' => 'active', 'destination' => 'email',
+            'notify_email' => 'ventas@marca.test', 'consent_required' => true, 'consent_purpose' => 'privacy', 'consent_text' => json_encode(['es' => 'Acepto']),
+            'captcha_required' => false, 'success_message' => json_encode(['es' => '¡Gracias!'])]);
+        foreach ([['nombre', 'text', 'name', 0], ['correo', 'email', 'email', 1], ['telefono', 'phone', 'phone', 2], ['mensaje', 'textarea', 'message', 3]] as [$key, $type, $mapsTo, $pos]) {
+            DB::table('web_form_fields')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'web_form_id' => $formId,
+                'key' => $key, 'label' => json_encode(['es' => $key]), 'field_type' => $type, 'is_required' => in_array($mapsTo, ['name', 'email', 'message'], true), 'maps_to' => $mapsTo, 'position' => $pos]);
+        }
+
+        // El widget envía con las CLAVES del inquilino (nombre/correo/telefono/mensaje): se mapean a name/email/phone/message.
+        $res = $this->pluginPost('/api/v1/public/wp/forms/contacto-es/submissions', $token, [
+            'nombre' => 'Ana Pérez', 'correo' => 'ANA@cliente.pe', 'telefono' => '+51 999 888 777',
+            'mensaje' => 'Necesito una cotización de hosting.', 'consent' => true,
+        ], ['X-Hub-Visitor-Ip' => '203.0.113.50'])->assertStatus(202);
+        $payload = json_decode((string) DB::table('web_form_submissions')->where('id', $res->json('data.id'))->value('payload'), true);
+        $this->assertSame('Ana Pérez', $payload['name']);
+        $this->assertSame('ana@cliente.pe', $payload['email']);
+        $this->assertSame('+51 999 888 777', $payload['phone']);
+        $this->assertSame('Necesito una cotización de hosting.', $payload['message']);
+
+        // Compatibilidad: si llegan ya las claves canónicas (plugin), no se pisan con vacío.
+        $res2 = $this->pluginPost('/api/v1/public/wp/forms/contacto-es/submissions', $token, [
+            'name' => 'Luis Rojas', 'email' => 'luis@empresa.pe', 'message' => 'Hola, quiero información.', 'consent' => true,
+        ], ['X-Hub-Visitor-Ip' => '203.0.113.51'])->assertStatus(202);
+        $payload2 = json_decode((string) DB::table('web_form_submissions')->where('id', $res2->json('data.id'))->value('payload'), true);
+        $this->assertSame('Luis Rojas', $payload2['name']);
+        $this->assertSame('luis@empresa.pe', $payload2['email']);
+    }
+
     public function test_admin_inbox_lists_filters_shows_and_changes_status_of_web_submissions(): void
     {
         Event::fake([WebFormSubmitted::class]);
