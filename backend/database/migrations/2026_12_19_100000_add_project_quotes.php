@@ -66,6 +66,12 @@ return new class extends Migration
             );
             CREATE INDEX IF NOT EXISTS quote_phase_items_organization_id_quote_phase_id_idx ON quote_phase_items (organization_id, quote_phase_id);
         SQL);
+
+        // El runtime (hub_app_login, miembro de hub_app) necesita acceso a las tablas nuevas.
+        // En un schema.sql fresco lo cubre el GRANT ON ALL TABLES; en BD incrementales, aquí.
+        if ($db->selectOne("SELECT 1 FROM pg_roles WHERE rolname = 'hub_app'") !== null) {
+            $db->unprepared('GRANT SELECT, INSERT, UPDATE, DELETE ON quote_phases, quote_phase_items TO hub_app;');
+        }
     }
 
     public function down(): void

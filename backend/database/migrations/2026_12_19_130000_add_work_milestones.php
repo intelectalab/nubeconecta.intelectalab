@@ -55,6 +55,12 @@ return new class extends Migration
             CREATE UNIQUE INDEX IF NOT EXISTS work_milestones_phase_uq ON work_milestones (work_project_id, quote_phase_id) WHERE quote_phase_id IS NOT NULL;
             CREATE UNIQUE INDEX IF NOT EXISTS work_milestones_invoice_uq ON work_milestones (invoice_id) WHERE invoice_id IS NOT NULL;
             SQL);
+
+        // El runtime (hub_app_login, miembro de hub_app) necesita acceso a la tabla nueva.
+        // En un schema.sql fresco lo cubre el GRANT ON ALL TABLES; en BD incrementales, aquí.
+        if ($db->selectOne("SELECT 1 FROM pg_roles WHERE rolname = 'hub_app'") !== null) {
+            $db->unprepared('GRANT SELECT, INSERT, UPDATE, DELETE ON work_milestones TO hub_app;');
+        }
     }
 
     public function down(): void
