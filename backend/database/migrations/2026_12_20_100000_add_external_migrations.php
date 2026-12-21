@@ -63,6 +63,11 @@ return new class extends Migration
                 UNIQUE (external_migration_id, entity, external_id)
             );
             CREATE INDEX IF NOT EXISTS external_migration_items_org_mig_status_idx ON external_migration_items (organization_id, external_migration_id, status);
+
+            -- El runtime (hub_app_login, miembro de hub_app) necesita acceso a las tablas nuevas.
+            -- En un schema.sql fresco lo cubre el GRANT ON ALL TABLES; en BD incrementales, aquí.
+            GRANT SELECT, INSERT, UPDATE, DELETE ON external_migrations TO hub_app;
+            GRANT SELECT, INSERT, UPDATE, DELETE ON external_migration_items TO hub_app;
         SQL);
     }
 
