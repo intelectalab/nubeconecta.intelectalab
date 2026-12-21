@@ -195,6 +195,6 @@ final class AuthenticateWpSite
         $response->headers->set('Access-Control-Allow-Origin', $origin);
         $response->headers->set('Vary', 'Origin');
         $response->headers->set('Access-Control-Allow-Methods', 'GET, POST');
-        $response->headers->set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+        $response->headers->set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
     }
 }

@@ -61,7 +61,7 @@ final class WpComplaintController
             'guardian_name' => ['required_if:is_minor,true', 'nullable', 'string', 'max:255'],
             'service_description' => ['required', 'string', 'max:1000'],
             'amount_minor' => ['nullable', 'integer', 'min:0'],
-            'currency' => ['required_with:amount_minor', 'prohibited_without:amount_minor', 'nullable', Rule::in(['PEN', 'USD'])],
+            'currency' => ['exclude_without:amount_minor', 'required_with:amount_minor', 'nullable', Rule::in(['PEN', 'USD'])],
             'detail' => ['required', 'string', 'min:1', 'max:5000'],
             'consumer_request' => ['required', 'string', 'min:1', 'max:5000'],
             'website' => ['nullable', 'string', 'max:200'],
