@@ -311,6 +311,30 @@ export interface MySite {
   updated_at: string | null;
 }
 
+export type SiteCodeBlockKind = 'javascript' | 'css';
+export type SiteCodeBlockPlacement = 'head' | 'body_end';
+/** Bloque de código de terceros (analítica, píxel, chat, CSS) del sitio propio del inquilino. */
+export interface SiteCodeBlock {
+  id: string;
+  name: string;
+  kind: SiteCodeBlockKind;
+  placement: SiteCodeBlockPlacement;
+  position: number;
+  code: string;
+  is_active: boolean;
+  version: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+export interface SiteCodeBlockInput {
+  name: string;
+  kind: SiteCodeBlockKind;
+  placement: SiteCodeBlockPlacement;
+  position?: number;
+  code: string;
+  is_active?: boolean;
+}
+
 export function createWebConnectorApi(http: HttpClient) {
   const base = '/api/v1/admin/web-connector/form-submissions';
   const sitesBase = '/api/v1/admin/web-connector/sites';
@@ -392,6 +416,15 @@ export function createWebConnectorApi(http: HttpClient) {
       get: () => http.get<Envelope<MySite>>(mySiteBase).then(unwrap),
       saveContent: (version: number, content: MySiteContent) => http.put<Envelope<MySite>>(`${mySiteBase}/content`, { version, content }).then(unwrap),
       publish: (version: number) => http.post<Envelope<MySite>>(`${mySiteBase}/publish`, { version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      /** Bloques de código de terceros, inyectados solo en el sitio público publicado. */
+      codeBlocks: {
+        list: () => http.get<Envelope<SiteCodeBlock[]>>(`${mySiteBase}/code-blocks`).then(unwrap),
+        create: (input: SiteCodeBlockInput) =>
+          http.post<Envelope<SiteCodeBlock>>(`${mySiteBase}/code-blocks`, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+        update: (id: string, version: number, input: SiteCodeBlockInput) =>
+          http.patch<Envelope<SiteCodeBlock>>(`${mySiteBase}/code-blocks/${id}`, { version, ...input }).then(unwrap),
+        remove: (id: string, version: number) => http.delete<void>(`${mySiteBase}/code-blocks/${id}`, { version }),
+      },
     },
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {

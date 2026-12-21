@@ -4402,6 +4402,27 @@ CREATE UNIQUE INDEX site_template_installs_idem_uq ON site_template_installs (or
 CREATE INDEX site_template_installs_brand_idx ON site_template_installs (organization_id, brand_id, status);
 COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación; al publicar fija la URL del sitio (renderizado por NubeConecta, sin WordPress).';
 
+-- Bloques de código de terceros del sitio comercial del inquilino (WebConnector, «Mi sitio»):
+-- analítica, píxel, chat, verificación de dominio o CSS puntual. Se emiten tal cual (un píxel
+-- no se puede sanear) y se inyectan SOLO en el sitio público publicado, nunca en el portal, el
+-- carrito ni el panel (docs/00 §25, regla de no cargar scripts de terceros en el panel/portal).
+CREATE TABLE site_code_blocks (
+    id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id          uuid NOT NULL REFERENCES organizations(id),
+    site_template_install_id uuid NOT NULL REFERENCES site_template_installs(id) ON DELETE CASCADE,
+    name                     text NOT NULL,
+    kind                     text NOT NULL CHECK (kind IN ('javascript','css')),
+    placement                text NOT NULL CHECK (placement IN ('head','body_end')),
+    position                 integer NOT NULL DEFAULT 0,
+    code                     text NOT NULL,
+    is_active                boolean NOT NULL DEFAULT true,
+    version                  integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX site_code_blocks_render_idx ON site_code_blocks (organization_id, site_template_install_id, is_active, placement, position);
+COMMENT ON TABLE site_code_blocks IS 'Bloques de código de terceros (analítica, píxel, chat, CSS) inyectados solo en el sitio público publicado del inquilino.';
+
 -- Macros de respuesta del Soporte (M-HLP): respuestas enlatadas que el agente inserta al
 -- responder un ticket; texto reutilizable por organización, con categoría opcional y orden.
 CREATE TABLE support_macros (

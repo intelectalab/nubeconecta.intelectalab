@@ -326,6 +326,17 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 - **Historias del backlog:**
   - **Widget embebible para webs a medida:** Sitio de tipo web a medida y clave publicable; Validación de origen y límites de la clave publicable; Script hub-embed.js con Shadow DOM; Bloques del widget equivalentes a los shortcodes; Código para web a medida en el generador; Página de prueba y pruebas del widget.
 
+## 17. Bloques de código del sitio propio del inquilino («Mi sitio»)
+
+- **Propósito:** cuando un proveedor de NubeConecta publica su web comercial con «Mi sitio» (renderizado por el sistema, sin WordPress), darle el equivalente a los «bloques de código» de su panel anterior: pegar fragmentos de terceros —analítica, píxel de remarketing, chat, verificación de dominio o un CSS puntual— sin que nosotros toquemos su plantilla.
+- **Modelo:** tabla `site_code_blocks`, una fila por fragmento, atada a su `site_template_installs` (y a su `organization_id`). Campos: `name`, `kind` (`javascript`/`css`), `placement` (`head`/`body_end`), `position`, `code`, `is_active`, `version`.
+- **Dónde se inyecta:** SOLO en el sitio público **publicado** del inquilino (`SiteRenderController`, vista `sitio.show`). Nunca en la vista previa (dispararía la analítica en cada previsualización), ni en el portal, el carrito o el panel, que por regla no cargan scripts de terceros. Cuando hay bloques activos, la CSP del sitio público se relaja para permitir recursos de terceros por `https:`; sin bloques, se mantiene la CSP estricta autocontenida.
+- **Saneado:** el código se emite **tal cual** (un píxel o un script de analítica no se puede «sanear» sin romperlo). Es contenido del propio inquilino, bajo su responsabilidad, y aislado por `organization_id`; por eso inyectar código es una entidad de permiso propia y no se mezcla con el contenido editorial de «Mi sitio».
+- **Permisos:** `web_connector.site_code_block.view` / `create` / `update` / `delete`, bajo la función `site_templates` (el mismo plan que habilita «Mi sitio»). Toda escritura queda en auditoría (`site_code_block.created` / `updated` / `deleted`).
+- **Endpoints:** `GET`/`POST /admin/web-connector/my-site/code-blocks`, `PATCH`/`DELETE /admin/web-connector/my-site/code-blocks/{id}` (resuelven la instalación por la organización de la sesión, sin id en la URL; control de concurrencia por `version`).
+- **Pantalla:** sección «Bloques de código» dentro de P-WCN · Mi sitio (lista con estado, alta/edición con nombre, tipo, ubicación y código, y activar/desactivar). Estados de carga, vacío y error, en es/en.
+- **Pruebas obligatorias:** CRUD; sin permiso → 403; aislamiento por organización (un inquilino no ve ni edita bloques de otro); el código activo aparece en el render público publicado y NO en la vista previa; la CSP se relaja solo con bloques activos.
+
 ## Anexo: nombres fuera del contrato
 
 - Clave de permiso `web_connector` y código WCN (docs/00 §26), que reemplazan a `cms` y WEB.
@@ -333,4 +344,5 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 - Esquema de seguridad `wpSiteToken` del OpenAPI y endpoints `GET /public/wp/site`, `/public/wp/catalog/*`, `/public/wp/promotions/{id}`, `/public/wp/contact`, `/public/wp/legal-documents/{kind}`, `/public/wp/forms/{code}`, `/public/wp/service-status` y `POST /public/web-forms/{code}/submissions`; por docs/00 §27, `GET /public/wp/servers` (WCN), `GET /public/wp/whois` (DOM) y `GET /public/wp/complaint-form` (LRC), bloques `hub-connector/whois` y `hub-connector/servidores` y la ruta de reenvío del plugin `/wp-json/hub-connector/v1/whois`.
 - Jobs `SendWpCacheInvalidations`, `RouteWebFormSubmission`, `PurgeWebFormSubmissions`, `ExpireWpSiteTokens`; ruta REST del plugin `/wp-json/hub-connector/v1/invalidate`.
 - Alcance de docs/00 §28: tablas `site_templates`, `site_template_versions` y `site_template_installs`, job `InstallSiteTemplate`.
+- Bloques de código de «Mi sitio»: tabla `site_code_blocks`, entidad de permiso `web_connector.site_code_block.*`, endpoints `/admin/web-connector/my-site/code-blocks`, acciones de auditoría `site_code_block.{created,updated,deleted}`.
 - Widget embebible (docs/15): columna `wp_sites.kind`, alcance `embed` de `wp_site_tokens`, ruta `/embed/v1/hub-embed.js`, código `origin_not_allowed`.

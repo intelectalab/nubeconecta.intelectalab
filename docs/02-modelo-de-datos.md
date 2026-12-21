@@ -446,6 +446,7 @@ erDiagram
 | `site_templates` | Biblioteca de plantillas de sitio WordPress por segmento | 1:N `site_template_versions` |
 | `site_template_versions` | Versión con manifiesto y paquete del tema; una sola publicada | `site_templates`, `files`, `users` |
 | `site_template_installs` | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación | `brands`, `site_template_versions`, `wp_sites`, `brand_theme_versions` |
+| `site_code_blocks` | Bloques de código de terceros (analítica, píxel, chat, CSS) inyectados solo en el sitio público publicado del inquilino | `site_template_installs` |
 
 ### Complaints (LRC)
 

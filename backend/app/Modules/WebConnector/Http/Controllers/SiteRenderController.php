@@ -9,6 +9,7 @@ use App\Modules\Brands\Services\BrandPalette;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Services\MySiteService;
+use App\Modules\WebConnector\Services\SiteCodeBlockService;
 use Illuminate\Http\Response;
 
 /**
@@ -22,7 +23,10 @@ use Illuminate\Http\Response;
  */
 final class SiteRenderController
 {
-    public function __construct(private readonly MySiteService $site) {}
+    public function __construct(
+        private readonly MySiteService $site,
+        private readonly SiteCodeBlockService $codeBlocks,
+    ) {}
 
     public function preview(string $install): Response
     {
@@ -123,18 +127,30 @@ final class SiteRenderController
             }
         }
 
+        // Bloques de código de terceros SOLO en el sitio público publicado: en la vista
+        // previa no se inyectan (dispararían la analítica/píxel en cada previsualización).
+        $code = $preview
+            ? ['head' => '', 'body_end' => '', 'has_blocks' => false]
+            : $this->codeBlocks->renderedFor($model);
+
         $html = view('sitio.show', [
             'brandName' => $brand?->name ?? 'Mi sitio',
             'palette' => $brand !== null ? BrandPalette::forBrand($brand) : BrandPalette::vars([]),
             'data' => $data,
             'plans' => $plans,
             'preview' => $preview,
+            'codeHead' => $code['head'],
+            'codeBodyEnd' => $code['body_end'],
         ])->render();
 
         $headers = [
             'Content-Type' => 'text/html; charset=utf-8',
-            // Página autocontenida (estilos en línea); sin recursos externos.
-            'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+            // Página autocontenida (estilos en línea); sin recursos externos. Si el
+            // revendedor añadió bloques de código (analítica, píxel, chat), se permiten
+            // scripts/recursos de terceros por https: SOLO en su sitio público publicado.
+            'Content-Security-Policy' => $code['has_blocks']
+                ? "default-src 'self' https:; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src https: data:; connect-src https:; frame-src https:; font-src https: data:"
+                : "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
         ];
         if ($preview) {
             $headers['X-Robots-Tag'] = 'noindex, nofollow';

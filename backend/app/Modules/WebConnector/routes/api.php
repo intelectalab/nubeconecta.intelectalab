@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\WebConnector\Http\Controllers\LegalDocumentController;
+use App\Modules\WebConnector\Http\Controllers\MySiteCodeBlockController;
 use App\Modules\WebConnector\Http\Controllers\MySiteController;
 use App\Modules\WebConnector\Http\Controllers\Portal\PortalLegalController;
 use App\Modules\WebConnector\Http\Controllers\PublicCheckoutController;
@@ -98,6 +99,13 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     Route::get('my-site', [MySiteController::class, 'show'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.show');
     Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.content');
     Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.publish');
+
+    // Bloques de código del sitio del inquilino (analítica, píxel, chat, CSS). Se inyectan
+    // solo en el sitio público publicado, nunca en el portal/carrito/panel.
+    Route::get('my-site/code-blocks', [MySiteCodeBlockController::class, 'index'])->middleware(['permission:web_connector.site_code_block.view', 'feature:site_templates'])->name('my-site.code-blocks.index');
+    Route::post('my-site/code-blocks', [MySiteCodeBlockController::class, 'store'])->middleware(['permission:web_connector.site_code_block.create', 'feature:site_templates', 'idempotency:optional'])->name('my-site.code-blocks.store');
+    Route::patch('my-site/code-blocks/{id}', [MySiteCodeBlockController::class, 'update'])->whereUuid('id')->middleware(['permission:web_connector.site_code_block.update', 'feature:site_templates'])->name('my-site.code-blocks.update');
+    Route::delete('my-site/code-blocks/{id}', [MySiteCodeBlockController::class, 'destroy'])->whereUuid('id')->middleware(['permission:web_connector.site_code_block.delete', 'feature:site_templates'])->name('my-site.code-blocks.destroy');
 });
 
 // API de lectura del plugin: primero el token del sitio (fija marca y organización), luego el límite por token.

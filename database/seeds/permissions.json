@@ -6553,6 +6553,46 @@
       "operations": 1
     },
     {
+      "code": "web_connector.site_code_block.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "view",
+      "description": "Ver los bloques de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "create",
+      "description": "Añadir un bloque de código de terceros al sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "update",
+      "description": "Editar un bloque de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.delete",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "delete",
+      "description": "Eliminar un bloque de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "work.change_request.approve",
       "module_key": "work",
       "module": "WRK",

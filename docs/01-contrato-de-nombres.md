@@ -75,7 +75,7 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - VLT: secrets, secret_grants, secret_access_logs, one_time_links
 - MON: monitors, monitor_results, incidents, incident_affected, maintenance_windows, backup_policies, backup_runs, restore_tests, alerts, backup_tool_accounts, restore_requests, dr_tests
 - AUT: automation_rules, automation_runs, notification_templates, notification_deliveries, webhook_endpoints, webhook_events, outbound_webhook_deliveries, sync_runs, imports, exports, rich_text_versions, external_migrations, external_migration_items
-- WCN: wp_sites, wp_site_tokens, wp_cache_invalidations, web_forms, web_form_fields, web_form_submissions, brand_contact_points, legal_documents, legal_document_versions, legal_acceptances, site_templates, site_template_versions, site_template_installs
+- WCN: wp_sites, wp_site_tokens, wp_cache_invalidations, web_forms, web_form_fields, web_form_submissions, brand_contact_points, legal_documents, legal_document_versions, legal_acceptances, site_templates, site_template_versions, site_template_installs, site_code_blocks
 - LRC: complaints, complaint_responses, complaint_deletions, privacy_requests
 - AIA: ai_assistant_profiles, ai_conversations, ai_messages, ai_usage
 - DSH: kpi_definitions, kpi_targets, kpi_snapshots
@@ -477,6 +477,8 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `site_templates.status`: `draft`, `published`, `retired`
 - `site_template_versions.status`: `draft`, `published`, `superseded`
 - `site_template_installs.status`: `queued`, `provisioning`, `preview_ready`, `published`, `failed`, `cancelled`
+- `site_code_blocks.kind`: `javascript`, `css`
+- `site_code_blocks.placement`: `head`, `body_end`
 - `wp_sites.status`: `pending`, `active`, `disabled`
 - `wp_sites.kind`: `wordpress`, `embed`
 - `wp_site_tokens.scope`: `read`, `embed`
