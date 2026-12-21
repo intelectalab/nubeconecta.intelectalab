@@ -6,6 +6,7 @@ namespace App\Modules\Tenancy\Services;
 
 use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Models\TenantDomain;
+use App\Modules\Tenancy\Support\TenantStatefulDomains;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Settings\SettingsReader;
 use App\Shared\Http\Problem\ProblemException;
@@ -133,6 +134,7 @@ final class TenantDomainService
 
         $before = ['status' => $domain->status];
         $domain->forceFill(['status' => 'removed'])->save();
+        TenantStatefulDomains::forget();
         $this->audit->record('tenancy.tenant_domain.removed', 'tenant_domain', (string) $domain->id, $before, ['status' => 'removed']);
     }
 

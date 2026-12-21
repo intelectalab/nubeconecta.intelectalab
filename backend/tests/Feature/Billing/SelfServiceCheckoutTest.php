@@ -130,6 +130,33 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertProblem($this->checkout($this->validBuyer()), 422, 'validation_failed');
     }
 
+    public function test_hidden_or_deleted_plan_cannot_be_bought_by_uuid(): void
+    {
+        // Un plan borrado (soft-delete) deja de ser comprable aunque se conozca su UUID (P2).
+        DB::table('plans')->where('id', $this->monthly)->update(['deleted_at' => now()]);
+        $this->assertProblem($this->checkout($this->validBuyer()), 422, 'validation_failed');
+        $this->assertSame(0, DB::table('invoices')->count());
+    }
+
+    public function test_checkout_cannot_issue_invoice_under_someone_elses_document(): void
+    {
+        Event::fake([InvoicePaid::class]);
+        // Cliente ya registrado con su documento (DNI 45678000) y su propio correo.
+        $this->postJson('/api/v1/admin/customers', [
+            'type' => 'individual', 'legal_name' => 'Dueña Real', 'tax_id_type' => 'dni', 'tax_id' => '45678000',
+            'country' => 'PE', 'currency' => 'PEN', 'email' => 'duena@real.test', 'origin_brand_id' => $this->brand,
+        ])->assertCreated();
+
+        // Un comprador con OTRO correo usa ese mismo documento: se rechaza; no se emite a su nombre.
+        $this->assertProblem($this->checkout($this->validBuyer(['email' => 'atacante@mail.test'])), 422, 'validation_failed');
+        $this->assertSame(0, DB::table('invoices')->count());
+
+        // El dueño real (mismo documento + su correo en ficha) sí puede comprar, y reutiliza su cliente.
+        $this->checkout($this->validBuyer(['email' => 'duena@real.test']))->assertCreated();
+        $this->assertSame(1, DB::table('customers')->where('tax_id', '45678000')->count());
+        $this->assertSame(1, DB::table('invoices')->count());
+    }
+
     public function test_checkout_includes_selected_addon_in_invoice(): void
     {
         Event::fake([InvoicePaid::class]);

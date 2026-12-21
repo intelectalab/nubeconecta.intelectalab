@@ -16,6 +16,7 @@ use App\Shared\Audit\AuditLogger;
 use App\Shared\Authorization\ImpersonationState;
 use App\Shared\Authorization\TenantImpersonationState;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -199,7 +200,14 @@ final class AuthController
         // "Entrar a ver el tenant": si hay una vista de inquilino activa, el panel
         // se muestra con la organización del inquilino (menú y funciones del inquilino),
         // conservando los permisos del superadmin. El backend ya bloquea las escrituras.
-        $tenantImp = $user->type === 'staff' ? TenantImpersonationState::current($request->session()) : null;
+        // Las vistas de impersonación (ver cliente / entrar al inquilino) viven en la
+        // sesión. Sin store de sesión (login desde un host no "stateful" de Sanctum,
+        // o petición por token) leerla lanzaría "Session store not set on request" (500).
+        // Igual que ApplyTenantImpersonation y EnsureActiveSession: sin sesión, no hay vista.
+        $hasSession = $request->hasSession();
+        $tenantImp = ($user->type === 'staff' && $hasSession)
+            ? TenantImpersonationState::current($request->session())
+            : null;
         $org = Organization::query()->find($tenantImp['organization_id'] ?? $user->organization_id);
 
         // Los gates de seguridad personal (2FA y cambio de contraseña) se evalúan contra
@@ -209,6 +217,13 @@ final class AuthController
             $this->policy->mfaRequiredFor($user),
             $this->policy->passwordChangeRequired($user),
         ]);
+
+        // Tipo de cambio USD↔PEN configurable (ajuste de la org de la sesión). El panel
+        // lo usa para consolidar "Todo en S/ / US$" con la tasa real y no un valor fijo
+        // en el código (regla 1: ningún valor de negocio hardcodeado).
+        $exchangeRate = $org === null
+            ? 3.75
+            : (float) $this->organization->runAs($org->id, static fn (): mixed => app(SettingsReader::class)->get('tenancy.public.usd_pen_rate', 3.75));
 
         return (new UserResource($user->load('roles')))->resolve() + [
             'permissions' => $user->permissionCodes(),
@@ -230,8 +245,10 @@ final class AuthController
                 'enrollment_required' => $required && ! $user->hasMfa(),
             ],
             'password' => ['change_required' => $changeRequired],
+            // Ajustes de visualización que el panel lee del backend (sin hardcodear).
+            'display' => ['exchange_rate' => $exchangeRate],
             // Vista "ver como cliente" activa en esta sesión (el portal la muestra como banner de solo lectura).
-            'impersonation' => $user->type === 'staff' ? ImpersonationState::current($request->session()) : null,
+            'impersonation' => ($user->type === 'staff' && $hasSession) ? ImpersonationState::current($request->session()) : null,
             // Vista "entrar a ver el tenant" activa (el panel la muestra como banner de solo lectura).
             'tenant_impersonation' => $tenantImp === null ? null : [
                 'organization_id' => $tenantImp['organization_id'],

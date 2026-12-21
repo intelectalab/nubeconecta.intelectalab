@@ -65,14 +65,17 @@ function SendIcon() {
 export interface AssistantChatProps {
   /** Nombre de pila para el saludo. */
   userName?: string;
+  /** Marca del portal (marca blanca): el asistente nunca muestra el nombre del operador. */
+  brandName?: string;
   /** Lleva al centro de soporte para hablar con una persona. */
   onOpenTicket?: () => void;
 }
 
-export const AssistantChat: FC<AssistantChatProps> = ({ userName, onOpenTicket }) => {
+export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onOpenTicket }) => {
+  const brand = brandName?.trim() || 'tu proveedor';
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(() => [
-    { from: 'bot', text: `¡Hola${userName ? `, ${userName}` : ''}! Soy el asistente de NubeConecta. ¿En qué puedo ayudarte hoy?`, at: now() },
+    { from: 'bot', text: `¡Hola${userName ? `, ${userName}` : ''}! Soy el asistente de ${brand}. ¿En qué puedo ayudarte hoy?`, at: now() },
   ]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
@@ -156,10 +159,10 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, onOpenTicket }
         type="button"
         className={`chat-launcher${open ? ' is-open' : ''}`}
         onClick={() => (open ? close() : setOpen(true))}
-        aria-label={open ? 'Cerrar asistente' : 'Abrir asistente NubeConecta'}
+        aria-label={open ? 'Cerrar asistente' : `Abrir asistente de ${brand}`}
         aria-expanded={open}
         aria-controls={panelId}
-        title="Asistente NubeConecta"
+        title={`Asistente de ${brand}`}
       >
         {open ? <CloseIcon /> : <ChatIcon />}
       </button>
@@ -169,7 +172,7 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, onOpenTicket }
         className={`chat${open ? ' open' : ''}`}
         role="dialog"
         aria-modal="false"
-        aria-label="Asistente NubeConecta"
+        aria-label={`Asistente de ${brand}`}
         hidden={!open}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -183,7 +186,7 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, onOpenTicket }
             <ChatIcon />
           </span>
           <div className="ttl">
-            <b id={titleId}>Asistente NubeConecta</b>
+            <b id={titleId}>Asistente de {brand}</b>
             <small>
               <i className="online" aria-hidden="true" /> {typing ? 'Escribiendo…' : 'En línea · responde al instante'}
             </small>

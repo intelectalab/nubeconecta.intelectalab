@@ -61,6 +61,8 @@
         footer{padding:28px 0;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
         .pvbanner{background:var(--accent);color:#111827;text-align:center;padding:8px;font-size:13px;font-weight:700}
     </style>
+    {{-- Bloques de código del revendedor (analítica/píxel/verificación) en <head>. Solo sitio público. --}}
+    {!! $codeHead ?? '' !!}
 </head>
 <body>
     @if($preview)
@@ -135,5 +137,7 @@
     <footer>
         <div class="wrap">© {{ date('Y') }} {{ $brandName }}</div>
     </footer>
+    {{-- Bloques de código del revendedor (chat/scripts) al final de <body>. Solo sitio público. --}}
+    {!! $codeBodyEnd ?? '' !!}
 </body>
 </html>

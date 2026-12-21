@@ -8,6 +8,7 @@ use App\Modules\Tenancy\Events\TenantDomainActivated;
 use App\Modules\Tenancy\Events\TenantDomainFailed;
 use App\Modules\Tenancy\Models\TenantDomain;
 use App\Modules\Tenancy\Support\DnsResolver;
+use App\Modules\Tenancy\Support\TenantStatefulDomains;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Settings\SettingsReader;
 use Carbon\CarbonImmutable;
@@ -53,6 +54,7 @@ final class TenantDomainVerifier
 
         if ($txtOk && $cnameOk) {
             $domain->forceFill(['status' => 'active', 'verified_at' => now(), 'ssl_status' => 'issued', 'failure_reason' => null])->save();
+            TenantStatefulDomains::forget();
             event(new TenantDomainActivated($domain));
             $this->audit->record('tenancy.tenant_domain.activated', 'tenant_domain', (string) $domain->id, null, ['status' => 'active'], [], null, ['type' => 'system'], (string) $domain->organization_id);
 
@@ -67,6 +69,7 @@ final class TenantDomainVerifier
                 default => 'Falta o no coincide el CNAME al destino indicado.',
             };
             $domain->forceFill(['status' => 'failed', 'failure_reason' => $reason])->save();
+            TenantStatefulDomains::forget();
             event(new TenantDomainFailed($domain, $reason));
             $this->audit->record('tenancy.tenant_domain.failed', 'tenant_domain', (string) $domain->id, null, ['status' => 'failed', 'reason' => $reason], [], null, ['type' => 'system'], (string) $domain->organization_id);
 

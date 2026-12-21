@@ -33,7 +33,8 @@ Organiza el trabajo técnico: tareas con subtareas, listas de verificación, dep
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `work_projects` | name, customer_id, owner_id, status, starts_on, due_on | Proyectos internos |
+| `work_projects` | name, customer_id, owner_id, status, starts_on, due_on, quote_id, golive_support_until | Proyectos internos; los de propuestas a medida llevan `quote_id` (único: un proyecto por propuesta) |
+| `work_milestones` | work_project_id, quote_phase_id, name, sort_order, activation, status, hours_budget, amount_minor, currency, activated_at, activation_reason, delivered_at, accepted_at, acceptance_file_id, invoice_id, support_until, skipped_reason | Un hito por fase; creados al aceptar la propuesta mediante el contrato `Work/Contracts/ProjectMilestonePlanner` (Sales no importa modelos de Work); la primera fase `always` queda `active`, las demás `pending`; Work no factura (Billing, RN-WRK-003): al aceptar con acta pide el comprobante por el contrato `Billing/Contracts/MilestoneInvoicer`; el ciclo lo implementa `Work/Services/MilestoneLifecycle` (docs/03 §37) |
 | `tasks` | number, work_project_id, parent_id, title, description, status, priority (reusa valores de `tickets.priority`), assignee_id, due_at, source_type, source_id, customer_id, requires_approval, approved_by, approved_at, is_template, recurrence (jsonb), template_id, is_sensitive, completed_at | |
 | `task_checklist_items` | task_id, label, sort_order, done_at, done_by | |
 | `task_dependencies` | task_id, depends_on_task_id | Sin ciclos |
@@ -69,6 +70,8 @@ Una tarea con aprobación pendiente no avanza. Un cambio no se ejecuta sin aprob
 | `work.task.approve` | admin |
 | `work.task.delete` / `export` | admin, support |
 | `work.work_project.view` / `create` / `update` | admin, support |
+| `work.work_milestone.view` / `update` | admin, support (activar, entregar y descartar hitos) |
+| `work.work_milestone.accept` | admin (aceptar con acta y facturar el hito; `support` queda excluido) |
 | `work.time_entry.view` / `create` / `update` | admin, support, temp_technician (propias) |
 | `work.change_request.view` / `create` / `update` | admin, support |
 | `work.change_request.approve` | admin |
@@ -134,7 +137,7 @@ Una tarea con aprobación pendiente no avanza. Un cambio no se ejecuta sin aprob
 
 ## 9. Eventos y jobs
 
-- **Emite:** `TaskCreated`, `TaskCompleted`, `TaskApprovalRequested`, `TaskApproved`, `TimeEntryApproved`, `ChangeRequestApproved`, `ChangeImplemented`, `ProblemResolved`.
+- **Emite:** `TaskCreated`, `TaskCompleted`, `TaskApprovalRequested`, `TaskApproved`, `TimeEntryApproved`, `ChangeRequestApproved`, `ChangeImplemented`, `ProblemResolved`, `WorkMilestoneActivated`, `WorkMilestoneDelivered`, `WorkMilestoneAccepted`, `WorkMilestoneSkipped`, `WorkProjectCompleted`.
 - **Escucha:** `ManualActionRequired` (cualquier módulo cuando falta capacidad), `CapacityThresholdReached` (INV), `SslExpiring` (MAI), `SecretRotationDue` (VLT), `OrderApproved` (ORD), `InconsistencyDetected` (ORD).
 - **Jobs:** `GenerateRecurringTasks` (diario); `NotifyOverdueTasks` (diario).
 

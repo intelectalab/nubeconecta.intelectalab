@@ -134,6 +134,29 @@ export interface AuditEventParams {
   to?: string;
 }
 
+export type ApiTokenAbility = 'services:read' | 'domains:read' | 'invoices:read' | 'tickets:read' | 'tickets:write';
+
+export interface ApiToken {
+  id: number;
+  organization_id: string;
+  name: string;
+  customer_id: string | null;
+  abilities: ApiTokenAbility[];
+  last_used_at: string | null;
+  expires_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  /** Solo presente en la respuesta de creación; no se vuelve a mostrar. */
+  plain_text_token?: string;
+}
+
+export interface ApiTokenInput {
+  name: string;
+  abilities: ApiTokenAbility[];
+  customer_id?: string | null;
+  expires_at?: string | null;
+}
+
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 const unwrap = <T>(r: Envelope<T>): T => r.data;
@@ -193,6 +216,12 @@ export function createIdentityApi(http: HttpClient) {
     },
     auditEvents: {
       list: (params: AuditEventParams = {}) => http.get<IdentityCursorPage<SystemAuditEvent>>(`${base}/audit-events${auditQuery(params)}`),
+    },
+    apiTokens: {
+      list: () => http.get<Envelope<ApiToken[]>>(`${base}/api-tokens`).then(unwrap),
+      get: (id: number) => http.get<Envelope<ApiToken>>(`${base}/api-tokens/${id}`).then(unwrap),
+      create: (input: ApiTokenInput) => http.post<Envelope<ApiToken>>(`${base}/api-tokens`, input).then(unwrap),
+      remove: (id: number) => http.delete<void>(`${base}/api-tokens/${id}`),
     },
   };
 }

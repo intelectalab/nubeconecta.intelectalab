@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Automation;
 
+use App\Modules\Automation\Contracts\MigrationTarget;
 use App\Modules\Automation\Contracts\RichTextSanitizer;
 use App\Modules\Automation\Contracts\RichTextVersions;
 use App\Modules\Automation\Services\HtmlRichTextSanitizer;
+use App\Modules\Automation\Services\OutboundWebhookDispatcher;
+use App\Modules\Automation\Services\Readers\CsvBundleReader;
+use App\Modules\Automation\Services\Readers\ExternalSourceReaderFactory;
 use App\Modules\Automation\Services\RichTextService;
+use App\Modules\Automation\Services\StagedMigrationTarget;
+use App\Shared\Webhooks\OutboundWebhookForwarder;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -17,6 +23,17 @@ final class AutomationServiceProvider extends ServiceProvider
     {
         $this->app->scoped(RichTextSanitizer::class, HtmlRichTextSanitizer::class);
         $this->app->scoped(RichTextVersions::class, RichTextService::class);
+
+        // Reenvío real de la auditoría a los webhooks salientes (reemplaza el no-op de Shared).
+        $this->app->bind(OutboundWebhookForwarder::class, OutboundWebhookDispatcher::class);
+
+        // Migración desde otros sistemas (AUT §28). Los lectores de origen se
+        // registran aquí; añadir WHMCS/WHM/API a medida es sumar a esta lista.
+        $this->app->bind(ExternalSourceReaderFactory::class, fn ($app) => new ExternalSourceReaderFactory([
+            $app->make(CsvBundleReader::class),
+        ]));
+        // Destino por etapas hasta que cada módulo provea su MigrationTarget real.
+        $this->app->bind(MigrationTarget::class, StagedMigrationTarget::class);
     }
 
     public function boot(): void

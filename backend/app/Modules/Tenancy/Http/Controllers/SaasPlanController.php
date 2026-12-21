@@ -43,7 +43,7 @@ final class SaasPlanController
     public function update(Request $request, string $id): SaasPlanResource
     {
         $plan = SaasPlan::query()->findOrFail($id);
-        $plan->update($request->validate($this->rules($plan->id)));
+        $plan->update($request->validate($this->rules($plan->id, (array) $plan->features)));
 
         return new SaasPlanResource($plan->refresh());
     }
@@ -57,9 +57,16 @@ final class SaasPlanController
         return new SaasPlanResource($plan->refresh());
     }
 
-    /** @return array<string, mixed> */
-    private function rules(?string $ignoreId = null): array
+    /**
+     * @param  list<string>  $existingFeatures  funciones que el plan ya tenía (se mantienen
+     *                                           asignables aunque hayan dejado de estar disponibles)
+     * @return array<string, mixed>
+     */
+    private function rules(?string $ignoreId = null, array $existingFeatures = []): array
     {
+        // Solo funciones implementadas (y las que el plan ya tuviera): no se vende lo que no existe.
+        $assignable = array_values(array_unique([...TenantFeatures::AVAILABLE, ...array_filter($existingFeatures, 'is_string')]));
+
         return [
             'code' => [
                 'required', 'string', 'max:50', 'regex:/^[a-z0-9_\-]+$/',
@@ -77,7 +84,7 @@ final class SaasPlanController
             'status' => ['sometimes', Rule::in(SaasPlan::STATUSES)],
             // Funciones del sistema que habilita el plan (RN-TEN-013): cada una del catálogo oficial.
             'features' => ['sometimes', 'array'],
-            'features.*' => [Rule::in(TenantFeatures::ALL)],
+            'features.*' => [Rule::in($assignable)],
         ];
     }
 }

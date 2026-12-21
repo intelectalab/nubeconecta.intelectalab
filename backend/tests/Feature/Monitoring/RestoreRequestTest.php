@@ -99,4 +99,27 @@ final class RestoreRequestTest extends SalesFlowTestCase
 
         $this->assertNull(app(AuditLogger::class)->verify());
     }
+
+    /** P3: el portal del cliente nunca expone campos internos del operador. */
+    public function test_portal_does_not_expose_internal_fields(): void
+    {
+        Storage::fake('local');
+        $service = $this->serviceId();
+        $req = $this->create($service);
+        $approved = $this->postJson(self::BASE."/{$req['id']}/approve", ['version' => $req['version']])->assertOk()->json('data');
+        $started = $this->postJson(self::BASE."/{$req['id']}/start", ['version' => $approved['version'], 'execution_mode' => 'assisted'])->assertOk()->json('data');
+        $this->post(self::BASE."/{$req['id']}/complete", [
+            'version' => $started['version'], 'result_notes' => 'Nota interna del operador',
+            'file' => UploadedFile::fake()->create('evidencia.pdf', 20, 'application/pdf'),
+        ], $this->key())->assertOk();
+
+        // El cliente lo ve desde el portal: estado y motivo sí; campos internos nunca.
+        $this->actAs($this->portalUser($this->rucCustomer, 'portal-rst@cliente.test'));
+        $res = $this->getJson("/api/v1/portal/restore-requests/{$req['id']}")->assertOk();
+        $res->assertJsonPath('data.status', 'completed')
+            ->assertJsonMissingPath('data.result_notes')
+            ->assertJsonMissingPath('data.execution_mode')
+            ->assertJsonMissingPath('data.requested_by')
+            ->assertJsonMissingPath('data.hosting_account_id');
+    }
 }

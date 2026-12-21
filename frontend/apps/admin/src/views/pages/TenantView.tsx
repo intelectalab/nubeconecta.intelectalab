@@ -25,8 +25,8 @@ export default function TenantView({ param }: ViewProps) {
   if (!isUuid(param)) {
     return (
       <>
-        <Crumbs items={[['Tenants', 'plataforma'], ['Tenant']]} />
-        <section className="card"><EmptyState title="Tenant no encontrado" text="Busca la empresa en la lista de Tenants." icon="building" /></section>
+        <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], ['Cuenta']]} />
+        <section className="card"><EmptyState title="Cuenta no encontrada" text="Busca la empresa en la lista de cuentas de la plataforma." icon="building" /></section>
       </>
     );
   }
@@ -54,7 +54,7 @@ function TenantFicha({ id }: { id: string }) {
   if (res.error || !t) {
     return (
       <>
-        <Crumbs items={[['Tenants', 'plataforma'], ['Tenant']]} />
+        <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], ['Cuenta']]} />
         <section className="card"><div className="card-b"><Note kind="warn" icon="tri" role="alert">No se pudo cargar: {errorText(res.error)}{' '}<button type="button" className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></section>
       </>
     );
@@ -93,8 +93,8 @@ function TenantFicha({ id }: { id: string }) {
 
   return (
     <>
-      <Crumbs items={[['Tenants', 'plataforma'], [t.name]]} />
-      <section className="card c360" aria-label="Cabecera del tenant" style={{ marginBottom: 14 }}>
+      <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], [t.name]]} />
+      <section className="card c360" aria-label="Cabecera de la cuenta" style={{ marginBottom: 14 }}>
         <div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
             <Chip kind={t.saas_status ? SAAS_CHIP[t.saas_status] : ''}>{t.saas_status ? SAAS_LABEL[t.saas_status] : 'Sin suscripción'}</Chip>

@@ -41,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Sanctum: las SPA (admin y portal) se autentican con cookie de sesión
         // cuando su origen está en SANCTUM_STATEFUL_DOMAINS (docs/00 §2).
         $middleware->statefulApi();
+        // W6: además de SANCTUM_STATEFUL_DOMAINS, los dominios propios ACTIVOS de los
+        // inquilinos también son stateful (conjunto cacheado desde la BD, cerrado por defecto).
+        $middleware->replaceInGroup('api', \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class, \App\Modules\Tenancy\Http\Middleware\EnsureFrontendRequestsAreStatefulForTenants::class);
 
         $middleware->api(prepend: [AssignRequestId::class, SetLocaleFromHeader::class, ResolveTenantFromHost::class, App\Modules\WebConnector\Http\Middleware\AuthenticateWpSite::class]);
 
@@ -57,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => App\Shared\Http\Middleware\EnsureFeature::class,
             'tenant.not_suspended' => App\Shared\Http\Middleware\EnsureTenantNotSuspended::class,
             'saas.service_token' => AuthenticateSaasService::class,
+            'api.token.guard' => App\Modules\Identity\Http\Middleware\EnforceApiTokenAbilities::class,
         ]);
         // tenant.scope va entre auth:sanctum y session.active: fija la organización
         // del usuario autenticado para que el filtro global aísle sus datos antes de
@@ -66,7 +70,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // tenant.impersonate (solo lectura) va al final: tras validar la sesión del
         // operador en SU organización, el superadmin puede ver un inquilino; fija la
         // organización del inquilino y bloquea escrituras durante esa vista.
-        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended', 'tenant.impersonate']);
+        // api.token.guard va al final: tras resolver al usuario y su token, limita a los
+        // tokens de API a la lista blanca de la API pública (seguro por defecto).
+        $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended', 'tenant.impersonate', 'api.token.guard']);
 
         // La API nunca redirige a una pantalla de login: responde 401 problem+json.
         $middleware->redirectGuestsTo(fn (Request $request) => ProblemRenderer::shouldRender($request) ? null : '/');

@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Services;
 use App\Modules\Finance\Models\Cost;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
+use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,8 @@ final class CostService
             'allocation_method' => ['sometimes', Rule::in(['resources', 'percentage', 'usage', 'manual', 'none'])],
             'resource_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('resources', 'id')->where('organization_id', $org)],
             'provider_account_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('provider_accounts', 'id')->where('organization_id', $org)],
-            'provider_bill_id' => ['sometimes', 'nullable', 'uuid'], 'payment_id' => ['sometimes', 'nullable', 'uuid'],
+            'provider_bill_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('provider_bills', 'id')->where('organization_id', $org)],
+            'payment_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('payments', 'id')->where('organization_id', $org)],
             'description' => ['sometimes', 'nullable', 'string'],
         ];
     }
@@ -42,6 +44,7 @@ final class CostService
     {
         return DB::transaction(function () use ($cost, $data): Cost {
             $cost = Cost::query()->lockForUpdate()->findOrFail($cost->id); VersionGuard::check($cost, $data['version']);
+            $this->assertCoversAllocations($cost, $data);
             $before = $cost->attributesToArray(); $cost->forceFill($this->editableData($data))->save();
             $this->audit->record('cost.updated', 'cost', $cost->id, $before, $cost->refresh()->attributesToArray()); return $cost;
         });
@@ -52,6 +55,27 @@ final class CostService
             $cost = Cost::query()->lockForUpdate()->findOrFail($cost->id); VersionGuard::check($cost, $version);
             $before = $cost->attributesToArray(); $cost->delete(); $this->audit->record('cost.deleted', 'cost', $cost->id, $before, ['deleted' => true]);
         });
+    }
+    /**
+     * D7: un costo con asignaciones no puede quedar por debajo de lo ya asignado ni cambiar
+     * de moneda (las asignaciones están ancladas a la moneda del costo y falsearían la
+     * rentabilidad por cliente). La guardia del lado de la asignación (CostAllocationService)
+     * cubre el otro sentido; esta cubre la edición del costo.
+     */
+    private function assertCoversAllocations(Cost $cost, array $data): void
+    {
+        $allocated = (int) $cost->allocations()->sum('amount_minor');
+        if ($allocated === 0) {
+            return;
+        }
+        $newCurrency = isset($data['cost_currency']) ? (string) $data['cost_currency'] : (string) $cost->cost_currency;
+        if ($newCurrency !== $cost->cost_currency) {
+            throw ProblemException::validation(['cost_currency' => ['No se puede cambiar la moneda de un costo con asignaciones; elimina primero sus asignaciones.']]);
+        }
+        $newAmount = array_key_exists('amount_minor', $data) ? (int) $data['amount_minor'] : (int) $cost->amount_minor;
+        if ($newAmount < $allocated) {
+            throw ProblemException::validation(['amount_minor' => ['El monto no puede ser menor que la suma de asignaciones ya repartidas; ajústalas primero.']]);
+        }
     }
     private function editableData(array $data): array
     {

@@ -19335,7 +19335,7 @@ paths:
       - Sales (SAL)
       operationId: generateQuoteDiagram
       summary: Generar el plano de la arquitectura para la versión vigente
-      description: 'Dibuja la arquitectura de la versión (zonas, componentes, conexiones y color por fase) y la congela en quote_versions.diagram_file_id; también acepta un plano subido. El PDF de la propuesta lo incluye (RN-SAL-013).'
+      description: 'Dibuja la arquitectura de la versión (zonas, componentes, conexiones y color por fase) y la congela en quote_versions.diagram_file_id; también acepta un plano subido. El PDF de la propuesta lo incluye (RN-SAL-013). Tramo 4: solo source = upload (PNG, JPG, WEBP o PDF ya subido por /admin/files) sobre el borrador de una propuesta de proyecto, con la función custom_projects; el endpoint de propuestas de proyecto es POST /admin/project-quotes/{id}/diagram y la respuesta de la propuesta trae warnings = [diagram_missing] si no hay plano.'
       x-permission: sales.quote.update
       x-module: SAL
       parameters:
@@ -28505,7 +28505,7 @@ paths:
       - Work (WRK)
       operationId: acceptWorkMilestone
       summary: Registrar la aceptación del hito con su acta y facturarlo
-      description: 'Exige el acta firmada; emite la factura del hito por su monto y fija el fin del soporte de la fase (RN-WRK-012).'
+      description: 'Solo desde `delivered`. Exige el acta firmada (RN-WRK-002); emite la factura del hito por su monto con el contrato de Billing, una sola vez aunque se repita la aceptación (RN-WRK-003), y fija el fin del soporte de la fase (RN-WRK-004).'
       x-permission: work.work_milestone.accept
       x-module: WRK
       parameters:
@@ -35602,6 +35602,138 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/web-connector/my-site/code-blocks:
+    get:
+      tags:
+      - WebConnector (WCN)
+      operationId: listSiteCodeBlocks
+      summary: Listar bloques de código del sitio propio
+      description: Bloques de código de terceros (analítica, píxel, chat, CSS) del sitio comercial propio del inquilino.
+      x-permission: web_connector.site_code_block.view
+      x-module: WCN
+      x-table: site_code_blocks
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteCodeBlockResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: createSiteCodeBlock
+      summary: Añadir un bloque de código al sitio propio
+      x-permission: web_connector.site_code_block.create
+      x-module: WCN
+      x-table: site_code_blocks
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteCodeBlockInput'
+      responses:
+        '201':
+          description: Recurso creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteCodeBlockResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/web-connector/my-site/code-blocks/{id}:
+    patch:
+      tags:
+      - WebConnector (WCN)
+      operationId: updateSiteCodeBlock
+      summary: Editar un bloque de código del sitio propio
+      x-permission: web_connector.site_code_block.update
+      x-module: WCN
+      x-table: site_code_blocks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteCodeBlockInput'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteCodeBlockResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    delete:
+      tags:
+      - WebConnector (WCN)
+      operationId: deleteSiteCodeBlock
+      summary: Eliminar un bloque de código del sitio propio
+      x-permission: web_connector.site_code_block.delete
+      x-module: WCN
+      x-table: site_code_blocks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Eliminado.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/web-connector/sites:
     get:
       tags:
@@ -40713,6 +40845,33 @@ paths:
         '429':
           $ref: '#/components/responses/E429'
       summary: Exportar mis datos
+      tags:
+      - Tenancy (TEN)
+      x-module: TEN
+      x-permission: tenancy.tenant_subscription.export
+  /admin/tenancy/my-subscription/data-export:
+    get:
+      description: Descarga autenticada del paquete de datos (.zip) del inquilino cancelado, sin valores de secretos. Disponible solo mientras la cuenta esté cancelada y dentro de `tenancy.offboarding.export_retention_days` días desde la cancelación (RN-TEN-010); fuera de esa ventana responde 410.
+      operationId: downloadMyTenantDataExport
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: Operación exitosa.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '410':
+          description: La exportación ya venció.
+      summary: Descargar mi exportación de datos
       tags:
       - Tenancy (TEN)
       x-module: TEN
@@ -56073,10 +56232,6 @@ components:
             type: string
         is_active:
           type: boolean
-        deleted_at:
-          type: string
-          format: date-time
-          readOnly: true
     ProposalClauseInput:
       type: object
       description: Datos de escritura de una condición de la biblioteca.
@@ -56258,6 +56413,9 @@ components:
       properties:
         reason:
           type: string
+        version:
+          type: integer
+          description: Versión vista del hito (opcional); si no coincide responde 409.
     WorkMilestoneAcceptInput:
       type: object
       description: Aceptación del hito por el cliente.
@@ -56269,6 +56427,9 @@ components:
         accepted_at:
           type: string
           format: date-time
+        version:
+          type: integer
+          description: Versión vista del hito (opcional); si no coincide responde 409.
       required:
       - acceptance_file_id
     QuoteCollection:
@@ -69262,6 +69423,8 @@ components:
           - boxbilling
           - hostbill
           - clientexec
+          - whm
+          - custom_api
           - csv
         source_version:
           type: string
@@ -69354,6 +69517,8 @@ components:
           - boxbilling
           - hostbill
           - clientexec
+          - whm
+          - custom_api
           - csv
         source_version:
           type: string
@@ -70195,6 +70360,76 @@ components:
       required:
       - data
       type: object
+    SiteCodeBlockInput:
+      description: 'Bloque de código de terceros para el sitio público propio (analítica, píxel, chat, CSS). El código se emite tal cual; solo se inyecta en el sitio publicado, nunca en el portal, el carrito ni el panel.'
+      type: object
+      properties:
+        version:
+          type: integer
+          description: Versión esperada del registro (control de concurrencia); solo en edición.
+        name:
+          type: string
+          maxLength: 160
+        kind:
+          type: string
+          enum:
+          - javascript
+          - css
+        placement:
+          type: string
+          enum:
+          - head
+          - body_end
+        position:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        code:
+          type: string
+          maxLength: 65535
+        is_active:
+          type: boolean
+      required:
+      - name
+      - kind
+      - placement
+      - code
+    SiteCodeBlockResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - javascript
+          - css
+        placement:
+          type: string
+          enum:
+          - head
+          - body_end
+        position:
+          type: integer
+        code:
+          type: string
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     SiteTemplateResource:
       properties:
         data:

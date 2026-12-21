@@ -6,11 +6,11 @@ namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Identity\Services\AdminInvitationService;
+use App\Modules\Tenancy\Actions\TransitionTenantAccount;
 use App\Modules\Tenancy\Http\Resources\TenantResource;
 use App\Modules\Tenancy\Models\SaasAddon;
 use App\Modules\Tenancy\Models\TenantAccount;
 use App\Modules\Tenancy\Models\TenantAddon;
-use App\Modules\Tenancy\Models\TenantLifecycleEvent;
 use App\Modules\Tenancy\Services\TenantProvisioner;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
@@ -35,6 +35,7 @@ final class TenantController
         private readonly TenantProvisioner $provisioner,
         private readonly AuditLogger $audit,
         private readonly AdminInvitationService $invitations,
+        private readonly TransitionTenantAccount $transition,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -64,8 +65,12 @@ final class TenantController
     {
         $data = $request->validate(['saas_renewal_date' => ['required', 'date', 'after:today']]);
         $org = $this->tenant($id);
-        $org->forceFill(['status' => 'active', 'saas_status' => 'active', 'saas_renewal_date' => $data['saas_renewal_date']])->save();
-        $this->transitionAccount($org, 'active');
+        $org->forceFill(['saas_renewal_date' => $data['saas_renewal_date']])->save();
+        $account = TenantAccount::query()->where('tenant_organization_id', $org->id)->first();
+        // Renovar una cuenta ya activa solo mueve la fecha; en otro estado pasa por la acción.
+        if ($account === null || $account->status !== 'active') {
+            $this->move($org, 'active', 'Renovación de la suscripción');
+        }
         $this->audit->record('tenant.renewed', 'organization', $org->id, null, ['saas_renewal_date' => $data['saas_renewal_date']]);
 
         return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
@@ -127,27 +132,42 @@ final class TenantController
             ->response()->setStatusCode(201);
     }
 
-    public function suspend(string $id): TenantResource
+    public function suspend(Request $request, string $id): TenantResource
     {
-        $org = $this->tenant($id);
-        $org->forceFill(['status' => 'suspended', 'saas_status' => 'suspended'])->save();
-        $this->transitionAccount($org, 'suspended');
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         // No se revocan las sesiones: el inquilino suspendido sigue entrando en SOLO
         // LECTURA (pagar/exportar/ver/soporte); el middleware 423 bloquea sus escrituras
         // (RN-TEN-009). El pago validado reactiva la cuenta.
-        $this->audit->record('tenant.suspended', 'organization', $org->id);
-
-        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+        return $this->moved($this->move($this->tenant($id), 'suspended', $data['reason'] ?? null));
     }
 
-    public function reactivate(string $id): TenantResource
+    public function reactivate(Request $request, string $id): TenantResource
     {
-        $org = $this->tenant($id);
-        $org->forceFill(['status' => 'active', 'saas_status' => 'active'])->save();
-        $this->transitionAccount($org, 'active');
-        $this->audit->record('tenant.reactivated', 'organization', $org->id);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
 
-        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
+        return $this->moved($this->move($this->tenant($id), 'active', $data['reason'] ?? null));
+    }
+
+    /** trial/past_due/suspended → active (docs/03 §32). */
+    public function activate(Request $request, string $id): TenantResource
+    {
+        return $this->reactivate($request, $id);
+    }
+
+    /** trial/active/past_due/suspended → cancelled; el motivo es obligatorio. */
+    public function cancel(Request $request, string $id): TenantResource
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+
+        return $this->moved($this->move($this->tenant($id), 'cancelled', $data['reason']));
+    }
+
+    /** cancelled → closed (final): fija data_purge_after. */
+    public function close(Request $request, string $id): TenantResource
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+
+        return $this->moved($this->move($this->tenant($id), 'closed', $data['reason'] ?? null));
     }
 
     public function changePlan(Request $request, string $id): TenantResource
@@ -156,6 +176,8 @@ final class TenantController
             'saas_plan_id' => ['required', 'uuid', Rule::exists('saas_plans', 'id')->where(fn ($q) => $q->where('organization_id', $this->operatorOrgId())->where('status', 'active')->whereNull('deleted_at'))],
         ]);
         $org = $this->tenant($id);
+        // RN-TEN-011: no se baja a un plan cuyo tope es menor que el consumo actual.
+        app(PlanLimits::class)->assertCanChangePlan($org->id, $data['saas_plan_id']);
         $org->update(['saas_plan_id' => $data['saas_plan_id']]);
         // Fuente de verdad del plan: la cuenta canónica (W0). El espejo saas_plan_id ya quedó arriba.
         TenantAccount::query()->where('tenant_organization_id', $org->id)->update(['saas_plan_id' => $data['saas_plan_id']]);
@@ -171,7 +193,8 @@ final class TenantController
      */
     public function grantFeature(Request $request, string $id): TenantResource
     {
-        $data = $request->validate(['feature_code' => ['required', 'string', Rule::in(TenantFeatures::ALL)]]);
+        // Solo se concede lo implementado (no se vende una función vacía); retirar sí admite el catálogo completo.
+        $data = $request->validate(['feature_code' => ['required', 'string', Rule::in(TenantFeatures::AVAILABLE)]]);
         $org = $this->tenant($id);
         $account = $this->accountFor($org);
         $code = $data['feature_code'];
@@ -223,38 +246,26 @@ final class TenantController
     }
 
     /**
-     * Refleja en la cuenta canónica (tenant_accounts) el cambio de estado que el
-     * operador hace sobre la organización (W0). Rellena el timestamp que exige el
-     * CHECK de la tabla y registra el evento de ciclo. Best-effort: si el inquilino
-     * aún no tiene cuenta (anterior a la convergencia), no hace nada.
+     * Pasa por la acción única de transición. Un inquilino anterior a la convergencia
+     * (sin cuenta canónica) solo refleja el espejo de la organización.
      */
-    private function transitionAccount(Organization $org, string $to): void
+    private function move(Organization $org, string $to, ?string $reason): Organization
     {
         $account = TenantAccount::query()->where('tenant_organization_id', $org->id)->first();
-        if ($account === null || $account->status === $to) {
-            return;
-        }
+        if ($account === null) {
+            $this->transition->syncOrganizationMirror($org->id, $to);
+            $this->audit->record('tenant.'.$to, 'organization', $org->id, null, null, ['reason' => $reason]);
 
-        $from = $account->status;
-        $account->status = $to;
-        if (in_array($to, ['active', 'past_due'], true) && $account->activated_at === null) {
-            $account->activated_at = now();
+            return $org;
         }
-        if ($to === 'past_due' && $account->past_due_since === null) {
-            $account->past_due_since = now();
-        }
-        if ($to === 'suspended') {
-            $account->suspended_at = now();
-        }
-        $account->save();
+        ($this->transition)($account, $to, ['reason' => $reason, 'actor_type' => 'operator']);
 
-        TenantLifecycleEvent::query()->create([
-            'tenant_account_id' => $account->id,
-            'from_status' => $from,
-            'to_status' => $to,
-            'reason' => 'Cambio de estado por el operador',
-            'actor_type' => 'staff',
-        ]);
+        return $org;
+    }
+
+    private function moved(Organization $org): TenantResource
+    {
+        return new TenantResource($org->refresh()->load(['saasPlan', 'tenantAccount.plan']));
     }
 
     /** Un inquilino existente (nunca la propia operadora). */

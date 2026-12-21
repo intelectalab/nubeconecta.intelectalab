@@ -9,12 +9,26 @@
  * por ahora se editan textos y listas, y el logo se muestra como el nombre de la marca.
  */
 import { useState } from 'react';
-import { type MySite, type MySiteContent, type MySiteField } from '@hub/api';
+import {
+  type MySite,
+  type MySiteContent,
+  type MySiteField,
+  type SiteCodeBlock,
+  type SiteCodeBlockInput,
+  type SiteCodeBlockKind,
+  type SiteCodeBlockPlacement,
+} from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui';
 import { errorText, fDate, useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
+
+const KIND_LABELS: Record<SiteCodeBlockKind, string> = { javascript: 'JavaScript', css: 'CSS (estilos)' };
+const PLACEMENT_LABELS: Record<SiteCodeBlockPlacement, string> = {
+  head: 'En el encabezado (<head>)',
+  body_end: 'Al final de la página (antes de </body>)',
+};
 
 const mySite = hub.webConnector.mySite;
 
@@ -128,6 +142,8 @@ function Editor({ initial }: { initial: MySite }) {
           <button className="btn primary" onClick={save} disabled={busy}>Guardar cambios</button>
           <button className="btn" onClick={publish} disabled={busy}>Publicar</button>
         </div>
+
+        <CodeBlocksCard isPublished={site.is_published} />
       </div>
 
       {/* Columna derecha: vista previa en vivo */}
@@ -162,4 +178,131 @@ function FieldEditor({ field, value, onChange }: { field: MySiteField; value: st
     return <label className="field full">{field.label}<textarea className="input" rows={3} value={str} onChange={(e) => onChange(e.target.value)} /></label>;
   }
   return <label className="field full">{field.label}<input className="input" value={str} onChange={(e) => onChange(e.target.value)} /></label>;
+}
+
+const EMPTY_BLOCK: SiteCodeBlockInput = { name: '', kind: 'javascript', placement: 'head', code: '', is_active: true };
+
+/**
+ * Bloques de código de terceros (analítica, píxel de remarketing, chat, verificación de
+ * dominio o un CSS puntual). Se pegan tal cual y se inyectan SOLO en el sitio público
+ * publicado del inquilino; nunca en el panel. Gestión propia (lista + alta/edición/baja),
+ * independiente del contenido del sitio.
+ */
+function CodeBlocksCard({ isPublished }: { isPublished: boolean }) {
+  const blocksApi = mySite.codeBlocks;
+  const { toast } = useApp();
+  const res = useLoad(() => blocksApi.list(), []);
+  const [editing, setEditing] = useState<SiteCodeBlock | null | undefined>(undefined); // undefined=cerrado, null=nuevo
+  const [form, setForm] = useState<SiteCodeBlockInput>(EMPTY_BLOCK);
+  const [busy, setBusy] = useState(false);
+
+  const openNew = () => { setForm(EMPTY_BLOCK); setEditing(null); };
+  const openEdit = (b: SiteCodeBlock) => {
+    setForm({ name: b.name, kind: b.kind, placement: b.placement, position: b.position, code: b.code, is_active: b.is_active });
+    setEditing(b);
+  };
+  const close = () => setEditing(undefined);
+
+  const submit = async () => {
+    if (!form.name.trim() || !form.code.trim()) { toast('Faltan datos', 'Escribe un nombre y el código.', 'err'); return; }
+    setBusy(true);
+    try {
+      if (editing) await blocksApi.update(editing.id, editing.version, form);
+      else await blocksApi.create(form);
+      toast('Bloque guardado', 'Vuelve a publicar tu sitio para que el cambio se vea en línea.');
+      close();
+      res.reload();
+    } catch (e) {
+      toast('No se pudo guardar', errorText(e), 'err');
+    } finally { setBusy(false); }
+  };
+
+  const toggleActive = async (b: SiteCodeBlock) => {
+    setBusy(true);
+    try {
+      await blocksApi.update(b.id, b.version, { name: b.name, kind: b.kind, placement: b.placement, position: b.position, code: b.code, is_active: !b.is_active });
+      res.reload();
+    } catch (e) {
+      toast('No se pudo actualizar', errorText(e), 'err');
+    } finally { setBusy(false); }
+  };
+
+  const remove = async (b: SiteCodeBlock) => {
+    if (!window.confirm(`¿Eliminar el bloque «${b.name}»?`)) return;
+    setBusy(true);
+    try {
+      await blocksApi.remove(b.id, b.version);
+      toast('Bloque eliminado', 'Vuelve a publicar tu sitio para que el cambio se vea en línea.');
+      res.reload();
+    } catch (e) {
+      toast('No se pudo eliminar', errorText(e), 'err');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="card">
+      <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <span>Bloques de código</span>
+        {editing === undefined ? <button className="btn sm" onClick={openNew}>Añadir bloque</button> : null}
+      </div>
+      <div className="card-b" style={{ display: 'grid', gap: 12 }}>
+        <Note>Pega aquí código de terceros (analítica, píxel de remarketing, chat o un estilo CSS puntual). Se añade tal cual a tu sitio público{isPublished ? '' : ' cuando lo publiques'}, nunca al panel. Tú eres responsable del código que pegues.</Note>
+
+        {editing !== undefined ? (
+          <div style={{ display: 'grid', gap: 10, border: '1px solid var(--line, #e5e7eb)', borderRadius: 10, padding: 12 }}>
+            <label className="field full">Nombre
+              <input className="input" value={form.name} placeholder="Ej.: Google Analytics" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <label className="field">Tipo
+                <select className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as SiteCodeBlockKind })}>
+                  {(Object.keys(KIND_LABELS) as SiteCodeBlockKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
+                </select>
+              </label>
+              <label className="field">Ubicación
+                <select className="input" value={form.placement} onChange={(e) => setForm({ ...form, placement: e.target.value as SiteCodeBlockPlacement })}>
+                  {(Object.keys(PLACEMENT_LABELS) as SiteCodeBlockPlacement[]).map((p) => <option key={p} value={p}>{PLACEMENT_LABELS[p]}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="field full">Código
+              <textarea className="input" rows={6} style={{ fontFamily: 'monospace' }} value={form.code} placeholder="<script>…</script> o el código tal como te lo dio el proveedor" onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              <span className="muted sm">Si no incluyes etiquetas, lo envolvemos según el tipo (&lt;script&gt; o &lt;style&gt;).</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="checkbox" checked={form.is_active ?? true} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
+              Activo (se inyecta en el sitio)
+            </label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn primary sm" onClick={submit} disabled={busy}>{editing ? 'Guardar' : 'Añadir'}</button>
+              <button className="btn sm" onClick={close} disabled={busy}>Cancelar</button>
+            </div>
+          </div>
+        ) : null}
+
+        {res.loading ? <Skeleton rows={3} />
+          : res.error ? <Note kind="warn">No se pudieron cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+          : (res.data?.length ?? 0) === 0
+            ? (editing === undefined ? <EmptyState title="Sin bloques de código" text="Añade analítica, un píxel o un chat para tu sitio público." icon="code" /> : null)
+            : (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {res.data!.map((b) => (
+                  <div key={b.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, border: '1px solid var(--line, #e5e7eb)', borderRadius: 8, padding: '8px 10px' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
+                      <div className="muted sm">{KIND_LABELS[b.kind]} · {b.placement === 'head' ? 'Encabezado' : 'Fin de página'}</div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      {b.is_active ? <Chip kind="ok">Activo</Chip> : <Chip kind="neutral">Inactivo</Chip>}
+                      <button className="btn sm" onClick={() => toggleActive(b)} disabled={busy}>{b.is_active ? 'Desactivar' : 'Activar'}</button>
+                      <button className="btn sm" onClick={() => openEdit(b)} disabled={busy}>Editar</button>
+                      <button className="btn sm danger" onClick={() => remove(b)} disabled={busy}>Eliminar</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+      </div>
+    </div>
+  );
 }

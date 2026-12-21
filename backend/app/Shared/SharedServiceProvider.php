@@ -9,6 +9,8 @@ use App\Shared\Console\CreateAppDatabaseUserCommand;
 use App\Shared\Console\VerifyAuditChainCommand;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
+use App\Shared\Webhooks\NullOutboundWebhookForwarder;
+use App\Shared\Webhooks\OutboundWebhookForwarder;
 use Illuminate\Support\ServiceProvider;
 
 /** Servicios transversales (app/Shared) que usan todos los módulos. */
@@ -20,6 +22,8 @@ final class SharedServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentOrganization::class);
         $this->app->scoped(SettingsReader::class);
         $this->app->scoped(AuditLogger::class);
+        // Por defecto no hay reenvío a webhooks; AUT lo reemplaza por el real.
+        $this->app->bind(OutboundWebhookForwarder::class, NullOutboundWebhookForwarder::class);
     }
 
     public function boot(): void

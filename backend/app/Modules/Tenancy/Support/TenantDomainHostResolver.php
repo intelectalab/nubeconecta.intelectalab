@@ -31,15 +31,25 @@ final class TenantDomainHostResolver
             return null;
         }
 
+        return self::activeCustomQuery()
+            ->where('d.hostname', $host)
+            ->first();
+    }
+
+    /**
+     * Consulta base compartida (UNA sola regla): dominios propios activos de inquilinos
+     * activos. La usan `activeCustom` y el conjunto stateful de Sanctum, para que
+     * "certificado emitido" y "sesión permitida" nunca diverjan.
+     */
+    public static function activeCustomQuery(): \Illuminate\Database\Query\Builder
+    {
         return DB::table('tenant_domains as d')
             ->join('organizations as o', 'o.id', '=', 'd.organization_id')
-            ->where('d.hostname', $host)
             ->where('d.status', 'active')
             ->whereIn('d.kind', ['custom_portal', 'custom_panel'])
             ->where('o.kind', 'tenant')
             ->where('o.status', 'active')
             ->whereNull('o.deleted_at')
-            ->select('d.organization_id', 'd.kind')
-            ->first();
+            ->select('d.organization_id', 'd.kind', 'd.hostname');
     }
 }

@@ -12,6 +12,7 @@ import { filterParam } from '../../app/filterParam';
 import { useActions } from '../../app/actions';
 import { href, type RouteId } from '../../app/routeMeta';
 import type { ViewProps } from '../../app/routes';
+import TenantOnboarding from './TenantOnboarding';
 import { Icon, SevIcon } from '../../components/Icon';
 import { DualMoney } from '../../components/Money';
 import { CapBar, DayChip, EmptyState, KpiCard, Legend, Note, PageHead } from '../../components/ui';
@@ -43,6 +44,7 @@ export default function InicioView(_props: ViewProps) {
   const user = session.user;
   // El operador solo-SaaS gestiona a sus inquilinos en "Cuentas de la plataforma", no en "Clientes".
   const isOperator = !session.demo && user.organization?.kind === 'operator';
+  const isTenant = !session.demo && user.organization?.kind === 'tenant';
   const m = useMoney();
   const act = useActions();
   // TODO: filtrar por marca cuando el selector use brand_id reales
@@ -124,6 +126,7 @@ export default function InicioView(_props: ViewProps) {
           </>
         }
       />
+      {isTenant ? <TenantOnboarding /> : null}
       {summary.error ? <Note kind="warn" role="alert" style={{ marginBottom: 12 }}>No se pudieron cargar las KPI: {errorText(summary.error)} <button type="button" className="btn sm" onClick={summary.reload}>Reintentar</button></Note> : null}
       <section className="grid g-kpi" aria-label="Indicadores clave">
         <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} />
@@ -158,7 +161,7 @@ export default function InicioView(_props: ViewProps) {
           meta={
             D.count === 0 ? 'Sin nodos registrados' : (
               <>
-                {D.hot ? <span className="delta-dn">{D.hot} nodos sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodos
+                {D.hot ? <span className="delta-dn">{D.hot} nodo{D.hot === 1 ? '' : 's'} sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodo{D.count === 1 ? '' : 's'}
               </>
             )
           }

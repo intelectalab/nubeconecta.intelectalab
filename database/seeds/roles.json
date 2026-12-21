@@ -350,7 +350,9 @@
         "dashboard.kpi_complaints.view",
         "dashboard.kpi_target.view",
         "automation.rich_text.*",
-        "automation.rich_text_version.view"
+        "automation.rich_text_version.view",
+        "automation.external_migration.view",
+        "automation.external_migration_item.view"
       ],
       "deny": [
         "billing.*",
@@ -359,7 +361,8 @@
         "services.service.suspend",
         "services.service.terminate",
         "providers.provider_account.approve",
-        "work.task.approve"
+        "work.task.approve",
+        "work.work_milestone.accept"
       ],
       "restrictions": [
         {

@@ -53,7 +53,7 @@ Saca las ventas del WhatsApp: registra prospectos con su canal de origen, los mu
 | `whatsapp_messages` | conversation_id, direction, body, file_id, external_message_id, template_name, occurred_at, status | `external_id` único |
 | `mailing_lists` | brand_id, name, criteria (jsonb: marca, servicio, estado), provider_list_id, last_synced_at | |
 | `mailing_list_members` | mailing_list_id, contact_id, email, status (`subscribed`/`unsubscribed`/`bounced`/`complained`) | |
-| `quotes` | number, lead_id, customer_id, brand_id, currency, status, valid_until, current_version, accepted_at, rejection_reason | |
+| `quotes` | number, lead_id, customer_id, brand_id, currency, status, valid_until, current_version, kind, accepted_at, accepted_scenario_id, rejection_reason | `accepted_scenario_id`: escenario elegido al aceptar una propuesta de proyecto (RN-SAL-014); al aceptarla, Sales pide a Work el proyecto y sus hitos por el contrato `ProjectMilestonePlanner` |
 | `quote_versions` | quote_id, version_number, locale, terms, one_time_total_minor, tax_minor, recurring_total_minor, pdf_file_id | Una fila por cambio |
 | `quote_items` | quote_version_id, product_id, plan_id, description, charge_type (`one_time`/`recurring`), cycle, quantity, unit_price_minor, discount_minor | |
 
@@ -219,7 +219,7 @@ Todo prospecto guarda su canal de origen, automático cuando el canal lo permite
 
 - Propuesta de proyecto por fases con escenarios (530)
 - Biblioteca de condiciones para propuestas (531)
-- Plano de arquitectura en la propuesta (532)
+- Plano de arquitectura en la propuesta (532). Tramo 4: plano subido (`source = upload`) fijado en `quote_versions.diagram_file_id` del borrador, arrastrado a cada versión nueva e inmutable una vez enviada; el PDF lo incluye. Dibujarlo desde una arquitectura (`source = architecture`) queda para cuando exista MAP (422 mientras tanto).
 
 - Cotizaciones con cargos únicos y recurrentes
 - Conversión de cotización a contrato y pedido

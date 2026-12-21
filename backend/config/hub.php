@@ -119,6 +119,19 @@ return [
         'disk' => env('FILES_DISK', 'local'),
         'max_bytes' => 10485760,
         'mime_whitelist' => ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+        // Antivirus de subidas (CLAUDE.md regla 11: integración con alternativa manual).
+        // Activo: cada archivo se sube como scan_status=pending y un job lo escanea por
+        // ClamAV (protocolo INSTREAM); si da positivo queda 'infected', se borra el binario
+        // y nunca se entrega. Desactivado (por defecto): los archivos quedan 'pending' como
+        // hasta ahora y se sirven. ClamAV caído → el job reintenta; si agota, queda 'failed'
+        // (se sigue sirviendo; solo 'infected' se bloquea). Credenciales/host desde el entorno.
+        'scan' => [
+            'enabled' => (bool) env('FILES_SCAN_ENABLED', false),
+            'driver' => env('FILES_SCAN_DRIVER', 'clamav'),
+            'host' => env('CLAMAV_HOST', 'clamav'),
+            'port' => (int) env('CLAMAV_PORT', 3310),
+            'timeout' => (int) env('CLAMAV_TIMEOUT', 30),
+        ],
     ],
 
     // Claves que nunca se guardan en before/after de la auditoría.

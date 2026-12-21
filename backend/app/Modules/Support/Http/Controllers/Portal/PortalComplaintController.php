@@ -60,8 +60,8 @@ final class PortalComplaintController
             'service_description' => ['required_without:service_id', 'nullable', 'string', 'max:1000'],
             'amount_minor' => ['nullable', 'integer', 'min:0'],
             'currency' => ['required_with:amount_minor', 'prohibited_without:amount_minor', 'nullable', Rule::in(['PEN', 'USD'])],
-            'detail' => ['required', 'string', 'min:1'],
-            'consumer_request' => ['required', 'string', 'min:1'],
+            'detail' => ['required', 'string', 'min:1', 'max:5000'],
+            'consumer_request' => ['required', 'string', 'min:1', 'max:5000'],
         ]);
 
         $brand = DB::table('brands')->where('id', $customer->origin_brand_id)->where('organization_id', $org)->first();

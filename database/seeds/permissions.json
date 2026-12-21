@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 675,
+  "count": 688,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -119,6 +119,36 @@
       "entity": "tenant_support_ticket",
       "action": "create",
       "description": "Abrir y responder tickets de soporte a NubeConecta desde el panel del inquilino.",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.export",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "export",
+      "description": "Descargar los datos del propio inquilino al cancelar su cuenta (exportación completa, sin secretos).",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "tenancy.tenant_subscription.view",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "view",
+      "description": "Ver la propia suscripción del inquilino a NubeConecta (plan, estado, consumo y comprobantes).",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "tenancy.tenant_subscription.update",
+      "module_key": "tenancy",
+      "module": "TEN",
+      "entity": "tenant_subscription",
+      "action": "update",
+      "description": "El inquilino cambia su propio plan y programa la cancelación de su suscripción al final del periodo.",
       "scope": "staff",
       "operations": 2
     },
@@ -261,6 +291,56 @@
       "description": "Ver exportaciones",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "automation.external_migration.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "view",
+      "description": "Ver migraciones desde otros sistemas",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
+      "code": "automation.external_migration.create",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "create",
+      "description": "Crear una migración desde otro sistema",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration.update",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "update",
+      "description": "Analizar, mapear, simular o cancelar una migración",
+      "scope": "staff",
+      "operations": 4
+    },
+    {
+      "code": "automation.external_migration.execute",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration",
+      "action": "execute",
+      "description": "Ejecutar la importación de una migración simulada",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "automation.external_migration_item.view",
+      "module_key": "automation",
+      "module": "AUT",
+      "entity": "external_migration_item",
+      "action": "view",
+      "description": "Ver los registros de una migración",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "automation.import.approve",
@@ -5253,6 +5333,46 @@
       "operations": 2
     },
     {
+      "code": "sales.proposal_clause.create",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "create",
+      "description": "Crear condiciones en la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.delete",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "delete",
+      "description": "Eliminar condiciones de la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.update",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "update",
+      "description": "Editar condiciones de la biblioteca de propuestas",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "sales.proposal_clause.view",
+      "module_key": "sales",
+      "module": "SAL",
+      "entity": "proposal_clause",
+      "action": "view",
+      "description": "Ver la biblioteca de condiciones de propuestas",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
       "code": "sales.quote.create",
       "module_key": "sales",
       "module": "SAL",
@@ -6433,6 +6553,46 @@
       "operations": 1
     },
     {
+      "code": "web_connector.site_code_block.view",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "view",
+      "description": "Ver los bloques de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.create",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "create",
+      "description": "Añadir un bloque de código de terceros al sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.update",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "update",
+      "description": "Editar un bloque de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "web_connector.site_code_block.delete",
+      "module_key": "web_connector",
+      "module": "WCN",
+      "entity": "site_code_block",
+      "action": "delete",
+      "description": "Eliminar un bloque de código de terceros del sitio comercial propio del inquilino.",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
       "code": "work.change_request.approve",
       "module_key": "work",
       "module": "WRK",
@@ -6691,6 +6851,36 @@
       "description": "Ver registros de horas",
       "scope": "staff",
       "operations": 2
+    },
+    {
+      "code": "work.work_milestone.accept",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "accept",
+      "description": "Aceptar un hito con su acta firmada y facturarlo",
+      "scope": "staff",
+      "operations": 1
+    },
+    {
+      "code": "work.work_milestone.update",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "update",
+      "description": "Activar, entregar o descartar hitos de proyectos a medida",
+      "scope": "staff",
+      "operations": 3
+    },
+    {
+      "code": "work.work_milestone.view",
+      "module_key": "work",
+      "module": "WRK",
+      "entity": "work_milestone",
+      "action": "view",
+      "description": "Ver los hitos de proyectos a medida",
+      "scope": "staff",
+      "operations": 1
     },
     {
       "code": "work.work_project.create",

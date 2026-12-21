@@ -14,12 +14,20 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class PortalDomainResource extends JsonResource
 {
-    /** Aproximación barata: cuenta con escritura habilitada y conector asignado (sin construir el conector). */
-    private function canManageDns(): bool
+    /**
+     * El cliente puede cambiar los DNS desde el portal solo si: el dominio está activo,
+     * la cuenta tiene escritura habilitada y conector, y el usuario tiene el permiso de
+     * operación de dominio (P1: customer_user lo tiene denegado, así que no ve el editor).
+     */
+    private function canManageDns(Request $request): bool
     {
         $account = $this->relationLoaded('providerAccount') ? $this->providerAccount : null;
+        if ($account === null || ! (bool) $account->write_enabled || empty($account->connector) || $this->status !== 'active') {
+            return false;
+        }
+        $user = $request->user();
 
-        return $account !== null && (bool) $account->write_enabled && ! empty($account->connector);
+        return $user !== null && app(\App\Shared\Contracts\AccessControl::class)->allows($user, 'portal.domain_operation.create');
     }
 
     public function toArray(Request $request): array
@@ -38,7 +46,7 @@ final class PortalDomainResource extends JsonResource
             'days_remaining' => $expires === null ? null : (int) now()->startOfDay()->diffInDays($expires->copy()->startOfDay(), false),
             'auto_renew' => (bool) $this->auto_renew,
             'nameservers' => $this->nameservers ?? [],
-            'can_manage_dns' => $this->canManageDns(),
+            'can_manage_dns' => $this->canManageDns($request),
             'hosting_nameservers' => array_values(array_filter((array) config('hub.registrars.default_nameservers', []))),
             'service' => $service === null ? null : ['code' => $service->code, 'label' => $service->label, 'status' => $service->status],
         ];

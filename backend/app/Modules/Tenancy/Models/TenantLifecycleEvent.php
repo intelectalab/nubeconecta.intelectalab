@@ -34,6 +34,9 @@ class TenantLifecycleEvent extends Model
         static::creating(static function (self $event): void {
             $event->created_by ??= Auth::id();
         });
+        // Solo inserción (RN-TEN-016): la base lo impide al rol de la app (REVOKE); aquí también el modelo.
+        static::updating(static fn () => throw new \LogicException('tenant_lifecycle_events es de solo inserción.'));
+        static::deleting(static fn () => throw new \LogicException('tenant_lifecycle_events es de solo inserción.'));
     }
 
     public function account(): BelongsTo

@@ -11,16 +11,21 @@ type LoginBranding = {
   colors: { bg_from: string | null; bg_mid: string | null; bg_to: string | null; accent: string | null };
 };
 const FALLBACK: LoginBranding = {
-  brand_name: 'NubeConecta', logo_url: null,
+  // Marca neutra de pre-carga: el portal es marca blanca y no debe mostrar el nombre del
+  // operador a los clientes de un inquilino. La marca real llega de /public/login-branding.
+  brand_name: 'Portal de clientes', logo_url: null,
   hero_title: 'Tu infraestructura en la nube, dominios y finanzas bajo control',
-  hero_subtitle: 'Portal seguro para clientes corporativos de NubeConecta. Supervisa tus servidores, renueva dominios, paga facturas con comprobantes SUNAT y contacta a la guardia técnica 24/7.',
+  hero_subtitle: 'Portal seguro para clientes corporativos. Supervisa tus servicios, renueva dominios, paga facturas con comprobantes SUNAT y contacta al soporte.',
   bullets: [
     { icon: 'shield', title: 'Verificación en dos pasos', text: 'Recomendado: compatible con Google y Microsoft Authenticator.' },
     { icon: 'card', title: 'Pasarela de Pagos Cifrada', text: 'Cancela en soles (PEN) o dólares (USD) con tarjeta, PayPal o transferencia BCP/BBVA.' },
     { icon: 'restore', title: 'Respaldos Diarios Automatizados', text: 'Historial de 14 a 30 días con restauración asistida sin recargo adicional.' },
   ],
-  footer_line1: 'NubeConecta · GRUPO DE SOLUCIONES CREATIVAS · RUC 20607431117',
-  footer_line2: 'Soporte NOC: guardia@nubeconecta.pe',
+  // Pie neutro mientras carga el branding real por /public/login-branding: el portal es
+  // marca blanca y no debe mostrar la identidad del operador (RUC, razón social, correo) a
+  // los clientes de un inquilino. La marca real llega del backend por organización.
+  footer_line1: '',
+  footer_line2: '',
   colors: { bg_from: null, bg_mid: null, bg_to: null, accent: null },
 };
 const STORAGE_KEY = 'nubeconecta.login_branding';
@@ -59,7 +64,7 @@ function writeStored(data: LoginBranding): void {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch { /* modo privado / almacenamiento bloqueado */ }
 }
 
-function useLoginBranding() {
+export function useLoginBranding() {
   const [branding, setBranding] = useState<LoginBranding>(() => brandingCache ?? readStored() ?? FALLBACK);
   useEffect(() => {
     let active = true;

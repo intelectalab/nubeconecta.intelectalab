@@ -18,6 +18,7 @@ use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
 use App\Modules\WebConnector\Services\SiteTemplateService;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -42,6 +43,7 @@ final class TenantProvisioner
         private readonly CurrentOrganization $current,
         private readonly IdentitySeeder $seeder,
         private readonly SiteTemplateService $siteTemplates,
+        private readonly SettingsReader $settings,
     ) {}
 
     /**
@@ -66,7 +68,8 @@ final class TenantProvisioner
                     'is_operator' => false,
                     'kind' => 'tenant',   // M-TEN: inquilino (la guarda de tenant_accounts lo exige)
                     'saas_plan_id' => $data['saas_plan_id'] ?? null,
-                    'saas_status' => 'active',
+                    // Espejo del estado de la cuenta (que nace en prueba salvo que se indique otro).
+                    'saas_status' => ($data['skip_account'] ?? false) ? 'active' : (in_array($data['account_status'] ?? 'trial', ['trial'], true) ? 'trial' : 'active'),
                     'saas_renewal_date' => $data['saas_renewal_date'] ?? null,
                 ]);
 
@@ -154,7 +157,7 @@ final class TenantProvisioner
             return null;
         }
 
-        $status = (string) ($data['account_status'] ?? 'active');
+        $status = (string) ($data['account_status'] ?? 'trial');
         $now = now();
         $attrs = [
             'tenant_organization_id' => $organization->id,
@@ -169,7 +172,8 @@ final class TenantProvisioner
         ];
         // Timestamps que exigen los CHECK de la tabla según el estado.
         if ($status === 'trial') {
-            $attrs['trial_ends_at'] = $data['trial_ends_at'] ?? $now->copy()->addDays(14);
+            $trialDays = max(1, $this->settings->int('tenancy.trial_days', 14));
+            $attrs['trial_ends_at'] = $data['trial_ends_at'] ?? $now->copy()->addDays($trialDays);
         }
         if (in_array($status, ['active', 'past_due'], true)) {
             $attrs['activated_at'] = $now;

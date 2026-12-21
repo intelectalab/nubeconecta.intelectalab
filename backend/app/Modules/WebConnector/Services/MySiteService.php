@@ -231,6 +231,46 @@ final class MySiteService
     }
 
     /**
+     * Planes de EJEMPLO para la vista previa cuando el revendedor aún no tiene productos
+     * vendibles. Nunca se usan en el sitio publicado (ahí solo van los reales del catálogo):
+     * sirven para que, al editar, vea cómo quedará la sección "Planes" y no un hueco.
+     *
+     * @return list<array{name:string,tagline:?string,price:string,period:string,featured:bool}>
+     */
+    public function examplePlans(): array
+    {
+        return [
+            ['name' => 'Básico', 'tagline' => 'Para empezar', 'price' => 'S/ 19.90', 'period' => '/mes', 'featured' => false],
+            ['name' => 'Profesional', 'tagline' => 'El más elegido', 'price' => 'S/ 39.90', 'period' => '/mes', 'featured' => true],
+            ['name' => 'Empresa', 'tagline' => 'Máximo rendimiento', 'price' => 'S/ 79.90', 'period' => '/mes', 'featured' => false],
+        ];
+    }
+
+    /**
+     * Rellena, SOLO para la vista previa, los campos de "Contacto" que el revendedor aún no
+     * escribió, con marcadores de ejemplo. No toca campos ya rellenados ni el contenido
+     * guardado: es un adorno de preview para que la sección no se vea vacía.
+     *
+     * @param  array<string,array<string,mixed>>  $data
+     * @return array<string,array<string,mixed>>
+     */
+    public function withPreviewExamples(array $data): array
+    {
+        $ejemplo = [
+            'email' => 'contacto@tumarca.pe',
+            'telefono' => '+51 999 999 999',
+            'direccion' => 'Av. Ejemplo 123, Lima, Perú',
+        ];
+        foreach ($ejemplo as $campo => $valor) {
+            if (trim((string) ($data['contacto'][$campo] ?? '')) === '') {
+                $data['contacto'][$campo] = $valor;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
      * @param  array<string,mixed>  $content
      * @param  list<array{key:string,titulo:string,campos:list<array{key:string,label:string,type:string,default:mixed}>}>  $schema
      * @return array<string,array<string,mixed>>

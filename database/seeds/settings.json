@@ -2237,6 +2237,42 @@
       "unit": "days"
     },
     {
+      "key": "sales.project_quotes.support_days_per_phase",
+      "group": "Ventas",
+      "description": "Días de soporte por correo después de entregar cada fase de un proyecto a medida; cada propuesta puede cambiarlo.",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§30, RN-WRK-004",
+      "unit": "days"
+    },
+    {
+      "key": "sales.project_quotes.golive_support_months",
+      "group": "Ventas",
+      "description": "Meses de soporte después de la salida en vivo de un proyecto a medida; cada propuesta puede cambiarlo.",
+      "type": "integer",
+      "default": 3,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§30, RN-WRK-004",
+      "unit": "months"
+    },
+    {
       "key": "sales.referral_commission_percent",
       "group": "Ventas",
       "description": "Comisión por defecto para enlaces de referido (se copia a referral_links.commission_rate al crear el enlace).",
@@ -3673,6 +3709,105 @@
       "notes": "Definir con la política de privacidad (Ley 29733)."
     },
     {
+      "key": "automation.webhooks.max_attempts",
+      "group": "Webhooks salientes",
+      "description": "Intentos máximos de entrega de un webhook saliente antes de darlo por fallido.",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§6, §24"
+    },
+    {
+      "key": "automation.webhooks.backoff_seconds",
+      "group": "Webhooks salientes",
+      "description": "Espera base en segundos entre reintentos de un webhook saliente; crece de forma exponencial.",
+      "type": "integer",
+      "default": 60,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§6, §24",
+      "unit": "s"
+    },
+    {
+      "key": "automation.webhooks.timeout_seconds",
+      "group": "Webhooks salientes",
+      "description": "Tiempo máximo de espera de la respuesta del endpoint de un webhook saliente.",
+      "type": "integer",
+      "default": 10,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§6, §24",
+      "unit": "s"
+    },
+    {
+      "key": "automation.external_migration.max_file_mb",
+      "group": "Migración desde otros sistemas",
+      "description": "Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema.",
+      "type": "integer",
+      "default": 500,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "MB"
+    },
+    {
+      "key": "automation.external_migration.batch_size",
+      "group": "Migración desde otros sistemas",
+      "description": "Registros por lote al importar una migración.",
+      "type": "integer",
+      "default": 500,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
+      "key": "automation.external_migration.report_retention_days",
+      "group": "Migración desde otros sistemas",
+      "description": "Días que se conservan los reportes de migración.",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28"
+    },
+    {
       "key": "dashboard.calculation.daily_time",
       "group": "Indicadores (KPI)",
       "description": "Hora local (zona de la organización) del cálculo diario y mensual de los indicadores de frecuencia daily y monthly.",
@@ -4358,11 +4493,96 @@
       "unit": "days"
     },
     {
+      "key": "tenancy.usage.warning_percent",
+      "group": "SaaS (plataforma)",
+      "description": "Porcentaje del límite del plan desde el que se avisa al proveedor (RN-TEN-011).",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "percent"
+    },
+    {
+      "key": "tenancy.usage.over_limit_grace_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días para subir de plan o sumar bloques tras superar un límite; pasado el plazo solo se impiden altas nuevas, nunca se borran ni bloquean datos (RN-TEN-011).",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
       "key": "tenancy.past_due_grace_days",
       "group": "SaaS (plataforma)",
       "description": "Días en estado de mora (past_due) antes de suspender automáticamente la cuenta del inquilino (RN-TEN-009).",
       "type": "integer",
       "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
+      "key": "tenancy.suspended_to_cancel_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días en estado suspendido antes de cancelar automáticamente la cuenta del inquilino (docs/03 §32).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
+      "key": "tenancy.offboarding.export_retention_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días tras la cancelación en que el inquilino puede exportar sus datos antes de cerrar la cuenta (RN-TEN-010).",
+      "type": "integer",
+      "default": 30,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "superadmin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "unit": "days"
+    },
+    {
+      "key": "tenancy.offboarding.purge_after_days",
+      "group": "SaaS (plataforma)",
+      "description": "Días tras el cierre de una cuenta inquilina en que se borran sus datos (salvo los de conservación legal, exportados).",
+      "type": "integer",
+      "default": 30,
       "requires_definition": false,
       "levels": [
         "global"

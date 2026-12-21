@@ -28,5 +28,6 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
     Route::get('services', [PortalServiceController::class, 'index'])->middleware('permission:portal.service.view')->name('services.index');
     Route::get('services/{id}', [PortalServiceController::class, 'show'])->whereUuid('id')->middleware('permission:portal.service.view')->name('services.show');
     Route::post('services/{id}/access/reveal', [PortalServiceAccessController::class, 'reveal'])->whereUuid('id')->middleware(['permission:portal.service.view', 'throttle:identity-mfa'])->name('services.access.reveal');
-    Route::post('services/{id}/cpanel-session', [PortalServiceCpanelController::class, 'open'])->whereUuid('id')->middleware(['permission:portal.service.view', 'throttle:identity-mfa'])->name('services.cpanel.open');
+    // P1: entrar a cPanel es una acción, no una lectura; exige su propio permiso (el OpenAPI ya lo declara así).
+    Route::post('services/{id}/cpanel-session', [PortalServiceCpanelController::class, 'open'])->whereUuid('id')->middleware(['permission:portal.cpanel_session.create', 'throttle:identity-mfa'])->name('services.cpanel.open');
 });

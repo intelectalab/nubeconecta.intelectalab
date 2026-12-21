@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-final class QuoteService
+class QuoteService
 {
-    public function __construct(private readonly AuditLogger $audit, private readonly CurrentOrganization $organization) {}
+    public function __construct(protected readonly AuditLogger $audit, protected readonly CurrentOrganization $organization) {}
 
     public function rules(): array
     {
@@ -195,7 +195,7 @@ final class QuoteService
     }
 
     /** @param array<string, mixed> $state @param array<string, mixed> $metadata */
-    private function transition(Quote $quote, int $version, string $from, string $to, array $state, string $action, array $metadata = []): Quote
+    protected function transition(Quote $quote, int $version, string $from, string $to, array $state, string $action, array $metadata = []): Quote
     {
         return DB::transaction(function () use ($quote, $version, $from, $to, $state, $action, $metadata): Quote {
             $quote = Quote::query()->lockForUpdate()->findOrFail($quote->id);
@@ -258,25 +258,25 @@ final class QuoteService
         return (string) $rate;
     }
 
-    private function nextNumber(): string
+    protected function nextNumber(): string
     {
         $org = $this->organization->id();
         DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'quote', 'prefix' => 'COT', 'padding' => 6, 'next_value' => 1]);
         return (string) DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'quote'])->code;
     }
 
-    private function assertParty(?string $customerId, ?string $leadId): void
+    protected function assertParty(?string $customerId, ?string $leadId): void
     {
         if ($customerId === null && $leadId === null) { throw ProblemException::validation(['customer_id' => ['Debe indicar un cliente o un prospecto.']]); }
     }
 
     /** @return array<string, mixed> */
-    private function auditState(Quote $quote, QuoteVersion $version, array $totals): array
+    protected function auditState(Quote $quote, QuoteVersion $version, array $totals): array
     {
         return ['id' => $quote->id, 'number' => $quote->number, 'status' => $quote->status, 'current_version' => $quote->current_version, 'version_id' => $version->id] + $totals;
     }
 
-    private function loaded(Quote $quote): Quote
+    protected function loaded(Quote $quote): Quote
     {
         return $quote->load(['currentVersion.items', 'customer:id,code,legal_name,trade_name', 'lead:id,name,company_name', 'brand:id,name', 'owner:id,name']);
     }

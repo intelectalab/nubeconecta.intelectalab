@@ -96,15 +96,25 @@ final class InboundMailProcessor
             ->first();
 
         return DB::transaction(function () use ($org, $subject, $body, $externalId, $inReplyTo, $contact, $fromEmail, $fromName, $autoSubmitted): array {
-            $ticket = $this->matchTicket($org, $subject);
+            $matched = $this->matchTicket($org, $subject);
 
-            if ($ticket !== null) {
-                $this->appendMessage($ticket, $body, $externalId, $inReplyTo, $contact, false);
+            // Solo se adjunta como mensaje del cliente a un ticket existente si el remitente
+            // pertenece a ese ticket (A1): su propio contacto, un contacto del mismo cliente, o
+            // el mismo remitente externo que lo abrió por correo. Un correo con un número de
+            // ticket (correlativo adivinable) y un From ajeno NO se inyecta en el ticket de otro
+            // cliente ni lo reabre: se abre un ticket nuevo —sin vincular— para que un agente lo
+            // revise, y el intento queda en auditoría.
+            if ($matched !== null && $this->senderBelongsToTicket($matched, $contact, $fromEmail)) {
+                $this->appendMessage($matched, $body, $externalId, $inReplyTo, $contact, false);
 
-                return ['status' => 'appended', 'ticket_id' => $ticket->id, 'number' => $ticket->number];
+                return ['status' => 'appended', 'ticket_id' => $matched->id, 'number' => $matched->number];
+            }
+            if ($matched !== null) {
+                $this->audit->record('ticket.inbound.sender_mismatch', 'ticket', $matched->id, null,
+                    ['from' => $fromEmail, 'subject' => $subject, 'inbound' => true]);
             }
 
-            $ticket = $this->createTicket($org, $subject, $contact, $fromEmail, $fromName);
+            $ticket = $this->createTicket($org, $subject, $contact, $fromEmail, $fromName, $matched?->number);
             $this->appendMessage($ticket, $body, $externalId, $inReplyTo, $contact, true);
             $this->audit->record('ticket.created', 'ticket', $ticket->id, null, ['channel' => 'email', 'inbound' => true, 'from' => $fromEmail]);
             // Respuesta automática de recepción (RN-HLP-011); se omite si el correo venía autogenerado.
@@ -127,6 +137,32 @@ final class InboundMailProcessor
             ->whereNull('deleted_at')
             ->whereIn('number', $codes)
             ->first();
+    }
+
+    /**
+     * ¿El remitente del correo pertenece a este ticket? Prueba de identidad para
+     * adjuntar un correo entrante como mensaje del cliente (A1). El contacto, si no es
+     * nulo, se emparejó por correo dentro de la organización, así que su identidad ya
+     * está probada por el propio correo.
+     */
+    private function senderBelongsToTicket(Ticket $ticket, ?Contact $contact, string $fromEmail): bool
+    {
+        // El remitente es el contacto exacto del ticket.
+        if ($contact !== null && $ticket->contact_id !== null && $contact->id === $ticket->contact_id) {
+            return true;
+        }
+        // El remitente es un contacto del mismo cliente del ticket.
+        if ($contact !== null && $ticket->customer_id !== null && $contact->customer_id === $ticket->customer_id) {
+            return true;
+        }
+        // Ticket abierto por correo (sin cliente ni contacto): continúa el mismo remitente externo.
+        if ($ticket->customer_id === null && $ticket->contact_id === null) {
+            $inboundFrom = mb_strtolower(trim((string) ($ticket->custom['inbound_from'] ?? '')));
+
+            return $inboundFrom !== '' && $inboundFrom === mb_strtolower($fromEmail);
+        }
+
+        return false;
     }
 
     private function appendMessage(Ticket $ticket, string $body, string $externalId, ?string $inReplyTo, ?Contact $contact, bool $isFirst): void
@@ -154,7 +190,7 @@ final class InboundMailProcessor
         $this->audit->record('ticket.message.created', 'ticket', $ticket->id, null, ['channel' => 'email', 'inbound' => true]);
     }
 
-    private function createTicket(string $org, string $subject, ?Contact $contact, string $fromEmail, string $fromName): Ticket
+    private function createTicket(string $org, string $subject, ?Contact $contact, string $fromEmail, string $fromName, ?string $referencedNumber = null): Ticket
     {
         DB::table('code_sequences')->insertOrIgnore([
             'organization_id' => $org, 'entity' => 'ticket', 'prefix' => 'TCK', 'padding' => 6, 'next_value' => 1,
@@ -164,6 +200,13 @@ final class InboundMailProcessor
         // Enruta al departamento por tipo antes de crear (RN-HLP-013): sin un segundo save que suba la versión.
         $dept = $this->assignment->resolveDepartment('request', null);
 
+        $custom = $contact === null ? ['inbound_from' => $fromEmail, 'inbound_from_name' => $fromName] : [];
+        // El correo citaba el número de otro ticket al que el remitente no pertenece: se anota
+        // para que el agente pueda vincularlo si fuera legítimo (nunca se inyecta en aquel).
+        if ($referencedNumber !== null) {
+            $custom['inbound_referenced_ticket'] = $referencedNumber;
+        }
+
         $ticket = Ticket::query()->create([
             'number' => $number,
             'customer_id' => $contact?->customer_id,
@@ -172,7 +215,7 @@ final class InboundMailProcessor
             'channel' => 'email',
             'subject' => $subject,
             'department' => $dept,
-            'custom' => $contact === null ? ['inbound_from' => $fromEmail, 'inbound_from_name' => $fromName] : [],
+            'custom' => $custom,
         ]);
         // Asigna automáticamente al departamento (RN-HLP-014).
         $this->sla->applyOnCreate($ticket);

@@ -1,7 +1,38 @@
 /** Cliente de marcas y temas de marca (M-BRD), según BrandController y
  * BrandThemeController: los recursos administrativos usan `{ data }`. */
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
-import type { CursorPage, ListParams } from './customers';
+import type { CursorPage, Currency, ListParams } from './customers';
+
+/** Entidad emisora (M-BRD): el RUC y los datos fiscales con los que se factura. */
+export interface LegalEntity {
+  id: string; organization_id: string; legal_name: string; tax_id_type: string | null; tax_id: string;
+  country: string; currency: Currency; fiscal_address: string | null; is_services_exporter: boolean;
+  detraction_account: string | null; version: number;
+  created_at: string; updated_at: string; created_by: string | null; updated_by: string | null;
+}
+export type LegalEntityInput = Pick<LegalEntity, 'legal_name' | 'tax_id' | 'country' | 'currency'>
+  & Partial<Pick<LegalEntity, 'tax_id_type' | 'fiscal_address' | 'is_services_exporter' | 'detraction_account'>>;
+
+/** Cuenta bancaria de la entidad emisora (aparece en el comprobante si show_on_invoice). */
+export type BankAccountType = 'checking' | 'savings' | 'detraction';
+export interface BankAccount {
+  id: string; organization_id: string; legal_entity_id: string; brand_id: string | null;
+  bank_name: string; account_type: BankAccountType; account_number: string; cci: string | null;
+  currency: Currency; show_on_invoice: boolean; is_active: boolean; version: number;
+  created_at: string; updated_at: string; created_by: string | null; updated_by: string | null;
+}
+export type BankAccountInput = Pick<BankAccount, 'legal_entity_id' | 'bank_name' | 'account_type' | 'account_number' | 'currency'>
+  & Partial<Pick<BankAccount, 'brand_id' | 'cci' | 'show_on_invoice' | 'is_active'>>;
+
+/** Serie de comprobantes con correlativo (factura, boleta, nota de crédito/débito). */
+export type DocumentType = 'invoice' | 'receipt' | 'credit_note' | 'debit_note';
+export interface DocumentSeries {
+  id: string; organization_id: string; legal_entity_id: string; document_type: DocumentType;
+  series: string; next_number: number; is_active: boolean; version: number;
+  created_at: string; updated_at: string; created_by: string | null; updated_by: string | null;
+}
+export type DocumentSeriesInput = Pick<DocumentSeries, 'legal_entity_id' | 'document_type' | 'series'>
+  & Partial<Pick<DocumentSeries, 'is_active'>>;
 
 export interface Brand {
   id: string; organization_id: string; code: string; name: string;
@@ -102,7 +133,32 @@ export function createBrandsApi(http: HttpClient) {
     publicTheme: (code: string) => http.get<Envelope<PublicBrandTheme>>(`/api/v1/public/brand-themes/${enc(code)}`).then(unwrap),
     list: (params: ListParams & { filter?: BrandFilters } = {}) => http.get<CursorPage<Brand>>(`${brandsBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
     get: (id: string) => http.get<Envelope<Brand>>(`${brandsBase}/${enc(id)}`).then(unwrap),
+    create: (input: BrandInput) => http.post<Envelope<Brand>>(brandsBase, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     update: (id: string, version: number, input: Partial<BrandInput>) => http.patch<Envelope<Brand>>(`${brandsBase}/${enc(id)}`, { ...input, version }).then(unwrap),
+    /** Entidades emisoras (RUC y datos fiscales). */
+    legalEntities: {
+      list: (params: ListParams = {}) => http.get<CursorPage<LegalEntity>>(`/api/v1/admin/legal-entities${toQuery({ sort: params.sort, page: { size: params.size ?? 100, cursor: params.cursor ?? undefined } })}`),
+      get: (id: string) => http.get<Envelope<LegalEntity>>(`/api/v1/admin/legal-entities/${enc(id)}`).then(unwrap),
+      create: (input: LegalEntityInput) => http.post<Envelope<LegalEntity>>('/api/v1/admin/legal-entities', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      update: (id: string, version: number, input: Partial<LegalEntityInput>) => http.patch<Envelope<LegalEntity>>(`/api/v1/admin/legal-entities/${enc(id)}`, { ...input, version }).then(unwrap),
+      remove: (id: string, version: number) => http.delete<void>(`/api/v1/admin/legal-entities/${enc(id)}`, { version }),
+    },
+    /** Cuentas bancarias de la entidad emisora. */
+    bankAccounts: {
+      list: (params: ListParams = {}) => http.get<CursorPage<BankAccount>>(`/api/v1/admin/bank-accounts${toQuery({ sort: params.sort, page: { size: params.size ?? 100, cursor: params.cursor ?? undefined } })}`),
+      get: (id: string) => http.get<Envelope<BankAccount>>(`/api/v1/admin/bank-accounts/${enc(id)}`).then(unwrap),
+      create: (input: BankAccountInput) => http.post<Envelope<BankAccount>>('/api/v1/admin/bank-accounts', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      update: (id: string, version: number, input: Partial<BankAccountInput>) => http.patch<Envelope<BankAccount>>(`/api/v1/admin/bank-accounts/${enc(id)}`, { ...input, version }).then(unwrap),
+      remove: (id: string, version: number) => http.delete<void>(`/api/v1/admin/bank-accounts/${enc(id)}`, { version }),
+    },
+    /** Series de comprobante con correlativo. */
+    documentSeries: {
+      list: (params: ListParams = {}) => http.get<CursorPage<DocumentSeries>>(`/api/v1/admin/document-series${toQuery({ sort: params.sort, page: { size: params.size ?? 100, cursor: params.cursor ?? undefined } })}`),
+      get: (id: string) => http.get<Envelope<DocumentSeries>>(`/api/v1/admin/document-series/${enc(id)}`).then(unwrap),
+      create: (input: DocumentSeriesInput) => http.post<Envelope<DocumentSeries>>('/api/v1/admin/document-series', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      update: (id: string, version: number, input: Partial<DocumentSeriesInput>) => http.patch<Envelope<DocumentSeries>>(`/api/v1/admin/document-series/${enc(id)}`, { ...input, version }).then(unwrap),
+      remove: (id: string, version: number) => http.delete<void>(`/api/v1/admin/document-series/${enc(id)}`, { version }),
+    },
     themes: {
       list: (params: ListParams & { filter?: BrandThemeFilters } = {}) => http.get<CursorPage<BrandTheme>>(`${themesBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
       create: (input: BrandThemeInput) => http.post<Envelope<BrandTheme>>(themesBase, input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),

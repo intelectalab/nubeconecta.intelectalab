@@ -73,8 +73,22 @@ export const fmtMin = (m: number): string => {
 };
 
 /* ---------- Números ---------- */
-/** Tipo de cambio fijo del prototipo. */
-export const TC = 3.75;
+/**
+ * Tipo de cambio USD↔PEN para consolidar la vista "Todo en S/ / US$". NO es un valor
+ * de negocio hardcodeado: el 3.75 es solo el valor inicial de respaldo; `setExchangeRate`
+ * lo sobrescribe con la tasa configurable que el backend expone en `me.display.exchange_rate`
+ * (ajuste `tenancy.public.usd_pen_rate`). Es binding vivo de ES: los consumidores que lo
+ * importan ven el valor actualizado tras el bootstrap.
+ */
+export let TC = 3.75;
+/** Aplica la tasa configurada del backend (ignora valores no positivos o inválidos). Devuelve true si cambió. */
+export function setExchangeRate(rate: number | null | undefined): boolean {
+  if (typeof rate === 'number' && isFinite(rate) && rate > 0 && rate !== TC) {
+    TC = rate;
+    return true;
+  }
+  return false;
+}
 export const NF2 = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const NF0 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
 export const SYM: Record<Cur, string> = { PEN: 'S/', USD: 'US$' };

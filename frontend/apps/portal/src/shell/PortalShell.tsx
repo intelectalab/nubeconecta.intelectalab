@@ -3,12 +3,11 @@
  * (marca, etiqueta de modo, buscador, moneda, avisos, tema y usuario), asistente flotante; menú lateral agrupado con tarjeta de cuenta; migas;
  * contenedor de página. El contenido de cada pantalla va como `children`.
  */
-import logoClaro from '../assets/brand/logo-nubeconecta-claro.png';
-import isotipoClaro from '../assets/brand/isotipo-nubeconecta-claro.png';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
 import type { Me } from '@hub/api';
 import { AssistantChat } from '../components/AssistantChat';
+import { useLoginBranding } from '../components/AuthFrame';
 import { initials } from '../auth/client';
 import { CRUMBS, NAV_OF, type NavGroup, type Route } from './routes';
 
@@ -185,6 +184,8 @@ export interface PortalShellProps {
 }
 
 export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, crumb, onLogout, loadSearch, notifs = [], onReadNotif, onReadAllNotifs, impersonation = null, children }: PortalShellProps) {
+  const brand = useLoginBranding();
+  useEffect(() => { if (brand.brand_name) document.title = `Portal · ${brand.brand_name}`; }, [brand.brand_name]);
   const [pop, setPop] = useState<'notif' | 'user' | null>(null);
   const [read, setRead] = useState<Set<string>>(() => new Set());
   const notifRef = useRef<HTMLDivElement>(null);
@@ -279,9 +280,10 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
         <button type="button" className="tb-btn tb-burger" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir menú" aria-controls="sidebar" aria-expanded={drawer}>
           <MenuIcon />
         </button>
-        <a className="logo" href="#resumen" onClick={link('resumen')} aria-label="NubeConecta, ir al resumen del portal">
-          <img className="logo-full" src={logoClaro} alt="" aria-hidden="true" />
-          <img className="logo-mark" src={isotipoClaro} alt="" aria-hidden="true" />
+        <a className="logo" href="#resumen" onClick={link('resumen')} aria-label={`${brand.brand_name}, ir al resumen del portal`}>
+          {brand.logo_url
+            ? <img className="logo-full" src={brand.logo_url} alt={brand.brand_name} style={{ maxHeight: 34, width: 'auto' }} />
+            : <b className="logo-text" style={{ fontSize: 18 }}>{brand.brand_name}</b>}
         </a>
         <span className={`demo-badge${demo ? '' : ' live'}`} title={demo ? 'Toda la información mostrada es ficticia' : 'Información real de su cuenta'}>
           {demo ? 'Datos de ejemplo' : 'Datos en vivo'}
@@ -435,7 +437,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
         ))}
       </nav>
 
-      <AssistantChat userName={user.name.split(' ')[0]} onOpenTicket={() => go('soporte')} />
+      <AssistantChat userName={user.name.split(' ')[0]} brandName={brand.brand_name} onOpenTicket={() => go('soporte')} />
 
       <Palette open={palOpen} onClose={() => setPalOpen(false)} loadItems={loadItems} />
 

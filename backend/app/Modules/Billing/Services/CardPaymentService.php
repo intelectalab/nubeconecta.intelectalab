@@ -10,6 +10,7 @@ use App\Modules\Billing\Models\PaymentCheckout;
 use App\Modules\Billing\Models\PaymentMethod;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
+use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
 
@@ -25,12 +26,24 @@ final class CardPaymentService
 {
     private PaymentMethod|false|null $method = false;
 
+    /** @var array<string, CardGatewayConnector> conector por organización dentro de la petición */
+    private array $gatewayByOrg = [];
+
     public function __construct(
-        private readonly CardGatewayConnector $gateway,
+        private readonly CardGatewayResolver $gateways,
+        private readonly CurrentOrganization $organization,
         private readonly PaymentService $payments,
         private readonly AuditLogger $audit,
         private readonly SettingsReader $settings,
     ) {}
+
+    /** Pasarela de la organización EN CONTEXTO (D-46): el inquilino cobra con la suya; la operadora con la suya. */
+    private function gateway(): CardGatewayConnector
+    {
+        $org = (string) $this->organization->id();
+
+        return $this->gatewayByOrg[$org] ??= $this->gateways->forOrganization($this->organization->id());
+    }
 
     public function enabled(): bool
     {
@@ -38,7 +51,7 @@ final class CardPaymentService
         $provider = $this->settings->get('billing.card_gateway.provider');
 
         return config('hub.billing.card_gateway.driver') === 'mercadopago' && in_array($provider, [null, '', 'mercado_pago'], true)
-            && $this->gateway->isConfigured() && $this->method() !== null;
+            && $this->gateway()->isConfigured() && $this->method() !== null;
     }
 
     /** Medio card_gateway del portal (la fila la crea BillingSeeder; el driver configurado lo habilita). */
@@ -56,7 +69,7 @@ final class CardPaymentService
     {
         $allowed = (array) ($this->settings->get('billing.card_gateway.currencies', ['PEN', 'USD']) ?? ['PEN', 'USD']);
 
-        return array_values(array_intersect($this->gateway->currencies(), array_map('strval', $allowed)));
+        return array_values(array_intersect($this->gateway()->currencies(), array_map('strval', $allowed)));
     }
 
     public function availableFor(Invoice $invoice): bool
@@ -155,7 +168,7 @@ final class CardPaymentService
             });
         foreach ($open as $previous) {
             if ($previous->amount_minor === $amount && trim((string) $previous->currency) === $currency) {
-                $url = $this->gateway->checkoutUrl((string) $previous->external_session_id);
+                $url = $this->gateway()->checkoutUrl((string) $previous->external_session_id);
                 if ($url !== null) {
                     $this->audit->record('payment_checkout.reused', 'payment_checkout', $previous->id, null, null, ['invoice_id' => $invoice->id], $customerId);
 
@@ -182,7 +195,7 @@ final class CardPaymentService
             $title = count($invoices) === 1
                 ? 'Comprobante '.($invoice->fullNumber() ?? $invoice->id)
                 : 'Comprobantes '.implode(', ', array_map(static fn (Invoice $i): string => (string) ($i->fullNumber() ?? $i->id), $invoices));
-            $session = $this->gateway->createCheckout($checkout->id, $ids, $checkout->amount_minor, $currency, $idempotencyKey, [
+            $session = $this->gateway()->createCheckout($checkout->id, $ids, $checkout->amount_minor, $currency, $idempotencyKey, [
                 'title' => $title, 'external_reference' => $checkout->externalReference(),
                 'return_url' => $returnUrl, 'expires_at' => $checkout->expires_at, 'payer_email' => $payerEmail,
             ]);
@@ -193,7 +206,7 @@ final class CardPaymentService
         $checkout->forceFill(['external_session_id' => $session['session_id']])->save();
         $this->audit->record('payment_checkout.created', 'payment_checkout', $checkout->id, null,
             $checkout->only(['invoice_ids', 'amount_minor', 'surcharge_minor', 'currency', 'status', 'external_session_id', 'expires_at']),
-            ['provider' => 'mercadopago', 'sandbox' => $this->gateway->sandbox()], $customerId);
+            ['provider' => 'mercadopago', 'sandbox' => $this->gateway()->sandbox()], $customerId);
 
         return ['checkout' => $checkout, 'redirect_url' => $session['redirect_url']];
     }
@@ -206,7 +219,7 @@ final class CardPaymentService
     public function confirm(string $gatewayPaymentId, ?string $customerId, string $source, ?string $expectedCheckoutId = null): ?PaymentCheckout
     {
         try {
-            $tx = $this->gateway->getTransaction($gatewayPaymentId);
+            $tx = $this->gateway()->getTransaction($gatewayPaymentId);
         } catch (ProblemException $e) {
             if ($customerId !== null && $e->problemCode === 'gateway_payment_not_found') {
                 // Desde el portal, "no existe en MP" y "no es suyo" responden igual: sin oráculo de pagos del comercio.

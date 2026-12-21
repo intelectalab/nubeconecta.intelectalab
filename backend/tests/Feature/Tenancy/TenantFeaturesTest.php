@@ -61,6 +61,19 @@ final class TenantFeaturesTest extends IdentityTestCase
         ]);
     }
 
+    public function test_catalog_splits_available_from_unimplemented(): void
+    {
+        // ALL = implementadas ∪ reservadas; ninguna reservada es asignable.
+        $this->assertSame(
+            [...TenantFeatures::AVAILABLE, ...TenantFeatures::UNAVAILABLE],
+            TenantFeatures::ALL,
+        );
+        foreach (TenantFeatures::UNAVAILABLE as $code) {
+            $this->assertNotContains($code, TenantFeatures::AVAILABLE, "{$code} no debería ser asignable todavía");
+        }
+        $this->assertContains('kpi_dashboard', TenantFeatures::AVAILABLE);
+    }
+
     public function test_operator_has_all_features(): void
     {
         $features = app(TenantFeatures::class);

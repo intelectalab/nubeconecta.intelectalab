@@ -2254,6 +2254,7 @@ CREATE TABLE quotes (
     status          text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','sent','accepted','rejected','expired')),
     current_version integer NOT NULL DEFAULT 1 CHECK (current_version >= 1),
     currency        char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    kind            text NOT NULL DEFAULT 'standard' CHECK (kind IN ('standard','project')),   -- project = propuesta de proyecto a medida (función custom_projects, RN-SAL-012)
     valid_until     date NULL,
     sent_at         timestamptz NULL,
     accepted_at     timestamptz NULL,
@@ -2284,6 +2285,14 @@ CREATE TABLE quote_versions (
     terms           text NULL,
     change_note     text NULL,
     pdf_file_id     uuid NULL REFERENCES files(id),
+    diagram_file_id uuid NULL REFERENCES files(id),   -- plano subido de la propuesta de proyecto, congelado con la versión (RN-SAL-013)
+    project_name    text NULL,   -- cabecera de la propuesta de proyecto (kind = project)
+    service_label   text NULL,
+    modality        text NULL,
+    issued_on       date NULL,
+    revised_on      date NULL,
+    support_days_per_phase integer NULL CHECK (support_days_per_phase >= 0),   -- RN-WRK-004: días de soporte por fase (propuesta de proyecto)
+    golive_support_months  integer NULL CHECK (golive_support_months >= 0),   -- meses de soporte tras la salida en vivo
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
@@ -2313,6 +2322,101 @@ CREATE TABLE quote_items (
 );
 CREATE INDEX ON quote_items (organization_id, quote_version_id);
 COMMENT ON TABLE quote_items IS 'Líneas de una versión de cotización: únicas o recurrentes.';
+
+CREATE TABLE quote_phases (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    code             integer NOT NULL DEFAULT 1 CHECK (code >= 1),
+    name             text NOT NULL,
+    summary          text NULL,
+    min_weeks        integer NULL CHECK (min_weeks >= 0),
+    max_weeks        integer NULL CHECK (max_weeks >= 0),
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    amount_minor     bigint NOT NULL DEFAULT 0 CHECK (amount_minor >= 0),
+    currency         char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    activation       text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),
+    trigger_description text NULL,
+    sort_order       integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (min_weeks IS NULL OR max_weeks IS NULL OR max_weeks >= min_weeks),
+    CHECK (activation <> 'on_trigger' OR (trigger_description IS NOT NULL AND length(btrim(trigger_description)) > 0))
+);
+CREATE INDEX ON quote_phases (organization_id, quote_version_id);
+COMMENT ON TABLE quote_phases IS 'Fases de una versión de propuesta de proyecto (quotes.kind = project): duración, horas, monto y activación. El total de la versión es la suma de sus fases.';
+
+CREATE TABLE quote_phase_items (
+    id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id  uuid NOT NULL REFERENCES organizations(id),
+    quote_phase_id   uuid NOT NULL REFERENCES quote_phases(id) ON DELETE CASCADE,
+    component        text NOT NULL,
+    activities       text NOT NULL,
+    hours            numeric(8,2) NULL CHECK (hours >= 0),
+    sort_order       integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_phase_items (organization_id, quote_phase_id);
+COMMENT ON TABLE quote_phase_items IS 'Alcance detallado de una fase: componente, actividades y horas.';
+
+CREATE TABLE proposal_clauses (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id uuid NOT NULL REFERENCES organizations(id),
+    kind            text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    title           text NULL,
+    body            text NOT NULL,
+    tags            text[] NOT NULL DEFAULT '{}',
+    is_active       boolean NOT NULL DEFAULT true,
+    sort_order      integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON proposal_clauses (organization_id, kind);
+COMMENT ON TABLE proposal_clauses IS 'Biblioteca editable de condiciones de propuestas (incluye, no incluye, supuestos, aclaraciones, condiciones). Editarla no cambia propuestas ya creadas (RN-SAL-015).';
+
+CREATE TABLE quote_clauses (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id   uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    proposal_clause_id uuid NULL REFERENCES proposal_clauses(id) ON DELETE SET NULL,   -- solo rastro del origen; es una copia, no una referencia viva
+    kind               text NOT NULL CHECK (kind IN ('includes','excludes','assumption','clarification','condition')),
+    body               text NOT NULL,
+    sort_order         integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON quote_clauses (organization_id, quote_version_id);
+COMMENT ON TABLE quote_clauses IS 'Condiciones copiadas a una versión de propuesta (RN-SAL-015): inmutables aunque la biblioteca cambie o se borre.';
+
+CREATE TABLE quote_scenarios (
+    id                          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id             uuid NOT NULL REFERENCES organizations(id),
+    quote_version_id            uuid NOT NULL REFERENCES quote_versions(id) ON DELETE CASCADE,
+    name                        text NOT NULL,
+    mechanism                   text NULL,   -- criterio con el que elige el cliente (p. ej. cuánta pérdida de datos tolera)
+    service_amount_minor        bigint NOT NULL DEFAULT 0 CHECK (service_amount_minor >= 0),
+    currency                    char(3) NOT NULL CHECK (currency IN ('PEN','USD')),
+    provider_estimate_min_minor bigint NULL CHECK (provider_estimate_min_minor >= 0),   -- consumo estimado de nube: lo factura el proveedor, no suma al total
+    provider_estimate_max_minor bigint NULL CHECK (provider_estimate_max_minor >= 0),
+    provider_currency           char(3) NULL CHECK (provider_currency ~ '^[A-Z]{3}$'),
+    provider_period             text NULL CHECK (provider_period IN ('monthly','one_time')),
+    note                        text NULL,
+    is_recommended              boolean NOT NULL DEFAULT false,
+    sort_order                  integer NOT NULL DEFAULT 0,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (provider_estimate_min_minor IS NULL OR provider_estimate_max_minor IS NULL OR provider_estimate_min_minor <= provider_estimate_max_minor)
+);
+CREATE INDEX ON quote_scenarios (organization_id, quote_version_id);
+CREATE UNIQUE INDEX ON quote_scenarios (quote_version_id) WHERE is_recommended;
+COMMENT ON TABLE quote_scenarios IS 'Escenarios a elegir de una versión de propuesta de proyecto; informan al cliente y no suman al total (el consumo del proveedor lo factura el proveedor).';
+ALTER TABLE quotes ADD COLUMN accepted_scenario_id uuid NULL REFERENCES quote_scenarios(id);   -- escenario elegido al aceptar (RN-SAL-014)
 
 -- ===== Módulo Contracts (CTR) =====
 
@@ -3261,12 +3365,49 @@ CREATE TABLE work_projects (
     starts_on         date NULL,
     due_on            date NULL,
     hours_budget    numeric(8,2) NULL CHECK (hours_budget >= 0),
+    quote_id          uuid NULL REFERENCES quotes(id),   -- propuesta de proyecto de la que nace (RN-SAL-014)
+    golive_support_until date NULL,   -- fin del soporte tras la salida en vivo (RN-WRK-004)
+    support_days_per_phase integer NULL CHECK (support_days_per_phase >= 0),   -- RN-WRK-004: días de soporte por fase aceptada (copiados de la propuesta)
+    golive_support_months  integer NULL CHECK (golive_support_months >= 0),   -- RN-WRK-004: meses de soporte tras la salida en vivo
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
     UNIQUE (organization_id, code)
 );
 COMMENT ON TABLE work_projects IS 'Proyectos internos (migraciones, regularizaciones, implementaciones) que agrupan tareas.';
+CREATE UNIQUE INDEX work_projects_quote_uq ON work_projects (quote_id) WHERE quote_id IS NOT NULL;
+
+CREATE TABLE work_milestones (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    work_project_id    uuid NOT NULL REFERENCES work_projects(id) ON DELETE CASCADE,
+    quote_phase_id     uuid NULL REFERENCES quote_phases(id),
+    name               text NOT NULL,
+    sort_order         integer NOT NULL DEFAULT 0,
+    activation         text NOT NULL DEFAULT 'always' CHECK (activation IN ('always','on_trigger','optional')),
+    status             text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','active','delivered','accepted','skipped')),
+    hours_budget       numeric(8,2) NULL CHECK (hours_budget >= 0),
+    amount_minor       bigint NOT NULL DEFAULT 0 CHECK (amount_minor >= 0),
+    currency           char(3) NULL CHECK (currency IN ('PEN','USD')),
+    activated_at       timestamptz NULL,
+    activation_reason  text NULL,
+    delivered_at       timestamptz NULL,
+    accepted_at        timestamptz NULL,
+    acceptance_file_id uuid NULL REFERENCES files(id),
+    invoice_id         uuid NULL REFERENCES invoices(id),
+    support_until      date NULL,
+    skipped_reason     text NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (status NOT IN ('active','delivered','accepted') OR activation = 'always' OR (activation_reason IS NOT NULL AND length(btrim(activation_reason)) > 0)),
+    CHECK (status <> 'accepted' OR acceptance_file_id IS NOT NULL),
+    CHECK (status <> 'skipped' OR (skipped_reason IS NOT NULL AND length(btrim(skipped_reason)) > 0))
+);
+CREATE INDEX work_milestones_project_idx ON work_milestones (organization_id, work_project_id, sort_order);
+CREATE UNIQUE INDEX work_milestones_phase_uq ON work_milestones (work_project_id, quote_phase_id) WHERE quote_phase_id IS NOT NULL;
+CREATE UNIQUE INDEX work_milestones_invoice_uq ON work_milestones (invoice_id) WHERE invoice_id IS NOT NULL;
+COMMENT ON TABLE work_milestones IS 'Hitos de un proyecto a medida, uno por fase de la propuesta: activación, entrega, acta, factura y fin del soporte de la fase (docs/00 §30).';
 
 CREATE TABLE problems (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -4260,6 +4401,27 @@ CREATE TABLE site_template_installs (
 CREATE UNIQUE INDEX site_template_installs_idem_uq ON site_template_installs (organization_id, idempotency_key) WHERE idempotency_key IS NOT NULL;
 CREATE INDEX site_template_installs_brand_idx ON site_template_installs (organization_id, brand_id, status);
 COMMENT ON TABLE site_template_installs IS 'Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación; al publicar fija la URL del sitio (renderizado por NubeConecta, sin WordPress).';
+
+-- Bloques de código de terceros del sitio comercial del inquilino (WebConnector, «Mi sitio»):
+-- analítica, píxel, chat, verificación de dominio o CSS puntual. Se emiten tal cual (un píxel
+-- no se puede sanear) y se inyectan SOLO en el sitio público publicado, nunca en el portal, el
+-- carrito ni el panel (docs/00 §25, regla de no cargar scripts de terceros en el panel/portal).
+CREATE TABLE site_code_blocks (
+    id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id          uuid NOT NULL REFERENCES organizations(id),
+    site_template_install_id uuid NOT NULL REFERENCES site_template_installs(id) ON DELETE CASCADE,
+    name                     text NOT NULL,
+    kind                     text NOT NULL CHECK (kind IN ('javascript','css')),
+    placement                text NOT NULL CHECK (placement IN ('head','body_end')),
+    position                 integer NOT NULL DEFAULT 0,
+    code                     text NOT NULL,
+    is_active                boolean NOT NULL DEFAULT true,
+    version                  integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX site_code_blocks_render_idx ON site_code_blocks (organization_id, site_template_install_id, is_active, placement, position);
+COMMENT ON TABLE site_code_blocks IS 'Bloques de código de terceros (analítica, píxel, chat, CSS) inyectados solo en el sitio público publicado del inquilino.';
 
 -- Macros de respuesta del Soporte (M-HLP): respuestas enlatadas que el agente inserta al
 -- responder un ticket; texto reutilizable por organización, con categoría opcional y orden.
@@ -5281,6 +5443,8 @@ CREATE TABLE tenant_accounts (
     operator_service_id        uuid NULL REFERENCES services(id),
     data_export_file_id        uuid NULL REFERENCES files(id),
     data_purge_after           date NULL,
+    data_purged_at             timestamptz NULL,
+    cancel_at                  timestamptz NULL,
     version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL,
@@ -5423,6 +5587,57 @@ CREATE INDEX tenant_signups_org_status_created_idx ON tenant_signups (organizati
 CREATE INDEX tenant_signups_org_email_idx ON tenant_signups (organization_id, lower(contact_email));
 CREATE UNIQUE INDEX tenant_domains_hostname_live ON tenant_domains (hostname) WHERE status <> 'removed';
 CREATE INDEX tenant_lifecycle_events_org_acct_created_idx ON tenant_lifecycle_events (organization_id, tenant_account_id, created_at DESC);
+
+-- =====================================================================
+-- Migración desde otros sistemas de hosting (AUT, docs/00 §28; máquina 35)
+-- organization_id = organización que RECIBE los datos; la migración se crea y
+-- ejecuta dentro del contexto de esa organización (el operador entra al inquilino
+-- por impersonación), de modo que no hay escrituras cruzadas entre organizaciones.
+-- =====================================================================
+
+CREATE TABLE external_migrations (
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id      uuid NOT NULL REFERENCES organizations(id),
+    tenant_account_id    uuid NULL REFERENCES tenant_accounts(id),          -- traza del inquilino cuando lo migra el operador; null si el inquilino migra lo suyo
+    source_system        text NOT NULL CHECK (source_system IN ('whmcs','blesta','boxbilling','hostbill','clientexec','whm','custom_api','csv')),
+    source_kind          text NOT NULL CHECK (source_kind IN ('database_dump','api','csv_bundle')),
+    source_version       text NULL,
+    file_id              uuid NULL REFERENCES files(id),                    -- volcado o paquete CSV subido
+    credentials_secret_id uuid NULL REFERENCES secrets(id),                 -- credenciales de solo lectura en la Bóveda (origen por API)
+    entities             jsonb NOT NULL DEFAULT '[]',                       -- subconjunto de customers/contacts/products/services/domains/invoices/payments/tickets
+    mapping              jsonb NOT NULL DEFAULT '{}',                       -- mapeo de productos, estados y monedas
+    counts               jsonb NOT NULL DEFAULT '{}',                       -- conteos por entidad del análisis
+    status               text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','analyzing','mapped','dry_run_ready','importing','completed','failed','cancelled')),
+    report_file_id       uuid NULL REFERENCES files(id),                    -- reporte de simulación o final
+    error_message        text NULL,
+    started_at           timestamptz NULL,
+    finished_at          timestamptz NULL,
+    version              integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (source_kind <> 'api' OR credentials_secret_id IS NOT NULL),      -- origen por API exige credenciales
+    CHECK (source_kind = 'api' OR file_id IS NOT NULL)                      -- volcado/CSV exige archivo
+);
+CREATE INDEX ON external_migrations (organization_id, status, created_at DESC);
+COMMENT ON TABLE external_migrations IS 'Migración desde WHMCS, Blesta, BoxBilling, HostBill, Clientexec, una API a medida o CSV: análisis, mapeo, simulación, importación reanudable y reporte (máquina 35).';
+
+CREATE TABLE external_migration_items (
+    id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id      uuid NOT NULL REFERENCES organizations(id),
+    external_migration_id uuid NOT NULL REFERENCES external_migrations(id) ON DELETE CASCADE,
+    entity               text NOT NULL CHECK (entity IN ('customers','contacts','products','services','domains','invoices','payments','tickets')),
+    external_id          text NOT NULL,                                     -- id del registro en el sistema de origen
+    target_table         text NULL,                                        -- tabla de destino cuando se importa
+    target_id            uuid NULL,                                         -- id nuevo en el destino
+    status               text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','imported','skipped','error')),
+    error_message        text NULL,
+    payload_sha256       char(64) NULL,                                     -- huella del registro de origen; permite reimportar sin duplicar
+    version              integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    UNIQUE (external_migration_id, entity, external_id)                     -- cada registro de origen una sola vez (RN-AUT-021: idempotencia)
+);
+CREATE INDEX ON external_migration_items (organization_id, external_migration_id, status);
 
 -- =====================================================================
 -- Tablas solo de inserción: bloqueo por trigger (también para el dueño)

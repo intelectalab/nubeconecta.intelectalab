@@ -19,6 +19,8 @@ const TareasView = lazy(() => import('../views/pages/TareasView'));
 const CrmView = lazy(() => import('../views/pages/CrmView'));
 const SolicitudesView = lazy(() => import('../views/pages/SolicitudesView'));
 const CotizacionesView = lazy(() => import('../views/pages/CotizacionesView'));
+const ProyectosView = lazy(() => import('../views/pages/ProyectosView'));
+const BibliotecaCondicionesView = lazy(() => import('../views/pages/BibliotecaCondicionesView'));
 const ContratosView = lazy(() => import('../views/pages/ContratosView'));
 const CatalogoView = lazy(() => import('../views/pages/CatalogoView'));
 const CobranzaView = lazy(() => import('../views/pages/CobranzaView'));
@@ -47,11 +49,15 @@ const MiSuscripcionView = lazy(() => import('../views/pages/MiSuscripcionView'))
 const MiSoporteView = lazy(() => import('../views/pages/MiSoporteView'));
 const MiDominiosView = lazy(() => import('../views/pages/MiDominiosView'));
 const AjustesView = lazy(() => import('../views/pages/AjustesView'));
+const IdentidadFiscalView = lazy(() => import('../views/pages/IdentidadFiscalView'));
+const MigracionesView = lazy(() => import('../views/pages/MigracionesView'));
 const AparienciaView = lazy(() => import('../views/pages/AparienciaView'));
 const AccesoPortalView = lazy(() => import('../views/pages/AccesoPortalView'));
 const PlantillasView = lazy(() => import('../views/pages/PlantillasView'));
 const SeguridadView = lazy(() => import('../views/pages/SeguridadView'));
 const RolesView = lazy(() => import('../views/pages/RolesView'));
+const TokensApiView = lazy(() => import('../views/pages/TokensApiView'));
+const WebhooksView = lazy(() => import('../views/pages/WebhooksView'));
 const ActividadView = lazy(() => import('../views/pages/ActividadView'));
 
 /** Props uniformes que recibe toda vista. */
@@ -84,6 +90,8 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   crm: CrmView,
   solicitudes: SolicitudesView,
   cotizaciones: CotizacionesView,
+  proyectos: ProyectosView,
+  'biblioteca-condiciones': BibliotecaCondicionesView,
   contratos: ContratosView,
   catalogo: CatalogoView,
   cobranza: CobranzaView,
@@ -113,10 +121,14 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   'mi-soporte': MiSoporteView,
   'mi-dominios': MiDominiosView,
   ajustes: AjustesView,
+  identidad: IdentidadFiscalView,
+  migraciones: MigracionesView,
   apariencia: AparienciaView,
   'acceso-portal': AccesoPortalView,
   plantillas: PlantillasView,
   seguridad: SeguridadView,
   roles: RolesView,
+  'tokens-api': TokensApiView,
+  webhooks: WebhooksView,
   actividad: ActividadView,
 };

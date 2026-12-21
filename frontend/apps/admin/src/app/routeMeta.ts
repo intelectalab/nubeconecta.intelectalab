@@ -5,13 +5,13 @@
  */
 export type RouteId =
   | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
-  | 'crm' | 'solicitudes' | 'cotizaciones' | 'contratos' | 'catalogo'
+  | 'crm' | 'solicitudes' | 'cotizaciones' | 'proyectos' | 'biblioteca-condiciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
-  | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'actividad';
+  | 'identidad' | 'migraciones' | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -43,6 +43,8 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   crm: { t: 'Embudo de ventas', g: 'Comercial', ic: 'funnel' },
   solicitudes: { t: 'Solicitudes web', g: 'Comercial', ic: 'inbox' },
   cotizaciones: { t: 'Cotizaciones', g: 'Comercial', ic: 'receipt' },
+  proyectos: { t: 'Proyectos a medida', g: 'Comercial', ic: 'layers' },
+  'biblioteca-condiciones': { t: 'Biblioteca de condiciones', g: 'Comercial', ic: 'contract' },
   contratos: { t: 'Contratos', g: 'Comercial', ic: 'contract' },
   catalogo: { t: 'Catálogo de productos', g: 'Comercial', ic: 'tag' },
   cobranza: { t: 'Bandeja de cobranza', g: 'Finanzas', ic: 'wallet' },
@@ -66,17 +68,21 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   respaldos: { t: 'Respaldos', g: 'Infraestructura', ic: 'restore' },
   wp: { t: 'Tu web', g: 'Web', ic: 'browser' },
   'mi-sitio': { t: 'Mi sitio', g: 'Web', ic: 'globe' },
-  plataforma: { t: 'Tenants', g: 'Operación', ic: 'building' },
-  tenant: { t: 'Ficha del tenant', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
+  plataforma: { t: 'Cuentas de la plataforma', g: 'Operación', ic: 'building' },
+  tenant: { t: 'Ficha de la cuenta', g: 'Operación', ic: 'building', parent: 'plataforma', hidden: true },
   'mi-suscripcion': { t: 'Mi suscripción', g: 'Plataforma', ic: 'wallet' },
   'mi-soporte': { t: 'Soporte NubeConecta', g: 'Plataforma', ic: 'msg' },
   'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
+  identidad: { t: 'Datos fiscales y de cobro', g: 'Configuración', ic: 'building' },
+  migraciones: { t: 'Migración desde otros sistemas', g: 'Configuración', ic: 'file' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },
   plantillas: { t: 'Plantillas de correo', g: 'Configuración', ic: 'mail' },
   seguridad: { t: 'Seguridad', g: 'Configuración', ic: 'lock' },
   roles: { t: 'Usuarios y roles', g: 'Configuración', ic: 'users' },
+  'tokens-api': { t: 'Tokens de API', g: 'Configuración', ic: 'key' },
+  webhooks: { t: 'Webhooks salientes', g: 'Configuración', ic: 'activity' },
   actividad: { t: 'Actividad del sistema', g: 'Configuración', ic: 'activity' },
 };
 
@@ -87,9 +93,9 @@ export const isRouteId = (r: string): r is RouteId => Object.prototype.hasOwnPro
  * Permiso de vista (x-permission del backend) que exige cada ruta para salir en el
  * menú y en el buscador, y para poder navegar a ella. Es solo ocultamiento: el
  * backend aplica el permiso en cada acción (policy) y el aislamiento por
- * organización por debajo (CLAUDE.md regla 4). Las rutas sin entrada (Inicio y Mi
- * suscripción) no exigen permiso propio: Inicio es común a todo el personal y Mi
- * suscripción se controla por tipo de organización (abajo). Los códigos salen de
+ * organización por debajo (CLAUDE.md regla 4). La ruta sin permiso propio (Inicio)
+ * es común a todo el personal; las rutas del inquilino (Mi suscripción, etc.) exigen
+ * su permiso Y además se filtran por tipo de organización (abajo). Los códigos salen de
  * database/seeds/permissions.json; el seeder los expande desde los comodines del
  * rol, así que la comprobación es por igualdad exacta contra /me.permissions.
  */
@@ -105,6 +111,8 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   crm: 'sales.lead.view',
   solicitudes: 'web_connector.form_submission.view',
   cotizaciones: 'sales.quote.view',
+  proyectos: 'sales.quote.view',
+  'biblioteca-condiciones': 'sales.proposal_clause.view',
   contratos: 'contracts.contract.view',
   catalogo: 'catalog.product.view',
   cobranza: 'billing.dunning_event.view',
@@ -130,14 +138,19 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   'mi-sitio': 'web_connector.my_site.view',
   plataforma: 'tenancy.tenant.view',
   tenant: 'tenancy.tenant.view',
+  'mi-suscripcion': 'billing.invoice.view',
   'mi-soporte': 'tenancy.tenant_support_ticket.view',
   'mi-dominios': 'tenancy.tenant_domain.view',
+  identidad: 'brands.legal_entity.view',
+  migraciones: 'automation.external_migration.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
   'acceso-portal': 'settings.setting.view',
   plantillas: 'automation.notification_template.view',
   seguridad: 'identity.security_policy.view',
   roles: 'identity.role.view',
+  'tokens-api': 'identity.api_token.view',
+  webhooks: 'automation.webhook_endpoint.view',
   actividad: 'identity.audit_event.view',
 };
 
@@ -147,10 +160,14 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
  */
 export const ROUTE_FEATURE: Partial<Record<RouteId, string>> = {
   boveda: 'vault',
+  proyectos: 'custom_projects',
   wp: 'wordpress_connector',
   'mi-sitio': 'site_templates',
   'mi-dominios': 'custom_portal_domain',
   kpi: 'kpi_dashboard',
+  'biblioteca-condiciones': 'custom_projects',
+  'tokens-api': 'api_access',
+  webhooks: 'outbound_webhooks',
 };
 
 /** Rutas exclusivas del operador (consola de inquilinos): no se muestran a un inquilino. */
@@ -160,23 +177,36 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
 /**
  * Módulos de venta e infraestructura de hosting que el operador NO usa: NubeConecta
  * vende solo la suscripción SaaS, no productos de hosting (docs/00 §28; el hosting
- * propio de AlojamientoPlus es externo). Son el negocio de cada inquilino, no del
- * operador, así que se le ocultan a la organización operadora. El inquilino sigue
- * viéndolos (menú completo del prototipo). El operador gestiona a sus inquilinos en
- * "Cuentas de la plataforma" (su único módulo de clientes), y conserva Servicios,
- * Facturas/Cobranza, Catálogo, Tickets, Monitoreo, Servicios externos, Bóveda y
- * Configuración para cobrarles y atenderlos. "Clientes" (de hosting) es de cada inquilino.
+ * propio de cada marca es el negocio de su inquilino, no del operador). Se le ocultan
+ * a la organización operadora; el inquilino sigue viéndolos (menú completo del prototipo).
+ * El operador gestiona a sus inquilinos en "Cuentas de la plataforma" (su único módulo
+ * de clientes) y conserva Facturas/Cobranza, Tickets, Monitoreo, Servicios externos,
+ * Bóveda y Configuración para cobrarles y atenderlos. Sus planes vendibles viven en
+ * "Cuentas de la plataforma" (saas_plans), no en el Catálogo de hosting.
  */
 export const OPERATOR_HIDDEN = new Set<RouteId>([
   'clientes', 'cliente',
   'dominios', 'pedidos',
-  // El operador vende la suscripción SaaS, así que conserva el grupo Comercial
-  // (CRM, Solicitudes, Cotizaciones, Contratos). Dominios y el resto de hosting sí se ocultan.
+  // El operador vende la suscripción SaaS (sus planes viven en "Cuentas de la plataforma",
+  // no en el Catálogo). Conserva el grupo Comercial (CRM, Solicitudes, Cotizaciones,
+  // Contratos) para vender la suscripción; el resto del negocio de hosting —Servicios
+  // aprovisionados y Catálogo de productos— se le oculta.
+  'servicios', 'catalogo',
+  // Proyectos a medida y su biblioteca de condiciones son para que el INQUILINO venda a sus
+  // clientes (función custom_projects): el operador no las usa, se ocultan.
+  'proyectos', 'biblioteca-condiciones',
   'infra', 'proveedores', 'cloud', 'correo', 'respaldos',
-  'reclamos', 'privacidad',
+  // Libro de Reclamaciones: obligación B2C frente a consumidores; el operador vende SaaS B2B,
+  // así que se le oculta. ARCO (Datos personales) NO se oculta: el operador también trata
+  // datos personales de los contactos de sus inquilinos (Ley 29733) y debe poder atender
+  // sus solicitudes de derechos.
+  'reclamos',
   'wp', 'blog',
   // El operador no tiene clientes de portal (eso es de cada inquilino): oculta el diseño del login del portal.
   'acceso-portal',
+  // La migración desde otros sistemas trae clientes/servicios/dominios/facturas de hosting:
+  // es para el inquilino que llega de otro panel, no para el operador SaaS.
+  'migraciones',
 ]);
 
 /**

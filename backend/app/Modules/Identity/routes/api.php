@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Http\Controllers\Admin\ApiTokenController;
 use App\Modules\Identity\Http\Controllers\Admin\AuditEventController;
 use App\Modules\Identity\Http\Controllers\Admin\PermissionController;
 use App\Modules\Identity\Http\Controllers\Admin\RoleController;
@@ -78,4 +79,10 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('permissions/matrix', [PermissionController::class, 'matrix'])->middleware('permission:identity.permission.view')->name('permissions.matrix');
 
     Route::get('audit-events', [AuditEventController::class, 'index'])->middleware('permission:identity.audit_event.view')->name('audit-events.index');
+
+    // Tokens de la API pública (M-IDN §10): función del plan api_access. El operador la tiene.
+    Route::get('api-tokens', [ApiTokenController::class, 'index'])->middleware(['permission:identity.api_token.view', 'feature:api_access'])->name('api-tokens.index');
+    Route::post('api-tokens', [ApiTokenController::class, 'store'])->middleware(['permission:identity.api_token.create', 'feature:api_access'])->name('api-tokens.store');
+    Route::get('api-tokens/{id}', [ApiTokenController::class, 'show'])->whereNumber('id')->middleware(['permission:identity.api_token.view', 'feature:api_access'])->name('api-tokens.show');
+    Route::delete('api-tokens/{id}', [ApiTokenController::class, 'destroy'])->whereNumber('id')->middleware(['permission:identity.api_token.delete', 'feature:api_access'])->name('api-tokens.destroy');
 });

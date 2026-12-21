@@ -55,10 +55,10 @@ final class TenancyTest extends IdentityTestCase
         $this->assertNotEmpty($res->json('meta.temporary_password'));
         // El alta por el operador también envía la invitación al panel al nuevo admin.
         Mail::assertQueued(PanelInvitationMail::class, fn (PanelInvitationMail $m) => $m->hasTo('adminb@hostingb.test'));
-        $this->assertDatabaseHas('organizations', ['id' => $tenantId, 'is_operator' => false, 'saas_plan_id' => $plan['id'], 'saas_status' => 'active']);
+        $this->assertDatabaseHas('organizations', ['id' => $tenantId, 'is_operator' => false, 'saas_plan_id' => $plan['id'], 'saas_status' => 'trial']);
         // Convergencia W0: el alta manual también crea la cuenta canónica (tenant_accounts).
         $operatorId = (string) Organization::query()->where('is_operator', true)->value('id');
-        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tenantId, 'organization_id' => $operatorId, 'saas_plan_id' => $plan['id'], 'status' => 'active']);
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tenantId, 'organization_id' => $operatorId, 'saas_plan_id' => $plan['id'], 'status' => 'trial']);
         $this->assertDatabaseHas('users', ['id' => $adminId, 'organization_id' => $tenantId, 'type' => 'staff']);
         // El inquilino tiene sus propios roles de sistema sembrados.
         $this->assertDatabaseHas('roles', ['organization_id' => $tenantId, 'code' => 'admin', 'is_system' => true]);
@@ -87,6 +87,27 @@ final class TenancyTest extends IdentityTestCase
             'code' => 'full', 'name' => 'Full', 'price_minor' => 49900, 'currency' => 'PEN',
             'features' => ['site_templates'],
         ])->assertOk()->assertJsonPath('data.features', ['site_templates']);
+    }
+
+    public function test_unimplemented_features_cannot_be_sold_in_a_plan(): void
+    {
+        $this->actingAs($this->operatorSuperadmin);
+
+        // Una función reservada pero sin implementar (vapor) no se puede asignar a un plan.
+        $this->postJson('/api/v1/admin/tenancy/plans', [
+            'code' => 'vapor', 'name' => 'Vapor', 'price_minor' => 100, 'currency' => 'PEN',
+            'features' => ['site_templates', 'ai_assistant'],
+        ])->assertStatus(422);
+
+        // Pero un plan que YA la tuviera (legado) se sigue pudiendo editar sin perderla.
+        $plan = \App\Modules\Tenancy\Models\SaasPlan::query()->create([
+            'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 100, 'currency' => 'PEN',
+            'features' => ['site_templates', 'ai_assistant'], 'status' => 'active',
+        ]);
+        $this->patchJson("/api/v1/admin/tenancy/plans/{$plan->id}", [
+            'code' => 'legacy', 'name' => 'Legacy', 'price_minor' => 200, 'currency' => 'PEN',
+            'features' => ['site_templates', 'ai_assistant'],
+        ])->assertOk();
     }
 
     public function test_tenant_onboarding_creates_brand_and_installs_chosen_template(): void
@@ -166,10 +187,13 @@ final class TenancyTest extends IdentityTestCase
 
     public function test_operator_can_suspend_and_reactivate_a_tenant(): void
     {
-        [$admin] = $this->provisionTenant('hosting-e', 'admine@hostinge.test');
+        [$admin] = $this->provisionTenantWithPlan('hosting-e', 'admine@hostinge.test');
         $tenantId = $admin->organization_id;
+        // El contrato solo permite suspender desde mora (docs/03 §32).
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tenantId)
+            ->update(['status' => 'past_due', 'activated_at' => now(), 'past_due_since' => now()]);
 
-        $this->actingAs($this->operatorSuperadmin);
+        $this->loginWithMfa($this->operatorSuperadmin);
         $this->postJson("/api/v1/admin/tenancy/tenants/{$tenantId}/suspend")->assertOk();
         $this->assertDatabaseHas('organizations', ['id' => $tenantId, 'status' => 'suspended', 'saas_status' => 'suspended']);
 
@@ -245,6 +269,8 @@ final class TenancyTest extends IdentityTestCase
 
         [$admin] = $this->provisionTenant('hosting-exp', 'adminexp@hostingexp.test');
         $tid = $admin->organization_id;
+        // Cuenta ya activa (pagó): el vencimiento de una PRUEBA va por trial_ends_at (RN-TEN-008).
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->update(['status' => 'active', 'activated_at' => now()->subMonth()]);
         // Venció ayer.
         DB::table('organizations')->where('id', $tid)->update([
             'saas_renewal_date' => now()->subDay()->toDateString(), 'saas_status' => 'active', 'status' => 'active',
@@ -284,20 +310,23 @@ final class TenancyTest extends IdentityTestCase
             'admin_name' => 'Admin', 'admin_email' => 'admin@sync.test',
         ])->assertCreated()->json('data.id');
 
-        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'saas_plan_id' => $planA['id'], 'status' => 'active']);
-        $this->assertDatabaseHas('tenant_lifecycle_events', ['to_status' => 'active', 'from_status' => null]);
+        $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'saas_plan_id' => $planA['id'], 'status' => 'trial']);
+        $this->assertDatabaseHas('tenant_lifecycle_events', ['to_status' => 'trial', 'from_status' => null]);
 
         // Cambiar plan → se refleja en la cuenta canónica (no solo en el espejo).
         $this->patchJson("/api/v1/admin/tenancy/tenants/{$tid}/plan", ['saas_plan_id' => $planB['id']])->assertOk();
         $this->assertDatabaseHas('tenant_accounts', ['tenant_organization_id' => $tid, 'saas_plan_id' => $planB['id']]);
         $this->assertDatabaseHas('organizations', ['id' => $tid, 'saas_plan_id' => $planB['id']]);
 
-        // Suspender → cuenta a 'suspended' con timestamp y evento de ciclo.
+        // Activar (trial → active) y, tras caer en mora, suspender → 'suspended' con timestamp y evento.
+        $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/activate")->assertOk()->assertJsonPath('data.saas_status', 'active');
+        DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->update(['status' => 'past_due', 'past_due_since' => now()]);
+        $this->loginWithMfa($this->operatorSuperadmin);
         $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/suspend")->assertOk();
         $account = DB::table('tenant_accounts')->where('tenant_organization_id', $tid)->first();
         $this->assertSame('suspended', $account->status);
         $this->assertNotNull($account->suspended_at);
-        $this->assertDatabaseHas('tenant_lifecycle_events', ['tenant_account_id' => $account->id, 'from_status' => 'active', 'to_status' => 'suspended']);
+        $this->assertDatabaseHas('tenant_lifecycle_events', ['tenant_account_id' => $account->id, 'from_status' => 'past_due', 'to_status' => 'suspended']);
 
         // Reactivar → vuelve a 'active'.
         $this->postJson("/api/v1/admin/tenancy/tenants/{$tid}/reactivate")->assertOk()->assertJsonPath('data.saas_status', 'active');
@@ -355,5 +384,24 @@ final class TenancyTest extends IdentityTestCase
         $this->app->forgetScopedInstances();
 
         return [$result['admin'], $result['temporary_password']];
+    }
+
+    private function loginWithMfa(User $user): void
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertOk();
+        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'totp', 'code' => Totp::code($user->mfa_secret)])->assertOk();
+    }
+
+    /** Como provisionTenant, pero con un plan activo para que exista la cuenta canónica. */
+    private function provisionTenantWithPlan(string $slug, string $email): array
+    {
+        app(CurrentOrganization::class)->set(Organization::query()->where('is_operator', true)->value('id'));
+        SaasPlan::query()->create(['code' => 'p-'.$slug, 'name' => 'P', 'price_minor' => 1000, 'currency' => 'PEN', 'status' => 'active']);
+        app(CurrentOrganization::class)->set(null);
+        $this->app->forgetScopedInstances();
+
+        return $this->provisionTenant($slug, $email);
     }
 }

@@ -24,7 +24,8 @@ final class CostAllocationService
         return [
             'cost_id' => [$req, 'uuid', Rule::exists('costs', 'id')->where('organization_id', $org)],
             'service_id' => [$req, 'uuid', Rule::exists('services', 'id')->where('organization_id', $org)],
-            'saas_instance_id' => ['sometimes', 'nullable', 'uuid'], 'share_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'saas_instance_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('saas_instances', 'id')->where('organization_id', $org)],
+            'share_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
             'amount_minor' => [$req, 'integer', 'min:0'], 'cost_currency' => [$req, 'regex:/^[A-Z]{3}$/'], 'basis' => ['sometimes', 'array'],
         ];
     }

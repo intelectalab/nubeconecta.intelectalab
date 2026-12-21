@@ -18,6 +18,7 @@ use Database\Seeders\TenancyBillingSeeder;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Billing\SalesFlowTestCase;
 
 /**
@@ -190,6 +191,82 @@ final class TenantBillingTest extends SalesFlowTestCase
         $res = $this->postJson('/api/v1/admin/my-subscription/pay', [])->assertCreated()->json('data');
         $this->assertStringStartsWith('https://sandbox.mercadopago.com.pe/', $res['redirect_url']);
         $this->assertSame(1, DB::table('payment_checkouts')->count());
+    }
+
+    public function test_tenant_can_download_its_subscription_invoice_document(): void
+    {
+        [$account, $admin] = $this->makeTenant('hosting-doc', 'admindoc@hostingdoc.test', 'basico', 'monthly');
+        app(CurrentOrganization::class)->set($this->operatorId);
+        $invoice = app(TenantBillingService::class)->subscribe($account->refresh())['invoice'];
+
+        $this->actAs($admin);
+        // HTML imprimible por defecto.
+        $html = $this->get("/api/v1/admin/my-subscription/invoices/{$invoice->id}/document");
+        $html->assertOk();
+        $this->assertStringContainsString('text/html', (string) $html->headers->get('Content-Type'));
+        $html->assertSee($invoice->fullNumber());
+
+        // PDF con ?format=pdf.
+        $pdf = $this->get("/api/v1/admin/my-subscription/invoices/{$invoice->id}/document?format=pdf");
+        $pdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('Content-Type'));
+    }
+
+    public function test_tenant_cannot_download_another_tenants_invoice(): void
+    {
+        [$accountA] = $this->makeTenant('hosting-da', 'da@hostingda.test', 'basico', 'monthly');
+        [$accountB, $adminB] = $this->makeTenant('hosting-db', 'db@hostingdb.test', 'pro', 'annual');
+
+        app(CurrentOrganization::class)->set($this->operatorId);
+        $invA = app(TenantBillingService::class)->subscribe($accountA->refresh())['invoice'];
+        app(CurrentOrganization::class)->set($this->operatorId);
+        app(TenantBillingService::class)->subscribe($accountB->refresh());
+
+        // B intenta bajar la factura de A → 404 (acotada a su propio operator_customer_id).
+        $this->actAs($adminB);
+        $this->get("/api/v1/admin/my-subscription/invoices/{$invA->id}/document")->assertNotFound();
+    }
+
+    public function test_tenant_can_change_its_own_plan(): void
+    {
+        [$account, $admin] = $this->makeTenant('hosting-cp', 'cp@hostingcp.test', 'basico', 'monthly');
+        $pro = SaasPlan::query()->where('code', 'pro')->firstOrFail();
+
+        $this->actAs($admin);
+        $this->patchJson('/api/v1/admin/tenancy/my-subscription', ['saas_plan_id' => $pro->id])
+            ->assertOk()->assertJsonPath('data.saas_plan_id', $pro->id);
+        $this->assertDatabaseHas('tenant_accounts', ['id' => $account->id, 'saas_plan_id' => $pro->id]);
+        $this->assertDatabaseHas('organizations', ['id' => $account->tenant_organization_id, 'saas_plan_id' => $pro->id]);
+
+        // La operadora (su superadmin) no es un inquilino → 404.
+        $this->actAs($this->operatorSuperadmin);
+        $this->patchJson('/api/v1/admin/tenancy/my-subscription', ['saas_plan_id' => $pro->id])->assertNotFound();
+    }
+
+    public function test_tenant_schedules_cancellation_at_period_end_and_the_job_applies_it(): void
+    {
+        Storage::fake('local'); // la exportación del offboarding corre al cancelar
+        [$account, $admin] = $this->makeTenant('hosting-cx', 'cx@hostingcx.test', 'basico', 'monthly');
+        DB::table('tenant_accounts')->where('id', $account->id)->update(['status' => 'active', 'activated_at' => now()]);
+        DB::table('organizations')->where('id', $account->tenant_organization_id)
+            ->update(['saas_renewal_date' => now()->addDays(10)->toDateString(), 'saas_status' => 'active']);
+
+        $this->actAs($admin);
+        $res = $this->postJson('/api/v1/admin/tenancy/my-subscription/cancel', ['reason' => 'Ya no lo necesito'])->assertOk()->json('data');
+        $this->assertSame('active', $res['status']);        // no cancela ahora mismo
+        $this->assertNotNull($res['cancel_at']);
+        $this->assertSame('active', (string) DB::table('tenant_accounts')->where('id', $account->id)->value('status'));
+
+        // Llegada la fecha, el job diario del ciclo de vida la aplica (y genera la exportación).
+        DB::table('tenant_accounts')->where('id', $account->id)->update(['cancel_at' => now()->subMinute()]);
+        $this->artisan('tenancy:run-lifecycle')->assertSuccessful();
+        $this->assertSame('cancelled', (string) DB::table('tenant_accounts')->where('id', $account->id)->value('status'));
+        $this->assertDatabaseHas('tenant_lifecycle_events', ['tenant_account_id' => $account->id, 'to_status' => 'cancelled', 'actor_type' => 'system']);
+
+        // El motivo es obligatorio.
+        [, $admin2] = $this->makeTenant('hosting-cx2', 'cx2@hostingcx.test', 'basico', 'monthly');
+        $this->actAs($admin2);
+        $this->postJson('/api/v1/admin/tenancy/my-subscription/cancel', [])->assertStatus(422);
     }
 
     // --- helpers --------------------------------------------------------

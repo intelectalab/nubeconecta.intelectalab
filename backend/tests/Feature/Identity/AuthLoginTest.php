@@ -32,6 +32,39 @@ final class AuthLoginTest extends IdentityTestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'user.logged_in', 'entity_id' => $user->id, 'actor_id' => $user->id]);
     }
 
+    public function test_login_from_non_stateful_host_does_not_500_reading_session(): void
+    {
+        // Regresión: con los sitios de inquilino encendidos, el login puede llegar desde
+        // un host que NO está en SANCTUM_STATEFUL_DOMAINS (la landing en el apex, un
+        // subdominio de inquilino). Sanctum no activa la sesión → el request no tiene
+        // store. mePayload leía $request->session() para el estado de impersonación y
+        // lanzaba "Session store not set on request" (500 → "Ocurrió un error inesperado").
+        $user = $this->makeUser(['support'], self::PASSWORD);
+
+        $this->withHeaders(['Origin' => 'https://inquilino.ejemplo.test', 'Referer' => 'https://inquilino.ejemplo.test/'])
+            ->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonPath('data.mfa_required', false)
+            ->assertJsonPath('data.user.email', $user->email)
+            // Sin sesión no hay vista de impersonación activa (se guarda, no revienta).
+            ->assertJsonPath('data.user.tenant_impersonation', null)
+            ->assertJsonPath('data.user.impersonation', null);
+    }
+
+    public function test_me_exposes_configurable_exchange_rate(): void
+    {
+        $user = $this->makeUser(['support'], self::PASSWORD);
+        $this->actingAs($user);
+
+        // El panel lee la tasa USD↔PEN del backend (no un 3.75 fijo en el código). Por
+        // defecto, el valor de respaldo del ajuste tenancy.public.usd_pen_rate.
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.display.exchange_rate', 3.75);
+
+        // Es configurable: al cambiar el ajuste de la org, me lo refleja.
+        $this->setSetting('tenancy.public.usd_pen_rate', 3.9);
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.display.exchange_rate', 3.9);
+    }
+
     public function test_wrong_password_locks_account_after_max_attempts_with_same_response(): void
     {
         $user = $this->makeUser([], self::PASSWORD);

@@ -6,6 +6,7 @@ namespace Tests\Feature\Billing;
 
 use App\Modules\Billing\Events\NoteIssued;
 use App\Modules\Billing\Models\Invoice;
+use App\Modules\Billing\Models\PaymentMethod;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Shared\Organization\CurrentOrganization;
@@ -126,6 +127,38 @@ final class CreditDebitNotesTest extends SalesFlowTestCase
         $body = ['reason_code' => '05', 'reason' => 'Descuento', 'items' => [['description' => 'd', 'unit_price_minor' => 100]]];
         $this->postJson("/api/v1/admin/invoices/{$invoice['id']}/credit-notes", $body, $this->key())->assertForbidden();
         $this->postJson("/api/v1/admin/invoices/{$invoice['id']}/debit-notes", ['reason_code' => '02'] + $body, $this->key())->assertForbidden();
+    }
+
+    public function test_voiding_payment_after_credit_note_excess_reverses_the_credit_balance(): void
+    {
+        // Factura emitida (11 210) cobrada por completo (pago validado) → factura pagada.
+        $invoice = $this->issuedInvoice();
+        $customerId = (string) DB::table('invoices')->where('id', $invoice['id'])->value('customer_id');
+        $bankMethod = PaymentMethod::query()->where('code', 'bank_transfer')->value('id');
+        $payment = $this->postJson('/api/v1/admin/payments', [
+            'customer_id' => $customerId, 'payment_method_id' => $bankMethod, 'amount_minor' => $invoice['total_minor'], 'currency' => 'PEN',
+            'received_at' => now()->toDateString(), 'validate' => true, 'allocations' => [['invoice_id' => $invoice['id'], 'amount_minor' => $invoice['total_minor']]],
+        ], $this->key())->assertCreated()->json('data');
+        $this->assertSame('paid', DB::table('invoices')->where('id', $invoice['id'])->value('status'));
+
+        // Nota de crédito sobre la factura YA pagada: su importe (1 180) se vuelve saldo a favor.
+        $this->postJson("/api/v1/admin/invoices/{$invoice['id']}/credit-notes", ['reason_code' => '05', 'reason' => 'Descuento comercial', 'items' => [['description' => 'Descuento', 'unit_price_minor' => 1000]]], $this->key())->assertCreated();
+        $net = fn (): int => (int) DB::table('credit_balances')->where('customer_id', $customerId)->where('source_type', 'credit_note')
+            ->selectRaw("coalesce(sum(case when direction = 'credit' then amount_minor else -amount_minor end), 0) as n")->value('n');
+        $this->assertSame(1180, $net());
+
+        // Se anula el pago (registro erróneo): la factura recupera saldo y el saldo a favor que
+        // sostenía ese pago se revierte; el cliente no conserva el dinero devuelto Y el saldo (D5).
+        $this->postJson("/api/v1/admin/payments/{$payment['id']}/void", ['reason' => 'Pago registrado por error'], $this->key())->assertOk();
+
+        $this->assertSame(0, $net());
+        $this->assertTrue(DB::table('credit_balances')->where('customer_id', $customerId)->where('direction', 'debit')->where('source_type', 'credit_note')->exists());
+        $this->assertTrue(DB::table('audit_events')->where('action', 'credit_balance.reversed')->where('entity_id', $invoice['id'])->exists());
+
+        // La factura dejó de estar pagada: recupera saldo (total − nota de crédito vigente).
+        $inv = DB::table('invoices')->where('id', $invoice['id'])->first(['status', 'balance_minor']);
+        $this->assertSame($invoice['total_minor'] - 1180, (int) $inv->balance_minor);
+        $this->assertNotSame('paid', $inv->status);
     }
 
     public function test_notes_are_isolated_by_organization(): void

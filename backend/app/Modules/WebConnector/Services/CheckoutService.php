@@ -166,20 +166,29 @@ final class CheckoutService
         if (! in_array($currency, ['PEN', 'USD'], true)) {
             $currency = 'PEN';
         }
+        $today = now()->toDateString();
 
+        // Mismo criterio que el catálogo público del sitio (WpPublicController): plan/producto/ficha
+        // de la organización y marca del sitio, activos, no borrados y dentro de su ventana de
+        // visibilidad. Así un plan oculto, inactivo o borrado NO se puede comprar por su UUID (P2).
         $plan = DB::table('plans as pl')
             ->join('products as p', 'p.id', '=', 'pl.product_id')
             ->join('product_listings as l', function ($j) use ($brandId) {
                 $j->on('l.product_id', '=', 'p.id')->where('l.brand_id', '=', $brandId);
             })
-            ->where('pl.id', (string) ($in['plan_id'] ?? ''))->where('pl.is_active', true)
+            ->where('pl.id', (string) ($in['plan_id'] ?? ''))
+            ->where('l.organization_id', $site->organization_id)
+            ->whereNull('pl.deleted_at')->whereNull('p.deleted_at')->whereNull('l.deleted_at')
+            ->where('pl.is_active', true)->where('p.is_active', true)
             ->where('p.sellable_online', true)->where('l.sellable_online', true)
+            ->where(fn ($q) => $q->whereNull('p.brand_id')->orWhere('p.brand_id', $brandId))
+            ->where(fn ($q) => $q->whereNull('l.visible_from')->orWhere('l.visible_from', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('l.visible_until')->orWhere('l.visible_until', '>', $today))
             ->first(['pl.id', 'pl.product_id', 'pl.cycle', 'pl.name', 'l.display_name']);
         if ($plan === null) {
             throw ProblemException::validation(['plan_id' => ['Este plan no está disponible para compra en línea.']]);
         }
 
-        $today = now()->toDateString();
         $price = DB::table('plan_prices')->where('plan_id', $plan->id)->where('currency', $currency)
             ->where('effective_from', '<=', $today)
             ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))
@@ -424,12 +433,26 @@ final class CheckoutService
         $email = strtolower(trim((string) ($in['email'] ?? '')));
         $docType = (string) ($in['doc_type'] ?? '');
         $docNumber = trim((string) ($in['doc_number'] ?? ''));
+        $hasDoc = $docType !== '' && $docNumber !== '';
+
+        // Sin correo no se puede identificar al comprador (ni cobrarle, ni darle acceso): se exige.
+        // También evita que una búsqueda sin criterios devuelva un cliente cualquiera.
+        if ($email === '') {
+            throw ProblemException::validation(['email' => ['Ingresa un correo electrónico.']]);
+        }
 
         $existing = Customer::query()
-            ->when($docType !== '' && $docNumber !== '', fn ($q) => $q->where('tax_id_type', $docType)->where('tax_id', $docNumber))
-            ->when(($docType === '' || $docNumber === '') && $email !== '', fn ($q) => $q->where('email', $email))
+            ->when($hasDoc, fn ($q) => $q->where('tax_id_type', $docType)->where('tax_id', $docNumber))
+            ->when(! $hasDoc, fn ($q) => $q->where('email', $email))
             ->first();
         if ($existing !== null) {
+            // No se emite un comprobante a nombre de un documento ajeno (P2): si el documento ya
+            // está registrado, el correo del comprador debe coincidir con el del cliente en ficha.
+            // (Cuando el cliente se encontró por correo, la coincidencia es trivial.)
+            if ($hasDoc && $email !== strtolower(trim((string) $existing->email))) {
+                throw ProblemException::validation(['doc_number' => ['Ese documento ya está registrado con otro correo. Inicia sesión con tu cuenta o escríbenos para continuar.']]);
+            }
+
             return $existing;
         }
 
