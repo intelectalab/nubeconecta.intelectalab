@@ -489,6 +489,17 @@ final class WebConnectorTest extends IdentityTestCase
         $this->assertProblem($this->pluginPost('/api/v1/public/wp/complaints', $token, $payload + ['website' => 'http://spam.test']), 422, 'validation_failed');
         $this->assertSame($before, DB::table('complaints')->where('brand_id', $brand)->count());
 
+        // Con monto y moneda: antes respondía 500 por una regla de validación inexistente
+        // (prohibited_without). Ahora se registra y se almacena el monto en centavos.
+        $conMonto = ['amount_minor' => 15000, 'currency' => 'PEN', 'consumer_email' => 'con.monto@example.test'] + $payload;
+        $resMonto = $this->pluginPost('/api/v1/public/wp/complaints', $token, $conMonto)->assertCreated();
+        $this->assertDatabaseHas('complaints', ['code' => $resMonto->json('data.code'), 'amount_minor' => 15000, 'currency' => 'PEN']);
+
+        // Moneda sin monto: `exclude_without` la descarta (no se almacena) y no hay error 500.
+        $sinMonto = ['currency' => 'USD', 'consumer_email' => 'sin.monto@example.test'] + $payload;
+        $resSin = $this->pluginPost('/api/v1/public/wp/complaints', $token, $sinMonto)->assertCreated();
+        $this->assertDatabaseHas('complaints', ['code' => $resSin->json('data.code'), 'amount_minor' => null, 'currency' => null]);
+
         // Código inexistente → 404.
         $this->assertProblem($this->plugin('/api/v1/public/wp/complaints/MARCA-LR-999999', $token), 404, 'not_found');
     }
@@ -899,7 +910,8 @@ final class WebConnectorTest extends IdentityTestCase
             'Origin' => $origin,
             'Access-Control-Request-Method' => 'GET',
             'Access-Control-Request-Headers' => 'authorization,content-type',
-        ])->assertNoContent()->assertHeader('Access-Control-Allow-Origin', $origin)->assertHeader('Access-Control-Allow-Methods', 'GET, POST');
+        ])->assertNoContent()->assertHeader('Access-Control-Allow-Origin', $origin)->assertHeader('Access-Control-Allow-Methods', 'GET, POST')
+            ->assertHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
         $this->getJson('/api/v1/public/wp/catalog/plans', ['Authorization' => "Bearer {$token}", 'Origin' => $origin])
             ->assertOk()->assertHeader('Access-Control-Allow-Origin', $origin)->assertHeader('Vary', 'Origin');
         $this->getJson('/api/v1/public/wp/catalog/plans', ['Authorization' => "Bearer {$token}", 'Origin' => 'https://otro.test'])
