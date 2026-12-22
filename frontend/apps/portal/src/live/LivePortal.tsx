@@ -14,20 +14,15 @@
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '@hub/ui';
+import i18n from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
-  CYCLE_LABELS,
-  FISCAL_STATUS_LABELS,
-  INVOICE_STATUS_LABELS,
-  INVOICE_TYPE_LABELS,
   isProblem,
   newIdempotencyKey,
-  paymentStatusLabel,
-  SERVICE_STATUS_LABELS,
   type CardCheckout,
   type Invoice,
   type Payment,
   type PaymentMethodOption,
-  type PlanCycle,
   type PortalSummary,
   type Service,
   type PortalCustomerInput,
@@ -60,7 +55,6 @@ import {
   type PlatformStatus,
   type PortalBackupRun,
   type BackupRunStatus,
-  type BackupFrequency,
 } from '@hub/api';
 import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
@@ -74,7 +68,12 @@ const MONEY: Record<string, Intl.NumberFormat> = {
   USD: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'USD' }),
 };
 const money = (minor: number, cur: string) => (MONEY[cur] ?? MONEY.PEN).format(minor / 100);
-const cycleLabel = (cycle: string | null | undefined) => (cycle ? (CYCLE_LABELS[cycle as PlanCycle] ?? cycle) : '—');
+/** Traducción fuera de componentes (los componentes se suscriben con useTranslation y re-renderizan al cambiar de idioma). */
+const tr = (key: string, fallback?: string | null, opts?: Record<string, unknown>): string => i18n.t(key, { defaultValue: fallback ?? key, ...opts }) as string;
+/** Etiqueta traducida de un enum (live.<group>.<key>); si no existe, el valor crudo. */
+const lbl = (group: string, key: string | null | undefined): string => (key ? tr(`live.${group}.${key}`, key) : '—');
+const paymentLabel = (p: { status: string; voided: boolean }): string => (p.voided ? tr('live.paymentStatus.voided') : lbl('paymentStatus', p.status));
+const cycleLabel = (cycle: string | null | undefined) => (cycle ? lbl('cycle', cycle) : '—');
 /** Fechas YYYY-MM-DD sin desplazamiento de zona. */
 const fDate = (iso: string | null | undefined) => {
   if (!iso) return '—';
@@ -112,8 +111,8 @@ function parseMinor(text: string): number | null {
 const minorToInput = (minor: number) => `${Math.trunc(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 
 function errorText(e: unknown): string {
-  if (isProblem(e)) return e.status === 403 ? 'No tiene permiso para esta acción.' : e.userMessage;
-  return 'Ocurrió un error inesperado. Intente de nuevo.';
+  if (isProblem(e)) return e.status === 403 ? tr('live.common.noPermission') : e.userMessage;
+  return tr('live.common.unexpected');
 }
 
 function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
@@ -142,19 +141,20 @@ const PAY_CHIP = (p: Pick<Payment, 'status' | 'voided'>): Tone => (p.voided ? ''
 const SRV_CHIP: Record<string, Tone> = { active: 'ok', pending: 'info', suspended: 'danger', terminated: '', cancelled: '', handed_over: '' };
 const SRV_ICON: Record<string, string> = { active: 'server', pending: 'clock', suspended: 'tri', terminated: 'archive', cancelled: 'archive', handed_over: 'archive' };
 
-const InvChip = ({ i }: { i: Pick<Invoice, 'status'> }) => <Chip tone={INV_CHIP[i.status] ?? ''}>{INVOICE_STATUS_LABELS[i.status]}</Chip>;
-const SrvChip = ({ s }: { s: Pick<Service, 'status'> }) => <Chip tone={SRV_CHIP[s.status] ?? ''}>{SERVICE_STATUS_LABELS[s.status]}</Chip>;
+const InvChip = ({ i }: { i: Pick<Invoice, 'status'> }) => <Chip tone={INV_CHIP[i.status] ?? ''}>{lbl('invoiceStatus', i.status)}</Chip>;
+const SrvChip = ({ s }: { s: Pick<Service, 'status'> }) => <Chip tone={SRV_CHIP[s.status] ?? ''}>{lbl('serviceStatus', s.status)}</Chip>;
 
 function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const { t } = useTranslation();
   return (
     <Alert
       tone="warn"
       role="alert"
-      title="No se pudo cargar"
+      title={t('live.common.loadFailed')}
       text={errorText(error)}
       action={
         <button type="button" className="btn sm" onClick={onRetry}>
-          Reintentar
+          {t('live.common.retry')}
         </button>
       }
     />
@@ -233,6 +233,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
 
 /* ---------- Centro de ayuda ---------- */
 function HelpPage({ go }: { go: (r: LiveRoute) => void }) {
+  const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [articleId, setArticleId] = useState<string | null>(null);
@@ -244,33 +245,33 @@ function HelpPage({ go }: { go: (r: LiveRoute) => void }) {
 
   return <div style={{ display: 'grid', gap: 20 }}>
     <PageHead
-      title="Centro de ayuda"
-      lead="Encuentre respuestas y guías para sus servicios."
-      actions={<button type="button" className="btn primary" onClick={() => go('soporte')}>¿Necesitas ayuda? Abre un ticket</button>}
+      title={t('live.help.title')}
+      lead={t('live.help.lead')}
+      actions={<button type="button" className="btn primary" onClick={() => go('soporte')}>{t('live.help.openTicket')}</button>}
     />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-    <Card title="Artículos" icon="book" sub={res.data ? `${rows.length} artículo(s)` : undefined}>
+    <Card title={t('live.help.articles')} icon="book" sub={res.data ? t('live.help.articleCount', { n: rows.length }) : undefined}>
       <div className="card-b" style={{ paddingBottom: 0 }}>
-        <Field label="Buscar artículos">
+        <Field label={t('live.help.search')}>
           <input
             className="input"
             type="search"
             value={q}
-            placeholder="Escriba una palabra o tema"
+            placeholder={t('live.help.searchPlaceholder')}
             onChange={(e) => { setQ(e.target.value); setCursor(null); }}
           />
         </Field>
       </div>
       {res.loading && !res.data ? <Loading inCard /> : !rows.length ? (
-        <Empty icon="book"><b>Sin artículos</b>{q.trim() ? 'No encontramos artículos para esta búsqueda.' : 'Aún no hay artículos publicados.'}</Empty>
+        <Empty icon="book"><b>{t('live.help.emptyTitle')}</b>{q.trim() ? t('live.help.emptySearch') : t('live.help.emptyNone')}</Empty>
       ) : (
         <div className="card-b">
           <div className="help-grid">
             {rows.map((article) => <button key={article.id} type="button" className="help-card" onClick={() => setArticleId(article.id)}>
-              <span className="hc-cat">{article.category?.name ?? 'General'}</span>
+              <span className="hc-cat">{article.category?.name ?? t('live.help.general')}</span>
               <span className="hc-title">{article.title}</span>
-              <span className="hc-meta">Actualizado {fDay(article.updated_at ?? article.published_at)}</span>
-              <span className="hc-go">Leer artículo →</span>
+              <span className="hc-meta">{t('live.help.updated')} {fDay(article.updated_at ?? article.published_at)}</span>
+              <span className="hc-go">{t('live.help.read')}</span>
             </button>)}
           </div>
         </div>
@@ -281,14 +282,15 @@ function HelpPage({ go }: { go: (r: LiveRoute) => void }) {
 }
 
 function HelpArticlePage({ id, back }: { id: string; back: () => void }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.support.portalKb.get(id), [id]);
   const article: PortalKbArticle | null = res.data;
   return <div style={{ display: 'grid', gap: 20 }}>
     <PageHead
-      back={{ label: 'Volver al centro de ayuda', onClick: back }}
-      title={article?.title ?? 'Artículo de ayuda'}
+      back={{ label: t('live.help.back'), onClick: back }}
+      title={article?.title ?? t('live.help.articleFallback')}
       lead={article?.category?.name ?? undefined}
-      actions={<button type="button" className="btn primary" onClick={() => back()}>Ver artículos</button>}
+      actions={<button type="button" className="btn primary" onClick={() => back()}>{t('live.help.viewArticles')}</button>}
     />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {res.loading && !article ? <Loading /> : null}
@@ -298,6 +300,7 @@ function HelpArticlePage({ id, back }: { id: string; back: () => void }) {
 
 /* ---------- P-PRT-02 Resumen ---------- */
 function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; userName: string }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.billing.portalSummary(), []);
   const s: PortalSummary | null = res.data;
   const statusRes = useLoad(() => hub.monitoring.portalStatus().catch(() => null), []);
@@ -309,17 +312,17 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <Hello
-        title={`Hola, ${userName.split(' ')[0]}`}
-        text="Este es el estado de sus servicios, vencimientos y saldo pendiente al día de hoy."
+        title={t('live.summary.hello', { name: userName.split(' ')[0] })}
+        text={t('live.summary.intro')}
         actions={
           <>
             {hasDebt ? (
               <button className="btn primary" onClick={() => go('facturas')}>
-                <Icon name="card" /> Pagar pendientes ({fmtDebt('balance_minor')})
+                <Icon name="card" /> {t('live.summary.payPending', { amount: fmtDebt('balance_minor') })}
               </button>
             ) : null}
             <button className="btn" onClick={() => go('pagar')}>
-              <Icon name="receipt" /> Pagos y vouchers
+              <Icon name="receipt" /> {t('live.summary.paymentsVouchers')}
             </button>
           </>
         }
@@ -332,11 +335,11 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
             <Alert
               tone={platform.status === 'major_outage' ? 'danger' : 'warn'}
               icon="tri"
-              title={platform.status === 'major_outage' ? 'Hay una interrupción del servicio' : 'Algunos servicios funcionan con lentitud'}
-              text="Estamos trabajando en ello. Consulte el detalle y las novedades."
+              title={platform.status === 'major_outage' ? t('live.summary.outage') : t('live.summary.slow')}
+              text={t('live.summary.working')}
               action={
                 <button className="btn sm" onClick={() => go('estado')}>
-                  Ver estado del servicio
+                  {t('live.summary.viewStatus')}
                 </button>
               }
             />
@@ -345,11 +348,11 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
             <Alert
               tone="danger"
               icon="receipt"
-              title={`Tiene saldo vencido por ${fmtDebt('overdue_minor')}`}
-              text="Regularice el pago para evitar interrupciones en el servicio."
+              title={t('live.summary.overdueTitle', { amount: fmtDebt('overdue_minor') })}
+              text={t('live.summary.overdueText')}
               action={
                 <button className="btn sm primary" onClick={() => go('facturas')}>
-                  Pagar ahora
+                  {t('live.summary.payNow')}
                 </button>
               }
             />
@@ -358,11 +361,11 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
             <Alert
               tone="warn"
               icon="tri"
-              title={`${s.services.suspended} servicio(s) suspendido(s)`}
-              text="Revise sus comprobantes pendientes o escriba a soporte para reactivarlos."
+              title={t('live.summary.suspendedTitle', { n: s.services.suspended })}
+              text={t('live.summary.suspendedText')}
               action={
                 <button className="btn sm" onClick={() => go('servicios')}>
-                  Ver servicios
+                  {t('live.summary.viewServices')}
                 </button>
               }
             />
@@ -370,38 +373,38 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
 
           <Kpis>
             <Kpi
-              label="Servicios activos"
+              label={t('live.summary.activeServices')}
               icon="server"
               tone="ok"
               value={s.services.active}
-              meta={`${s.services.suspended ? `${s.services.suspended} suspendido(s)` : 'Ninguno suspendido'}${s.services.pending ? ` · ${s.services.pending} en preparación` : ''}`}
+              meta={`${s.services.suspended ? t('live.summary.nSuspended', { n: s.services.suspended }) : t('live.summary.noneSuspended')}${s.services.pending ? ` · ${t('live.summary.nPending', { n: s.services.pending })}` : ''}`}
               metaColor={s.services.suspended ? 'var(--warn-text)' : 'var(--ok-text)'}
               onClick={() => go('servicios')}
             />
             <Kpi
-              label="Saldo pendiente"
+              label={t('live.summary.pendingBalance')}
               icon="wallet"
               tone="warn"
               value={hasDebt ? fmtDebt('balance_minor') : money(0, 'PEN')}
-              meta={overdue.length ? `Vencido: ${fmtDebt('overdue_minor')}` : 'Sin deuda vencida'}
+              meta={overdue.length ? t('live.summary.overdueAmount', { amount: fmtDebt('overdue_minor') }) : t('live.summary.noOverdue')}
               metaColor={overdue.length ? 'var(--danger-text)' : 'var(--muted)'}
               onClick={() => go('facturas')}
             />
-            <Kpi label="Vouchers en revisión" icon="receipt" value={s.pending_vouchers} meta="Finanzas los valida contra el banco" onClick={() => go('pagar')} />
-            <Kpi label="Próximos vencimientos" icon="clock" value={s.upcoming_invoices.length} meta={s.upcoming_invoices.length ? 'Comprobantes por vencer' : 'Nada por vencer'} onClick={() => go('facturas')} />
+            <Kpi label={t('live.summary.vouchersReview')} icon="receipt" value={s.pending_vouchers} meta={t('live.summary.vouchersMeta')} onClick={() => go('pagar')} />
+            <Kpi label={t('live.summary.upcoming')} icon="clock" value={s.upcoming_invoices.length} meta={s.upcoming_invoices.length ? t('live.summary.upcomingSome') : t('live.summary.upcomingNone')} onClick={() => go('facturas')} />
           </Kpis>
 
           <Card
-            title="Próximos vencimientos"
+            title={t('live.summary.upcoming')}
             icon="receipt"
             actions={
               <button type="button" className="btn sm ghost" onClick={() => go('facturas')}>
-                Ver comprobantes →
+                {t('live.summary.viewInvoices')}
               </button>
             }
           >
             {s.upcoming_invoices.length ? (
-              <Table cols={[{ label: 'Comprobante' }, { label: 'Vence' }, { label: 'Estado' }, { label: 'Saldo', right: true }, { label: 'Acción', right: true }]}>
+              <Table cols={[{ label: t('live.common.invoice') }, { label: t('live.common.due') }, { label: t('live.common.status') }, { label: t('live.common.balance'), right: true }, { label: t('live.common.action'), right: true }]}>
                 {s.upcoming_invoices.map((i) => (
                   <tr key={i.id}>
                     <td className="nw mono" style={{ fontWeight: 700 }}>
@@ -416,7 +419,7 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
                     </td>
                     <td className="r">
                       <button type="button" className="btn sm primary" onClick={() => openInvoice(i.id)}>
-                        Ver y pagar
+                        {t('live.common.viewAndPay')}
                       </button>
                     </td>
                   </tr>
@@ -424,8 +427,8 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
               </Table>
             ) : (
               <Empty icon="check">
-                <b>Está al día</b>
-                No tiene comprobantes pendientes.
+                <b>{t('live.common.upToDate')}</b>
+                {t('live.common.noPendingInvoices')}
               </Empty>
             )}
           </Card>
@@ -437,23 +440,24 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
 
 /* ---------- P-PRT-03 / 04 Servicios ---------- */
 function ServicesPage({ openService }: { openService: (id: string) => void }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.services.portalList({ size: 100 }), []);
   const rows: Service[] = res.data?.data ?? [];
   const alerts = rows.filter((s) => s.status === 'suspended').length;
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis servicios contratados" lead={res.data ? (alerts ? `${alerts} servicio(s) requiere(n) atención.` : 'Lo que tiene contratado, con su estado y vencimiento.') : 'Lo que tiene contratado, con su estado y vencimiento.'} />
+      <PageHead title={t('live.services.title')} lead={res.data && alerts ? t('live.services.needAttention', { n: alerts }) : t('live.services.lead')} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-      <Card title="Servicios" icon="server" sub={res.data ? `${rows.length} servicio(s)` : undefined}>
+      <Card title={t('live.services.card')} icon="server" sub={res.data ? t('live.services.count', { n: rows.length }) : undefined}>
         {res.loading ? (
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="server">
-            <b>Sin servicios</b>
-            Aún no hay servicios registrados en su cuenta.
+            <b>{t('live.services.emptyTitle')}</b>
+            {t('live.services.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Servicio' }, { label: 'Plan' }, { label: 'Ciclo' }, { label: 'Estado' }, { label: 'Vencimiento' }, { label: 'Renovación' }, { label: 'Acción', right: true }]}>
+          <Table cols={[{ label: t('live.services.colService') }, { label: t('live.services.colPlan') }, { label: t('live.services.colCycle') }, { label: t('live.common.status') }, { label: t('live.services.colDue') }, { label: t('live.services.colRenewal') }, { label: t('live.common.action'), right: true }]}>
             {rows.map((s) => (
               <tr key={s.id}>
                 <td>
@@ -466,10 +470,10 @@ function ServicesPage({ openService }: { openService: (id: string) => void }) {
                   <SrvChip s={s} />
                 </td>
                 <td className="num">{fDate(s.commercial_due_date)}</td>
-                <td>{s.auto_renew ? 'Automática' : 'Manual'}</td>
+                <td>{s.auto_renew ? t('live.common.automatic') : t('live.common.manual')}</td>
                 <td className="r nw">
                   <button type="button" className="btn sm primary" onClick={() => openService(s.id)}>
-                    Detalles
+                    {t('live.services.details')}
                   </button>
                 </td>
               </tr>
@@ -483,6 +487,7 @@ function ServicesPage({ openService }: { openService: (id: string) => void }) {
 
 /** "Entrar a cPanel con un clic": pide una sesión de un solo uso y la abre en pestaña nueva. */
 function CpanelCard({ service }: { service: Service }) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (service.vps) return null;
@@ -505,25 +510,22 @@ function CpanelCard({ service }: { service: Service }) {
     }
   };
   return (
-    <Card title="Panel de hosting" icon="globe">
+    <Card title={t('live.cpanel.title')} icon="globe">
       <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
         {error ? <Alert tone="danger" text={error} /> : null}
         <button type="button" className="btn primary" onClick={open} disabled={loading} style={{ justifySelf: 'start' }}>
-          {loading ? 'Abriendo…' : 'Abrir mi panel de hosting'}
+          {loading ? t('live.cpanel.opening') : t('live.cpanel.open')}
         </button>
       </CardBody>
     </Card>
   );
 }
 
-const VPS_STATUS: Record<string, { label: string; tone: Tone }> = {
-  provisioning: { label: 'Aprovisionando', tone: 'warn' },
-  ready: { label: 'Listo', tone: 'ok' },
-  provision_timeout: { label: 'Está tardando más de lo normal', tone: 'danger' },
-};
+const VPS_STATUS: Record<string, Tone> = { provisioning: 'warn', ready: 'ok', provision_timeout: 'danger' };
 
 /** Tarjeta de acceso al VPS: muestra IP/usuario/estado y revela la contraseña (una vez, con bitácora). */
 function VpsAccessCard({ service }: { service: Service }) {
+  const { t } = useTranslation();
   const vps = service.vps;
   const [cred, setCred] = useState<{ username: string; ip: string | null; password: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -532,7 +534,7 @@ function VpsAccessCard({ service }: { service: Service }) {
   const [codeStep, setCodeStep] = useState(false);
   const [code, setCode] = useState('');
   if (!vps) return null;
-  const st = VPS_STATUS[vps.status ?? ''] ?? { label: vps.status ?? '—', tone: '' as Tone };
+  const st = { label: lbl('vpsStatus', vps.status), tone: (VPS_STATUS[vps.status ?? ''] ?? '') as Tone };
   const ip = cred?.ip ?? vps.ip;
   const user = cred?.username ?? vps.username;
 
@@ -548,10 +550,10 @@ function VpsAccessCard({ service }: { service: Service }) {
       } else {
         setCodeStep(true);
         setCode('');
-        if (!res.sent) setError('No pudimos enviar el código a tu correo ahora mismo. Espera un momento y reenvíalo.');
+        if (!res.sent) setError(t('live.vps.sendFailed'));
       }
     } catch {
-      setError('No se pudo iniciar la verificación. Vuelve a intentarlo.');
+      setError(t('live.vps.startFailed'));
     } finally {
       setLoading(false);
     }
@@ -560,7 +562,7 @@ function VpsAccessCard({ service }: { service: Service }) {
   /** Paso 2: verifica el código del correo y, si es válido, revela la contraseña. */
   const verify = async () => {
     if (code.trim().length < 6) {
-      setError('Ingresa el código de 6 dígitos que te enviamos por correo.');
+      setError(t('live.vps.enterCode'));
       return;
     }
     setLoading(true);
@@ -572,11 +574,11 @@ function VpsAccessCard({ service }: { service: Service }) {
         setCodeStep(false);
         setCode('');
       } else {
-        setError('No pudimos revelar la contraseña. Vuelve a intentarlo.');
+        setError(t('live.vps.revealFailed'));
       }
     } catch (err) {
       // Solo un código inválido/vencido (422) sugiere pedir otro; 429/5xx/red muestran su motivo real.
-      setError(isProblem(err) && err.status === 422 ? 'El código no es válido o ya venció. Pide uno nuevo.' : errorText(err));
+      setError(isProblem(err) && err.status === 422 ? t('live.vps.invalidCode') : errorText(err));
     } finally {
       setLoading(false);
     }
@@ -593,39 +595,39 @@ function VpsAccessCard({ service }: { service: Service }) {
   const boxStyle: CSSProperties = { padding: '6px 10px', background: 'var(--surface-2, #f1f5ef)', borderRadius: 8, userSelect: 'all' };
 
   return (
-    <Card title="Acceso a tu servidor (VPS)" icon="server">
+    <Card title={t('live.vps.title')} icon="server">
       <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
         <Kv
           cols="150px 1fr"
           rows={[
-            ['Estado', <Chip tone={st.tone}>{st.label}</Chip>],
-            ['Dirección IP', ip ? <span className="mono">{ip}</span> : <span style={{ color: 'var(--muted)' }}>Asignándose…</span>],
-            ['Usuario', <span className="mono">{user}</span>],
+            [t('live.common.status'), <Chip tone={st.tone}>{st.label}</Chip>],
+            [t('live.vps.ip'), ip ? <span className="mono">{ip}</span> : <span style={{ color: 'var(--muted)' }}>{t('live.vps.assigning')}</span>],
+            [t('live.vps.user'), <span className="mono">{user}</span>],
           ]}
         />
         {cred ? (
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'grid', gap: 6 }}>
-              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Contraseña</span>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('live.vps.password')}</span>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <code className="mono" style={boxStyle}>{cred.password}</code>
-                <button type="button" className="btn ghost" onClick={() => copy(cred.password)}>{copied ? 'Copiado ✓' : 'Copiar'}</button>
+                <button type="button" className="btn ghost" onClick={() => copy(cred.password)}>{copied ? t('live.vps.copied') : t('live.vps.copy')}</button>
               </div>
             </div>
             {ip ? (
               <div style={{ display: 'grid', gap: 6 }}>
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>Conéctate por SSH</span>
+                <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('live.vps.ssh')}</span>
                 <code className="mono" style={boxStyle}>ssh {user}@{ip}</code>
               </div>
             ) : null}
-            <Note>Guarda la contraseña en un lugar seguro. Por seguridad no se vuelve a mostrar aquí; si la pierdes, puedes volver a revelarla.</Note>
+            <Note>{t('live.vps.saveNote')}</Note>
           </div>
         ) : codeStep ? (
           <div style={{ display: 'grid', gap: 10 }}>
-            <Note>Por tu seguridad, enviamos un código de verificación a tu correo. Ingrésalo para ver la contraseña.</Note>
+            <Note>{t('live.vps.codeSentNote')}</Note>
             {error ? <Alert tone="danger" text={error} /> : null}
             <label className="field" style={{ maxWidth: 220 }}>
-              <span style={{ fontSize: 13, color: 'var(--muted)' }}>Código del correo</span>
+              <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('live.vps.emailCode')}</span>
               <input
                 className="input mono"
                 inputMode="numeric"
@@ -639,18 +641,18 @@ function VpsAccessCard({ service }: { service: Service }) {
             </label>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="btn primary" disabled={loading} onClick={verify}>
-                {loading ? 'Verificando…' : 'Verificar y revelar'}
+                {loading ? t('live.vps.verifying') : t('live.vps.verify')}
               </button>
-              <button type="button" className="btn ghost" disabled={loading} onClick={requestCode}>Reenviar código</button>
+              <button type="button" className="btn ghost" disabled={loading} onClick={requestCode}>{t('live.vps.resend')}</button>
             </div>
           </div>
         ) : (
           <div style={{ display: 'grid', gap: 8 }}>
             {error ? <Alert tone="danger" text={error} /> : null}
             <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={!vps.has_credential || loading} onClick={requestCode}>
-              {loading ? 'Enviando código…' : 'Revelar contraseña'}
+              {loading ? t('live.vps.sendingCode') : t('live.vps.reveal')}
             </button>
-            {!vps.has_credential ? <span style={{ fontSize: 13, color: 'var(--muted)' }}>Estará disponible cuando tu VPS termine de aprovisionarse.</span> : null}
+            {!vps.has_credential ? <span style={{ fontSize: 13, color: 'var(--muted)' }}>{t('live.vps.notReady')}</span> : null}
           </div>
         )}
       </CardBody>
@@ -658,7 +660,6 @@ function VpsAccessCard({ service }: { service: Service }) {
   );
 }
 
-const USAGE_LABELS: Record<string, string> = { disk_used: 'Espacio usado', disk_quota: 'Espacio contratado', traffic: 'Tráfico', mailboxes: 'Buzones', emails_sent: 'Correos enviados', users: 'Usuarios' };
 
 /** Formatea un consumo en MB a una unidad legible (MB/GB/TB). Otras unidades se muestran tal cual. */
 function fmtUsage(value: number, unit: string): string {
@@ -672,6 +673,7 @@ type UsageMetric = { metric: string; value: number; unit: string; measured_at: s
 
 /** Consumo del servicio: barra de espacio usado/contratado y demás métricas públicas (último valor leído por API). */
 function UsageCard({ usage }: { usage?: UsageMetric[] }) {
+  const { t } = useTranslation();
   if (!usage || usage.length === 0) return null;
   const by = new Map(usage.map((m) => [m.metric, m]));
   const used = by.get('disk_used');
@@ -681,13 +683,13 @@ function UsageCard({ usage }: { usage?: UsageMetric[] }) {
   const rest = usage.filter((m) => m.metric !== 'disk_used' && m.metric !== 'disk_quota');
   const fill = pct !== null && pct >= 90 ? 'var(--danger)' : pct !== null && pct >= 75 ? 'var(--warn)' : 'var(--brand)';
   return (
-    <Card title="Consumo" icon="server">
+    <Card title={t('live.usage.title')} icon="server">
       <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
         {used && quota ? (
           <div style={{ display: 'grid', gap: 6 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 }}>
-              <span>Espacio en disco</span>
-              <span className="num">{fmtUsage(used.value, used.unit)} de {fmtUsage(quota.value, quota.unit)}{pct !== null ? ` · ${pct}%` : ''}</span>
+              <span>{t('live.usage.disk')}</span>
+              <span className="num">{t('live.usage.of', { used: fmtUsage(used.value, used.unit), total: fmtUsage(quota.value, quota.unit) })}{pct !== null ? ` · ${pct}%` : ''}</span>
             </div>
             {pct !== null ? (
               <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
@@ -696,26 +698,27 @@ function UsageCard({ usage }: { usage?: UsageMetric[] }) {
             ) : null}
           </div>
         ) : null}
-        {rest.length ? <Kv cols="150px 1fr" rows={rest.map((m) => [USAGE_LABELS[m.metric] ?? m.metric, <span className="num">{fmtUsage(m.value, m.unit)}</span>])} /> : null}
-        {measuredAt ? <small className="sub">Actualizado: {fDay(measuredAt)}</small> : null}
+        {rest.length ? <Kv cols="150px 1fr" rows={rest.map((m) => [lbl('usage', m.metric), <span className="num">{fmtUsage(m.value, m.unit)}</span>])} /> : null}
+        {measuredAt ? <small className="sub">{t('live.usage.updated')} {fDay(measuredAt)}</small> : null}
       </CardBody>
     </Card>
   );
 }
 
 function ServicePage({ id, back }: { id: string; back: () => void }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.services.portalGet(id), [id]);
   const s = res.data;
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <DetailHead
         icon={s ? (SRV_ICON[s.status] ?? 'server') : 'server'}
-        title={s?.label ?? 'Detalle de servicio'}
+        title={s?.label ?? t('live.service.title')}
         text={s ? `${s.product?.name ?? ''}${s.plan ? ` · ${s.plan.name}` : ''} · ${cycleLabel(s.cycle)}` : undefined}
         chip={s ? <SrvChip s={s} /> : undefined}
         actions={
           <button type="button" className="btn ghost" onClick={back}>
-            ← Volver a servicios
+            {t('live.service.back')}
           </button>
         }
       />
@@ -724,27 +727,27 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
         <div className="detail">
           <div className="stack" style={{ display: 'grid', gap: 16 }}>
             {s.access?.url ? (
-              <Card title="Acceso a tu servicio" icon="globe">
+              <Card title={t('live.service.accessTitle')} icon="globe">
                 <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
                   {s.access.notes ? <p style={{ margin: 0 }}>{s.access.notes}</p> : null}
                   <a className="btn primary" href={s.access.url} target="_blank" rel="noopener noreferrer" style={{ justifySelf: 'start' }}>
-                    {s.access.label || 'Acceder a tu servicio'} →
+                    {s.access.label || t('live.service.access')} →
                   </a>
                 </CardBody>
               </Card>
             ) : null}
             <VpsAccessCard service={s} />
             <CpanelCard service={s} />
-            <Card title="Datos del servicio" icon="sliders">
+            <Card title={t('live.service.dataTitle')} icon="sliders">
               <CardBody style={{ padding: '14px 18px' }}>
                 <Kv
                   cols="150px 1fr"
                   rows={[
-                    ['Estado', <SrvChip s={s} />],
-                    ['Código', <span className="mono">{s.code}</span>],
-                    ['Producto', s.product?.name ?? '—'],
-                    ['Plan', s.plan?.name ?? '—'],
-                    ['Ciclo', cycleLabel(s.cycle)],
+                    [t('live.common.status'), <SrvChip s={s} />],
+                    [t('live.service.code'), <span className="mono">{s.code}</span>],
+                    [t('live.service.product'), s.product?.name ?? '—'],
+                    [t('live.service.plan'), s.plan?.name ?? '—'],
+                    [t('live.services.colCycle'), cycleLabel(s.cycle)],
                   ]}
                 />
               </CardBody>
@@ -752,15 +755,15 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
             <UsageCard usage={s.usage} />
           </div>
           <div className="stack" style={{ display: 'grid', gap: 16 }}>
-            <Card title="Tu plan" icon="receipt">
+            <Card title={t('live.service.yourPlan')} icon="receipt">
               <CardBody style={{ padding: '14px 18px' }}>
                 <Kv
                   rows={[
-                    ['Precio', <span className="num" style={{ color: 'var(--brand-text)' }}>{s.price.unit_price_minor !== null && s.price.currency ? `${money(s.price.unit_price_minor, s.price.currency)} × ${Number(s.price.quantity)}` : '—'}</span>],
-                    ['Inicio', <span className="num">{fDate(s.starts_on)}</span>],
-                    ['Vencimiento comercial', <span className="num">{fDate(s.commercial_due_date)}</span>],
-                    ['Próxima factura', <span className="num">{fDate(s.subscription?.next_invoice_date ?? null)}</span>],
-                    ['Renovación automática', s.auto_renew ? 'Sí' : 'No'],
+                    [t('live.service.price'), <span className="num" style={{ color: 'var(--brand-text)' }}>{s.price.unit_price_minor !== null && s.price.currency ? `${money(s.price.unit_price_minor, s.price.currency)} × ${Number(s.price.quantity)}` : '—'}</span>],
+                    [t('live.service.start'), <span className="num">{fDate(s.starts_on)}</span>],
+                    [t('live.service.commercialDue'), <span className="num">{fDate(s.commercial_due_date)}</span>],
+                    [t('live.service.nextInvoice'), <span className="num">{fDate(s.subscription?.next_invoice_date ?? null)}</span>],
+                    [t('live.service.autoRenew'), s.auto_renew ? t('live.common.yes') : t('live.common.no')],
                   ]}
                 />
               </CardBody>
@@ -776,10 +779,10 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
 
 /* ---------- P-PRT-07 Comprobantes ---------- */
 const DOMAIN_TONE: Record<PortalDomain['status'], Tone> = { active: 'ok', expired: 'danger', redemption: 'danger', pending_transfer: 'warn', transferred_out: '', not_found: '' };
-const DOMAIN_LABEL: Record<PortalDomain['status'], string> = { active: 'Activo', expired: 'Vencido', redemption: 'En redención', pending_transfer: 'Transferencia pendiente', transferred_out: 'Transferido', not_found: 'No encontrado' };
 
 /** Cambio guiado de servidores DNS: DNS del hosting (un clic) o personalizados (2 a 4). */
 function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: () => void }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<'hosting' | 'custom'>(domain.hosting_nameservers.length ? 'hosting' : 'custom');
   const [custom, setCustom] = useState<string[]>(domain.nameservers.length >= 2 ? domain.nameservers.slice(0, 4) : ['', '']);
   const [busy, setBusy] = useState(false);
@@ -790,55 +793,55 @@ function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: 
   const valid = mode === 'hosting' ? domain.hosting_nameservers.length >= 2 : filled.length >= 2;
 
   const save = async () => {
-    if (!window.confirm('Vas a cambiar a dónde apunta tu dominio. Esto puede afectar tu sitio web y tu correo. ¿Continuar?')) return;
+    if (!window.confirm(t('live.domains.confirmChange'))) return;
     setBusy(true);
     setMsg(null);
     try {
       await hub.domains.portalSetNameservers(domain.id, mode === 'hosting' ? { mode } : { mode, nameservers: filled });
-      setMsg({ tone: 'ok', text: 'Listo, actualizamos los servidores DNS. Puede tardar unas horas en verse en todo internet.' });
+      setMsg({ tone: 'ok', text: t('live.domains.saved') });
       onSaved();
     } catch (err) {
-      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cambiar los servidores DNS.' });
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : t('live.domains.saveFailed') });
     } finally {
       setBusy(false);
     }
   };
 
-  const current = domain.nameservers.length ? domain.nameservers.map((n) => <div key={n} className="mono">{n}</div>) : <span style={{ color: 'var(--muted)' }}>Sin datos</span>;
+  const current = domain.nameservers.length ? domain.nameservers.map((n) => <div key={n} className="mono">{n}</div>) : <span style={{ color: 'var(--muted)' }}>{t('live.domains.noData')}</span>;
 
   return (
     <div style={{ display: 'grid', gap: 12, padding: '4px 0' }}>
       <div>
-        <b style={{ fontSize: 13 }}>Servidores DNS actuales</b>
+        <b style={{ fontSize: 13 }}>{t('live.domains.currentNs')}</b>
         <div style={{ fontSize: 13 }}>{current}</div>
       </div>
       {!domain.can_manage_dns ? (
-        <small className="sub">Para cambiar los servidores DNS de este dominio, contacta a soporte.</small>
+        <small className="sub">{t('live.domains.contactSupport')}</small>
       ) : (
         <>
           {msg ? <Alert tone={msg.tone === 'ok' ? 'ok' : 'danger'} text={msg.text} /> : null}
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
             <input type="radio" name={`ns-${domain.id}`} checked={mode === 'hosting'} disabled={!domain.hosting_nameservers.length} onChange={() => setMode('hosting')} />
             <span>
-              <b>Usar los DNS de mi hosting</b>
+              <b>{t('live.domains.useHosting')}</b>
               {domain.hosting_nameservers.length ? <span className="mono" style={{ display: 'block', fontSize: 12.5 }}>{domain.hosting_nameservers.join(' · ')}</span> : null}
             </span>
           </label>
           <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
             <input type="radio" name={`ns-${domain.id}`} checked={mode === 'custom'} onChange={() => setMode('custom')} />
-            <b>Personalizado</b>
+            <b>{t('live.domains.custom')}</b>
           </label>
           {mode === 'custom' ? (
             <div style={{ display: 'grid', gap: 8, maxWidth: 360 }}>
               {custom.map((v, i) => (
-                <input key={i} className="input" value={v} placeholder={`ns${i + 1}.tuproveedor.com`} onChange={(e) => setAt(i, e.target.value)} aria-label={`Servidor DNS ${i + 1}`} />
+                <input key={i} className="input" value={v} placeholder={t('live.domains.nsPlaceholder', { n: i + 1 })} onChange={(e) => setAt(i, e.target.value)} aria-label={t('live.domains.nsAria', { n: i + 1 })} />
               ))}
-              {custom.length < 4 ? <button type="button" className="btn sm" onClick={() => setCustom((c) => [...c, ''])}>Agregar otro servidor</button> : null}
-              <small className="sub">Escribe al menos dos servidores DNS.</small>
+              {custom.length < 4 ? <button type="button" className="btn sm" onClick={() => setCustom((c) => [...c, ''])}>{t('live.domains.addNs')}</button> : null}
+              <small className="sub">{t('live.domains.atLeastTwo')}</small>
             </div>
           ) : null}
           <div>
-            <button type="button" className="btn primary" disabled={busy || !valid} onClick={() => void save()}>{busy ? 'Guardando…' : 'Guardar DNS'}</button>
+            <button type="button" className="btn primary" disabled={busy || !valid} onClick={() => void save()}>{busy ? t('live.common.saving') : t('live.domains.saveDns')}</button>
           </div>
         </>
       )}
@@ -847,23 +850,24 @@ function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: 
 }
 
 function DomainsPage() {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
+      <PageHead title={t('live.domains.title')} lead={t('live.domains.lead')} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-      <Card title="Dominios" icon="globe" sub={res.data ? `${rows.length} dominio(s)` : undefined}>
+      <Card title={t('live.domains.card')} icon="globe" sub={res.data ? t('live.domains.count', { n: rows.length }) : undefined}>
         {res.loading && !res.data ? (
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="globe">
-            <b>Sin dominios</b>
-            Aún no hay dominios en tu cuenta.
+            <b>{t('live.domains.emptyTitle')}</b>
+            {t('live.domains.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }, { label: 'DNS' }]}>
+          <Table cols={[{ label: t('live.domains.colDomain') }, { label: t('live.common.status') }, { label: t('live.common.expires') }, { label: t('live.domains.colDays') }, { label: t('live.services.colRenewal') }, { label: 'DNS' }]}>
             {rows.flatMap((d) => [
               <tr key={d.id}>
                 <td>
@@ -871,13 +875,13 @@ function DomainsPage() {
                   <small className="sub mono">.{d.tld}</small>
                 </td>
                 <td>
-                  <Chip tone={DOMAIN_TONE[d.status]}>{DOMAIN_LABEL[d.status]}</Chip>
+                  <Chip tone={DOMAIN_TONE[d.status]}>{lbl('domainStatus', d.status)}</Chip>
                 </td>
                 <td className="num">{fDate(d.registry_expires_at)}</td>
                 <td className="num">{d.days_remaining === null ? '—' : `${d.days_remaining} d`}</td>
-                <td>{d.auto_renew ? 'Automática' : 'Manual'}</td>
+                <td>{d.auto_renew ? t('live.common.automatic') : t('live.common.manual')}</td>
                 <td>
-                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? 'Cerrar' : 'Servidores DNS'}</button>
+                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? t('live.common.close') : t('live.domains.nameservers')}</button>
                 </td>
               </tr>,
               ...(openId === d.id
@@ -898,10 +902,9 @@ function DomainsPage() {
 }
 
 const CONTRACT_TONE: Record<PortalContract['status'], Tone> = { draft: '', in_review: '', approved: 'info', sent: 'info', signed_active: 'ok', expired: 'warn', terminated: 'danger' };
-const CONTRACT_LABEL: Record<PortalContract['status'], string> = { draft: 'Borrador', in_review: 'En revisión', approved: 'Aprobado', sent: 'Pendiente de tu firma', signed_active: 'Firmado / activo', expired: 'Vencido', terminated: 'Terminado' };
-const CONTRACT_KIND: Record<PortalContract['kind'], string> = { contract: 'Contrato', terms: 'Términos' };
 
 function ContractsPage({ canSign }: { canSign: boolean }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.contracts.portalList({ size: 100 }), []);
   const rows: PortalContract[] = res.data?.data ?? [];
   const [docId, setDocId] = useState<string | null>(null);
@@ -916,13 +919,13 @@ function ContractsPage({ canSign }: { canSign: boolean }) {
   const [signing, setSigning] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const sign = async (c: PortalContract) => {
-    if (!window.confirm('Al firmar aceptas las condiciones del contrato. Esta acción queda registrada. ¿Continuar?')) return;
+    if (!window.confirm(t('live.contracts.confirmSign'))) return;
     setSigning(c.id);
     setMsg(null);
     setOk(null);
     try {
       await hub.contracts.portalSignContract(c.id, c.current_version);
-      setOk('Contrato firmado. Ya está vigente.');
+      setOk(t('live.contracts.signed'));
       res.reload();
     } catch (e) {
       setMsg(errorText(e));
@@ -932,26 +935,26 @@ function ContractsPage({ canSign }: { canSign: boolean }) {
   };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis contratos y acuerdos" lead="Tus contratos vigentes y documentos firmados." />
+      <PageHead title={t('live.contracts.title')} lead={t('live.contracts.lead')} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
       {ok ? <Alert tone="ok" role="status" title={ok} /> : null}
-      <Card title="Contratos" icon="file" sub={res.data ? `${rows.length} contrato(s)` : undefined}>
+      <Card title={t('live.contracts.card')} icon="file" sub={res.data ? t('live.contracts.count', { n: rows.length }) : undefined}>
         {res.loading ? (
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="file">
-            <b>Sin contratos</b>
-            Aún no tienes contratos activos.
+            <b>{t('live.contracts.emptyTitle')}</b>
+            {t('live.contracts.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Tipo' }, { label: 'Marca' }, { label: 'Estado' }, { label: 'Desde' }, { label: 'Hasta' }, { label: 'Versión', right: true }, { label: '', right: true }]}>
+          <Table cols={[{ label: t('live.contracts.colType') }, { label: t('live.contracts.colBrand') }, { label: t('live.common.status') }, { label: t('live.contracts.colFrom') }, { label: t('live.contracts.colTo') }, { label: t('live.contracts.colVersion'), right: true }, { label: '', right: true }]}>
             {rows.map((c) => (
               <tr key={c.id}>
-                <td>{CONTRACT_KIND[c.kind]}</td>
+                <td>{lbl('contractKind', c.kind)}</td>
                 <td>{c.brand?.name ?? '—'}</td>
                 <td>
-                  <Chip tone={CONTRACT_TONE[c.status]}>{CONTRACT_LABEL[c.status]}</Chip>
+                  <Chip tone={CONTRACT_TONE[c.status]}>{lbl('contractStatus', c.status)}</Chip>
                 </td>
                 <td className="num">{fDate(c.starts_on)}</td>
                 <td className="num">{fDate(c.ends_on)}</td>
@@ -959,11 +962,11 @@ function ContractsPage({ canSign }: { canSign: boolean }) {
                 <td className="r">
                   {canSign && c.can_sign ? (
                     <button type="button" className="btn sm primary" disabled={signing === c.id} onClick={() => void sign(c)}>
-                      <Icon name="check" className="sm" /> {signing === c.id ? 'Firmando…' : 'Aceptar y firmar'}
+                      <Icon name="check" className="sm" /> {signing === c.id ? t('live.contracts.signing') : t('live.contracts.sign')}
                     </button>
                   ) : null}{' '}
                   <button type="button" className="btn sm" onClick={() => setDocId(c.id)}>
-                    <Icon name="eye" className="sm" /> Documento
+                    <Icon name="eye" className="sm" /> {t('live.contracts.document')}
                   </button>
                 </td>
               </tr>
@@ -973,13 +976,14 @@ function ContractsPage({ canSign }: { canSign: boolean }) {
       </Card>
       <LegalDocsCard />
       {docId ? (
-        <DocPreview src={hub.contracts.portalDocumentPath(docId)} name="contrato" onDownload={() => void doc(docId)} onClose={() => setDocId(null)} />
+        <DocPreview src={hub.contracts.portalDocumentPath(docId)} name={t('live.contracts.docName')} onDownload={() => void doc(docId)} onClose={() => setDocId(null)} />
       ) : null}
     </div>
   );
 }
 
 function LegalDocsCard() {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.webConnector.portalLegal.list(), []);
   const docs = res.data ?? [];
   const [busy, setBusy] = useState<string | null>(null);
@@ -997,14 +1001,14 @@ function LegalDocsCard() {
   };
   if (!res.loading && !res.error && !docs.length) return null;
   return (
-    <Card title="Documentos legales" icon="file" sub={docs.length ? `${docs.length} documento(s)` : undefined}>
+    <Card title={t('live.legal.title')} icon="file" sub={docs.length ? t('live.legal.count', { n: docs.length }) : undefined}>
       {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
       {res.error ? (
         <Failed error={res.error} onRetry={res.reload} />
       ) : res.loading ? (
         <Loading inCard />
       ) : (
-        <Table cols={[{ label: 'Documento' }, { label: 'Versión' }, { label: 'Vigente desde' }, { label: '', right: true }]}>
+        <Table cols={[{ label: t('live.legal.colDoc') }, { label: t('live.contracts.colVersion') }, { label: t('live.legal.colSince') }, { label: '', right: true }]}>
           {docs.map((d) => (
             <tr key={d.version_id}>
               <td>{d.title}</td>
@@ -1012,10 +1016,10 @@ function LegalDocsCard() {
               <td className="num">{d.effective_at ? fDate(d.effective_at) : '—'}</td>
               <td className="r">
                 {d.accepted ? (
-                  <Chip tone="ok">Aceptado</Chip>
+                  <Chip tone="ok">{t('live.legal.accepted')}</Chip>
                 ) : (
                   <button type="button" className="btn sm primary" disabled={busy === d.version_id} onClick={() => void accept(d.version_id)}>
-                    {busy === d.version_id ? 'Aceptando…' : 'Aceptar'}
+                    {busy === d.version_id ? t('live.legal.accepting') : t('live.legal.accept')}
                   </button>
                 )}
               </td>
@@ -1027,13 +1031,10 @@ function LegalDocsCard() {
   );
 }
 
-const RESTORE_TARGET: Record<RestoreTargetKind, string> = { website: 'Sitio web', database: 'Base de datos', mailbox: 'Buzón', full_account: 'Cuenta completa' };
+const RESTORE_KINDS: RestoreTargetKind[] = ['website', 'database', 'mailbox', 'full_account'];
 const RESTORE_TONE: Record<RestoreRequestStatus, Tone> = { requested: 'warn', approved: 'info', rejected: 'danger', in_progress: 'info', completed: 'ok', failed: 'danger', cancelled: '' };
-const RESTORE_LABEL: Record<RestoreRequestStatus, string> = { requested: 'Solicitada', approved: 'Aprobada', rejected: 'Rechazada', in_progress: 'En proceso', completed: 'Completada', failed: 'Fallida', cancelled: 'Cancelada' };
 
-const BACKUP_FREQ: Record<BackupFrequency, string> = { hourly: 'Cada hora', daily: 'Diario', weekly: 'Semanal', monthly: 'Mensual' };
 const BACKUP_RUN_TONE: Record<BackupRunStatus, Tone> = { running: 'info', succeeded: 'ok', failed: 'danger', partial: 'warn' };
-const BACKUP_RUN_LABEL: Record<BackupRunStatus, string> = { running: 'En curso', succeeded: 'Correcto', failed: 'Fallido', partial: 'Parcial' };
 const fDateTime = (iso: string | null | undefined) => {
   if (!iso) return '—';
   const dt = new Date(iso);
@@ -1052,27 +1053,22 @@ const fBytes = (n: number | null | undefined) => {
 };
 
 /* ---------- Estado del servicio ---------- */
-const PLATFORM_LABEL: Record<PlatformStatus, { title: string; text: string; tone: Tone }> = {
-  operational: { title: 'Operativo', text: 'Todo funciona con normalidad.', tone: 'ok' },
-  degraded: { title: 'Con degradación', text: 'Algunos servicios pueden responder con lentitud.', tone: 'warn' },
-  major_outage: { title: 'Interrupción mayor', text: 'Hay una interrupción que afecta a los servicios. Estamos trabajando en ello.', tone: 'danger' },
-};
-const SEVERITY_LABEL: Record<string, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
+const PLATFORM_TONE: Record<PlatformStatus, Tone> = { operational: 'ok', degraded: 'warn', major_outage: 'danger' };
 const SEVERITY_TONE: Record<string, Tone> = { critical: 'danger', high: 'danger', medium: 'warn', low: 'info' };
-const INCIDENT_STATUS_LABEL: Record<string, string> = { open: 'Abierta', monitoring: 'En seguimiento' };
 
 function StatusList({ items, scheduled }: { items: PortalStatusItem[]; scheduled?: boolean }) {
+  const { t } = useTranslation();
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       {items.map((i, n) => (
         <div key={`${i.title}-${n}`} style={{ borderBottom: n < items.length - 1 ? '1px solid var(--line)' : undefined, paddingBottom: 12 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <b>{i.title}</b>
-            <Chip tone={SEVERITY_TONE[i.severity] ?? ''}>Severidad: {SEVERITY_LABEL[i.severity] ?? i.severity}</Chip>
-            <Chip tone="info">{INCIDENT_STATUS_LABEL[i.status] ?? i.status}</Chip>
+            <Chip tone={SEVERITY_TONE[i.severity] ?? ''}>{t('live.status.severity')} {lbl('severity', i.severity)}</Chip>
+            <Chip tone="info">{lbl('incidentStatus', i.status)}</Chip>
           </div>
           {i.summary ? <p style={{ margin: '6px 0 0' }}>{i.summary}</p> : null}
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{scheduled ? 'Programado para' : 'Desde'} {fDateTime(i.started_at)}</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{scheduled ? t('live.status.scheduledFor') : t('live.status.since')} {fDateTime(i.started_at)}</div>
         </div>
       ))}
     </div>
@@ -1080,45 +1076,46 @@ function StatusList({ items, scheduled }: { items: PortalStatusItem[]; scheduled
 }
 
 function SessionsPage() {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.sessions.portalListSessions(), []);
   const rows: PortalSession[] = res.data ?? [];
   const [busyId, setBusyId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: Tone; text: string } | null>(null);
   async function close(s: PortalSession) {
-    if (!window.confirm('Se cerrará la sesión en ese dispositivo. ¿Continuar?')) return;
+    if (!window.confirm(t('live.sessions.confirmClose'))) return;
     setBusyId(s.id);
     setMsg(null);
     try {
       await hub.sessions.portalRevokeSession(s.id);
-      setMsg({ tone: 'ok', text: 'Cerramos la sesión en ese dispositivo.' });
+      setMsg({ tone: 'ok', text: t('live.sessions.closed') });
       res.reload();
     } catch (err) {
-      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cerrar la sesión.' });
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : t('live.sessions.closeFailed') });
     } finally {
       setBusyId(null);
     }
   }
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis dispositivos" lead="Los dispositivos donde su cuenta tiene la sesión abierta. Si no reconoce alguno, ciérrelo y cambie su contraseña." />
+      <PageHead title={t('live.sessions.title')} lead={t('live.sessions.lead')} />
       {msg ? <Alert tone={msg.tone} title={msg.text} /> : null}
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-      <Card title="Sesiones abiertas" icon="shield" sub={res.data ? `${rows.length} sesión(es)` : undefined}>
+      <Card title={t('live.sessions.card')} icon="shield" sub={res.data ? t('live.sessions.count', { n: rows.length }) : undefined}>
         {res.loading && !res.data ? (
           <Loading inCard />
         ) : !rows.length ? (
-          <Empty icon="shield"><b>Sin sesiones</b>No hay sesiones abiertas.</Empty>
+          <Empty icon="shield"><b>{t('live.sessions.emptyTitle')}</b>{t('live.sessions.emptyText')}</Empty>
         ) : (
-          <Table cols={[{ label: 'Dispositivo' }, { label: 'Dirección IP' }, { label: 'Última actividad' }, { label: '' }]}>
+          <Table cols={[{ label: t('live.sessions.colDevice') }, { label: t('live.vps.ip') }, { label: t('live.sessions.colLast') }, { label: '' }]}>
             {rows.map((s) => (
               <tr key={s.id}>
-                <td><b>{s.device}</b> {s.is_current ? <Chip tone="ok">Esta sesión</Chip> : null}</td>
+                <td><b>{s.device}</b> {s.is_current ? <Chip tone="ok">{t('live.sessions.current')}</Chip> : null}</td>
                 <td className="mono">{s.ip ?? '—'}</td>
                 <td>{s.last_activity_at ? new Date(s.last_activity_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
                 <td className="r">
                   {s.is_current ? null : (
                     <button className="btn sm" type="button" disabled={busyId === s.id} onClick={() => void close(s)}>
-                      {busyId === s.id ? 'Cerrando…' : 'Cerrar sesión'}
+                      {busyId === s.id ? t('live.sessions.closing') : t('live.sessions.close')}
                     </button>
                   )}
                 </td>
@@ -1132,22 +1129,23 @@ function SessionsPage() {
 }
 
 function StatusPage() {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.monitoring.portalStatus(), []);
   const s = res.data;
-  const info = s ? PLATFORM_LABEL[s.status] : null;
+  const info = s ? { title: t(`live.platform.${s.status}.title`), text: t(`live.platform.${s.status}.text`), tone: PLATFORM_TONE[s.status] } : null;
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Estado del servicio" lead="Novedades e incidencias que pueden afectar a sus servicios." />
+      <PageHead title={t('live.status.title')} lead={t('live.status.lead')} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       {res.loading && !s ? <Loading /> : null}
       {s && info ? (
         <>
           <Alert tone={info.tone} icon={s.status === 'operational' ? 'check' : 'tri'} title={info.title} text={info.text} />
-          <Card title="Incidencias activas" icon="activity">
-            {s.active.length ? <StatusList items={s.active} /> : <Empty icon="check"><b>Todo funciona con normalidad.</b>No hay incidencias activas en este momento.</Empty>}
+          <Card title={t('live.status.active')} icon="activity">
+            {s.active.length ? <StatusList items={s.active} /> : <Empty icon="check"><b>{t('live.status.allOk')}</b>{t('live.status.noIncidents')}</Empty>}
           </Card>
-          <Card title="Mantenimientos programados" icon="clock">
-            {s.scheduled.length ? <StatusList items={s.scheduled} scheduled /> : <Empty icon="clock"><b>Sin mantenimientos programados</b>Le avisaremos aquí si hay alguno próximo.</Empty>}
+          <Card title={t('live.status.scheduled')} icon="clock">
+            {s.scheduled.length ? <StatusList items={s.scheduled} scheduled /> : <Empty icon="clock"><b>{t('live.status.noMaintTitle')}</b>{t('live.status.noMaintText')}</Empty>}
           </Card>
         </>
       ) : null}
@@ -1156,6 +1154,7 @@ function StatusPage() {
 }
 
 function RestoresPage({ canCreate }: { canCreate: boolean }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.monitoring.portalListRestoreRequests({ size: 50 }), []);
   const services = useLoad(() => (canCreate ? hub.services.portalList({ size: 100 }) : Promise.resolve(null)), [canCreate]);
   const policiesRes = useLoad(() => hub.monitoring.portalListBackupPolicies({ size: 100 }), []);
@@ -1179,46 +1178,46 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!serviceId || !name.trim() || !point || !confirm) { setMsg({ tone: 'danger', text: 'Completa el servicio, el objetivo, la fecha y confirma la sobrescritura.' }); return; }
+    if (!serviceId || !name.trim() || !point || !confirm) { setMsg({ tone: 'danger', text: t('live.backups.incomplete') }); return; }
     setBusy(true);
     setMsg(null);
     try {
       await hub.monitoring.portalCreateRestoreRequest({ service_id: serviceId, target_kind: kind, target_name: name.trim(), restore_point_at: new Date(point).toISOString(), overwrite_confirmed: true });
-      setMsg({ tone: 'ok', text: 'Solicitud enviada. Abrimos un ticket y el equipo la revisará.' });
+      setMsg({ tone: 'ok', text: t('live.backups.sent') });
       setOpen(false); setServiceId(''); setName(''); setPoint(''); setConfirm(false);
       res.reload();
     } catch (err) {
-      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo enviar la solicitud.' });
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : t('live.backups.sendFailed') });
     } finally {
       setBusy(false);
     }
   }
 
   const cancel = async (r: RestoreRequest) => {
-    if (!window.confirm(`¿Cancelar la solicitud ${r.code}?`)) return;
-    try { await hub.monitoring.portalCancelRestoreRequest(r.id, r.version); res.reload(); } catch (err) { setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : 'No se pudo cancelar.' }); }
+    if (!window.confirm(t('live.backups.confirmCancel', { code: r.code }))) return;
+    try { await hub.monitoring.portalCancelRestoreRequest(r.id, r.version); res.reload(); } catch (err) { setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : t('live.backups.cancelFailed') }); }
   };
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Respaldos y restauraciones" lead="Solicita restaurar un servicio a un punto anterior en el tiempo; el equipo revisa y ejecuta cada pedido." />
+      <PageHead title={t('live.backups.title')} lead={t('live.backups.lead')} />
       {msg ? <Alert tone={msg.tone} text={msg.text} /> : null}
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
 
-      <Card title="Tus respaldos" icon="archive" sub={policiesRes.data ? `${policies.length} política(s)` : undefined}>
+      <Card title={t('live.backups.yours')} icon="archive" sub={policiesRes.data ? t('live.backups.policyCount', { n: policies.length }) : undefined}>
         {policiesRes.loading && !policiesRes.data ? <Loading inCard /> : policiesRes.error ? (
           <Failed error={policiesRes.error} onRetry={policiesRes.reload} />
         ) : !policies.length ? (
-          <Empty icon="archive"><b>Sin respaldos configurados</b>Cuando tus servicios tengan respaldos, verás aquí qué se respalda, con qué frecuencia y la fecha del último.</Empty>
+          <Empty icon="archive"><b>{t('live.backups.emptyTitle')}</b>{t('live.backups.emptyText')}</Empty>
         ) : (
-          <Table cols={[{ label: 'Servicio' }, { label: 'Qué se respalda' }, { label: 'Frecuencia' }, { label: 'Retención' }, { label: 'Último respaldo' }]}>
+          <Table cols={[{ label: t('live.services.colService') }, { label: t('live.backups.colWhat') }, { label: t('live.backups.colFreq') }, { label: t('live.backups.colRetention') }, { label: t('live.backups.colLast') }]}>
             {policies.map((p) => (
               <tr key={p.id}>
                 <td>{p.service?.label ?? p.service?.code ?? '—'}</td>
-                <td>{p.name}{p.encrypted ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>Cifrado</div> : null}</td>
-                <td>{BACKUP_FREQ[p.frequency]}{!p.is_active ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>En pausa</div> : null}</td>
-                <td className="num nw">{p.retention_days} día(s)</td>
-                <td>{p.last_run ? <><Chip tone={BACKUP_RUN_TONE[p.last_run.status]}>{BACKUP_RUN_LABEL[p.last_run.status]}</Chip><div style={{ fontSize: 12, color: 'var(--muted)' }}>{fDateTime(p.last_run.started_at)} · {fBytes(p.last_run.size_bytes)}</div></> : <span style={{ color: 'var(--muted)' }}>Aún sin respaldos</span>}</td>
+                <td>{p.name}{p.encrypted ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('live.backups.encrypted')}</div> : null}</td>
+                <td>{lbl('backupFreq', p.frequency)}{!p.is_active ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{t('live.backups.paused')}</div> : null}</td>
+                <td className="num nw">{t('live.backups.days', { n: p.retention_days })}</td>
+                <td>{p.last_run ? <><Chip tone={BACKUP_RUN_TONE[p.last_run.status]}>{lbl('backupRun', p.last_run.status)}</Chip><div style={{ fontSize: 12, color: 'var(--muted)' }}>{fDateTime(p.last_run.started_at)} · {fBytes(p.last_run.size_bytes)}</div></> : <span style={{ color: 'var(--muted)' }}>{t('live.backups.noBackups')}</span>}</td>
               </tr>
             ))}
           </Table>
@@ -1226,63 +1225,63 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
       </Card>
 
       {canCreate ? (
-        <Card title="Solicitar una restauración" icon="restore" actions={<button type="button" className="btn sm" onClick={() => setOpen((o) => !o)}>{open ? 'Cerrar' : 'Nueva solicitud'}</button>}>
+        <Card title={t('live.backups.requestTitle')} icon="restore" actions={<button type="button" className="btn sm" onClick={() => setOpen((o) => !o)}>{open ? t('live.common.close') : t('live.backups.newRequest')}</button>}>
           {open ? (
             <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
               <FormGrid>
-                <Field label="Servicio *">
+                <Field label={t('live.backups.fService')}>
                   <select className="input" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setPoint(''); }} required>
-                    <option value="">Elige un servicio…</option>
+                    <option value="">{t('live.backups.chooseService')}</option>
                     {svcRows.map((s) => <option key={s.id} value={s.id}>{s.label || s.code}</option>)}
                   </select>
                 </Field>
-                <Field label="Qué restaurar *">
+                <Field label={t('live.backups.fWhat')}>
                   <select className="input" value={kind} onChange={(e) => setKind(e.target.value as RestoreTargetKind)}>
-                    {(Object.keys(RESTORE_TARGET) as RestoreTargetKind[]).map((k) => <option key={k} value={k}>{RESTORE_TARGET[k]}</option>)}
+                    {RESTORE_KINDS.map((k) => <option key={k} value={k}>{lbl('restoreTarget', k)}</option>)}
                   </select>
                 </Field>
-                <Field label="Nombre (carpeta, base de datos o buzón) *">
-                  <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="public_html, mi_base, correo@dominio…" required />
+                <Field label={t('live.backups.fName')}>
+                  <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('live.backups.namePlaceholder')} required />
                 </Field>
-                <Field label="Restaurar al punto *">
+                <Field label={t('live.backups.fPoint')}>
                   {serviceId && pointOptions.length ? (
                     <select className="input" value={point} onChange={(e) => setPoint(e.target.value)} required>
-                      <option value="">Elige un respaldo…</option>
-                      {pointOptions.map((r) => <option key={r.id} value={r.started_at ?? ''}>{fDateTime(r.started_at)} · {fBytes(r.size_bytes)} · {BACKUP_RUN_LABEL[r.status]}</option>)}
+                      <option value="">{t('live.backups.chooseBackup')}</option>
+                      {pointOptions.map((r) => <option key={r.id} value={r.started_at ?? ''}>{fDateTime(r.started_at)} · {fBytes(r.size_bytes)} · {lbl('backupRun', r.status)}</option>)}
                     </select>
                   ) : (
                     <>
                       <input className="input" type="datetime-local" value={point} max={nowLocalIso()} onChange={(e) => setPoint(e.target.value)} required />
-                      {serviceId ? <small className="sub">No hay respaldos registrados para este servicio; indica la fecha y hora aproximada y el equipo buscará el punto más cercano.</small> : null}
+                      {serviceId ? <small className="sub">{t('live.backups.noPoints')}</small> : null}
                     </>
                   )}
                 </Field>
               </FormGrid>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
                 <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-                Entiendo que restaurar <b>sobrescribe</b> el contenido actual del objetivo con el del punto elegido.
+                <Trans i18nKey="live.backups.overwrite" components={{ b: <b /> }} />
               </label>
-              <div><button className="btn primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</button></div>
+              <div><button className="btn primary" disabled={busy}>{busy ? t('live.common.sending') : t('live.backups.submit')}</button></div>
             </form>
           ) : (
-            <p style={{ margin: 0, color: 'var(--muted)' }}>Restaurar sobrescribe el contenido actual. Cada solicitud abre un ticket de soporte para su seguimiento.</p>
+            <p style={{ margin: 0, color: 'var(--muted)' }}>{t('live.backups.hint')}</p>
           )}
         </Card>
       ) : null}
 
-      <Card title="Mis solicitudes de restauración" icon="archive" sub={res.data ? `${rows.length} solicitud(es)` : undefined}>
+      <Card title={t('live.backups.mine')} icon="archive" sub={res.data ? t('live.backups.requestCount', { n: rows.length }) : undefined}>
         {res.loading ? <Loading inCard /> : !rows.length ? (
-          <Empty icon="archive"><b>Sin solicitudes</b>Aún no has solicitado ninguna restauración.</Empty>
+          <Empty icon="archive"><b>{t('live.backups.noRequestsTitle')}</b>{t('live.backups.noRequestsText')}</Empty>
         ) : (
-          <Table cols={[{ label: 'Código' }, { label: 'Servicio' }, { label: 'Objetivo' }, { label: 'Punto' }, { label: 'Estado' }, { label: '', right: true }]}>
+          <Table cols={[{ label: t('live.common.code') }, { label: t('live.services.colService') }, { label: t('live.backups.colTarget') }, { label: t('live.backups.colPoint') }, { label: t('live.common.status') }, { label: '', right: true }]}>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="mono">{r.code}{r.ticket ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.ticket.number}</div> : null}</td>
                 <td>{r.service?.label ?? r.service?.code ?? '—'}</td>
-                <td>{RESTORE_TARGET[r.target_kind]}<div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.target_name}</div></td>
+                <td>{lbl('restoreTarget', r.target_kind)}<div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.target_name}</div></td>
                 <td className="num">{fDay(r.restore_point_at)}</td>
-                <td><Chip tone={RESTORE_TONE[r.status]}>{RESTORE_LABEL[r.status]}</Chip>{r.rejection_reason ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.rejection_reason}</div> : null}</td>
-                <td className="r">{(r.status === 'requested' || r.status === 'approved') ? <button type="button" className="btn sm" onClick={() => void cancel(r)}>Cancelar</button> : null}</td>
+                <td><Chip tone={RESTORE_TONE[r.status]}>{lbl('restoreStatus', r.status)}</Chip>{r.rejection_reason ? <div style={{ fontSize: 12, color: 'var(--muted)' }}>{r.rejection_reason}</div> : null}</td>
+                <td className="r">{(r.status === 'requested' || r.status === 'approved') ? <button type="button" className="btn sm" onClick={() => void cancel(r)}>{t('live.common.cancel')}</button> : null}</td>
               </tr>
             ))}
           </Table>
@@ -1293,6 +1292,7 @@ function RestoresPage({ canCreate }: { canCreate: boolean }) {
 }
 
 function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) => void; go: (r: LiveRoute) => void; canPay: boolean }) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<'pend' | 'all'>('pend');
   const [cursor, setCursor] = useState<string | null>(null);
   const res = useLoad(() => hub.billing.portalList({ filter: filter === 'pend' ? { has_balance: 'true' } : {}, sort: '-issue_date', cursor, size: 25 }), [filter, cursor]);
@@ -1312,7 +1312,7 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
     setPayMsg(null);
     try {
       const c = await hub.billing.portalStartCardPaymentBatch(chosen.map((i) => i.id), newIdempotencyKey());
-      if (!c.redirect_url) throw new Error('Mercado Pago no devolvió el enlace de pago.');
+      if (!c.redirect_url) throw new Error(t('live.card.noLink'));
       window.location.assign(c.redirect_url);
     } catch (e) {
       setPayMsg(errorText(e));
@@ -1322,22 +1322,22 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead
-        title="Facturas y pagos"
-        lead="Descargue sus comprobantes, pague con tarjeta o envíe la constancia de su transferencia o depósito."
+        title={t('live.invoices.title')}
+        lead={t('live.invoices.lead')}
         actions={
           <button type="button" className="btn" onClick={() => go('pagar')}>
-            <Icon name="receipt" className="sm" /> Historial de pagos y vouchers
+            <Icon name="receipt" className="sm" /> {t('live.invoices.history')}
           </button>
         }
       />
       <Card>
         <div className="toolbar" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <Seg
-            label="Filtrar comprobantes"
+            label={t('live.invoices.filter')}
             value={filter}
             options={[
-              { id: 'pend', label: 'Por pagar' },
-              { id: 'all', label: 'Todos' },
+              { id: 'pend', label: t('live.invoices.toPay') },
+              { id: 'all', label: t('live.invoices.all') },
             ]}
             onChange={(f) => {
               setFilter(f);
@@ -1353,23 +1353,23 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="receipt">
-            <b>{filter === 'pend' ? 'Está al día' : 'Sin comprobantes'}</b>
-            {filter === 'pend' ? 'No tiene comprobantes pendientes.' : 'No tiene comprobantes.'}
+            <b>{filter === 'pend' ? t('live.common.upToDate') : t('live.invoices.emptyTitle')}</b>
+            {filter === 'pend' ? t('live.common.noPendingInvoices') : t('live.invoices.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[...(canPay ? [{ label: '' }] : []), { label: 'Comprobante' }, { label: 'Emisión' }, { label: 'Vence' }, { label: 'Total', right: true }, { label: 'Saldo', right: true }, { label: 'Estado' }, { label: 'Acción', right: true }]}>
+          <Table cols={[...(canPay ? [{ label: '' }] : []), { label: t('live.common.invoice') }, { label: t('live.invoices.colIssue') }, { label: t('live.common.due') }, { label: t('live.common.total'), right: true }, { label: t('live.common.balance'), right: true }, { label: t('live.common.status') }, { label: t('live.common.action'), right: true }]}>
             {rows.map((i) => (
               <tr key={i.id}>
                 {canPay ? (
                   <td>
-                    {isPayable(i) ? <input type="checkbox" aria-label={`Seleccionar ${i.number ?? 'comprobante'}`} checked={sel.includes(i.id)} onChange={() => toggle(i.id)} /> : null}
+                    {isPayable(i) ? <input type="checkbox" aria-label={t('live.invoices.select', { number: i.number ?? t('live.invoices.invoiceWord') })} checked={sel.includes(i.id)} onChange={() => toggle(i.id)} /> : null}
                   </td>
                 ) : null}
                 <td className="nw">
                   <span className="mono" style={{ fontWeight: 700 }}>
                     {i.number}
                   </span>
-                  <div className="sub">{INVOICE_TYPE_LABELS[i.type]}</div>
+                  <div className="sub">{lbl('invoiceType', i.type)}</div>
                 </td>
                 <td className="num">{fDate(i.issue_date)}</td>
                 <td className="num">{fDate(i.due_date)}</td>
@@ -1382,7 +1382,7 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
                 </td>
                 <td className="r nw">
                   <button type="button" className={`btn sm${i.balance_minor > 0 ? ' primary' : ' ghost'}`} onClick={() => openInvoice(i.id)}>
-                    {i.balance_minor > 0 ? 'Ver y pagar' : 'Ver'}
+                    {i.balance_minor > 0 ? t('live.common.viewAndPay') : t('live.common.view')}
                   </button>
                 </td>
               </tr>
@@ -1393,14 +1393,14 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
           <CardBody style={{ display: 'grid', gap: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
               <span>
-                <b>{chosen.length} {chosen.length === 1 ? 'factura' : 'facturas'}</b>
-                {sameCurrency ? <> · total <b>{money(total, chosen[0].currency)}</b></> : null}
+                <b>{t(chosen.length === 1 ? 'live.invoices.selectedOne' : 'live.invoices.selectedMany', { n: chosen.length })}</b>
+                {sameCurrency ? <> · {t('live.invoices.totalLower')} <b>{money(total, chosen[0].currency)}</b></> : null}
               </span>
               <button type="button" className="btn primary" disabled={busy || !sameCurrency} onClick={() => void payBatch()}>
-                <Icon name="card" className="sm" /> {busy ? 'Redirigiendo a Mercado Pago…' : 'Pagar seleccionadas'}
+                <Icon name="card" className="sm" /> {busy ? t('live.card.redirecting') : t('live.invoices.paySelected')}
               </button>
             </div>
-            {!sameCurrency ? <Alert tone="warn" title="Solo puedes pagar juntas facturas de la misma moneda." /> : null}
+            {!sameCurrency ? <Alert tone="warn" title={t('live.invoices.sameCurrency')} /> : null}
             {payMsg ? <Alert tone="warn" role="alert" title={payMsg} /> : null}
           </CardBody>
         ) : null}
@@ -1412,19 +1412,20 @@ function InvoicesPage({ openInvoice, go, canPay }: { openInvoice: (id: string) =
 
 /** Pop-up de previsualización del comprobante (HTML imprimible del backend) en un iframe del mismo origen. */
 function DocPreview({ src, name, onDownload, onClose }: { src: string; name: string; onDownload: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLIFrameElement>(null);
   return (
-    <div role="dialog" aria-label={`Previsualización ${name}`} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.5)', display: 'grid', placeItems: 'center', padding: 16 }}>
+    <div role="dialog" aria-label={t('live.doc.previewAria', { name })} onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,.5)', display: 'grid', placeItems: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, width: 'min(900px, 100%)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,.35)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '12px 16px', borderBottom: '1px solid #e5e7eb' }}>
-          <b>Previsualización · {name}</b>
-          <button type="button" className="btn ghost" onClick={onClose} aria-label="Cerrar">✕</button>
+          <b>{t('live.doc.preview')} · {name}</b>
+          <button type="button" className="btn ghost" onClick={onClose} aria-label={t('live.common.close')}>✕</button>
         </div>
-        <iframe ref={ref} src={src} title={`Comprobante ${name}`} style={{ flex: 1, width: '100%', minHeight: '62vh', border: 0, background: '#fff' }} />
+        <iframe ref={ref} src={src} title={t('live.doc.iframeTitle', { name })} style={{ flex: 1, width: '100%', minHeight: '62vh', border: 0, background: '#fff' }} />
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 16px', borderTop: '1px solid #e5e7eb' }}>
-          <button type="button" className="btn" onClick={() => ref.current?.contentWindow?.print()}>Imprimir</button>
-          <button type="button" className="btn" onClick={onDownload}>Descargar</button>
-          <button type="button" className="btn primary" onClick={onClose}>Cerrar</button>
+          <button type="button" className="btn" onClick={() => ref.current?.contentWindow?.print()}>{t('live.doc.print')}</button>
+          <button type="button" className="btn" onClick={onDownload}>{t('live.doc.download')}</button>
+          <button type="button" className="btn primary" onClick={onClose}>{t('live.common.close')}</button>
         </div>
       </div>
     </div>
@@ -1433,6 +1434,7 @@ function DocPreview({ src, name, onDownload, onClose }: { src: string; name: str
 
 /* ---------- P-PRT-08 Detalle de comprobante, pagos y voucher ---------- */
 function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPay: boolean }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.billing.portalGet(id), [id]);
   const i = res.data;
   const [msg, setMsg] = useState<string | null>(null);
@@ -1449,17 +1451,17 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead
-        back={{ label: 'Volver a Facturas y pagos', onClick: back }}
-        title={i ? `${INVOICE_TYPE_LABELS[i.type]} ${i.number ?? ''}` : 'Comprobante'}
-        lead={i ? `Emitido el ${fDate(i.issue_date)} · vence el ${fDate(i.due_date)}` : undefined}
+        back={{ label: t('live.invoice.back'), onClick: back }}
+        title={i ? `${lbl('invoiceType', i.type)} ${i.number ?? ''}` : t('live.common.invoice')}
+        lead={i ? t('live.invoice.lead', { issue: fDate(i.issue_date), due: fDate(i.due_date) }) : undefined}
         actions={
           i ? (
             <span style={{ display: 'inline-flex', gap: 6 }}>
               <button type="button" className="btn" onClick={() => setPreview(true)}>
-                <Icon name="eye" className="sm" /> Previsualizar
+                <Icon name="eye" className="sm" /> {t('live.invoice.preview')}
               </button>
               <button type="button" className="btn" onClick={() => void doc()}>
-                <Icon name="file" className="sm" /> Descargar
+                <Icon name="file" className="sm" /> {t('live.doc.download')}
               </button>
             </span>
           ) : null
@@ -1473,23 +1475,23 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
           <div className="detail">
             <div className="stack" style={{ display: 'grid', gap: 16 }}>
               <Card
-                title="Detalle del comprobante"
+                title={t('live.invoice.detail')}
                 icon="receipt"
                 actions={
                   <span style={{ display: 'inline-flex', gap: 6 }}>
                     <InvChip i={i} />
-                    <Chip outline>{FISCAL_STATUS_LABELS[i.fiscal_status]}</Chip>
+                    <Chip outline>{lbl('fiscalStatus', i.fiscal_status)}</Chip>
                   </span>
                 }
               >
-                <Table cols={[{ label: 'Descripción' }, { label: 'Cant.', right: true }, { label: 'Total', right: true }]}>
+                <Table cols={[{ label: t('live.invoice.colDesc') }, { label: t('live.invoice.colQty'), right: true }, { label: t('live.common.total'), right: true }]}>
                   {(i.items ?? []).map((l) => (
                     <tr key={l.id}>
                       <td>
                         {l.description}
                         {l.period_start ? (
                           <div className="sub">
-                            Periodo {fDate(l.period_start)} – {fDate(l.period_end)}
+                            {t('live.invoice.period')} {fDate(l.period_start)} – {fDate(l.period_end)}
                           </div>
                         ) : null}
                       </td>
@@ -1499,31 +1501,31 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
                   ))}
                 </Table>
               </Card>
-              <Card title="Pagos de este comprobante" icon="wallet">
+              <Card title={t('live.invoice.payments')} icon="wallet">
                 {i.payments?.length ? (
-                  <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Operación' }, { label: 'Estado' }, { label: 'Importe aplicado', right: true }]}>
+                  <Table cols={[{ label: t('live.common.date') }, { label: t('live.common.method') }, { label: t('live.invoice.colOperation') }, { label: t('live.common.status') }, { label: t('live.invoice.colApplied'), right: true }]}>
                     {i.payments.map((p) => (
                       <tr key={p.payment_id}>
                         <td className="num">{fDay(p.received_at)}</td>
                         <td>{p.method ?? '—'}</td>
                         <td className="mono">{p.external_id ?? '—'}</td>
                         <td>
-                          <Chip tone={PAY_CHIP(p)}>{paymentStatusLabel(p)}</Chip>
+                          <Chip tone={PAY_CHIP(p)}>{paymentLabel(p)}</Chip>
                         </td>
                         <td className="r num">{money(p.amount_minor, i.currency)}</td>
                       </tr>
                     ))}
                   </Table>
                 ) : (
-                  <Empty>Aún no hay pagos registrados para este comprobante.</Empty>
+                  <Empty>{t('live.invoice.noPayments')}</Empty>
                 )}
               </Card>
             </div>
             <div className="stack" style={{ display: 'grid', gap: 16 }}>
               <aside className="card sumbox">
-                <h2 className="sec">Resumen</h2>
+                <h2 className="sec">{t('live.invoice.summary')}</h2>
                 <div className="ln">
-                  <span>Subtotal</span>
+                  <span>{t('live.invoice.subtotal')}</span>
                   <span className="num">{money(i.subtotal_minor, i.currency)}</span>
                 </div>
                 <div className="ln">
@@ -1531,16 +1533,16 @@ function InvoicePage({ id, back, canPay }: { id: string; back: () => void; canPa
                   <span className="num">{money(i.tax_minor, i.currency)}</span>
                 </div>
                 <div className="ln">
-                  <span>Total</span>
+                  <span>{t('live.common.total')}</span>
                   <span className="num">{money(i.total_minor, i.currency)}</span>
                 </div>
                 <div className="ln tot">
-                  <span>Saldo pendiente</span>
+                  <span>{t('live.summary.pendingBalance')}</span>
                   <span className="num">{money(i.balance_minor, i.currency)}</span>
                 </div>
               </aside>
               {payable && canPay && i.card_payment?.available ? <CardPayBox invoice={i} /> : null}
-              {payable && !canPay ? <Note tone="warn">Su usuario no puede reportar pagos; pida al administrador de su cuenta que lo haga.</Note> : null}
+              {payable && !canPay ? <Note tone="warn">{t('live.invoice.cannotReport')}</Note> : null}
             </div>
           </div>
           {payable && canPay ? <VoucherForm invoice={i} onSent={res.reload} /> : null}
@@ -1565,6 +1567,7 @@ function readCardReturn(): { checkout: string; paymentId: string | null } | null
 }
 
 function CardPayBox({ invoice }: { invoice: Invoice }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const pay = async () => {
@@ -1572,7 +1575,7 @@ function CardPayBox({ invoice }: { invoice: Invoice }) {
     setMsg(null);
     try {
       const c = await hub.billing.portalStartCardPayment(invoice.id, newIdempotencyKey());
-      if (!c.redirect_url) throw new Error('Mercado Pago no devolvió el enlace de pago.');
+      if (!c.redirect_url) throw new Error(t('live.card.noLink'));
       window.location.assign(c.redirect_url);
     } catch (e) {
       setMsg(errorText(e));
@@ -1580,19 +1583,19 @@ function CardPayBox({ invoice }: { invoice: Invoice }) {
     }
   };
   return (
-    <Card title="Pagar con tarjeta" icon="card">
+    <Card title={t('live.card.title')} icon="card">
       <CardBody style={{ display: 'grid', gap: 12 }}>
         <p className="sub" style={{ margin: 0, color: 'var(--muted)', fontSize: 13 }}>
-          Pague el saldo de <b>{money(invoice.balance_minor, invoice.currency)}</b> con tarjeta de crédito o débito en el formulario seguro de Mercado Pago. No guardamos los datos de su tarjeta.
+          <Trans i18nKey="live.card.intro" values={{ amount: money(invoice.balance_minor, invoice.currency) }} components={{ b: <b /> }} />
         </p>
         {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
         <div className="gw" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12.5, color: 'var(--muted)' }}>
           <Icon name="lock" className="sm" />
-          <span>Pasarela de pago segura y cifrada.</span>
+          <span>{t('live.card.secure')}</span>
         </div>
         <div>
           <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>
-            <Icon name="card" className="sm" /> {busy ? 'Redirigiendo a Mercado Pago…' : 'Pagar con tarjeta'}
+            <Icon name="card" className="sm" /> {busy ? t('live.card.redirecting') : t('live.card.pay')}
           </button>
         </div>
       </CardBody>
@@ -1600,16 +1603,17 @@ function CardPayBox({ invoice }: { invoice: Invoice }) {
   );
 }
 
-const CARD_RESULT: Record<CardCheckout['status'], { title: string; text: string; tone: Tone; icon: string }> = {
-  approved: { title: 'Pago aprobado', text: 'Registramos su pago y el comprobante quedó actualizado.', tone: 'info', icon: 'check' },
-  pending: { title: 'Pago en proceso', text: 'Mercado Pago aún está procesando el pago. Le avisaremos cuando se confirme; no vuelva a pagar.', tone: 'warn', icon: 'clock' },
-  declined: { title: 'Pago rechazado', text: 'El saldo del comprobante no cambió.', tone: 'danger', icon: 'oct' },
-  created: { title: 'Pago no completado', text: 'No se realizó ningún cobro. Puede intentarlo de nuevo.', tone: 'warn', icon: 'tri' },
-  expired: { title: 'Intento vencido', text: 'El enlace de pago venció. Puede generar uno nuevo desde el comprobante.', tone: 'warn', icon: 'clock' },
-  cancelled: { title: 'Pago cancelado', text: 'No se realizó ningún cobro.', tone: 'warn', icon: 'tri' },
+const CARD_RESULT: Record<CardCheckout['status'], { tone: Tone; icon: string }> = {
+  approved: { tone: 'info', icon: 'check' },
+  pending: { tone: 'warn', icon: 'clock' },
+  declined: { tone: 'danger', icon: 'oct' },
+  created: { tone: 'warn', icon: 'tri' },
+  expired: { tone: 'warn', icon: 'clock' },
+  cancelled: { tone: 'warn', icon: 'tri' },
 };
 
 function CardReturnPage({ checkoutId, paymentId, close }: { checkoutId: string; paymentId: string | null; close: (invoiceId: string | null) => void }) {
+  const { t } = useTranslation();
   // La confirmación (POST, con límite de tasa) se envía una sola vez aunque el efecto corra dos veces (StrictMode);
   // «Actualizar estado» consulta el intento (GET) y «Reintentar» vuelve a confirmar.
   const confirm = useRef<Promise<CardCheckout> | null>(null);
@@ -1623,24 +1627,24 @@ function CardReturnPage({ checkoutId, paymentId, close }: { checkoutId: string; 
     res.reload();
   };
   const c = res.data;
-  const r = c ? CARD_RESULT[c.status] : null;
+  const r = c ? { ...CARD_RESULT[c.status], title: t(`live.cardResult.${c.status}.title`), text: t(`live.cardResult.${c.status}.text`) } : null;
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Pago con tarjeta" lead="Resultado del pago en Mercado Pago" />
+      <PageHead title={t('live.card.title')} lead={t('live.card.resultLead')} />
       {res.error ? <Failed error={res.error} onRetry={retry} /> : null}
-      {res.loading && !c ? <Loading text="Confirmando el pago con Mercado Pago…" /> : null}
+      {res.loading && !c ? <Loading text={t('live.card.confirming')} /> : null}
       {c && r ? (
         <Card title={r.title} icon="card">
           <CardBody style={{ display: 'grid', gap: 12 }}>
             <Alert tone={r.tone} icon={r.icon} title={r.title} text={`${r.text}${c.message ? ` ${c.message}` : ''}`} />
-            <Kv rows={[['Importe', <span className="num">{money(c.amount_minor, c.currency)}</span>], c.surcharge_minor > 0 ? ['Incluye comisión', <span className="num">{money(c.surcharge_minor, c.currency)}</span>] : null]} />
+            <Kv rows={[[t('live.card.amount'), <span className="num">{money(c.amount_minor, c.currency)}</span>], c.surcharge_minor > 0 ? [t('live.card.surcharge'), <span className="num">{money(c.surcharge_minor, c.currency)}</span>] : null]} />
             <span style={{ display: 'flex', gap: 8 }}>
               <button type="button" className="btn primary" onClick={() => close(c.invoice_id)}>
-                Ver comprobante
+                {t('live.card.viewInvoice')}
               </button>
               {c.status === 'pending' ? (
                 <button type="button" className="btn" onClick={refresh}>
-                  Actualizar estado
+                  {t('live.card.refresh')}
                 </button>
               ) : null}
             </span>
@@ -1650,7 +1654,7 @@ function CardReturnPage({ checkoutId, paymentId, close }: { checkoutId: string; 
       {res.error ? (
         <div>
           <button type="button" className="btn" onClick={() => close(null)}>
-            Ir al inicio
+            {t('live.card.home')}
           </button>
         </div>
       ) : null}
@@ -1662,6 +1666,7 @@ const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void }) {
+  const { t } = useTranslation();
   const methods = useLoad(() => hub.billing.portalPaymentMethods(), []);
   const list: PaymentMethodOption[] = methods.data ?? [];
   const [method, setMethod] = useState('');
@@ -1684,11 +1689,11 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
     e.preventDefault();
     const minor = parseMinor(amount);
     const local: Record<string, string> = {};
-    if (!method) local.payment_method_id = 'Elija cómo pagó.';
-    if (!minor) local.amount_minor = 'Indique el importe pagado (p. ej. 150.00).';
-    if (!file) local.file = 'Adjunte la constancia (PDF o imagen).';
-    else if (file.size > MAX_BYTES) local.file = 'El archivo supera 5 MB.';
-    else if (!ACCEPT.split(',').includes(file.type)) local.file = 'Formato no admitido: use PDF, JPG, PNG o WEBP.';
+    if (!method) local.payment_method_id = t('live.voucher.chooseMethod');
+    if (!minor) local.amount_minor = t('live.voucher.enterAmount');
+    if (!file) local.file = t('live.voucher.attach');
+    else if (file.size > MAX_BYTES) local.file = t('live.voucher.tooBig');
+    else if (!ACCEPT.split(',').includes(file.type)) local.file = t('live.voucher.badFormat');
     setErrs(local);
     if (Object.keys(local).length || !file || !minor) return;
     setBusy(true);
@@ -1715,12 +1720,12 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
 
   if (done) {
     return (
-      <Card title="Reportar pago con constancia" icon="file">
+      <Card title={t('live.voucher.title')} icon="file">
         <CardBody style={{ display: 'grid', gap: 10 }}>
-          <Alert tone="info" icon="check" title="Recibimos su constancia" text="Finanzas la revisará contra el banco; verá el resultado en «Pagos y vouchers»." />
+          <Alert tone="info" icon="check" title={t('live.voucher.receivedTitle')} text={t('live.voucher.receivedText')} />
           <div>
             <button type="button" className="btn sm" onClick={() => setDone(false)}>
-              Enviar otra constancia
+              {t('live.voucher.sendAnother')}
             </button>
           </div>
         </CardBody>
@@ -1729,13 +1734,13 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
   }
 
   return (
-    <Card title="Reportar pago con constancia" icon="file">
+    <Card title={t('live.voucher.title')} icon="file">
       <form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
         <p className="sub" style={{ marginTop: 0, color: 'var(--muted)', fontSize: 13 }}>
-          Transfiera o deposite el saldo y adjunte la constancia.{invoice.card_payment?.available ? ' Si prefiere, pague con tarjeta más arriba.' : ' El pago con tarjeta en línea estará disponible próximamente.'}
+          {t('live.voucher.intro')}{invoice.card_payment?.available ? ` ${t('live.voucher.preferCard')}` : ` ${t('live.voucher.cardSoon')}`}
         </p>
         <FormGrid>
-          <Field label="Medio de pago *" error={errs.payment_method_id}>
+          <Field label={t('live.voucher.fMethod')} error={errs.payment_method_id}>
             <select className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
               {list.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -1744,16 +1749,16 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
               ))}
             </select>
           </Field>
-          <Field label={`Importe pagado (${invoice.currency}) *`} error={errs.amount_minor}>
+          <Field label={t('live.voucher.fAmount', { currency: invoice.currency })} error={errs.amount_minor}>
             <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
-          <Field label="Fecha del pago" error={errs.received_at}>
+          <Field label={t('live.voucher.fDate')} error={errs.received_at}>
             <input className="input" type="date" max={todayIso()} value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Field label="N.º de operación" error={errs.external_id}>
+          <Field label={t('live.voucher.fRef')} error={errs.external_id}>
             <input className="input" maxLength={120} value={ref} onChange={(e) => setRef(e.target.value)} />
           </Field>
-          <Field label="Constancia (PDF, JPG, PNG o WEBP; máx. 5 MB) *" error={errs.file} style={{ gridColumn: '1 / -1' }}>
+          <Field label={t('live.voucher.fFile')} error={errs.file} style={{ gridColumn: '1 / -1' }}>
             <input className="input" type="file" accept={ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </Field>
         </FormGrid>
@@ -1764,12 +1769,12 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
         ) : null}
         {progress !== null ? (
           <div style={{ marginTop: 10 }} role="status" aria-live="polite">
-            <progress value={Math.round(progress * 100)} max={100} style={{ width: '100%' }} aria-label="Avance de la subida" />
-            <span className="sub">{progress < 1 ? `Subiendo constancia… ${Math.round(progress * 100)} %` : 'Procesando…'}</span>
+            <progress value={Math.round(progress * 100)} max={100} style={{ width: '100%' }} aria-label={t('live.voucher.progressAria')} />
+            <span className="sub">{progress < 1 ? t('live.voucher.uploadingPct', { pct: Math.round(progress * 100) }) : t('live.voucher.processing')}</span>
           </div>
         ) : null}
         <button type="submit" className="btn primary" style={{ marginTop: 12 }} disabled={busy}>
-          <Icon name="file" className="sm" /> {busy ? (progress !== null && progress < 1 ? `Subiendo ${Math.round(progress * 100)} %` : 'Enviando…') : 'Enviar constancia'}
+          <Icon name="file" className="sm" /> {busy ? (progress !== null && progress < 1 ? t('live.voucher.uploading', { pct: Math.round(progress * 100) }) : t('live.common.sending')) : t('live.voucher.send')}
         </button>
       </form>
     </Card>
@@ -1778,6 +1783,7 @@ function VoucherForm({ invoice, onSent }: { invoice: Invoice; onSent: () => void
 
 /* ---------- P-PRT-09 Pagos y vouchers ---------- */
 function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
+  const { t } = useTranslation();
   const [cursor, setCursor] = useState<string | null>(null);
   const res = useLoad(() => hub.billing.portalPayments({ cursor, size: 25 }), [cursor]);
   const rows: Payment[] = res.data?.data ?? [];
@@ -1792,9 +1798,9 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
   };
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead back={{ label: 'Volver a Facturas y pagos', onClick: () => go('facturas') }} title="Pagos y vouchers" lead="Estado de los pagos y constancias que envió." />
+      <PageHead back={{ label: t('live.invoice.back'), onClick: () => go('facturas') }} title={t('live.summary.paymentsVouchers')} lead={t('live.payments.lead')} />
       {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
-      <Card title="Historial de pagos" icon="wallet">
+      <Card title={t('live.payments.history')} icon="wallet">
         {res.error ? (
           <CardBody>
             <Failed error={res.error} onRetry={res.reload} />
@@ -1803,11 +1809,11 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
           <Loading inCard />
         ) : !rows.length ? (
           <Empty icon="wallet">
-            <b>Sin pagos</b>
-            Sin pagos registrados.
+            <b>{t('live.payments.emptyTitle')}</b>
+            {t('live.payments.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Fecha' }, { label: 'Medio' }, { label: 'Comprobantes' }, { label: 'Estado' }, { label: 'Importe', right: true }, { label: 'Constancia', right: true }]}>
+          <Table cols={[{ label: t('live.common.date') }, { label: t('live.common.method') }, { label: t('live.payments.colInvoices') }, { label: t('live.common.status') }, { label: t('live.payments.colAmount'), right: true }, { label: t('live.payments.colProof'), right: true }]}>
             {rows.map((p) => (
               <tr key={p.id}>
                 <td className="num">{fDay(p.received_at)}</td>
@@ -1817,8 +1823,8 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
                 </td>
                 <td className="mono">{p.allocations.map((a) => a.invoice_number).filter(Boolean).join(', ') || '—'}</td>
                 <td>
-                  <Chip tone={PAY_CHIP(p)}>{p.status === 'reported' ? 'Pendiente de validación' : paymentStatusLabel(p)}</Chip>
-                  {p.rejection_reason ? <div className="sub">Motivo: {p.rejection_reason}</div> : null}
+                  <Chip tone={PAY_CHIP(p)}>{p.status === 'reported' ? t('live.payments.pendingValidation') : paymentLabel(p)}</Chip>
+                  {p.rejection_reason ? <div className="sub">{t('live.payments.reason')} {p.rejection_reason}</div> : null}
                 </td>
                 <td className="r num" style={{ fontWeight: 700 }}>
                   {money(p.amount_minor, p.currency)}
@@ -1826,7 +1832,7 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
                 <td className="r nw">
                   {p.has_proof ? (
                     <button type="button" className="btn sm ghost" onClick={() => void proof(p)}>
-                      Ver
+                      {t('live.common.view')}
                     </button>
                   ) : (
                     '—'
@@ -1843,22 +1849,19 @@ function PaymentsPage({ go }: { go: (r: LiveRoute) => void }) {
 }
 
 /* ---------- P-PRT Soporte y tickets ---------- */
-const TICKET_STATUS_LABELS: Record<PortalTicketStatus, string> = {
-  new: 'Nuevo', open: 'Abierto', in_progress: 'En progreso', waiting_customer: 'Esperando tu respuesta',
-  waiting_provider: 'Esperando a soporte', escalated: 'Escalado', resolved: 'Resuelto', closed: 'Cerrado', reopened: 'Reabierto',
-};
 const TICKET_STATUS_TONE: Record<PortalTicketStatus, Tone> = {
   new: 'info', open: 'info', in_progress: 'warn', waiting_customer: 'warn', waiting_provider: 'info', escalated: 'danger', resolved: 'ok', closed: '', reopened: 'warn',
 };
-const TICKET_TYPE_LABELS: Record<PortalTicketType, string> = { incident: 'Incidencia', request: 'Solicitud', question: 'Consulta', billing: 'Facturación' };
-const TICKET_PRIORITY_LABELS: Record<PortalTicketPriority, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
-const TicketStatusChip = ({ status }: { status: PortalTicketStatus }) => <Chip tone={TICKET_STATUS_TONE[status]}>{TICKET_STATUS_LABELS[status]}</Chip>;
+const TICKET_TYPES: PortalTicketType[] = ['incident', 'request', 'question', 'billing'];
+const TICKET_PRIORITIES: PortalTicketPriority[] = ['critical', 'high', 'medium', 'low'];
+const TicketStatusChip = ({ status }: { status: PortalTicketStatus }) => <Chip tone={TICKET_STATUS_TONE[status]}>{lbl('ticketStatus', status)}</Chip>;
 
 function SupportPage({ openTicket }: { openTicket: (id: string) => void }) {
+  const { t } = useTranslation();
   const [section, setSection] = useState<'tickets' | 'complaints'>('tickets');
   const [complaintId, setComplaintId] = useState<string | null>(null);
   return <div style={{ display: 'grid', gap: 20 }}>
-    <Seg label="Sección de soporte" value={section} onChange={(v) => { setSection(v); setComplaintId(null); }} options={[{ id: 'tickets', label: 'Tickets' }, { id: 'complaints', label: 'Reclamos' }]} />
+    <Seg label={t('live.support.sectionAria')} value={section} onChange={(v) => { setSection(v); setComplaintId(null); }} options={[{ id: 'tickets', label: t('live.support.tickets') }, { id: 'complaints', label: t('live.support.complaints') }]} />
     {section === 'tickets' ? <SupportTickets openTicket={openTicket} /> : complaintId
       ? <PortalComplaintPage id={complaintId} back={() => setComplaintId(null)} />
       : <PortalComplaintsPage openComplaint={setComplaintId} />}
@@ -1866,6 +1869,7 @@ function SupportPage({ openTicket }: { openTicket: (id: string) => void }) {
 }
 
 function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
+  const { t } = useTranslation();
   const [cursor, setCursor] = useState<string | null>(null);
   const [ticketFilter, setTicketFilter] = useState<'open' | 'closed' | 'all'>('open');
   const [creating, setCreating] = useState(false);
@@ -1887,31 +1891,31 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
       const ticket = await hub.support.portalTickets.create({ subject, type, ...(priority ? { priority } : {}), ...(body.trim() ? { body: body.trim() } : {}) });
       openTicket(ticket.id);
     } catch (err) {
-      if (isProblem(err) && err.status === 422) setMsg('Revise los campos indicados.');
-      else if (isProblem(err) && err.status === 409) { setMsg('El ticket cambió. Recargamos la lista.'); res.reload(); }
+      if (isProblem(err) && err.status === 422) setMsg(t('live.common.reviewFields'));
+      else if (isProblem(err) && err.status === 409) { setMsg(t('live.support.changedList')); res.reload(); }
       else setMsg(errorText(err));
       if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead title="Centro de soporte" lead="Consulte sus tickets o escriba al equipo de soporte." actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="msg" className="sm" /> {creating ? 'Cancelar' : 'Crear ticket'}</button>} />
+    <PageHead title={t('live.support.title')} lead={t('live.support.lead')} actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="msg" className="sm" /> {creating ? t('live.common.cancel') : t('live.support.create')}</button>} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
-    {creating ? <Card title="Nuevo ticket" icon="msg"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
+    {creating ? <Card title={t('live.support.newTicket')} icon="msg"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
       <FormGrid>
-        <Field label="Asunto *" error={errors.subject}><input className="input" maxLength={500} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
-        <Field label="Tipo" error={errors.type}><select className="input" value={type} onChange={(e) => setType(e.target.value as PortalTicketType)}>{(Object.keys(TICKET_TYPE_LABELS) as PortalTicketType[]).map((v) => <option key={v} value={v}>{TICKET_TYPE_LABELS[v]}</option>)}</select></Field>
-        <Field label="Prioridad (opcional)" error={errors.priority}><select className="input" value={priority} onChange={(e) => setPriority(e.target.value as PortalTicketPriority | '')}><option value="">Sin especificar</option>{(Object.keys(TICKET_PRIORITY_LABELS) as PortalTicketPriority[]).map((v) => <option key={v} value={v}>{TICKET_PRIORITY_LABELS[v]}</option>)}</select></Field>
+        <Field label={t('live.support.fSubject')} error={errors.subject}><input className="input" maxLength={500} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field label={t('live.support.fType')} error={errors.type}><select className="input" value={type} onChange={(e) => setType(e.target.value as PortalTicketType)}>{TICKET_TYPES.map((v) => <option key={v} value={v}>{lbl('ticketType', v)}</option>)}</select></Field>
+        <Field label={t('live.support.fPriority')} error={errors.priority}><select className="input" value={priority} onChange={(e) => setPriority(e.target.value as PortalTicketPriority | '')}><option value="">{t('live.common.unspecified')}</option>{TICKET_PRIORITIES.map((v) => <option key={v} value={v}>{lbl('priority', v)}</option>)}</select></Field>
       </FormGrid>
-      <Field label="Mensaje inicial" error={errors.body}><textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
-      <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Creando…' : 'Crear ticket'}</button>
+      <Field label={t('live.support.fBody')} error={errors.body}><textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+      <button className="btn primary" type="submit" disabled={busy}>{busy ? t('live.support.creating') : t('live.support.create')}</button>
     </form></Card> : null}
-    <Card title="Mis tickets" icon="msg">
+    <Card title={t('live.support.mine')} icon="msg">
       <div className="card-b" style={{ paddingBottom: 0 }}>
-        <Seg label="Filtrar tickets" value={ticketFilter} onChange={(v) => { setTicketFilter(v as typeof ticketFilter); setCursor(null); }} options={[{ id: 'open', label: `Abiertos (${counts.open})` }, { id: 'closed', label: `Resueltos y cerrados (${counts.closed})` }, { id: 'all', label: `Todos (${counts.all})` }]} />
+        <Seg label={t('live.support.filterAria')} value={ticketFilter} onChange={(v) => { setTicketFilter(v as typeof ticketFilter); setCursor(null); }} options={[{ id: 'open', label: t('live.support.fOpen', { n: counts.open }) }, { id: 'closed', label: t('live.support.fClosed', { n: counts.closed }) }, { id: 'all', label: t('live.support.fAll', { n: counts.all }) }]} />
       </div>
-      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">{counts.all ? 'No hay tickets en esta vista.' : 'Aún no tiene tickets de soporte.'}</Empty> : <Table cols={[{ label: 'C\u00f3digo' }, { label: 'Asunto' }, { label: 'Tipo' }, { label: 'Prioridad' }, { label: '\u00daltima actividad' }, { label: 'Estado' }, { label: 'Acci\u00f3n', right: true }]}>
-        {rows.map((t) => <tr key={t.id}><td className="mono nw" style={{ fontWeight: 700 }}>{t.number}</td><td><b>{t.subject}</b></td><td>{TICKET_TYPE_LABELS[t.type]}</td><td><Chip tone={t.priority === 'critical' || t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'info' : ''}>{TICKET_PRIORITY_LABELS[t.priority]}</Chip></td><td className="nw">{fDay(t.updated_at)}</td><td><TicketStatusChip status={t.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(t.id)}>Ver conversaci&#243;n &#8594;</button></td></tr>)}
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">{counts.all ? t('live.support.emptyView') : t('live.support.emptyAll')}</Empty> : <Table cols={[{ label: t('live.common.code') }, { label: t('live.support.colSubject') }, { label: t('live.support.fType') }, { label: t('live.support.colPriority') }, { label: t('live.support.colLast') }, { label: t('live.common.status') }, { label: t('live.common.action'), right: true }]}>
+        {rows.map((tk) => <tr key={tk.id}><td className="mono nw" style={{ fontWeight: 700 }}>{tk.number}</td><td><b>{tk.subject}</b></td><td>{lbl('ticketType', tk.type)}</td><td><Chip tone={tk.priority === 'critical' || tk.priority === 'high' ? 'danger' : tk.priority === 'medium' ? 'info' : ''}>{lbl('priority', tk.priority)}</Chip></td><td className="nw">{fDay(tk.updated_at)}</td><td><TicketStatusChip status={tk.status} /></td><td className="r nw"><button type="button" className="btn sm primary" onClick={() => openTicket(tk.id)}>{t('live.support.viewThread')}</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -1919,6 +1923,7 @@ function SupportTickets({ openTicket }: { openTicket: (id: string) => void }) {
 }
 
 function SupportTicketPage({ id, back }: { id: string; back: () => void }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.support.portalTickets.get(id), [id]);
   const [body, setBody] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
@@ -1935,14 +1940,14 @@ function SupportTicketPage({ id, back }: { id: string; back: () => void }) {
     try {
       const f = await hub.portalFiles.get(attachment.id);
       if (f.url) window.open(f.url, '_blank', 'noopener');
-      else setAttachmentError('No se pudo abrir este adjunto.');
+      else setAttachmentError(t('live.ticket.openFailed'));
     } catch (err) { setAttachmentError(errorText(err)); }
   };
   const uploadAttachment = async (file?: File) => {
     if (!file || !ticket) return;
     setAttachmentError(null);
     if (file.size > 5 * 1024 * 1024) {
-      setAttachmentError('El archivo supera el l\u00edmite de 5 MB.');
+      setAttachmentError(t('live.ticket.tooBig'));
       if (fileInput.current) fileInput.current.value = '';
       return;
     }
@@ -1953,52 +1958,52 @@ function SupportTicketPage({ id, back }: { id: string; back: () => void }) {
   };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null); setErrors({});
-    try { await hub.support.portalTickets.addMessage(id, { body }); setBody(''); setMsg('Enviamos su respuesta.'); res.reload(); }
+    try { await hub.support.portalTickets.addMessage(id, { body }); setBody(''); setMsg(t('live.ticket.sent')); res.reload(); }
     catch (err) {
-      if (isProblem(err) && err.status === 422) setMsg('Revise los campos indicados.');
-      else if (isProblem(err) && err.status === 409) { setMsg('El ticket cambi\u00f3. Recargamos la conversaci\u00f3n.'); res.reload(); }
+      if (isProblem(err) && err.status === 422) setMsg(t('live.common.reviewFields'));
+      else if (isProblem(err) && err.status === 409) { setMsg(t('live.ticket.changed')); res.reload(); }
       else setMsg(errorText(err));
       if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a soporte', onClick: back }} title={ticket?.subject ?? 'Ticket'} lead={ticket ? `${ticket.number} \u00b7 Creado el ${fDay(ticket.created_at)}` : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>Prioridad {TICKET_PRIORITY_LABELS[ticket.priority]}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
+    <PageHead back={{ label: t('live.ticket.back'), onClick: back }} title={ticket?.subject ?? t('live.ticket.fallback')} lead={ticket ? t('live.ticket.lead', { number: ticket.number, date: fDay(ticket.created_at) }) : undefined} actions={ticket ? <><Chip tone={ticket.priority === 'critical' || ticket.priority === 'high' ? 'danger' : 'info'}>{t('live.ticket.priority')} {lbl('priority', ticket.priority)}</Chip><TicketStatusChip status={ticket.status} /></> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-    {msg ? <Alert tone={msg.startsWith('Enviamos') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
+    {msg ? <Alert tone={msg === t('live.ticket.sent') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
     {res.loading && !ticket ? <Loading /> : null}
     {ticket ? <div className="tk-detail">
       <div style={{ display: 'grid', gap: 16, minWidth: 0 }}>
-        <Card title="Conversación" icon="msg" sub={`${ticket.messages.length} mensajes intercambiados`}>
+        <Card title={t('live.ticket.conversation')} icon="msg" sub={t('live.ticket.messageCount', { n: ticket.messages.length })}>
           {ticket.messages.length ? <div className="card-b" style={{ padding: '16px 18px' }}><ul className="thread">{ticket.messages.map((m) => {
             const isCustomer = m.author !== 'Soporte';
-            return <li key={m.id} className={`msg ${isCustomer ? 'cliente' : 'agente'}`}><div className="mh"><span className="av" aria-hidden="true">{isCustomer ? 'T' : <Icon name="msg" className="sm" />}</span><b>{isCustomer ? <>T&#250;</> : 'Soporte'}</b><span className={`chip ${isCustomer ? 'outline' : 'info'}`}>{isCustomer ? 'Cliente' : 'Equipo de soporte'}</span><time>{formatTicketDate(m.created_at)}</time></div><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></li>;
-          })}</ul></div> : <CardBody><Empty>A&#250;n no hay mensajes en este ticket.</Empty></CardBody>}
+            return <li key={m.id} className={`msg ${isCustomer ? 'cliente' : 'agente'}`}><div className="mh"><span className="av" aria-hidden="true">{isCustomer ? 'T' : <Icon name="msg" className="sm" />}</span><b>{isCustomer ? t('live.ticket.you') : t('live.ticket.support')}</b><span className={`chip ${isCustomer ? 'outline' : 'info'}`}>{isCustomer ? t('live.ticket.customer') : t('live.ticket.team')}</span><time>{formatTicketDate(m.created_at)}</time></div><p style={{ whiteSpace: 'pre-wrap' }}>{m.body}</p></li>;
+          })}</ul></div> : <CardBody><Empty>{t('live.ticket.noMessages')}</Empty></CardBody>}
           <form className="composer" onSubmit={(e) => void submit(e)} noValidate>
-            <Field label="Responder a este ticket" error={errors.body}><textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Escriba su mensaje para soporte" /></Field>
-            <input ref={fileInput} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Seleccionar adjunto" onChange={(e) => void uploadAttachment(e.target.files?.[0])} />
-            <div className="comp-tools"><button className="btn sm" type="button" disabled={uploading} onClick={() => fileInput.current?.click()}><Icon name="file" className="sm" /> Adjuntar</button>{uploading ? <span role="status" className="sub">{'Subiendo\u2026'}</span> : null}<span className="sub">Im&#225;genes o PDF, hasta 5 MB.</span></div>
+            <Field label={t('live.ticket.reply')} error={errors.body}><textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('live.ticket.replyPlaceholder')} /></Field>
+            <input ref={fileInput} type="file" hidden accept="image/jpeg,image/png,image/webp,application/pdf" aria-label={t('live.ticket.pickAria')} onChange={(e) => void uploadAttachment(e.target.files?.[0])} />
+            <div className="comp-tools"><button className="btn sm" type="button" disabled={uploading} onClick={() => fileInput.current?.click()}><Icon name="file" className="sm" /> {t('live.ticket.attach')}</button>{uploading ? <span role="status" className="sub">{t('live.ticket.uploading')}</span> : null}<span className="sub">{t('live.ticket.attachHint')}</span></div>
             {attachmentError ? <p role="alert" style={{ color: 'var(--danger-text)', margin: 0 }}>{attachmentError}</p> : null}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}><span className="sub">Respuesta promedio: menos de 15 min en horario h&#225;bil</span><button type="submit" className="btn primary" disabled={busy}><Icon name="check" className="sm" /> {busy ? 'Enviando\u2026' : 'Enviar respuesta'}</button></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}><span className="sub">{t('live.ticket.avgResponse')}</span><button type="submit" className="btn primary" disabled={busy}><Icon name="check" className="sm" /> {busy ? t('live.common.sending') : t('live.ticket.sendReply')}</button></div>
           </form>
         </Card>
-        <Card title="Adjuntos" icon="file" sub={`${ticket.attachments?.length ?? 0} archivo(s)`}>
-          {ticket.attachments?.length ? <div className="card-b" style={{ display: 'grid', gap: 10 }}>{ticket.attachments.map((a) => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}><Icon name="file" /><button type="button" className="btn sm ghost" onClick={() => void openAttachment(a)} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.original_name}</button><span className="sub nw">{formatFileSize(a.size_bytes)}</span></div>)}</div> : <CardBody><Empty icon="file">A&#250;n no hay adjuntos en este ticket.</Empty></CardBody>}
+        <Card title={t('live.ticket.attachments')} icon="file" sub={t('live.ticket.fileCount', { n: ticket.attachments?.length ?? 0 })}>
+          {ticket.attachments?.length ? <div className="card-b" style={{ display: 'grid', gap: 10 }}>{ticket.attachments.map((a) => <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}><Icon name="file" /><button type="button" className="btn sm ghost" onClick={() => void openAttachment(a)} style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.original_name}</button><span className="sub nw">{formatFileSize(a.size_bytes)}</span></div>)}</div> : <CardBody><Empty icon="file">{t('live.ticket.noAttachments')}</Empty></CardBody>}
         </Card>
       </div>
       <aside style={{ display: 'grid', gap: 16 }}>
-        <Card title="Detalles del Caso" icon="info"><CardBody style={{ display: 'grid', gap: 12 }}><Kv rows={[["Tipo", TICKET_TYPE_LABELS[ticket.type]], ["Prioridad", TICKET_PRIORITY_LABELS[ticket.priority]], ["Estado", TICKET_STATUS_LABELS[ticket.status]], ["Última actualización", formatTicketDate(ticket.updated_at)], ["Canal", 'Portal web']]} /><Note tone="warn">Tiempo de respuesta: en cumplimiento (menos de 30 min).</Note></CardBody></Card>
-        <div className="card" style={{ background: 'var(--surface-2)' }}><div className="card-b" style={{ padding: '14px 18px', fontSize: 12.5, color: 'var(--muted)' }}><strong style={{ color: 'var(--text)', display: 'block', marginBottom: 4 }}>&#191;Problema urgente?</strong>Para ca&#237;das cr&#237;ticas fuera de horario, la guardia NOC 24/7 atiende solicitudes marcadas con prioridad alta.</div></div>
+        <Card title={t('live.ticket.caseDetails')} icon="info"><CardBody style={{ display: 'grid', gap: 12 }}><Kv rows={[[t('live.support.fType'), lbl('ticketType', ticket.type)], [t('live.support.colPriority'), lbl('priority', ticket.priority)], [t('live.common.status'), lbl('ticketStatus', ticket.status)], [t('live.ticket.lastUpdate'), formatTicketDate(ticket.updated_at)], [t('live.ticket.channel'), t('live.ticket.channelWeb')]]} /><Note tone="warn">{t('live.ticket.sla')}</Note></CardBody></Card>
+        <div className="card" style={{ background: 'var(--surface-2)' }}><div className="card-b" style={{ padding: '14px 18px', fontSize: 12.5, color: 'var(--muted)' }}><strong style={{ color: 'var(--text)', display: 'block', marginBottom: 4 }}>{t('live.ticket.urgentTitle')}</strong>{t('live.ticket.urgentText')}</div></div>
       </aside>
     </div> : null}
   </div>;
 }
 
-const COMPLAINT_TYPE_LABELS: Record<PortalComplaintType, string> = { claim: 'Reclamo', grievance: 'Queja' };
-const COMPLAINT_STATUS_LABELS: Record<PortalComplaintStatus, string> = { received: 'Recibido', in_progress: 'En atención', answered: 'Respondido', closed: 'Cerrado' };
+const COMPLAINT_TYPES: PortalComplaintType[] = ['claim', 'grievance'];
 const COMPLAINT_STATUS_TONES: Record<PortalComplaintStatus, Tone> = { received: 'info', in_progress: 'warn', answered: 'ok', closed: '' };
-const COMPLAINT_STATUS_CHIP = ({ status }: { status: PortalComplaintStatus }) => <Chip tone={COMPLAINT_STATUS_TONES[status]}>{COMPLAINT_STATUS_LABELS[status]}</Chip>;
+const COMPLAINT_STATUS_CHIP = ({ status }: { status: PortalComplaintStatus }) => <Chip tone={COMPLAINT_STATUS_TONES[status]}>{lbl('complaintStatus', status)}</Chip>;
 
 function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) => void }) {
+  const { t } = useTranslation();
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [type, setType] = useState<PortalComplaintType>('claim');
@@ -2020,41 +2025,41 @@ function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) =
     e.preventDefault(); setBusy(true); setMsg(null); setErrors({});
     const local: Record<string, string> = {};
     const amountMinor = amount.trim() ? parseMinor(amount) : null;
-    if (!serviceId && !serviceDescription.trim()) local.service_description = 'Seleccione un servicio o describa el servicio relacionado.';
-    if (amount.trim() && amountMinor === null) local.amount_minor = 'Ingrese un monto válido, por ejemplo 125.50.';
-    if (!detail.trim()) local.detail = 'Describa los hechos.';
-    if (!consumerRequest.trim()) local.consumer_request = 'Indique qué solución solicita.';
-    if (Object.keys(local).length) { setErrors(local); setMsg('Revise los campos indicados.'); setBusy(false); return; }
+    if (!serviceId && !serviceDescription.trim()) local.service_description = t('live.complaints.errService');
+    if (amount.trim() && amountMinor === null) local.amount_minor = t('live.complaints.errAmount');
+    if (!detail.trim()) local.detail = t('live.complaints.errDetail');
+    if (!consumerRequest.trim()) local.consumer_request = t('live.complaints.errRequest');
+    if (Object.keys(local).length) { setErrors(local); setMsg(t('live.common.reviewFields')); setBusy(false); return; }
     const input: PortalComplaintInput = { complaint_type: type, ...(serviceId ? { service_id: serviceId } : { service_description: serviceDescription.trim() }), ...(amountMinor !== null ? { amount_minor: amountMinor, currency } : {}), detail: detail.trim(), consumer_request: consumerRequest.trim() };
     try {
       const complaint = await hub.support.portalComplaints.create(input);
       setCreating(false); openComplaint(complaint.id);
     } catch (err) {
-      if (isProblem(err) && err.status === 422) setMsg('No se pudo registrar. Revise los campos y complete en Perfil los datos personales o de dirección que falten en su cuenta.');
-      else if (isProblem(err) && err.status === 409) { setMsg('El registro cambió. Recargamos la lista.'); res.reload(); }
+      if (isProblem(err) && err.status === 422) setMsg(t('live.complaints.registerFailed'));
+      else if (isProblem(err) && err.status === 409) { setMsg(t('live.complaints.changedList')); res.reload(); }
       else setMsg(errorText(err));
       if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
     } finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead title="Libro de Reclamaciones" lead="Registre un reclamo o queja y consulte sus respuestas oficiales." actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="plus" className="sm" /> {creating ? 'Cancelar' : 'Registrar reclamo'}</button>} />
+    <PageHead title={t('live.complaints.title')} lead={t('live.complaints.lead')} actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="plus" className="sm" /> {creating ? t('live.common.cancel') : t('live.complaints.register')}</button>} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
-    {creating ? <Card title="Registrar en el Libro de Reclamaciones" icon="msg"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
-      <Note tone="warn">Sus datos personales y de contacto se toman de su cuenta. Si falta algún dato requerido, complete su Perfil antes de registrar.</Note>
+    {creating ? <Card title={t('live.complaints.formTitle')} icon="msg"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
+      <Note tone="warn">{t('live.complaints.note')}</Note>
       <FormGrid>
-        <Field label="Tipo *" error={errors.complaint_type}><select className="input" value={type} onChange={(e) => setType(e.target.value as PortalComplaintType)}>{(Object.keys(COMPLAINT_TYPE_LABELS) as PortalComplaintType[]).map((v) => <option key={v} value={v}>{COMPLAINT_TYPE_LABELS[v]}</option>)}</select></Field>
-        <Field label="Servicio relacionado"><select className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">Otro servicio / describir</option>{services.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.label}</option>)}</select>{servicesRes.error ? <small className="sub">No se pudieron cargar los servicios; puede describirlo manualmente.</small> : null}</Field>
+        <Field label={t('live.complaints.fType')} error={errors.complaint_type}><select className="input" value={type} onChange={(e) => setType(e.target.value as PortalComplaintType)}>{COMPLAINT_TYPES.map((v) => <option key={v} value={v}>{lbl('complaintType', v)}</option>)}</select></Field>
+        <Field label={t('live.complaints.fService')}><select className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">{t('live.complaints.otherService')}</option>{services.map((s) => <option key={s.id} value={s.id}>{s.code} · {s.label}</option>)}</select>{servicesRes.error ? <small className="sub">{t('live.complaints.servicesFailed')}</small> : null}</Field>
       </FormGrid>
-      {!serviceId ? <Field label="Descripción del servicio *" error={errors.service_description}><input className="input" maxLength={1000} value={serviceDescription} onChange={(e) => setServiceDescription(e.target.value)} /></Field> : null}
-      <Field label="Detalle de los hechos *" error={errors.detail}><textarea className="input" rows={5} value={detail} onChange={(e) => setDetail(e.target.value)} /></Field>
-      <Field label="Pedido del consumidor *" error={errors.consumer_request}><textarea className="input" rows={3} value={consumerRequest} onChange={(e) => setConsumerRequest(e.target.value)} /></Field>
-      <FormGrid><Field label="Monto reclamado (opcional)" error={errors.amount_minor}><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field><Field label="Moneda"><select className="input" value={currency} onChange={(e) => setCurrency(e.target.value as PortalComplaintCurrency)}><option value="PEN">PEN · Soles</option><option value="USD">USD · Dólares</option></select></Field></FormGrid>
-      <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Registrando…' : 'Registrar reclamo'}</button>
+      {!serviceId ? <Field label={t('live.complaints.fServiceDesc')} error={errors.service_description}><input className="input" maxLength={1000} value={serviceDescription} onChange={(e) => setServiceDescription(e.target.value)} /></Field> : null}
+      <Field label={t('live.complaints.fDetail')} error={errors.detail}><textarea className="input" rows={5} value={detail} onChange={(e) => setDetail(e.target.value)} /></Field>
+      <Field label={t('live.complaints.fRequest')} error={errors.consumer_request}><textarea className="input" rows={3} value={consumerRequest} onChange={(e) => setConsumerRequest(e.target.value)} /></Field>
+      <FormGrid><Field label={t('live.complaints.fAmount')} error={errors.amount_minor}><input className="input" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field><Field label={t('live.complaints.fCurrency')}><select className="input" value={currency} onChange={(e) => setCurrency(e.target.value as PortalComplaintCurrency)}><option value="PEN">{t('live.complaints.pen')}</option><option value="USD">{t('live.complaints.usd')}</option></select></Field></FormGrid>
+      <button className="btn primary" type="submit" disabled={busy}>{busy ? t('live.complaints.registering') : t('live.complaints.register')}</button>
     </form></Card> : null}
-    <Card title="Mis reclamos" icon="msg">
-      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">Aún no tiene reclamos registrados.</Empty> : <Table cols={[{ label: 'Código' }, { label: 'Tipo' }, { label: 'Estado' }, { label: 'Recibido' }, { label: 'Vence' }, { label: 'Acción', right: true }]}>
-        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{COMPLAINT_TYPE_LABELS[c.complaint_type]}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDay(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>Ver detalle →</button></td></tr>)}
+    <Card title={t('live.complaints.mine')} icon="msg">
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="msg">{t('live.complaints.empty')}</Empty> : <Table cols={[{ label: t('live.common.code') }, { label: t('live.complaints.colType') }, { label: t('live.common.status') }, { label: t('live.complaints.colReceived') }, { label: t('live.common.due') }, { label: t('live.common.action'), right: true }]}>
+        {rows.map((c) => <tr key={c.id}><td className="mono nw">{c.code}</td><td>{lbl('complaintType', c.complaint_type)}</td><td><COMPLAINT_STATUS_CHIP status={c.status} /></td><td className="nw">{fDay(c.received_at)}</td><td className="nw">{fDate(c.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openComplaint(c.id)}>{t('live.complaints.viewDetail')}</button></td></tr>)}
       </Table>}
       <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
     </Card>
@@ -2062,27 +2067,27 @@ function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) =
 }
 
 function PortalComplaintPage({ id, back }: { id: string; back: () => void }) {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.support.portalComplaints.get(id), [id]);
   const complaint: PortalComplaint | null = res.data;
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead back={{ label: 'Volver a reclamos', onClick: back }} title={complaint?.code ?? 'Reclamo'} lead={complaint ? `Registrado el ${fDay(complaint.received_at)}` : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
+    <PageHead back={{ label: t('live.complaint.back'), onClick: back }} title={complaint?.code ?? t('live.complaint.fallback')} lead={complaint ? t('live.complaint.registeredOn', { date: fDay(complaint.received_at) }) : undefined} actions={complaint ? <COMPLAINT_STATUS_CHIP status={complaint.status} /> : undefined} />
     {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
     {res.loading && !complaint ? <Loading /> : null}
     {complaint ? <>
-      <Alert tone="info" title={`Hoja ${complaint.code}`} text="Este es su registro en el Libro de Reclamaciones." />
-      <Card title="Detalle del reclamo" icon="msg"><CardBody><Kv rows={[["Código", complaint.code], ["Tipo", COMPLAINT_TYPE_LABELS[complaint.complaint_type]], ["Estado", COMPLAINT_STATUS_LABELS[complaint.status]], ["Recibido", fDay(complaint.received_at)], ["Fecha límite de respuesta", fDate(complaint.due_at)], ["Servicio", complaint.service_description], ["Monto", complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : 'No indicado'], ["Detalle de los hechos", complaint.detail], ["Pedido del consumidor", complaint.consumer_request]]} /></CardBody></Card>
-      <Card title="Respuestas oficiales" icon="msg">{complaint.responses.length ? <div className="card-b" style={{ display: 'grid', gap: 14 }}>{complaint.responses.map((response, index) => <article key={`${response.sent_at}-${index}`} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{response.is_final ? 'Respuesta final' : 'Respuesta oficial'}</b><time className="sub">{new Date(response.sent_at).toLocaleString('es-PE')}</time></div><p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{response.body}</p></article>)}</div> : <CardBody><Empty>Aún no hay respuestas oficiales.</Empty></CardBody>}</Card>
+      <Alert tone="info" title={t('live.complaint.sheet', { code: complaint.code })} text={t('live.complaint.sheetText')} />
+      <Card title={t('live.complaint.detail')} icon="msg"><CardBody><Kv rows={[[t('live.common.code'), complaint.code], [t('live.complaints.colType'), lbl('complaintType', complaint.complaint_type)], [t('live.common.status'), lbl('complaintStatus', complaint.status)], [t('live.complaints.colReceived'), fDay(complaint.received_at)], [t('live.complaint.deadline'), fDate(complaint.due_at)], [t('live.complaints.colService'), complaint.service_description], [t('live.complaint.amount'), complaint.amount_minor !== null && complaint.currency ? money(complaint.amount_minor, complaint.currency) : t('live.complaint.notIndicated')], [t('live.complaints.fDetail').replace(' *', ''), complaint.detail], [t('live.complaints.fRequest').replace(' *', ''), complaint.consumer_request]]} /></CardBody></Card>
+      <Card title={t('live.complaint.responses')} icon="msg">{complaint.responses.length ? <div className="card-b" style={{ display: 'grid', gap: 14 }}>{complaint.responses.map((response, index) => <article key={`${response.sent_at}-${index}`} style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 14 }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{response.is_final ? t('live.complaint.final') : t('live.complaint.official')}</b><time className="sub">{new Date(response.sent_at).toLocaleString('es-PE')}</time></div><p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{response.body}</p></article>)}</div> : <CardBody><Empty>{t('live.complaint.noResponses')}</Empty></CardBody>}</Card>
     </> : null}
   </div>;
 }
 
 /* ---------- P-PRT Perfil, contactos y seguridad ---------- */
-const CONTACT_ROLE_LABELS: Record<ContactRole, string> = { billing: 'Facturación', administrative: 'Administrativo', technical: 'Técnico', authorized: 'Autorizado' };
-const CONSENT_CHANNELS: Array<{ id: PortalConsentInput['channel']; label: string }> = [
-  { id: 'all', label: 'Todos los canales' }, { id: 'email', label: 'Correo' }, { id: 'whatsapp', label: 'WhatsApp' }, { id: 'sms', label: 'SMS' }, { id: 'phone', label: 'Teléfono' },
-];
+const CONTACT_ROLES: ContactRole[] = ['billing', 'administrative', 'technical', 'authorized'];
+const CONSENT_CHANNELS: Array<PortalConsentInput['channel']> = ['all', 'email', 'whatsapp', 'sms', 'phone'];
 
 function ProfilePage() {
+  const { t } = useTranslation();
   const res = useLoad(() => hub.customers.portalAccount(), []);
   const a = res.data;
   const [form, setForm] = useState<PortalCustomerInput | null>(null);
@@ -2096,43 +2101,43 @@ function ProfilePage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!form) return;
     setBusy(true); setMsg(null); setErrors({});
-    try { await hub.customers.portalUpdateAccount(form); setMsg('Guardamos los datos del perfil.'); res.reload(); }
-    catch (err) { if (isProblem(err) && err.status === 422) setMsg('Revise los campos indicados.'); else if (isProblem(err) && err.status === 409) { setMsg('Los datos cambiaron en otra sesión. Recargamos la versión actual.'); res.reload(); } else setMsg(errorText(err)); if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? '']))) }
+    try { await hub.customers.portalUpdateAccount(form); setMsg(t('live.profile.saved')); res.reload(); }
+    catch (err) { if (isProblem(err) && err.status === 422) setMsg(t('live.common.reviewFields')); else if (isProblem(err) && err.status === 409) { setMsg(t('live.profile.conflict')); res.reload(); } else setMsg(errorText(err)); if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? '']))) }
     finally { setBusy(false); }
   };
   return <div style={{ display: 'grid', gap: 20 }}>
-    <PageHead title="Datos fiscales" lead="Datos de la cuenta y de facturación. Los cambios aplican a comprobantes futuros." />
-    {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}{msg ? <Alert tone={msg.includes('Guardamos') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
+    <PageHead title={t('live.profile.title')} lead={t('live.profile.lead')} />
+    {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}{msg ? <Alert tone={msg === t('live.profile.saved') ? 'info' : 'warn'} role="alert" title={msg} /> : null}
     {!a && res.loading ? <Loading /> : null}
-    {a && form ? <Card title="Datos de la cuenta" icon="building" actions={<Chip outline>{a.code}</Chip>}><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
+    {a && form ? <Card title={t('live.profile.account')} icon="building" actions={<Chip outline>{a.code}</Chip>}><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
       <FormGrid>
-        <Field label="Razón social *" error={errors.legal_name}><input className="input" value={form.legal_name} onChange={(e) => set('legal_name', e.target.value)} /></Field>
-        <Field label="Nombre comercial" error={errors.trade_name}><input className="input" value={form.trade_name ?? ''} onChange={(e) => set('trade_name', e.target.value)} /></Field>
-        <Field label="Tipo de documento" error={errors.tax_id_type}><select className="input" value={form.tax_id_type ?? ''} onChange={(e) => set('tax_id_type', e.target.value)}><option value="">Sin especificar</option>{[['ruc','RUC'],['dni','DNI'],['ce','Carné de extranjería'],['passport','Pasaporte'],['foreign_tax_id','Documento fiscal extranjero'],['other','Otro']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
-        <Field label="Número de documento" error={errors.tax_id}><input className="input" value={form.tax_id ?? ''} onChange={(e) => set('tax_id', e.target.value)} /></Field>
-        <Field label="Dirección fiscal" error={errors.address}><input className="input" value={form.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
-        <Field label="Correo" error={errors.email}><input className="input" type="email" value={form.email ?? ''} onChange={(e) => set('email', e.target.value)} /></Field>
-        <Field label="Teléfono" error={errors.phone}><input className="input" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
-        <Field label="Idioma" error={errors.locale}><select className="input" value={form.locale ?? 'es'} onChange={(e) => set('locale', e.target.value)}><option value="es">Español</option><option value="en">English</option></select></Field>
-        <Field label="Zona horaria" error={errors.timezone}><input className="input" value={form.timezone ?? ''} onChange={(e) => set('timezone', e.target.value)} /></Field>
+        <Field label={t('live.profile.fLegal')} error={errors.legal_name}><input className="input" value={form.legal_name} onChange={(e) => set('legal_name', e.target.value)} /></Field>
+        <Field label={t('live.profile.fTrade')} error={errors.trade_name}><input className="input" value={form.trade_name ?? ''} onChange={(e) => set('trade_name', e.target.value)} /></Field>
+        <Field label={t('live.profile.fDocType')} error={errors.tax_id_type}><select className="input" value={form.tax_id_type ?? ''} onChange={(e) => set('tax_id_type', e.target.value)}><option value="">{t('live.common.unspecified')}</option>{['ruc','dni','ce','passport','foreign_tax_id','other'].map((v) => <option key={v} value={v}>{lbl('docType', v)}</option>)}</select></Field>
+        <Field label={t('live.profile.fDocNumber')} error={errors.tax_id}><input className="input" value={form.tax_id ?? ''} onChange={(e) => set('tax_id', e.target.value)} /></Field>
+        <Field label={t('live.profile.fAddress')} error={errors.address}><input className="input" value={form.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
+        <Field label={t('live.common.email')} error={errors.email}><input className="input" type="email" value={form.email ?? ''} onChange={(e) => set('email', e.target.value)} /></Field>
+        <Field label={t('live.common.phone')} error={errors.phone}><input className="input" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
+        <Field label={t('live.common.language')} error={errors.locale}><select className="input" value={form.locale ?? 'es'} onChange={(e) => set('locale', e.target.value)}><option value="es">{t('live.common.spanish')}</option><option value="en">{t('live.common.english')}</option></select></Field>
+        <Field label={t('live.profile.fTimezone')} error={errors.timezone}><input className="input" value={form.timezone ?? ''} onChange={(e) => set('timezone', e.target.value)} /></Field>
       </FormGrid>
       <div className="ro-block">
-        <span className="ro-cap">Configuración de facturación · la gestiona su proveedor</span>
+        <span className="ro-cap">{t('live.profile.billingConfig')}</span>
         <Kv cols="180px 1fr" rows={[
-          ["País", (({ PE: 'Perú' } as Record<string, string>)[a.country ?? ''] ?? a.country ?? '—')],
-          ["Moneda", (({ PEN: 'Soles (PEN)', USD: 'Dólares (USD)' } as Record<string, string>)[a.currency ?? ''] ?? a.currency ?? '—')],
-          ["Tratamiento tributario", (({ taxed: 'Afecto a IGV', export: 'Exportación (sin IGV)' } as Record<string, string>)[a.tax_treatment ?? ''] ?? a.tax_treatment ?? '—')],
-          ["Facturación", (({ consolidated: 'Una sola factura (consolidada)', per_service: 'Una factura por servicio' } as Record<string, string>)[a.invoice_consolidation ?? ''] ?? a.invoice_consolidation ?? '—')],
+          [t('live.profile.country'), lbl('country', a.country)],
+          [t('live.profile.currency'), lbl('currency', a.currency)],
+          [t('live.profile.taxTreatment'), lbl('taxTreatment', a.tax_treatment)],
+          [t('live.profile.invoicing'), lbl('consolidation', a.invoice_consolidation)],
         ]} />
       </div>
-      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+      <button className="btn primary" type="submit" disabled={busy} style={{ marginTop: 18 }}>{busy ? t('live.common.saving') : t('live.profile.saveChanges')}</button>
     </form></Card> : null}
   </div>;
 }
 
-const ACCESS_ROLE_LABELS: Record<PortalRole, string> = { customer_admin: 'Administrador', customer_user: 'Usuario' };
 
 function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: boolean }) {
+  const { t } = useTranslation();
   const [granting, setGranting] = useState<PortalContact | null>(null); const [grantRole, setGrantRole] = useState<PortalRole>('customer_user');
   const [linkInfo, setLinkInfo] = useState<{ name: string; link: string; hours: number } | null>(null);
   const res = useLoad(() => hub.customers.portalContacts(), []);
@@ -2144,46 +2149,47 @@ function ContactsPage({ canGrant, canRevoke }: { canGrant: boolean; canRevoke: b
   const reset = () => { setEditing(null); setName(''); setEmail(''); setPhone(''); setWhatsapp(''); setLocale('es'); setRoles([]); setErrors({}); };
   const beginEdit = (c: PortalContact) => { setEditing(c); setName(c.name); setEmail(c.email ?? ''); setPhone(c.phone ?? ''); setWhatsapp(c.whatsapp ?? ''); setLocale((c.locale === 'en' ? 'en' : 'es')); setRoles(c.roles ?? []); setErrors({}); };
   const submit = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); setMsg(null); setErrors({}); const input: ContactInput = { name, email: email || null, phone: phone || null, whatsapp: whatsapp || null, locale, roles };
-    try { if (editing) await hub.customers.portalUpdateContact(editing.id, editing.version, input); else await hub.customers.portalCreateContact(input); reset(); setMsg('Guardamos el contacto.'); res.reload(); }
-    catch (err) { if (isProblem(err) && err.status === 422) setMsg('Revise los campos indicados.'); else if (isProblem(err) && err.status === 409) { setMsg('El contacto cambió o tiene acceso al portal. Recargamos la lista.'); reset(); res.reload(); } else setMsg(errorText(err)); if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0] ?? '']))); }
+    try { if (editing) await hub.customers.portalUpdateContact(editing.id, editing.version, input); else await hub.customers.portalCreateContact(input); reset(); setMsg(t('live.contacts.saved')); res.reload(); }
+    catch (err) { if (isProblem(err) && err.status === 422) setMsg(t('live.common.reviewFields')); else if (isProblem(err) && err.status === 409) { setMsg(t('live.contacts.changed')); reset(); res.reload(); } else setMsg(errorText(err)); if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0] ?? '']))); }
     finally { setBusy(false); }
   };
-  const remove = async (c: PortalContact) => { if (!window.confirm(`¿Eliminar el contacto ${c.name}?`)) return; setMsg(null); try { await hub.customers.portalDeleteContact(c.id); setMsg('Eliminamos el contacto.'); res.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? 'No se puede eliminar este contacto porque tiene acceso al portal o es su propio usuario. Recargamos la lista.' : errorText(err)); res.reload(); } };
-  const access = async (run: () => Promise<unknown>, ok: string) => { setMsg(null); setLinkInfo(null); try { await run(); setMsg(ok); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? (err.code === 'already_activated' ? 'Esa persona ya activó su cuenta; si olvidó su clave puede usar «Olvidé mi contraseña».' : isProblem(err) && err.code === 'cannot_revoke_self' ? 'No puede quitarse el acceso a sí mismo.' : 'El estado de esta persona cambió. Recargamos la lista.') : isProblem(err) && err.status === 422 ? 'No se pudo dar acceso: revise que la persona tenga un correo válido que no esté en uso.' : errorText(err)); } finally { res.reload(); } };
-  const confirmGrant = () => { const c = granting; if (!c) return; setGranting(null); void access(() => hub.customers.portalGrantAccess(c.id, grantRole), `Enviamos la invitación a ${c.email}.`); };
-  const changeRole = (c: PortalContact) => { const to: PortalRole = c.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'; if (window.confirm(`¿Cambiar a ${c.name} de ${ACCESS_ROLE_LABELS[c.portal_role ?? 'customer_user']} a ${ACCESS_ROLE_LABELS[to]}?`)) void access(() => hub.customers.portalChangeAccessRole(c.id, to), `${c.name} ahora es ${ACCESS_ROLE_LABELS[to]}.`); };
-  const revokeAccess = (c: PortalContact) => { if (window.confirm(`¿Quitar el acceso al portal a ${c.name}? Se cerrarán sus sesiones y ya no podrá entrar.`)) void access(() => hub.customers.portalRevokeAccess(c.id), `${c.name} ya no tiene acceso al portal.`); };
-  const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), `Reenviamos la invitación a ${c.email}.`);
-  const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? 'Esa persona ya activó su cuenta.' : errorText(err)); } };
+  const remove = async (c: PortalContact) => { if (!window.confirm(t('live.contacts.confirmDelete', { name: c.name }))) return; setMsg(null); try { await hub.customers.portalDeleteContact(c.id); setMsg(t('live.contacts.deleted')); res.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? t('live.contacts.cannotDelete') : errorText(err)); res.reload(); } };
+  const access = async (run: () => Promise<unknown>, ok: string) => { setMsg(null); setLinkInfo(null); try { await run(); setMsg(ok); } catch (err) { setMsg(isProblem(err) && err.status === 409 ? (err.code === 'already_activated' ? t('live.contacts.alreadyActivatedLong') : isProblem(err) && err.code === 'cannot_revoke_self' ? t('live.contacts.cannotRevokeSelf') : t('live.contacts.stateChanged')) : isProblem(err) && err.status === 422 ? t('live.contacts.grantFailed') : errorText(err)); } finally { res.reload(); } };
+  const confirmGrant = () => { const c = granting; if (!c) return; setGranting(null); void access(() => hub.customers.portalGrantAccess(c.id, grantRole), t('live.contacts.invited', { email: c.email })); };
+  const changeRole = (c: PortalContact) => { const to: PortalRole = c.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'; if (window.confirm(t('live.contacts.confirmRole', { name: c.name, from: lbl('accessRole', c.portal_role ?? 'customer_user'), to: lbl('accessRole', to) }))) void access(() => hub.customers.portalChangeAccessRole(c.id, to), t('live.contacts.roleChanged', { name: c.name, role: lbl('accessRole', to) })); };
+  const revokeAccess = (c: PortalContact) => { if (window.confirm(t('live.contacts.confirmRevoke', { name: c.name }))) void access(() => hub.customers.portalRevokeAccess(c.id), t('live.contacts.revoked', { name: c.name })); };
+  const resend = (c: PortalContact) => void access(() => hub.customers.portalResendInvitation(c.id), t('live.contacts.resent', { email: c.email }));
+  const inviteLink = async (c: PortalContact) => { setMsg(null); try { const l = await hub.customers.portalInvitationLink(c.id); setLinkInfo({ name: c.name, link: l.link, hours: l.expires_hours }); } catch (err) { setMsg(isProblem(err) && err.code === 'already_activated' ? t('live.contacts.alreadyActivated') : errorText(err)); } };
   const [consentBusy, setConsentBusy] = useState(false);
-  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); setConsentBusy(true); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? 'Revise los campos indicados.' : isProblem(err) && err.status === 409 ? 'El estado cambió. Recargamos los consentimientos.' : errorText(err)); consentRes.reload(); } finally { setConsentBusy(false); } };
-  return <div style={{ display:'grid', gap:20 }}><PageHead title="Usuarios del equipo" lead="Administre los contactos asociados a su cuenta y sus preferencias de comunicaciones." />
+  const consent = async (channel: PortalConsentInput['channel'], granted: boolean) => { setMsg(null); setConsentBusy(true); try { await hub.customers.portalRecordConsent({ channel, granted }); consentRes.reload(); } catch (err) { setMsg(isProblem(err) && err.status === 422 ? t('live.common.reviewFields') : isProblem(err) && err.status === 409 ? t('live.contacts.consentChanged') : errorText(err)); consentRes.reload(); } finally { setConsentBusy(false); } };
+  return <div style={{ display:'grid', gap:20 }}><PageHead title={t('live.contacts.title')} lead={t('live.contacts.lead')} />
     {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}{res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
-    <Card title="Contactos de la cuenta" icon="users" actions={<button className="btn sm" type="button" onClick={reset}>Nuevo contacto</button>}>
-      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">Aún no hay contactos adicionales.</Empty> : <Table cols={[{label:'Nombre'}, {label:'Correo'}, {label:'Teléfono'}, {label:'Responsabilidades'}, {label:'Acceso al portal'}, {label:'Acciones',right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">Principal</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => CONTACT_ROLE_LABELS[r]).join(', ') || '—'}</td><td>{c.portal_role ? <>{ACCESS_ROLE_LABELS[c.portal_role]}<div className="sub">{c.portal_activated ? 'Con acceso' : 'Invitación pendiente'}</div></> : 'Sin acceso'}{c.is_self ? <div className="sub">Usted</div> : null}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>Editar</button> {canGrant && !c.portal_role && c.email ? <button className="btn sm ghost" type="button" onClick={() => { setGranting(c); setGrantRole('customer_user'); }}>Dar acceso</button> : null}{canGrant && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => changeRole(c)}>Cambiar rol</button> : null}{canGrant && c.portal_role && !c.portal_activated ? <> <button className="btn sm ghost" type="button" onClick={() => resend(c)}>Reenviar invitación</button> <button className="btn sm ghost" type="button" onClick={() => void inviteLink(c)}>Copiar enlace</button></> : null}{canRevoke && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => revokeAccess(c)}>Quitar acceso</button> : null} {!c.portal_role ? <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>Eliminar</button> : null}</td></tr>)}</Table>}
-      <CardBody>{granting ? <Note tone="warn"><b>Dar acceso al portal a {granting.name}</b><div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:8}}><select className="input" style={{maxWidth:260}} value={grantRole} onChange={e=>setGrantRole(e.target.value as PortalRole)}><option value="customer_user">Usuario (trabaja con los servicios)</option><option value="customer_admin">Administrador (también gestiona al equipo)</option></select><button className="btn primary sm" type="button" onClick={confirmGrant}>Enviar invitación a {granting.email}</button><button className="btn sm" type="button" onClick={() => setGranting(null)}>Cancelar</button></div></Note> : null}{linkInfo ? <Note tone="warn"><b>Enlace de invitación para {linkInfo.name}</b> (un solo uso, vale {linkInfo.hours} horas):<pre style={{whiteSpace:'pre-wrap',wordBreak:'break-all'}}>{linkInfo.link}</pre>Entréguelo solo a esa persona.</Note> : <p className="sub">Un Administrador puede gestionar al equipo; un Usuario solo trabaja con los servicios de la empresa. Para quitar a alguien de la lista, primero quítele el acceso.</p>}</CardBody>
+    <Card title={t('live.contacts.card')} icon="users" actions={<button className="btn sm" type="button" onClick={reset}>{t('live.contacts.new')}</button>}>
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="users">{t('live.contacts.empty')}</Empty> : <Table cols={[{label:t('live.contacts.colName')}, {label:t('live.common.email')}, {label:t('live.common.phone')}, {label:t('live.contacts.colRoles')}, {label:t('live.contacts.colAccess')}, {label:t('live.contacts.colActions'),right:true}]}>{rows.map(c => <tr key={c.id}><td>{c.name}{c.is_primary ? <div className="sub">{t('live.contacts.primary')}</div> : null}</td><td>{c.email ?? '—'}</td><td>{c.phone ?? '—'}</td><td>{c.roles.map(r => lbl('contactRole', r)).join(', ') || '—'}</td><td>{c.portal_role ? <>{lbl('accessRole', c.portal_role)}<div className="sub">{c.portal_activated ? t('live.contacts.withAccess') : t('live.contacts.pendingInvite')}</div></> : t('live.contacts.noAccess')}{c.is_self ? <div className="sub">{t('live.contacts.you')}</div> : null}</td><td className="r nw"><button className="btn sm ghost" type="button" onClick={() => beginEdit(c)}>{t('live.contacts.edit')}</button> {canGrant && !c.portal_role && c.email ? <button className="btn sm ghost" type="button" onClick={() => { setGranting(c); setGrantRole('customer_user'); }}>{t('live.contacts.grant')}</button> : null}{canGrant && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => changeRole(c)}>{t('live.contacts.changeRole')}</button> : null}{canGrant && c.portal_role && !c.portal_activated ? <> <button className="btn sm ghost" type="button" onClick={() => resend(c)}>{t('live.contacts.resend')}</button> <button className="btn sm ghost" type="button" onClick={() => void inviteLink(c)}>{t('live.contacts.copyLink')}</button></> : null}{canRevoke && c.portal_role && !c.is_self ? <button className="btn sm ghost" type="button" onClick={() => revokeAccess(c)}>{t('live.contacts.revoke')}</button> : null} {!c.portal_role ? <button className="btn sm ghost" type="button" onClick={() => void remove(c)}>{t('live.contacts.delete')}</button> : null}</td></tr>)}</Table>}
+      <CardBody>{granting ? <Note tone="warn"><b>{t('live.contacts.grantTitle', { name: granting.name })}</b><div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',marginTop:8}}><select className="input" style={{maxWidth:260}} value={grantRole} onChange={e=>setGrantRole(e.target.value as PortalRole)}><option value="customer_user">{t('live.contacts.roleUserOpt')}</option><option value="customer_admin">{t('live.contacts.roleAdminOpt')}</option></select><button className="btn primary sm" type="button" onClick={confirmGrant}>{t('live.contacts.sendInvite', { email: granting.email })}</button><button className="btn sm" type="button" onClick={() => setGranting(null)}>{t('live.common.cancel')}</button></div></Note> : null}{linkInfo ? <Note tone="warn"><b>{t('live.contacts.linkTitle', { name: linkInfo.name })}</b> {t('live.contacts.linkMeta', { hours: linkInfo.hours })}<pre style={{whiteSpace:'pre-wrap',wordBreak:'break-all'}}>{linkInfo.link}</pre>{t('live.contacts.linkHint')}</Note> : <p className="sub">{t('live.contacts.rolesHelp')}</p>}</CardBody>
     </Card>
-    <Card title={editing ? `Editar contacto: ${editing.name}` : 'Crear contacto'} icon="user"><form className="card-b" onSubmit={(e)=>void submit(e)} noValidate><FormGrid>
-      <Field label="Nombre *" error={errors.name}><input className="input" value={name} onChange={e=>setName(e.target.value)} /></Field><Field label="Correo" error={errors.email}><input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} /></Field><Field label="Teléfono" error={errors.phone}><input className="input" value={phone} onChange={e=>setPhone(e.target.value)} /></Field><Field label="WhatsApp" error={errors.whatsapp}><input className="input" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} /></Field><Field label="Idioma" error={errors.locale}><select className="input" value={locale} onChange={e=>setLocale(e.target.value as 'es'|'en')}><option value="es">Español</option><option value="en">English</option></select></Field>
-    </FormGrid><Field label="Responsabilidades"><div style={{display:'flex',gap:14,flexWrap:'wrap'}}>{(Object.keys(CONTACT_ROLE_LABELS) as ContactRole[]).map(r=><label key={r}><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/> {CONTACT_ROLE_LABELS[r]}</label>)}</div></Field>
-      {errors.version ? <Alert tone="warn" title={errors.version} /> : null}<button className="btn primary" type="submit" disabled={busy} style={{marginTop:12}}>{busy?'Guardando…':editing?'Guardar contacto':'Crear contacto'}</button>{editing ? <button className="btn" type="button" onClick={reset} style={{marginLeft:8}}>Cancelar</button> : null}
+    <Card title={editing ? t('live.contacts.editTitle', { name: editing.name }) : t('live.contacts.createTitle')} icon="user"><form className="card-b" onSubmit={(e)=>void submit(e)} noValidate><FormGrid>
+      <Field label={t('live.contacts.fName')} error={errors.name}><input className="input" value={name} onChange={e=>setName(e.target.value)} /></Field><Field label={t('live.common.email')} error={errors.email}><input className="input" type="email" value={email} onChange={e=>setEmail(e.target.value)} /></Field><Field label={t('live.common.phone')} error={errors.phone}><input className="input" value={phone} onChange={e=>setPhone(e.target.value)} /></Field><Field label={t('live.contacts.fWhatsapp')} error={errors.whatsapp}><input className="input" value={whatsapp} onChange={e=>setWhatsapp(e.target.value)} /></Field><Field label={t('live.common.language')} error={errors.locale}><select className="input" value={locale} onChange={e=>setLocale(e.target.value as 'es'|'en')}><option value="es">{t('live.common.spanish')}</option><option value="en">{t('live.common.english')}</option></select></Field>
+    </FormGrid><Field label={t('live.contacts.colRoles')}><div style={{display:'flex',gap:14,flexWrap:'wrap'}}>{CONTACT_ROLES.map(r=><label key={r}><input type="checkbox" checked={roles.includes(r)} onChange={e=>setRoles(old=>e.target.checked?[...old,r]:old.filter(x=>x!==r))}/> {lbl('contactRole', r)}</label>)}</div></Field>
+      {errors.version ? <Alert tone="warn" title={errors.version} /> : null}<button className="btn primary" type="submit" disabled={busy} style={{marginTop:12}}>{busy?t('live.common.saving'):editing?t('live.contacts.saveContact'):t('live.contacts.createTitle')}</button>{editing ? <button className="btn" type="button" onClick={reset} style={{marginLeft:8}}>{t('live.common.cancel')}</button> : null}
     </form></Card>
-    <Card title="Consentimientos de comunicación" icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">Preferencias comerciales de su propio contacto. Los avisos transaccionales de cuenta y servicio no dependen de este consentimiento.</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{c.label} <small className="sub">{allowed.includes('all') || allowed.includes(c.id) ? 'Permitido' : 'No permitido'}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,true)}>Permitir</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c.id,false)}>Retirar</button></span></div>)}<small className="sub">Último cambio: {fDay(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
+    <Card title={t('live.contacts.consents')} icon="mail"><CardBody style={{display:'grid',gap:12}}><p className="sub">{t('live.contacts.consentsHelp')}</p>{consentRes.error ? <Failed error={consentRes.error} onRetry={consentRes.reload}/> : consentRes.loading && !consentRes.data ? <Loading/> : <>{CONSENT_CHANNELS.map(c=><div key={c} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><span>{lbl('channel', c)} <small className="sub">{allowed.includes('all') || allowed.includes(c) ? t('live.contacts.allowed') : t('live.contacts.notAllowed')}</small></span><span><button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c,true)}>{t('live.contacts.allow')}</button> <button className="btn sm" type="button" disabled={consentBusy} onClick={()=>void consent(c,false)}>{t('live.contacts.withdraw')}</button></span></div>)}<small className="sub">{t('live.contacts.lastChange')} {fDay(consentRes.data?.last_recorded_at)}</small></>}</CardBody></Card>
   </div>;
 }
 
 function SecurityPage() {
+  const { t } = useTranslation();
   const meRes = useLoad(() => hub.auth.me(), []); const policyRes = useLoad(() => hub.auth.passwordPolicy(), []);
   const [current,setCurrent]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState(''); const [totpCode,setTotpCode]=useState('');
   const [enrollment,setEnrollment]=useState<{secret:string;otpauth_uri:string}|null>(null); const [recovery,setRecovery]=useState<string[]|null>(null); const [errors,setErrors]=useState<Record<string,string>>({}); const [msg,setMsg]=useState<string|null>(null); const [busy,setBusy]=useState(false);
   const p: PasswordPolicy | null = policyRes.data; const me: Me | null = meRes.data;
-  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password='Ingrese su contraseña actual.'; if(password.length<(p?.min_length??8))local.password=`Use al menos ${p?.min_length??8} caracteres.`; if(rules.uppercase&&rules.lowercase&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password='Incluya al menos una mayúscula y una minúscula.';else if(rules.uppercase&&!/[A-Z]/.test(password))local.password='Incluya al menos una mayúscula.';else if(rules.lowercase&&!/[a-z]/.test(password))local.password='Incluya al menos una minúscula.'; if(rules.number&&!/\d/.test(password))local.password='Incluya al menos un número.'; if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password='Incluya al menos un símbolo.'; if(password!==confirm)local.password_confirmation='Las contraseñas no coinciden.'; setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg('Actualizamos su contraseña.');}catch(err){if(isProblem(err)&&err.status===422)setMsg('Revise los campos indicados.');else if(isProblem(err)&&err.status===409){setMsg('La sesión o política cambió. Actualizamos los datos.');policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
-  const start = async()=>{setBusy(true);setMsg(null);try{setEnrollment(await hub.auth.startTotp());setRecovery(null);}catch(err){setMsg(isProblem(err)&&err.status===409?'La verificación en dos pasos ya está activa. Actualizamos el estado.':errorText(err));meRes.reload();}finally{setBusy(false);}};
-  const confirmTotp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMsg(null);try{const r=await hub.auth.confirmTotp(totpCode);setRecovery(r.recovery_codes);setEnrollment(null);setTotpCode('');setMsg('La verificación en dos pasos quedó activada. Guarde sus códigos de recuperación.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===422?'Revise el código indicado.':errorText(err));if(isProblem(err))setErrors({code:err.errors.code?.[0]??''});}finally{setBusy(false);}};
-  const disable=async()=>{const code=window.prompt('Para desactivar MFA, confirme con un código TOTP actual.');if(!code)return;setBusy(true);setMsg(null);try{await hub.auth.stepUp(code);await hub.auth.disableTotp();setMsg('Desactivamos MFA.');meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===403?'La política de seguridad exige mantener MFA.':isProblem(err)&&err.status===409?'MFA ya no está activo.':isProblem(err)&&err.status===422?'El código no es válido.':errorText(err));meRes.reload();}finally{setBusy(false);}};
-  const complexity=(p?.complexity??{}) as Record<string,boolean>; const requirements=[['uppercase','Mayúsculas'],['lowercase','Minúsculas'],['number','Números'],['symbol','Símbolos']].filter(([k])=>complexity[k]);
-  return <div style={{display:'grid',gap:20}}><PageHead title="Seguridad y 2FA" lead="Proteja el acceso a su cuenta con una contraseña segura y autenticación de dos factores." />{msg?<Alert tone="warn" role="alert" title={msg}/>:null}
-    <Card title="Contraseña" icon="lock">{policyRes.error?<CardBody><Failed error={policyRes.error} onRetry={policyRes.reload}/></CardBody>:<form className="card-b" onSubmit={e=>void changePassword(e)} noValidate><p className="sub">Mínimo {p?.min_length??8} caracteres{requirements.length?`; incluya ${requirements.map(([,label])=>label.toLowerCase()).join(', ')}`:''}. {p?.history_count?`No puede reutilizar las últimas ${p.history_count} contraseñas.`:''}</p><FormGrid><Field label="Contraseña actual" error={errors.current_password}><input className="input" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label="Nueva contraseña" error={errors.password}><input className="input" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><Field label="Confirmar contraseña" error={errors.password_confirmation}><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field></FormGrid><button className="btn primary" type="submit" disabled={busy||policyRes.loading} style={{marginTop:12}}>{busy?'Actualizando…':'Cambiar contraseña'}</button></form>}</Card>
-    <Card title="Autenticación de dos factores (MFA)" icon="shield"><CardBody style={{display:'grid',gap:12}}>{meRes.error?<Failed error={meRes.error} onRetry={meRes.reload}/>:meRes.loading&&!me?<Loading/>:<><Alert tone={me?.mfa.enabled?'info':'warn'} title={me?.mfa.enabled?'MFA está activado':'MFA está desactivado'} text={me?.mfa.required?'La política de seguridad exige un segundo factor.':me?.mfa.enrollment_required?'Debe completar el enrolamiento de MFA.':'Estado de su usuario actual.'}/>{me?.mfa.enabled?<button className="btn" type="button" disabled={busy||me.mfa.required} onClick={()=>void disable()}>{me.mfa.required?'MFA requerido por política':'Desactivar TOTP'}</button>:<button className="btn primary" type="button" disabled={busy||!!enrollment} onClick={()=>void start()}>{busy?'Preparando…':'Enrolar TOTP'}</button>}{enrollment?<form onSubmit={e=>void confirmTotp(e)}><p>Agregue esta clave a su aplicación autenticadora:</p><p className="mono" style={{wordBreak:'break-all'}}>{enrollment.secret}</p><p className="sub">URI de configuración: {enrollment.otpauth_uri}</p><Field label="Código de la aplicación" error={errors.code}><input className="input" inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={e=>setTotpCode(e.target.value)}/></Field><button className="btn primary" type="submit" disabled={busy} style={{marginTop:10}}>Confirmar TOTP</button></form>:null}{recovery?<Note tone="warn"><b>Códigos de recuperación (se muestran una sola vez):</b><pre style={{whiteSpace:'pre-wrap'}}>{recovery.join('\n')}</pre>Guárdelos en un lugar seguro.</Note>:null}</>}</CardBody></Card>
+  const changePassword = async (e:React.FormEvent) => { e.preventDefault(); const local:Record<string,string>={}; const rules=(p?.complexity??{}) as Record<string,boolean>; if(!current)local.current_password=t('live.security.enterCurrent'); if(password.length<(p?.min_length??8))local.password=t('live.security.minChars', { n: p?.min_length??8 }); if(rules.uppercase&&rules.lowercase&&(!/[A-Z]/.test(password)||!/[a-z]/.test(password)))local.password=t('live.security.needUpperLower');else if(rules.uppercase&&!/[A-Z]/.test(password))local.password=t('live.security.needUpper');else if(rules.lowercase&&!/[a-z]/.test(password))local.password=t('live.security.needLower'); if(rules.number&&!/\d/.test(password))local.password=t('live.security.needNumber'); if(rules.symbol&&!/[^A-Za-z0-9]/.test(password))local.password=t('live.security.needSymbol'); if(password!==confirm)local.password_confirmation=t('live.security.mismatch'); setErrors(local); if(Object.keys(local).length)return; setBusy(true);setMsg(null);try{await hub.auth.changePassword(current,password,confirm);setCurrent('');setPassword('');setConfirm('');setMsg(t('live.security.updated'));}catch(err){if(isProblem(err)&&err.status===422)setMsg(t('live.common.reviewFields'));else if(isProblem(err)&&err.status===409){setMsg(t('live.security.policyChanged'));policyRes.reload();}else setMsg(errorText(err));if(isProblem(err))setErrors(Object.fromEntries(Object.entries(err.errors).map(([k,v])=>[k,v[0]??''])));}finally{setBusy(false);}};
+  const start = async()=>{setBusy(true);setMsg(null);try{setEnrollment(await hub.auth.startTotp());setRecovery(null);}catch(err){setMsg(isProblem(err)&&err.status===409?t('live.security.alreadyActive'):errorText(err));meRes.reload();}finally{setBusy(false);}};
+  const confirmTotp = async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setMsg(null);try{const r=await hub.auth.confirmTotp(totpCode);setRecovery(r.recovery_codes);setEnrollment(null);setTotpCode('');setMsg(t('live.security.activated'));meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===422?t('live.security.checkCode'):errorText(err));if(isProblem(err))setErrors({code:err.errors.code?.[0]??''});}finally{setBusy(false);}};
+  const disable=async()=>{const code=window.prompt(t('live.security.disablePrompt'));if(!code)return;setBusy(true);setMsg(null);try{await hub.auth.stepUp(code);await hub.auth.disableTotp();setMsg(t('live.security.disabled'));meRes.reload();}catch(err){setMsg(isProblem(err)&&err.status===403?t('live.security.mfaRequiredPolicy'):isProblem(err)&&err.status===409?t('live.security.mfaInactive'):isProblem(err)&&err.status===422?t('live.security.invalidCode'):errorText(err));meRes.reload();}finally{setBusy(false);}};
+  const complexity=(p?.complexity??{}) as Record<string,boolean>; const requirements=[['uppercase',t('live.security.reqUpper')],['lowercase',t('live.security.reqLower')],['number',t('live.security.reqNumber')],['symbol',t('live.security.reqSymbol')]].filter(([k])=>complexity[k]);
+  return <div style={{display:'grid',gap:20}}><PageHead title={t('live.security.title')} lead={t('live.security.lead')} />{msg?<Alert tone="warn" role="alert" title={msg}/>:null}
+    <Card title={t('live.security.password')} icon="lock">{policyRes.error?<CardBody><Failed error={policyRes.error} onRetry={policyRes.reload}/></CardBody>:<form className="card-b" onSubmit={e=>void changePassword(e)} noValidate><p className="sub">{t('live.security.policy', { n: p?.min_length??8 })}{requirements.length?`; ${t('live.security.include', { list: requirements.map(([,label])=>label.toLowerCase()).join(', ') })}`:''}. {p?.history_count?t('live.security.history', { n: p.history_count }):''}</p><FormGrid><Field label={t('live.security.fCurrent')} error={errors.current_password}><input className="input" type="password" autoComplete="current-password" value={current} onChange={e=>setCurrent(e.target.value)}/></Field><Field label={t('live.security.fNew')} error={errors.password}><input className="input" type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></Field><Field label={t('live.security.fConfirm')} error={errors.password_confirmation}><input className="input" type="password" autoComplete="new-password" value={confirm} onChange={e=>setConfirm(e.target.value)}/></Field></FormGrid><button className="btn primary" type="submit" disabled={busy||policyRes.loading} style={{marginTop:12}}>{busy?t('live.security.updating'):t('live.security.change')}</button></form>}</Card>
+    <Card title={t('live.security.mfaTitle')} icon="shield"><CardBody style={{display:'grid',gap:12}}>{meRes.error?<Failed error={meRes.error} onRetry={meRes.reload}/>:meRes.loading&&!me?<Loading/>:<><Alert tone={me?.mfa.enabled?'info':'warn'} title={me?.mfa.enabled?t('live.security.mfaOn'):t('live.security.mfaOff')} text={me?.mfa.required?t('live.security.mfaRequired'):me?.mfa.enrollment_required?t('live.security.mfaEnroll'):t('live.security.mfaStatus')}/>{me?.mfa.enabled?<button className="btn" type="button" disabled={busy||me.mfa.required} onClick={()=>void disable()}>{me.mfa.required?t('live.security.mfaRequiredBtn'):t('live.security.disableTotp')}</button>:<button className="btn primary" type="button" disabled={busy||!!enrollment} onClick={()=>void start()}>{busy?t('live.security.preparing'):t('live.security.enroll')}</button>}{enrollment?<form onSubmit={e=>void confirmTotp(e)}><p>{t('live.security.addKey')}</p><p className="mono" style={{wordBreak:'break-all'}}>{enrollment.secret}</p><p className="sub">{t('live.security.uri')} {enrollment.otpauth_uri}</p><Field label={t('live.security.fCode')} error={errors.code}><input className="input" inputMode="numeric" autoComplete="one-time-code" value={totpCode} onChange={e=>setTotpCode(e.target.value)}/></Field><button className="btn primary" type="submit" disabled={busy} style={{marginTop:10}}>{t('live.security.confirmTotp')}</button></form>:null}{recovery?<Note tone="warn"><b>{t('live.security.recoveryTitle')}</b><pre style={{whiteSpace:'pre-wrap'}}>{recovery.join('\n')}</pre>{t('live.security.recoveryHint')}</Note>:null}</>}</CardBody></Card>
   </div>;
 }
