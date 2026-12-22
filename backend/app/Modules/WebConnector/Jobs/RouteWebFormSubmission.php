@@ -124,6 +124,8 @@ final class RouteWebFormSubmission implements ShouldQueue
                         ! empty($submission->page_url) ? "Página: {$submission->page_url}" : null,
                     ])),
                     $email !== '' ? $email : null,
+                    $form->brand_id,
+                    $this->organizationId,
                 );
 
                 DB::table('web_form_submissions')->where('id', $this->submissionId)->update([
@@ -225,12 +227,12 @@ final class RouteWebFormSubmission implements ShouldQueue
 
     private function sendEmail(object $form, string $formName, string $name, string $email, ?string $phone, ?string $company, string $message, string $pageUrl): void
     {
+        // Destino explícito del formulario (lo fija el inquilino). Si no hay, NO se cae al
+        // buzón global de la operadora: el aviso interno por marca ya se mandó arriba
+        // (CompanyInboxNotifier), así no se filtran datos de clientes entre organizaciones.
         $to = trim((string) ($form->notify_email ?? ''));
         if ($to === '') {
-            $to = trim((string) config('hub.support.company_inbox', ''));
-        }
-        if ($to === '') {
-            return; // sin destinatario: best-effort, no rompe
+            return; // sin destino propio: best-effort, no rompe (ya hubo aviso por marca)
         }
 
         $body = implode("\n", array_values(array_filter([

@@ -96,6 +96,9 @@ final class PortalTicketController
                     'number' => DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code,
                     'customer_id' => $customer->id,
                     'contact_id' => $contact->id,
+                    // La marca del cliente (marca blanca, D-46): la auto-respuesta y el aviso interno
+                    // salen con el remitente/buzón del inquilino, no con el de la operadora.
+                    'brand_id' => $customer->origin_brand_id,
                     'channel' => 'portal',
                     'status' => 'new',
                     'priority' => $data['priority'] ?? 'medium',
@@ -134,6 +137,8 @@ final class PortalTicketController
                 'Mensaje: '.\Illuminate\Support\Str::limit($data['body'] ?? '(sin mensaje inicial)', 500),
             ],
             $contact->email,
+            $ticket->brand_id,
+            $org,
         );
 
         // Respuesta automática de recepción al cliente (RN-HLP-011); nunca desde el panel del personal.
@@ -176,6 +181,8 @@ final class PortalTicketController
                 'Mensaje: '.\Illuminate\Support\Str::limit($data['body'], 500),
             ],
             $contact->email,
+            $ticket->brand_id,
+            app(CurrentOrganization::class)->id(),
         );
 
         return (new PortalTicketMessageResource($message))->response()->setStatusCode(201);
