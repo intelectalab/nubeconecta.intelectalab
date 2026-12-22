@@ -15,13 +15,15 @@ import { AuthLogo, AuthShell } from './AuthFrame';
  *   #/restablecer?token=… Restablece la contraseña
  * El token se lee del hash y se quita de la barra de direcciones al cargar.
  */
-export type PublicRoute = { name: 'activar' | 'restablecer'; token: string } | { name: 'olvide' };
+export type PublicRoute =
+  | { name: 'activar' | 'restablecer' | 'confirmar-dominio'; token: string }
+  | { name: 'olvide' };
 
 export function parsePublicRoute(hash: string): PublicRoute | null {
-  const m = /^#\/?(activar|restablecer|olvide)(?:\?(.*))?$/.exec(hash);
+  const m = /^#\/?(activar|restablecer|olvide|confirmar-dominio)(?:\?(.*))?$/.exec(hash);
   if (!m) return null;
   if (m[1] === 'olvide') return { name: 'olvide' };
-  return { name: m[1] as 'activar' | 'restablecer', token: new URLSearchParams(m[2] ?? '').get('token') ?? '' };
+  return { name: m[1] as 'activar' | 'restablecer' | 'confirmar-dominio', token: new URLSearchParams(m[2] ?? '').get('token') ?? '' };
 }
 
 /** Ruta pública vigente; el token sobrevive en memoria aunque se limpie el hash. */
@@ -366,6 +368,57 @@ const ForgotForm: FC<{ onLogin: () => void }> = ({ onLogin }) => {
   );
 };
 
+/** Confirmación pública de una operación de dominio (RN-DOM-002): el titular confirma o rechaza. */
+const ConfirmDomainView: FC<{ token: string; onLogin: () => void }> = ({ token, onLogin }) => {
+  const { t } = useTranslation();
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
+  const [result, setResult] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+
+  if (!token) {
+    return (
+      <Card title={t('account.domainConfirm.invalidTitle')} sub={t('account.domainConfirm.invalidSub')}>
+        <div className="row-b" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+          <button type="button" className="linkbtn" onClick={onLogin}>{t('account.backToLogin')}</button>
+        </div>
+      </Card>
+    );
+  }
+
+  const decide = async (decision: 'confirm' | 'deny') => {
+    setState('busy');
+    setResult(null);
+    try {
+      const r = await hub.domains.confirmOperation(token, decision);
+      setResult({ tone: decision === 'confirm' ? 'ok' : 'danger', text: r.message });
+      setState('done');
+    } catch (err) {
+      setResult({ tone: 'danger', text: generalMessage(err, t) });
+      setState('idle');
+    }
+  };
+
+  return (
+    <Card title={t('account.domainConfirm.title')} sub={t('account.domainConfirm.sub')}>
+      {result ? (
+        <div className={`note${result.tone === 'danger' ? ' warn' : ''}`} role="status" style={{ fontSize: 13.5 }}>{result.text}</div>
+      ) : null}
+      {state !== 'done' ? (
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button type="button" className="btn primary lg block" disabled={state === 'busy'} onClick={() => void decide('confirm')}>
+            <Icon name="check" className="sm" /> {t('account.domainConfirm.confirm')}
+          </button>
+          <button type="button" className="btn lg block" disabled={state === 'busy'} onClick={() => void decide('deny')}>
+            {t('account.domainConfirm.deny')}
+          </button>
+        </div>
+      ) : null}
+      <div className="row-b" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+        <button type="button" className="linkbtn" onClick={onLogin}>{t('account.backToLogin')}</button>
+      </div>
+    </Card>
+  );
+};
+
 export const AccountLinkViews: FC<{
   route: PublicRoute;
   go: (hash: string) => void;
@@ -375,6 +428,8 @@ export const AccountLinkViews: FC<{
   <AuthShell>
     {route.name === 'olvide' ? (
       <ForgotForm onLogin={() => onFinished(null)} />
+    ) : route.name === 'confirmar-dominio' ? (
+      <ConfirmDomainView token={route.token} onLogin={() => onFinished(null)} />
     ) : (
       <PasswordForm
         mode={route.name}

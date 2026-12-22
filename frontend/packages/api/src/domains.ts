@@ -138,6 +138,57 @@ export interface PortalDomain {
 
 export interface PortalNameserversInput { mode: 'hosting' | 'custom'; nameservers?: string[] }
 
+/** Operaciones de dominio que el cliente puede pedir desde el portal (transfer_in lo registra soporte). */
+export type PortalDomainOperationType = 'contact_change' | 'owner_change' | 'nameserver_change' | 'transfer_out' | 'renewal';
+export type DomainOperationStatus = 'requested' | 'email_confirmed' | 'in_review' | 'sent' | 'completed' | 'rejected' | 'cancelled';
+
+export interface PortalDomainOperation {
+  id: string;
+  domain_id: string;
+  type: PortalDomainOperationType | 'transfer_in';
+  status: DomainOperationStatus;
+  confirmation_expires_at: string | null;
+  email_confirmed_at: string | null;
+  sent_at: string | null;
+  completed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string | null;
+}
+
+export interface PortalDomainOperationInput {
+  type: PortalDomainOperationType;
+  contacts?: DomainContactInput[];
+  nameservers?: string[];
+  new_holder?: Record<string, unknown>;
+  accept_impact_warning?: boolean;
+}
+
+/** Operación de dominio en el PANEL (contrato `DomainOperation`, sin token ni idempotency_key). */
+export interface DomainOperation {
+  id: string;
+  organization_id: string;
+  domain_id: string;
+  type: PortalDomainOperationType | 'transfer_in';
+  status: DomainOperationStatus;
+  payload: Record<string, unknown> | null;
+  requested_by_user_id: string | null;
+  requested_by_contact_id: string | null;
+  confirmation_expires_at: string | null;
+  email_confirmed_at: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  sent_at: string | null;
+  completed_at: string | null;
+  rejection_reason: string | null;
+  one_time_link_id: string | null;
+  task_id: string | null;
+  version: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface DomainOperationFilters { status?: DomainOperationStatus | ''; type?: string; domain_id?: string }
+
 export interface DomainImportResult { total: number; created: number; skipped: number; failed: number }
 
 interface Envelope<T> { data: T }
@@ -156,6 +207,7 @@ export interface WhoisUsage { id: string; brand_id: string; wp_site_id: string |
 
 export function createDomainsApi(http: HttpClient) {
   const base = '/api/v1/admin/domains';
+  const opsBase = '/api/v1/admin/domain-operations';
   const unwrap = <T>(r: Envelope<T>) => r.data;
   return {
     list: (p: DomainListParams = {}) =>
@@ -186,5 +238,32 @@ export function createDomainsApi(http: HttpClient) {
     portalSetNameservers: (id: string, input: PortalNameserversInput, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<{ nameservers: string[] }>>(`/api/v1/portal/domains/${enc(id)}/nameservers`, input, { idempotencyKey }).then(unwrap),
     portalGet: (id: string) => http.get<Envelope<PortalDomain>>(`/api/v1/portal/domains/${enc(id)}`).then(unwrap),
+
+    /** Operaciones de dominio del cliente (PRT). */
+    portalOperations: (p: { size?: number; cursor?: string | null; sort?: string } = {}) =>
+      http.get<CursorPage<PortalDomainOperation>>(`/api/v1/portal/domain-operations${toQuery({ sort: p.sort, page: { size: p.size, cursor: p.cursor ?? undefined } })}`),
+    portalRequestOperation: (domainId: string, input: PortalDomainOperationInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<PortalDomainOperation>>(`/api/v1/portal/domains/${enc(domainId)}/operations`, input, { idempotencyKey }).then(unwrap),
+    portalCancelOperation: (id: string) =>
+      http.post<Envelope<PortalDomainOperation>>(`/api/v1/portal/domain-operations/${enc(id)}/cancel`, {}).then(unwrap),
+
+    /** Panel (DOM): cola de operaciones de dominio y acciones de soporte. */
+    operations: (p: { filter?: DomainOperationFilters; size?: number; cursor?: string | null; sort?: string } = {}) =>
+      http.get<CursorPage<DomainOperation>>(`${opsBase}${toQuery({ ...p.filter, sort: p.sort, page: { size: p.size, cursor: p.cursor ?? undefined } })}`),
+    operation: (id: string) => http.get<Envelope<DomainOperation>>(`${opsBase}/${enc(id)}`).then(unwrap),
+    requestOperation: (domainId: string, input: PortalDomainOperationInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainOperation>>(`${base}/${enc(domainId)}/operations`, input, { idempotencyKey }).then(unwrap),
+    approveOperation: (id: string, version: number, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainOperation>>(`${opsBase}/${enc(id)}/approve`, { version }, { idempotencyKey }).then(unwrap),
+    completeOperation: (id: string, version: number, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainOperation>>(`${opsBase}/${enc(id)}/complete`, { version }, { idempotencyKey }).then(unwrap),
+    rejectOperation: (id: string, reason: string, version: number) =>
+      http.post<Envelope<DomainOperation>>(`${opsBase}/${enc(id)}/reject`, { reason, version }).then(unwrap),
+    cancelOperation: (id: string, version: number) =>
+      http.post<Envelope<DomainOperation>>(`${opsBase}/${enc(id)}/cancel`, { version }).then(unwrap),
+
+    /** Confirmación pública por token (sin sesión; RN-DOM-002). */
+    confirmOperation: (token: string, decision: 'confirm' | 'deny') =>
+      http.post<Envelope<{ ok: boolean; message: string }>>(`/api/v1/public/domain-operations/confirm`, { token, decision }).then(unwrap),
   };
 }

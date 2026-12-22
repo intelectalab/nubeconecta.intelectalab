@@ -226,7 +226,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'usuarios') return <ContactsPage canGrant={can('portal.user.create')} canRevoke={can('portal.user.delete')} />;
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
-  if (route === 'dominios') return <DomainsPage can={can} />;
+  if (route === 'dominios') return <DomainsPage canOperate={can('portal.domain_operation.create')} />;
   if (route === 'contratos') return <ContractsPage canSign={can('portal.contract.update')} />;
   if (route === 'estado') return <StatusPage />;
   if (route === 'sesiones') return <SessionsPage />;
@@ -853,11 +853,119 @@ function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: 
   );
 }
 
-function DomainsPage({ can }: { can: (p: string) => boolean }) {
+const DOMAIN_OP_TONE: Record<string, Tone> = { requested: 'warn', email_confirmed: 'info', in_review: 'info', sent: 'info', completed: 'ok', rejected: 'danger', cancelled: '' };
+
+/** Formularios de operación de dominio del cliente (renovar, transferir, titular, contactos). */
+function DomainOpsPanel({ domain, onDone }: { domain: PortalDomain; onDone: () => void }) {
+  const { t } = useTranslation();
+  type Action = 'renewal' | 'transfer_out' | 'owner_change' | 'contact_change';
+  const [action, setAction] = useState<Action | null>(null);
+  const [holder, setHolder] = useState({ name: '', email: '', doc: '' });
+  const [contact, setContact] = useState({ name: '', email: '' });
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null);
+
+  const submit = async () => {
+    if (!action) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const input = { type: action } as Parameters<typeof hub.domains.portalRequestOperation>[1];
+      if (action === 'owner_change') input.new_holder = { name: holder.name, email: holder.email, document: holder.doc };
+      if (action === 'contact_change') input.contacts = [{ role: 'admin', name: contact.name, email: contact.email }];
+      await hub.domains.portalRequestOperation(domain.id, input);
+      setMsg({ tone: 'ok', text: action === 'renewal' ? t('live.domainOps.okRegistered') : t('live.domainOps.okEmail') });
+      setAction(null);
+      onDone();
+    } catch (err) {
+      setMsg({ tone: 'danger', text: isProblem(err) ? err.detail || err.title : t('live.domainOps.failed') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ACTIONS: { id: Action; icon: string }[] = [
+    { id: 'renewal', icon: 'clock' },
+    { id: 'transfer_out', icon: 'arrow' },
+    { id: 'owner_change', icon: 'user' },
+    { id: 'contact_change', icon: 'users' },
+  ];
+
+  return (
+    <div style={{ display: 'grid', gap: 12, padding: '4px 0' }}>
+      {msg ? <Alert tone={msg.tone === 'ok' ? 'ok' : 'danger'} role="status" text={msg.text} /> : null}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {ACTIONS.map((a) => (
+          <button key={a.id} type="button" className={`btn sm${action === a.id ? ' primary' : ''}`} onClick={() => { setAction((x) => (x === a.id ? null : a.id)); setMsg(null); }}>
+            <Icon name={a.icon} className="sm" /> {t(`live.domainOps.action.${a.id}`)}
+          </button>
+        ))}
+      </div>
+      {action ? (
+        <div style={{ display: 'grid', gap: 10, maxWidth: 420, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+          <p className="sub" style={{ fontSize: 13, margin: 0 }}>{t(`live.domainOps.warn.${action}`)}</p>
+          {action === 'owner_change' ? (
+            <>
+              <input className="input" placeholder={t('live.domainOps.holderName')} value={holder.name} onChange={(e) => setHolder({ ...holder, name: e.target.value })} />
+              <input className="input" type="email" placeholder={t('live.domainOps.holderEmail')} value={holder.email} onChange={(e) => setHolder({ ...holder, email: e.target.value })} />
+              <input className="input" placeholder={t('live.domainOps.holderDoc')} value={holder.doc} onChange={(e) => setHolder({ ...holder, doc: e.target.value })} />
+            </>
+          ) : null}
+          {action === 'contact_change' ? (
+            <>
+              <input className="input" placeholder={t('live.domainOps.contactName')} value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+              <input className="input" type="email" placeholder={t('live.domainOps.contactEmail')} value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+            </>
+          ) : null}
+          <div>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void submit()}>
+              {busy ? t('live.common.saving') : t('live.domainOps.send')}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** "Mis solicitudes" de operaciones de dominio, con opción de cancelar las que siguen en curso. */
+function MyDomainRequests({ reloadKey }: { reloadKey: number }) {
+  const { t } = useTranslation();
+  const res = useLoad(() => hub.domains.portalOperations({ size: 50 }), [reloadKey]);
+  const rows = res.data?.data ?? [];
+  const [busy, setBusy] = useState<string | null>(null);
+  const cancellable = (s: string) => s === 'requested' || s === 'email_confirmed' || s === 'in_review';
+  const cancel = async (id: string) => {
+    if (!window.confirm(t('live.domainOps.cancelConfirm'))) return;
+    setBusy(id);
+    try { await hub.domains.portalCancelOperation(id); res.reload(); } finally { setBusy(null); }
+  };
+  if (!res.loading && !res.error && !rows.length) return null;
+  return (
+    <Card title={t('live.domainOps.myRequests')} icon="clock">
+      {res.error ? <Failed error={res.error} onRetry={res.reload} /> : res.loading ? <Loading inCard /> : (
+        <Table cols={[{ label: t('live.domainOps.colType') }, { label: t('live.common.status') }, { label: t('live.common.date') }, { label: '', right: true }]}>
+          {rows.map((o) => (
+            <tr key={o.id}>
+              <td>{t(`live.domainOps.action.${o.type}`, o.type)}</td>
+              <td><Chip tone={DOMAIN_OP_TONE[o.status] ?? ''}>{t(`live.domainOps.status.${o.status}`)}</Chip></td>
+              <td className="num">{fDate(o.created_at)}</td>
+              <td className="r">{cancellable(o.status) ? <button type="button" className="btn sm" disabled={busy === o.id} onClick={() => void cancel(o.id)}>{t('live.domainOps.cancel')}</button> : null}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Card>
+  );
+}
+
+function DomainsPage({ canOperate }: { canOperate: boolean }) {
   const { t } = useTranslation();
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
   const [openId, setOpenId] = useState<string | null>(null);
+  const [opsId, setOpsId] = useState<string | null>(null);
+  const [reqKey, setReqKey] = useState(0);
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <PageHead title={t('live.domains.title')} lead={t('live.domains.lead')} />
@@ -871,7 +979,7 @@ function DomainsPage({ can }: { can: (p: string) => boolean }) {
             {t('live.domains.emptyText')}
           </Empty>
         ) : (
-          <Table cols={[{ label: t('live.domains.colDomain') }, { label: t('live.common.status') }, { label: t('live.common.expires') }, { label: t('live.domains.colDays') }, { label: t('live.services.colRenewal') }, { label: 'DNS' }]}>
+          <Table cols={[{ label: t('live.domains.colDomain') }, { label: t('live.common.status') }, { label: t('live.common.expires') }, { label: t('live.domains.colDays') }, { label: t('live.services.colRenewal') }, { label: '', right: true }]}>
             {rows.flatMap((d) => [
               <tr key={d.id}>
                 <td>
@@ -884,24 +992,19 @@ function DomainsPage({ can }: { can: (p: string) => boolean }) {
                 <td className="num">{fDate(d.registry_expires_at)}</td>
                 <td className="num">{d.days_remaining === null ? '—' : `${d.days_remaining} d`}</td>
                 <td>{d.auto_renew ? t('live.common.automatic') : t('live.common.manual')}</td>
-                <td>
-                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? t('live.common.close') : t('live.domains.nameservers')}</button>
+                <td className="r" style={{ whiteSpace: 'nowrap' }}>
+                  <button type="button" className="btn sm" onClick={() => { setOpenId((o) => (o === d.id ? null : d.id)); setOpsId(null); }}>{openId === d.id ? t('live.common.close') : t('live.domains.nameservers')}</button>{' '}
+                  {canOperate ? <button type="button" className="btn sm" onClick={() => { setOpsId((o) => (o === d.id ? null : d.id)); setOpenId(null); }}>{opsId === d.id ? t('live.common.close') : t('live.domainOps.opsButton')}</button> : null}
                 </td>
               </tr>,
-              ...(openId === d.id
-                ? [
-                    <tr key={`${d.id}-dns`}>
-                      <td colSpan={6}>
-                        <NameserversPanel domain={d} onSaved={res.reload} />
-                      </td>
-                    </tr>,
-                  ]
-                : []),
+              ...(openId === d.id ? [<tr key={`${d.id}-dns`}><td colSpan={6}><NameserversPanel domain={d} onSaved={res.reload} /></td></tr>] : []),
+              ...(opsId === d.id ? [<tr key={`${d.id}-ops`}><td colSpan={6}><DomainOpsPanel domain={d} onDone={() => setReqKey((k) => k + 1)} /></td></tr>] : []),
             ])}
           </Table>
         )}
       </Card>
-      <TransfersCard canManage={can('portal.domain_operation.create')} />
+      {canOperate ? <MyDomainRequests reloadKey={reqKey} /> : null}
+      <TransfersCard canManage={canOperate} />
     </div>
   );
 }

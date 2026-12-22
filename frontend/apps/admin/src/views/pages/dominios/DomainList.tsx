@@ -12,10 +12,11 @@ import { useViewState } from '../../../app/storage';
 import { filterParam, parseFilterParam } from '../../../app/filterParam';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
-import { EmptyState, Note, PageHead, SearchBox, Select, StatLine, Toolbar } from '../../../components/ui';
+import { EmptyState, Note, PageHead, SearchBox, Select, StatLine, Tabs, Toolbar } from '../../../components/ui';
 import { errorText, fieldErrors, isUuid, useCan, useLoad } from '../clientes/shared';
 import { DomTable } from '../operacion/DomTable';
 import { DomainDetail } from './DomainDetail';
+import { DomainOperationsQueue } from './DomainOperationsQueue';
 import { CustomerField, RegistrarField } from './DomainFields';
 import { domainsApi, useRegistrarAccounts } from './shared';
 
@@ -138,6 +139,8 @@ export default function DomainList({ param, customerId }: { param?: string | nul
   const [cursor, setCursor] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
   const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useViewState<'dominios' | 'operaciones'>(`${ns}.tab`, 'dominios');
+  const canOps = can('domains.operation.view');
   const registrars = useRegistrarAccounts();
 
   useEffect(() => {
@@ -199,6 +202,19 @@ export default function DomainList({ param, customerId }: { param?: string | nul
           }
         />
       )}
+      {!embedded && canOps ? (
+        <Tabs
+          tabs={[{ id: 'dominios', label: 'Dominios' }, { id: 'operaciones', label: 'Operaciones' }]}
+          value={tab}
+          onChange={setTab}
+          label="Secciones de dominios"
+          style={{ marginBottom: 14 }}
+        />
+      ) : null}
+      {tab === 'operaciones' && !embedded ? (
+        <DomainOperationsQueue onOpenDomain={(id) => { setTab('dominios'); setOpenId(id); }} />
+      ) : (
+      <>
       {embedded ? null : (
         <div className="card" style={{ marginBottom: 16 }}>
           {summary.error ? (
@@ -272,6 +288,8 @@ export default function DomainList({ param, customerId }: { param?: string | nul
           </>
         )}
       </section>
+      </>
+      )}
       {openId ? <DomainDetail id={openId} onClose={() => setOpenId(null)} onChanged={reloadAll} /> : null}
       {creating ? (
         <NewDomainDialog
