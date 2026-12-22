@@ -23,15 +23,23 @@ const SUGGESTIONS: { label: string; icon: string; text: string }[] = [
   { label: 'Abrir ticket de soporte', icon: 'msg', text: 'Necesito abrir un ticket de soporte.' },
 ];
 
-/** Reglas de respuesta (sin cambios respecto a la versión anterior). */
+/**
+ * Reglas de respuesta: guía NAVEGACIONAL únicamente. No inventa datos del cliente
+ * (facturas, montos, fechas): solo indica en qué sección hacer cada cosa y, para lo
+ * que no resuelve, deriva a un ticket. Mientras no exista el asistente de IA real
+ * (módulo AIA), este ayudante no debe afirmar nada sobre la cuenta del cliente.
+ */
 function replyFor(userMsg: string): string {
-  let reply = 'Gracias por tu consulta. Si necesitas asistencia técnica directa, también puedes abrir un ticket de soporte.';
-  if (userMsg.toLowerCase().includes('pagar') || userMsg.toLowerCase().includes('factura')) {
-    reply = 'Tienes 1 factura vencida (E001-4498) por US$ 48.00 y 3 pendientes. Puedes pagarlas con tarjeta o transferencia en la sección "Facturas y pagos".';
-  } else if (userMsg.toLowerCase().includes('cpanel') || userMsg.toLowerCase().includes('correo')) {
-    reply = 'Para acceder a cPanel, ve a "Mis servicios" > "Sitio web principal" y pulsa el botón "Ingresar a cPanel" para iniciar sesión de forma automática sin contraseña.';
-  } else if (userMsg.toLowerCase().includes('respaldo') || userMsg.toLowerCase().includes('backup')) {
-    reply = 'Tus respaldos automáticos se realizan todas las madrugadas. Puedes solicitar la restauración de cualquier archivo o base de datos de los últimos 30 días en la sección "Respaldos".';
+  const m = userMsg.toLowerCase();
+  let reply = 'Gracias por tu consulta. Si necesitas asistencia directa, abre un ticket de soporte y nuestro equipo te responderá.';
+  if (m.includes('pagar') || m.includes('pago') || m.includes('factura')) {
+    reply = 'En la sección «Facturas y pagos» puedes ver tus facturas y su estado, pagarlas con tarjeta o subir el voucher de una transferencia.';
+  } else if (m.includes('cpanel') || m.includes('correo')) {
+    reply = 'Para entrar a cPanel, ve a «Mis servicios», abre tu servicio y pulsa «Ingresar a cPanel»: se inicia sesión automáticamente, sin contraseña.';
+  } else if (m.includes('respaldo') || m.includes('backup')) {
+    reply = 'En la sección «Respaldos» puedes ver tus copias disponibles y solicitar la restauración de archivos o bases de datos.';
+  } else if (m.includes('dominio')) {
+    reply = 'En la sección «Dominios» puedes ver tus dominios y sus servidores DNS. Para renovar o transferir un dominio, abre un ticket de soporte.';
   }
   return reply;
 }

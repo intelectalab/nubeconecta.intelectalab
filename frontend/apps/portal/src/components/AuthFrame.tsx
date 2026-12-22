@@ -1,5 +1,3 @@
-import isotipoClaro from '../assets/brand/isotipo-nubeconecta-claro.png';
-import isotipoColor from '../assets/brand/isotipo-nubeconecta.png';
 import { useEffect, useState, type FC, type ReactNode } from 'react';
 import { Icon } from '@hub/ui';
 import { applyBrandPrimary, readableFill } from '../brandTheme';
@@ -84,7 +82,8 @@ export const AuthLogo: FC = () => {
   const brand = useLoginBranding();
   const [first, rest] = splitBrand(brand.brand_name);
   return <span className="auth-logo">
-    {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> : <img className="logo-mark" src={isotipoColor} alt="" aria-hidden="true" />}
+    {/* Marca blanca: si el inquilino no cargó logo, NO mostramos ícono del operador; queda solo el nombre. */}
+    {brand.logo_url && <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} />}
     <b>
       {first ? <>{first}<span style={brand.colors.accent ? { color: brand.colors.accent } : undefined}>{rest}</span></> : brand.brand_name}
     </b>
@@ -114,8 +113,8 @@ export const AuthArt: FC = () => {
     <div className="auth-art" style={{ background }}>
       <div>
         <span className="auth-logo" style={{ color: '#fff' }}>
-          {brand.logo_url ? <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} /> :
-          <img className="logo-mark" src={isotipoClaro} alt="" aria-hidden="true" style={{ height: 34 }} />}
+          {/* Marca blanca: sin logo del inquilino no se muestra ícono del operador. */}
+          {brand.logo_url && <img src={brand.logo_url} alt={brand.brand_name} style={{ height: 34 }} />}
           <b>
             {first ? <>{first}<span style={{ color: colors.accent ?? '#c3e7a6' }}>{rest}</span></> : brand.brand_name}
           </b>
