@@ -7,6 +7,10 @@ export const en = {
     language: 'Language',
     spanish: 'Spanish',
     english: 'English',
+    loading: 'Loading…',
+    kpisAria: 'Key metrics',
+    prev: 'Previous',
+    next: 'Next',
   },
   nav: {
     groups: {

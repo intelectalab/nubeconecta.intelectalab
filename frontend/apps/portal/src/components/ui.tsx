@@ -4,6 +4,7 @@
  * badges de estado, vacíos, paginación y campos de formulario. Solo presentación.
  */
 import { Children, cloneElement, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@hub/ui';
 
 export type Tone = '' | 'ok' | 'warn' | 'danger' | 'info' | 'high';
@@ -98,18 +99,20 @@ export function Empty({ children, icon }: { children: ReactNode; icon?: string }
   );
 }
 
-export function Loading({ text = 'Cargando…', inCard }: { text?: string; inCard?: boolean }) {
+export function Loading({ text, inCard }: { text?: string; inCard?: boolean }) {
+  const { t } = useTranslation();
   return (
     <p className={inCard ? 'card-b sub' : 'sub'} role="status" style={{ color: 'var(--muted)', margin: inCard ? undefined : 0 }}>
-      {text}
+      {text ?? t('common.loading')}
     </p>
   );
 }
 
 /* ---------- Indicadores ---------- */
 export function Kpis({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   return (
-    <section className="kpis" aria-label="Indicadores clave">
+    <section className="kpis" aria-label={t('common.kpisAria')}>
       {children}
     </section>
   );
@@ -208,14 +211,15 @@ export function Table({ cols, children }: { cols: Array<{ label: ReactNode; righ
 }
 
 export function Pager({ loading, prev, next, onPrev, onNext }: { loading: boolean; prev?: string | null; next?: string | null; onPrev: () => void; onNext: () => void }) {
+  const { t } = useTranslation();
   if (!prev && !next) return null;
   return (
     <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
       <button type="button" className="btn sm" disabled={loading || !prev} onClick={onPrev}>
-        Anterior
+        {t('common.prev')}
       </button>
       <button type="button" className="btn sm" disabled={loading || !next} onClick={onNext}>
-        Siguiente
+        {t('common.next')}
       </button>
     </div>
   );

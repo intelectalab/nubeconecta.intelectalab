@@ -8,6 +8,10 @@ export const es = {
     language: 'Idioma',
     spanish: 'Español',
     english: 'Inglés',
+    loading: 'Cargando…',
+    kpisAria: 'Indicadores clave',
+    prev: 'Anterior',
+    next: 'Siguiente',
   },
   nav: {
     groups: {
