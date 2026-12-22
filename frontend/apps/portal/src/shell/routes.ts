@@ -3,6 +3,7 @@
  * la ruta inicial sale del hash y cualquier cambio del hash cambia de pantalla.
  */
 import { useCallback, useEffect, useState } from 'react';
+import type { TFunction } from 'i18next';
 
 export const ROUTES = [
   'resumen',
@@ -23,26 +24,6 @@ export const ROUTES = [
   'perfil',
 ] as const;
 export type Route = (typeof ROUTES)[number];
-
-/** Migas por ruta (las de detalle las resuelve cada modo con su dato). */
-export const CRUMBS: Record<Route, string> = {
-  resumen: 'Resumen',
-  servicios: 'Mis servicios',
-  'servicio-detalle': 'Detalle de servicio',
-  dominios: 'Dominios',
-  facturas: 'Facturas y pagos',
-  pagar: 'Pagar facturas en línea',
-  soporte: 'Centro de soporte',
-  ayuda: 'Centro de ayuda',
-  'ticket-detalle': 'Ticket',
-  respaldos: 'Respaldos automáticos',
-  estado: 'Estado del servicio',
-  contratos: 'Contratos y acuerdos legales',
-  usuarios: 'Usuarios de la empresa',
-  seguridad: 'Seguridad de la cuenta y 2FA',
-  sesiones: 'Mis sesiones y dispositivos',
-  perfil: 'Datos de facturación fiscal',
-};
 
 /** Elemento del menú lateral que queda activo para cada ruta. */
 export const NAV_OF: Record<Route, Route> = {
@@ -77,34 +58,34 @@ export interface NavGroup {
 }
 
 /** Menú lateral agrupado; `badges` pone contadores por ruta (demo: avisos de ejemplo). */
-export function navGroups(badges: Partial<Record<Route, number>> = {}): NavGroup[] {
+export function navGroups(t: TFunction, badges: Partial<Record<Route, number>> = {}): NavGroup[] {
   return [
     {
-      title: 'Mi cuenta',
+      title: t('nav.groups.account'),
       items: [
-        { id: 'resumen', label: 'Resumen', icon: 'home' },
-        { id: 'servicios', label: 'Mis servicios', icon: 'server', badge: badges.servicios },
-        { id: 'dominios', label: 'Dominios', icon: 'globe' },
-        { id: 'respaldos', label: 'Respaldos', icon: 'archive' },
-        { id: 'estado', label: 'Estado del servicio', icon: 'activity' },
+        { id: 'resumen', label: t('nav.items.resumen'), icon: 'home' },
+        { id: 'servicios', label: t('nav.items.servicios'), icon: 'server', badge: badges.servicios },
+        { id: 'dominios', label: t('nav.items.dominios'), icon: 'globe' },
+        { id: 'respaldos', label: t('nav.items.respaldos'), icon: 'archive' },
+        { id: 'estado', label: t('nav.items.estado'), icon: 'activity' },
       ],
     },
     {
-      title: 'Pagos y soporte',
+      title: t('nav.groups.paymentsSupport'),
       items: [
-        { id: 'facturas', label: 'Facturas y pagos', icon: 'wallet', badge: badges.facturas, hot: true },
-        { id: 'soporte', label: 'Centro de soporte', icon: 'msg' },
-        { id: 'ayuda', label: 'Centro de ayuda', icon: 'book' },
+        { id: 'facturas', label: t('nav.items.facturas'), icon: 'wallet', badge: badges.facturas, hot: true },
+        { id: 'soporte', label: t('nav.items.soporte'), icon: 'msg' },
+        { id: 'ayuda', label: t('nav.items.ayuda'), icon: 'book' },
       ],
     },
     {
-      title: 'Mi empresa',
+      title: t('nav.groups.company'),
       items: [
-        { id: 'contratos', label: 'Contratos y acuerdos', icon: 'contract' },
-        { id: 'usuarios', label: 'Usuarios del equipo', icon: 'users' },
-        { id: 'seguridad', label: 'Seguridad y 2FA', icon: 'shield' },
-        { id: 'sesiones', label: 'Mis dispositivos', icon: 'key' },
-        { id: 'perfil', label: 'Datos fiscales (RUC)', icon: 'building' },
+        { id: 'contratos', label: t('nav.items.contratos'), icon: 'contract' },
+        { id: 'usuarios', label: t('nav.items.usuarios'), icon: 'users' },
+        { id: 'seguridad', label: t('nav.items.seguridad'), icon: 'shield' },
+        { id: 'sesiones', label: t('nav.items.sesiones'), icon: 'key' },
+        { id: 'perfil', label: t('nav.items.perfil'), icon: 'building' },
       ],
     },
   ];

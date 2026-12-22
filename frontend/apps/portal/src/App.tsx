@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@hub/ui';
 import { isProblem } from '@hub/api';
 import type { Me } from '@hub/api';
+import { adoptUserLocale } from './i18n';
 import { CLIENT, PROJ, SRV, DOMS, INV, TK } from './data/portalData';
 import { LoginView } from './components/LoginView';
 import { AccountLinkViews, usePublicRoute } from './components/AccountLinkViews';
@@ -18,6 +20,7 @@ import './portal.css';
 const ADMIN_URL = (import.meta.env.VITE_ADMIN_URL as string | undefined) || (import.meta.env.DEV ? 'http://localhost:3000/' : '/admin/');
 
 export default function App() {
+  const { t } = useTranslation();
   /* Ruta sincronizada con el hash (#facturas, #servicios…) en ambos modos. */
   const [route, setRoute] = useHashRoute();
   /* Pantallas públicas sin sesión: #/activar?token=…, #/olvide, #/restablecer?token=… */
@@ -56,6 +59,8 @@ export default function App() {
       setAuth({ k: 'anon', changeFor: user });
       return;
     }
+    // Si el usuario no eligió idioma a mano, el portal adopta el de su perfil (users.locale).
+    adoptUserLocale(user.locale);
     setAuth({ k: 'ready', user });
   }, []);
 
@@ -202,6 +207,7 @@ export default function App() {
         : undefined;
 
   const nav = navGroups(
+    t,
     DEMO_MODE ? { servicios: SRV.filter((s) => s.st === 'warn').length, facturas: INV.filter((i) => i.st !== 'pagada').length } : {},
   );
 

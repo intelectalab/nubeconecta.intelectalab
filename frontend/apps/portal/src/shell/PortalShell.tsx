@@ -4,12 +4,14 @@
  * contenedor de página. El contenido de cada pantalla va como `children`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@hub/ui';
 import type { Me } from '@hub/api';
 import { AssistantChat } from '../components/AssistantChat';
 import { useLoginBranding } from '../components/AuthFrame';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { initials } from '../auth/client';
-import { CRUMBS, NAV_OF, type NavGroup, type Route } from './routes';
+import { NAV_OF, type NavGroup, type Route } from './routes';
 
 export type Currency = 'PEN' | 'USD';
 
@@ -53,12 +55,12 @@ function systemDark(): boolean {
 const isMobile = () => window.matchMedia('(max-width:900px)').matches;
 const KIND_ICON: Record<SearchItem['kind'], string> = { Servicio: 'server', Dominio: 'globe', Comprobante: 'receipt' };
 
-/** Destinos de la barra inferior móvil (los demás viven en la hoja "Más"). */
-const BOTTOM_NAV: Array<{ id: Route; label: string; icon: string }> = [
-  { id: 'resumen', label: 'Inicio', icon: 'home' },
-  { id: 'servicios', label: 'Servicios', icon: 'server' },
-  { id: 'facturas', label: 'Facturas', icon: 'wallet' },
-  { id: 'soporte', label: 'Soporte', icon: 'msg' },
+/** Destinos de la barra inferior móvil (los demás viven en la hoja "Más"). El rótulo se traduce por id. */
+const BOTTOM_NAV: Array<{ id: 'resumen' | 'servicios' | 'facturas' | 'soporte'; icon: string }> = [
+  { id: 'resumen', icon: 'home' },
+  { id: 'servicios', icon: 'server' },
+  { id: 'facturas', icon: 'wallet' },
+  { id: 'soporte', icon: 'msg' },
 ];
 
 function MenuIcon() {
@@ -70,6 +72,7 @@ function MenuIcon() {
 }
 
 function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => void; loadItems: () => Promise<SearchItem[]> }) {
+  const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<SearchItem[]>([]);
   const [sel, setSel] = useState(0);
@@ -103,14 +106,14 @@ function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => v
   };
   return (
     <div className="pal-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pal" role="dialog" aria-modal="true" aria-label="Buscar">
+      <div className="pal" role="dialog" aria-modal="true" aria-label={t('shell.searchDialog')}>
         <div className="pal-in">
           <Icon name="search" />
           <input
             ref={inputRef}
             value={q}
-            placeholder="Buscar servicios, dominios, comprobantes…"
-            aria-label="Buscar"
+            placeholder={t('shell.searchBtn')}
+            aria-label={t('shell.searchDialog')}
             onChange={(e) => {
               setQ(e.target.value);
               setSel(0);
@@ -130,7 +133,7 @@ function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => v
         </div>
         <div className="pal-res">
           {found.length === 0 ? (
-            <div className="pal-empty">Sin resultados</div>
+            <div className="pal-empty">{t('shell.searchEmpty')}</div>
           ) : (
             found.map((i, k) => (
               <div key={`${i.kind}-${i.label}-${k}`} className="pal-it" role="option" aria-selected={k === sel} onMouseEnter={() => setSel(k)} onClick={() => pick(i)}>
@@ -149,9 +152,9 @@ function Palette({ open, onClose, loadItems }: { open: boolean; onClose: () => v
           )}
         </div>
         <div className="pal-foot">
-          <span>↑↓ navegar</span>
-          <span>Enter abrir</span>
-          <span>Esc cerrar</span>
+          <span>{t('shell.navHint')}</span>
+          <span>{t('shell.openHint')}</span>
+          <span>{t('shell.closeHint')}</span>
         </div>
       </div>
     </div>
@@ -184,8 +187,9 @@ export interface PortalShellProps {
 }
 
 export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, crumb, onLogout, loadSearch, notifs = [], onReadNotif, onReadAllNotifs, impersonation = null, children }: PortalShellProps) {
+  const { t } = useTranslation();
   const brand = useLoginBranding();
-  useEffect(() => { if (brand.brand_name) document.title = `Portal · ${brand.brand_name}`; }, [brand.brand_name]);
+  useEffect(() => { if (brand.brand_name) document.title = `${t('shell.titlePrefix')} · ${brand.brand_name}`; }, [brand.brand_name, t]);
   const [pop, setPop] = useState<'notif' | 'user' | null>(null);
   const [read, setRead] = useState<Set<string>>(() => new Set());
   const notifRef = useRef<HTMLDivElement>(null);
@@ -269,57 +273,59 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
       {impersonation ? (
         <div className="imp-bar" role="status">
           <span>
-            Vista de cliente: <b>{impersonation.account}</b> · solo lectura
+            {t('shell.impersonation')} <b>{impersonation.account}</b> · {t('shell.readOnly')}
           </span>
           <button type="button" className="imp-exit" onClick={impersonation.onExit}>
-            Salir de la vista
+            {t('shell.exitView')}
           </button>
         </div>
       ) : null}
       <header className="topbar" role="banner">
-        <button type="button" className="tb-btn tb-burger" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label="Abrir menú" aria-controls="sidebar" aria-expanded={drawer}>
+        <button type="button" className="tb-btn tb-burger" onClick={() => { if (isMobile()) setDrawer((v) => !v); }} aria-label={t('shell.openMenu')} aria-controls="sidebar" aria-expanded={drawer}>
           <MenuIcon />
         </button>
-        <a className="logo" href="#resumen" onClick={link('resumen')} aria-label={`${brand.brand_name}, ir al resumen del portal`}>
+        <a className="logo" href="#resumen" onClick={link('resumen')} aria-label={t('shell.goToSummary', { brand: brand.brand_name })}>
           {brand.logo_url
             ? <img className="logo-full" src={brand.logo_url} alt={brand.brand_name} style={{ maxHeight: 34, width: 'auto' }} />
             : <b className="logo-text" style={{ fontSize: 18 }}>{brand.brand_name}</b>}
         </a>
-        <span className={`demo-badge${demo ? '' : ' live'}`} title={demo ? 'Toda la información mostrada es ficticia' : 'Información real de su cuenta'}>
-          {demo ? 'Datos de ejemplo' : 'Datos en vivo'}
+        <span className={`demo-badge${demo ? '' : ' live'}`} title={demo ? t('shell.demoTitle') : t('shell.liveTitle')}>
+          {demo ? t('shell.demoBadge') : t('shell.liveBadge')}
         </span>
 
-        <button type="button" className="tb-search" onClick={() => { setPop(null); setPalOpen(true); }} aria-label="Buscar (Ctrl+K)">
+        <button type="button" className="tb-search" onClick={() => { setPop(null); setPalOpen(true); }} aria-label={t('shell.searchAria')}>
           <Icon name="search" className="sm" />
-          <span>Buscar servicios, dominios, comprobantes…</span>
+          <span>{t('shell.searchBtn')}</span>
           <kbd>Ctrl K</kbd>
         </button>
         <div className="tb-spacer" />
 
         <div className="tb-select">
-          <label htmlFor="selCur">Moneda</label>
-          <select id="selCur" aria-label="Moneda de visualización" value={cur} onChange={(e) => onCur(e.target.value as Currency)}>
-            <option value="PEN">Soles (S/)</option>
-            <option value="USD">Dólares (US$)</option>
+          <label htmlFor="selCur">{t('shell.currency')}</label>
+          <select id="selCur" aria-label={t('shell.currencyAria')} value={cur} onChange={(e) => onCur(e.target.value as Currency)}>
+            <option value="PEN">{t('shell.pen')}</option>
+            <option value="USD">{t('shell.usd')}</option>
           </select>
         </div>
 
+        <LanguageSwitcher />
+
         <div className="anchor" ref={notifRef}>
-          <button type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={`Notificaciones, ${unread} sin leer`} aria-haspopup="true" aria-expanded={pop === 'notif'}>
+          <button type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={t('shell.notifsAria', { count: unread })} aria-haspopup="true" aria-expanded={pop === 'notif'}>
             <Icon name="bell" />
             {unread ? <span className="dot">{unread}</span> : null}
           </button>
-          <div className={`pop${pop === 'notif' ? ' open' : ''}`} role="region" aria-label="Notificaciones">
+          <div className={`pop${pop === 'notif' ? ' open' : ''}`} role="region" aria-label={t('shell.notifs')}>
             {pop === 'notif' ? (
               <>
                 <div className="pop-h">
-                  <b>Notificaciones</b>
+                  <b>{t('shell.notifs')}</b>
                   <button type="button" className="btn ghost sm" autoFocus disabled={!unread} onClick={() => { setRead(new Set(notifs.map((n) => n.id))); onReadAllNotifs?.(); }}>
-                    Marcar todo como leído
+                    {t('shell.markAllRead')}
                   </button>
                 </div>
                 {notifs.length === 0 ? (
-                  <div className="pop-empty">No tienes avisos.</div>
+                  <div className="pop-empty">{t('shell.noNotifs')}</div>
                 ) : (
                   <ul className="pop-list">
                     {notifs.map((n) => {
@@ -336,7 +342,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
                               else go(n.route);
                             }}
                           >
-                            {isUnread ? <i className="unread" aria-label="sin leer" /> : <i className="read" />}
+                            {isUnread ? <i className="unread" aria-label={t('shell.unread')} /> : <i className="read" />}
                             <Icon name={n.icon} />
                             <span style={{ flex: 1, minWidth: 0 }}>
                               <b style={{ fontWeight: isUnread ? 700 : 500 }}>{n.title}</b>
@@ -353,12 +359,12 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
           </div>
         </div>
 
-        <button type="button" className="tb-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>
+        <button type="button" className="tb-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? t('shell.themeToLight') : t('shell.themeToDark')}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
 
         <div className="anchor" ref={userRef}>
-          <button type="button" className="tb-user" onClick={() => setPop((p) => (p === 'user' ? null : 'user'))} aria-haspopup="true" aria-expanded={pop === 'user'} aria-label="Menú de usuario">
+          <button type="button" className="tb-user" onClick={() => setPop((p) => (p === 'user' ? null : 'user'))} aria-haspopup="true" aria-expanded={pop === 'user'} aria-label={t('shell.userMenu')}>
             <span className="avatar">{initials(user.name)}</span>
             <span className="who">
               <b>{user.name}</b>
@@ -375,17 +381,17 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
                     {account.name}
                     {roleName ? ` · ${roleName}` : ''}
                   </small>
-                  {demo ? <small>Modo demo (sin backend)</small> : null}
+                  {demo ? <small>{t('shell.demoMode')}</small> : null}
                 </div>
-                <div className="ttl">Tu cuenta</div>
+                <div className="ttl">{t('shell.yourAccount')}</div>
                 <button type="button" className="mi" autoFocus onClick={() => { setPop(null); go('perfil'); }}>
-                  <Icon name="building" /> Datos de facturación
+                  <Icon name="building" /> {t('shell.billingData')}
                 </button>
                 <button type="button" className="mi" onClick={() => { setPop(null); go('seguridad'); }}>
-                  <Icon name="shield" /> Seguridad y acceso
+                  <Icon name="shield" /> {t('shell.securityAccess')}
                 </button>
                 <button type="button" className="mi" onClick={() => { setPop(null); go('soporte'); }}>
-                  <Icon name="msg" /> Centro de soporte
+                  <Icon name="msg" /> {t('shell.supportCenter')}
                 </button>
                 <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
                   <button
@@ -396,9 +402,9 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
                       onLogout();
                     }}
                     disabled={demo}
-                    title={demo ? 'No disponible en modo demo' : undefined}
+                    title={demo ? t('shell.logoutDemoDisabled') : undefined}
                   >
-                    <Icon name="logout" /> Cerrar sesión
+                    <Icon name="logout" /> {t('shell.logout')}
                   </button>
                 </div>
               </>
@@ -408,7 +414,7 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
       </header>
 
       <div className="scrim" onClick={() => setDrawer(false)} />
-      <nav className="sidebar" id="sidebar" aria-label="Navegación principal">
+      <nav className="sidebar" id="sidebar" aria-label={t('shell.mainNav')}>
         <div className="acct">
           <div className="ico">
             <Icon name="building" />
@@ -445,34 +451,34 @@ export function PortalShell({ user, account, demo, cur, onCur, route, go, nav, c
         <div className="page">
           <div className="crumbs">
             <a href="#resumen" onClick={link('resumen')}>
-              Portal
+              {t('common.portal')}
             </a>
             <Icon name="cr" className="sm" />
-            <span aria-current="page">{crumb ?? CRUMBS[route]}</span>
+            <span aria-current="page">{crumb ?? t(`crumbs.${route}`)}</span>
           </div>
           {children}
         </div>
       </main>
 
       {/* Navegación inferior (solo móvil): destinos principales + hoja "Más" con el resto. */}
-      <nav className="bnav" aria-label="Navegación inferior">
+      <nav className="bnav" aria-label={t('shell.bottomNav')}>
         {BOTTOM_NAV.map((item) => (
-          <a key={item.id} href={`#${item.id}`} onClick={link(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={item.label}>
+          <a key={item.id} href={`#${item.id}`} onClick={link(item.id)} aria-current={active === item.id ? 'page' : undefined} aria-label={t(`shell.bottom.${item.id}`)}>
             <Icon name={item.icon} />
-            <span>{item.label}</span>
+            <span>{t(`shell.bottom.${item.id}`)}</span>
             {item.id === 'facturas' && facturasBadge ? <span className="b">{facturasBadge}</span> : null}
           </a>
         ))}
-        <button type="button" onClick={() => setSheet(true)} aria-current={moreActive ? 'page' : undefined} aria-haspopup="dialog" aria-expanded={sheet} aria-label="Más opciones del menú">
+        <button type="button" onClick={() => setSheet(true)} aria-current={moreActive ? 'page' : undefined} aria-haspopup="dialog" aria-expanded={sheet} aria-label={t('shell.moreMenu')}>
           <MenuIcon />
-          <span>Más</span>
+          <span>{t('shell.more')}</span>
         </button>
       </nav>
 
-      <div className={`sheet-root${sheet ? ' open' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && setSheet(false)} role="dialog" aria-modal="true" aria-label="Más opciones">
+      <div className={`sheet-root${sheet ? ' open' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && setSheet(false)} role="dialog" aria-modal="true" aria-label={t('shell.moreOptions')}>
         <div className="bsheet">
-          <button type="button" className="grip" aria-label="Cerrar" onClick={() => setSheet(false)} />
-          <h2>Menú</h2>
+          <button type="button" className="grip" aria-label={t('shell.closeSheet')} onClick={() => setSheet(false)} />
+          <h2>{t('shell.menu')}</h2>
           {nav.map((group) => (
             <div key={group.title} style={{ marginBottom: 10 }}>
               <div className="nav-title"><span>{group.title}</span></div>
