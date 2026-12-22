@@ -9,997 +9,1025 @@
     "note": "Precios del sitio (brutos, IGV incluido). El importador guarda el neto y el widget re-aplica el IGV."
   },
   "blocks": {
-    "hosting": [
-      {
-        "code": "hosting-web",
-        "slug": "hosting-web",
-        "name": "Planes de hosting web",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-web",
-        "description": "Pago anual. Ideal para webs corporativas, blogs y emprendimientos. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 10,
-        "products": [
-          {
-            "code": "hosting-web-plan-1gb",
-            "name": "Plan 1GB",
-            "display_name": "Plan 1GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 1,
-            "highlights": [
-              "1 GB de espacio",
-              "10 GB de transferencia",
-              "1 dominio .COM gratis",
-              "3 cuentas de correo",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 105
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-plan-3gb",
-            "name": "Plan 3GB",
-            "display_name": "Plan 3GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 2,
-            "highlights": [
-              "3 GB de espacio",
-              "30 GB de transferencia",
-              "1 dominio .COM gratis",
-              "10 cuentas de correo",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 135
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-plan-5gb",
-            "name": "Plan 5GB",
-            "display_name": "Plan 5GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 3,
-            "highlights": [
-              "5 GB de espacio",
-              "50 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 165
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-plan-10gb",
-            "name": "Plan 10GB",
-            "display_name": "Plan 10GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 4,
-            "highlights": [
-              "10 GB de espacio",
-              "100 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 235
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-plan-15gb",
-            "name": "Plan 15GB",
-            "display_name": "Plan 15GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 5,
-            "highlights": [
-              "15 GB de espacio",
-              "150 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 290
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-plan-20gb",
-            "name": "Plan 20GB",
-            "display_name": "Plan 20GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 6,
-            "highlights": [
-              "20 GB de espacio",
-              "200 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 360
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-web-mayor",
-        "slug": "hosting-web-mayor",
-        "name": "Planes con mayor espacio",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-web-mayor",
-        "description": "Recursos de CPU y RAM para sitios con más tráfico. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 20,
-        "products": [
-          {
-            "code": "hosting-web-mayor-plan-50gb",
-            "name": "Plan 50GB",
-            "display_name": "Plan 50GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 7,
-            "highlights": [
-              "50 GB de espacio",
-              "1 sitio web",
-              "CPU 3.8 GHz",
-              "4 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "500 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 510
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-mayor-plan-100gb",
-            "name": "Plan 100GB",
-            "display_name": "Plan 100GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 8,
-            "highlights": [
-              "100 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 5.8 GHz",
-              "6 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "750 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 640
-              }
-            ]
-          },
-          {
-            "code": "hosting-web-mayor-plan-150gb",
-            "name": "Plan 150GB",
-            "display_name": "Plan 150GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 9,
-            "highlights": [
-              "150 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 6.9 GHz",
-              "8 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "1 000 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 850
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-empresas",
-        "slug": "hosting-empresas",
-        "name": "Planes de hosting para empresas",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-empresas",
-        "description": "CPU y RAM DDR4 asignadas, correos ilimitados e inodos ampliados. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 30,
-        "products": [
-          {
-            "code": "hosting-empresas-empresas-50gb",
-            "name": "Empresas 50GB",
-            "display_name": "Empresas 50GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 10,
-            "highlights": [
-              "50 GB de espacio",
-              "1 sitio web",
-              "CPU 3.8 GHz",
-              "4 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "500 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 510
-              }
-            ]
-          },
-          {
-            "code": "hosting-empresas-empresas-100gb",
-            "name": "Empresas 100GB",
-            "display_name": "Empresas 100GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 11,
-            "highlights": [
-              "100 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 5.8 GHz",
-              "6 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "750 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 640
-              }
-            ]
-          },
-          {
-            "code": "hosting-empresas-empresas-150gb",
-            "name": "Empresas 150GB",
-            "display_name": "Empresas 150GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 12,
-            "highlights": [
-              "150 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 6.9 GHz",
-              "8 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "1 000 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 850
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-wordpress",
-        "slug": "hosting-wordpress",
-        "name": "Planes de hosting WordPress",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-wordpress",
-        "description": "Optimizado para WordPress con LiteSpeed Cache. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 40,
-        "products": [
-          {
-            "code": "hosting-wordpress-plan-5gb",
-            "name": "Plan 5GB",
-            "display_name": "Plan 5GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 13,
-            "highlights": [
-              "5 GB de espacio",
-              "50 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7",
-              "WordPress preinstalado (opcional)"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 165
-              }
-            ]
-          },
-          {
-            "code": "hosting-wordpress-plan-10gb",
-            "name": "Plan 10GB",
-            "display_name": "Plan 10GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 14,
-            "highlights": [
-              "10 GB de espacio",
-              "100 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7",
-              "WordPress preinstalado (opcional)"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 235
-              }
-            ]
-          },
-          {
-            "code": "hosting-wordpress-plan-20gb",
-            "name": "Plan 20GB",
-            "display_name": "Plan 20GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 15,
-            "highlights": [
-              "20 GB de espacio",
-              "200 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7",
-              "WordPress preinstalado (opcional)"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 360
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-wordpress-mayor",
-        "slug": "hosting-wordpress-mayor",
-        "name": "Planes con mayor espacio",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-wordpress-mayor",
-        "description": "Para WordPress con mucho tráfico o varios sitios. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 50,
-        "products": [
-          {
-            "code": "hosting-wordpress-mayor-plan-50gb",
-            "name": "Plan 50GB",
-            "display_name": "Plan 50GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 16,
-            "highlights": [
-              "50 GB de espacio",
-              "1 sitio web",
-              "CPU 3.8 GHz",
-              "4 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "500 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 510
-              }
-            ]
-          },
-          {
-            "code": "hosting-wordpress-mayor-plan-100gb",
-            "name": "Plan 100GB",
-            "display_name": "Plan 100GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 17,
-            "highlights": [
-              "100 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 5.8 GHz",
-              "6 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "750 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 640
-              }
-            ]
-          },
-          {
-            "code": "hosting-wordpress-mayor-plan-150gb",
-            "name": "Plan 150GB",
-            "display_name": "Plan 150GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 18,
-            "highlights": [
-              "150 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 6.9 GHz",
-              "8 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "1 000 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 850
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-ecommerce",
-        "slug": "hosting-ecommerce",
-        "name": "Planes de hosting para tiendas virtuales",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-ecommerce",
-        "description": "Compatible con WooCommerce, PrestaShop y OpenCart. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 60,
-        "products": [
-          {
-            "code": "hosting-ecommerce-plan-10gb",
-            "name": "Plan 10GB",
-            "display_name": "Plan 10GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 19,
-            "highlights": [
-              "10 GB de espacio",
-              "100 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 235
-              }
-            ]
-          },
-          {
-            "code": "hosting-ecommerce-plan-15gb",
-            "name": "Plan 15GB",
-            "display_name": "Plan 15GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 20,
-            "highlights": [
-              "15 GB de espacio",
-              "150 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 290
-              }
-            ]
-          },
-          {
-            "code": "hosting-ecommerce-plan-20gb",
-            "name": "Plan 20GB",
-            "display_name": "Plan 20GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 21,
-            "highlights": [
-              "20 GB de espacio",
-              "200 GB de transferencia",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "SSL instalado",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 360
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-ecommerce-mayor",
-        "slug": "hosting-ecommerce-mayor",
-        "name": "Planes con mayor espacio",
-        "kind": "shared_hosting",
-        "shortcode_type": "hosting-ecommerce-mayor",
-        "description": "Para catálogos grandes y campañas con picos de visitas. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 70,
-        "products": [
-          {
-            "code": "hosting-ecommerce-mayor-plan-50gb",
-            "name": "Plan 50GB",
-            "display_name": "Plan 50GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 22,
-            "highlights": [
-              "50 GB de espacio",
-              "1 sitio web",
-              "CPU 3.8 GHz",
-              "4 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "500 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 510
-              }
-            ]
-          },
-          {
-            "code": "hosting-ecommerce-mayor-plan-100gb",
-            "name": "Plan 100GB",
-            "display_name": "Plan 100GB",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 23,
-            "highlights": [
-              "100 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 5.8 GHz",
-              "6 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "750 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 640
-              }
-            ]
-          },
-          {
-            "code": "hosting-ecommerce-mayor-plan-150gb",
-            "name": "Plan 150GB",
-            "display_name": "Plan 150GB",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 24,
-            "highlights": [
-              "150 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 6.9 GHz",
-              "8 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "1 000 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 850
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-moodle",
-        "slug": "hosting-moodle",
-        "name": "Planes de hosting Moodle",
-        "kind": "moodle",
-        "shortcode_type": "hosting-moodle",
-        "description": "Para aulas virtuales de colegios, institutos, universidades y empresas. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
-        "sort_order": 80,
-        "products": [
-          {
-            "code": "hosting-moodle-moodle-i",
-            "name": "Moodle I",
-            "display_name": "Moodle I",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 25,
-            "highlights": [
-              "50 usuarios concurrentes",
-              "50 GB de espacio",
-              "1 sitio web",
-              "CPU 3.8 GHz",
-              "4 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "500 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 510
-              }
-            ]
-          },
-          {
-            "code": "hosting-moodle-moodle-ii",
-            "name": "Moodle II",
-            "display_name": "Moodle II",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 26,
-            "highlights": [
-              "70 usuarios concurrentes",
-              "100 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 5.8 GHz",
-              "6 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "750 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 640
-              }
-            ]
-          },
-          {
-            "code": "hosting-moodle-moodle-iii",
-            "name": "Moodle III",
-            "display_name": "Moodle III",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 27,
-            "highlights": [
-              "90 usuarios concurrentes",
-              "150 GB de espacio",
-              "Sitios web ilimitados",
-              "CPU 6.9 GHz",
-              "8 GB RAM DDR4",
-              "Ancho de banda ilimitado",
-              "SSL instalado",
-              "1 dominio .COM gratis",
-              "Correos ilimitados",
-              "LiteSpeed + LSCache",
-              "MultiPHP",
-              "1 000 000 inodos",
-              "Soporte 24/7"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 850
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "code": "hosting-reseller",
-        "slug": "hosting-reseller",
-        "name": "Planes de hosting reseller",
-        "kind": "reseller_hosting",
-        "shortcode_type": "hosting-reseller",
-        "description": "Precios incluyen IGV. Pago mensual o anual. Incluye: CloudLinux OS; PHP 5.6 a 8.3; ionCube y Zend Guard Loader; ImageMagick; Editor de zona DNS; Terminal SSH; Constructor SitePad.",
-        "sort_order": 90,
-        "products": [
-          {
-            "code": "hosting-reseller-reseller-1",
-            "name": "Reseller 1",
-            "display_name": "Reseller 1",
-            "billing_type": "recurring",
-            "is_featured": true,
-            "sellable_online": false,
-            "sort_order": 28,
-            "highlights": [
-              "100 GB SSD",
-              "5 TB de transferencia",
-              "Cuenta cPanel/WHM",
-              "SSL gratis para tus dominios",
-              "Softaculous Premium",
-              "LiteSpeed Web Server",
-              "Bases de datos MySQL ilimitadas",
-              "Multi-PHP"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "monthly",
-                "currency": "PEN",
-                "amount_gross": 125
-              },
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 1400
-              }
-            ]
-          },
-          {
-            "code": "hosting-reseller-reseller-2",
-            "name": "Reseller 2",
-            "display_name": "Reseller 2",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 29,
-            "highlights": [
-              "200 GB SSD",
-              "10 TB de transferencia",
-              "Cuenta cPanel/WHM",
-              "SSL gratis para tus dominios",
-              "Softaculous Premium",
-              "LiteSpeed Web Server",
-              "Bases de datos MySQL ilimitadas",
-              "Multi-PHP"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "monthly",
-                "currency": "PEN",
-                "amount_gross": 230
-              },
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 2650
-              }
-            ]
-          },
-          {
-            "code": "hosting-reseller-reseller-3",
-            "name": "Reseller 3",
-            "display_name": "Reseller 3",
-            "billing_type": "recurring",
-            "is_featured": false,
-            "sellable_online": false,
-            "sort_order": 30,
-            "highlights": [
-              "300 GB SSD",
-              "Transferencia ilimitada",
-              "Cuenta cPanel/WHM",
-              "SSL gratis para tus dominios",
-              "Softaculous Premium",
-              "LiteSpeed Web Server",
-              "Bases de datos MySQL ilimitadas",
-              "Multi-PHP"
-            ],
-            "limits": {},
-            "prices": [
-              {
-                "cycle": "monthly",
-                "currency": "PEN",
-                "amount_gross": 340
-              },
-              {
-                "cycle": "annual",
-                "currency": "PEN",
-                "amount_gross": 3920
-              }
-            ]
-          }
-        ]
-      }
-    ]
+    "hosting": {
+      "parents": [
+        {
+          "code": "hosting",
+          "name": "Hosting compartido",
+          "kind": "shared_hosting"
+        },
+        {
+          "code": "moodle",
+          "name": "Moodle",
+          "kind": "moodle"
+        },
+        {
+          "code": "reseller",
+          "name": "Reseller",
+          "kind": "reseller_hosting"
+        }
+      ],
+      "categories": [
+        {
+          "code": "hosting-web",
+          "slug": "hosting-web",
+          "name": "Planes de hosting web",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-web",
+          "description": "Pago anual. Ideal para webs corporativas, blogs y emprendimientos. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 10,
+          "products": [
+            {
+              "code": "hosting-web-plan-1gb",
+              "name": "Plan 1GB",
+              "display_name": "Plan 1GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 1,
+              "highlights": [
+                "1 GB de espacio",
+                "10 GB de transferencia",
+                "1 dominio .COM gratis",
+                "3 cuentas de correo",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 105
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-plan-3gb",
+              "name": "Plan 3GB",
+              "display_name": "Plan 3GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 2,
+              "highlights": [
+                "3 GB de espacio",
+                "30 GB de transferencia",
+                "1 dominio .COM gratis",
+                "10 cuentas de correo",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 135
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-plan-5gb",
+              "name": "Plan 5GB",
+              "display_name": "Plan 5GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 3,
+              "highlights": [
+                "5 GB de espacio",
+                "50 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 165
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-plan-10gb",
+              "name": "Plan 10GB",
+              "display_name": "Plan 10GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 4,
+              "highlights": [
+                "10 GB de espacio",
+                "100 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 235
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-plan-15gb",
+              "name": "Plan 15GB",
+              "display_name": "Plan 15GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 5,
+              "highlights": [
+                "15 GB de espacio",
+                "150 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 290
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-plan-20gb",
+              "name": "Plan 20GB",
+              "display_name": "Plan 20GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 6,
+              "highlights": [
+                "20 GB de espacio",
+                "200 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 360
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-web-mayor",
+          "slug": "hosting-web-mayor",
+          "name": "Planes con mayor espacio",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-web-mayor",
+          "description": "Recursos de CPU y RAM para sitios con más tráfico. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 20,
+          "products": [
+            {
+              "code": "hosting-web-mayor-plan-50gb",
+              "name": "Plan 50GB",
+              "display_name": "Plan 50GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 7,
+              "highlights": [
+                "50 GB de espacio",
+                "1 sitio web",
+                "CPU 3.8 GHz",
+                "4 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "500 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 510
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-mayor-plan-100gb",
+              "name": "Plan 100GB",
+              "display_name": "Plan 100GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 8,
+              "highlights": [
+                "100 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 5.8 GHz",
+                "6 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "750 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 640
+                }
+              ]
+            },
+            {
+              "code": "hosting-web-mayor-plan-150gb",
+              "name": "Plan 150GB",
+              "display_name": "Plan 150GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 9,
+              "highlights": [
+                "150 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 6.9 GHz",
+                "8 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "1 000 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 850
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-empresas",
+          "slug": "hosting-empresas",
+          "name": "Planes de hosting para empresas",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-empresas",
+          "description": "CPU y RAM DDR4 asignadas, correos ilimitados e inodos ampliados. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 30,
+          "products": [
+            {
+              "code": "hosting-empresas-empresas-50gb",
+              "name": "Empresas 50GB",
+              "display_name": "Empresas 50GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 10,
+              "highlights": [
+                "50 GB de espacio",
+                "1 sitio web",
+                "CPU 3.8 GHz",
+                "4 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "500 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 510
+                }
+              ]
+            },
+            {
+              "code": "hosting-empresas-empresas-100gb",
+              "name": "Empresas 100GB",
+              "display_name": "Empresas 100GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 11,
+              "highlights": [
+                "100 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 5.8 GHz",
+                "6 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "750 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 640
+                }
+              ]
+            },
+            {
+              "code": "hosting-empresas-empresas-150gb",
+              "name": "Empresas 150GB",
+              "display_name": "Empresas 150GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 12,
+              "highlights": [
+                "150 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 6.9 GHz",
+                "8 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "1 000 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 850
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-wordpress",
+          "slug": "hosting-wordpress",
+          "name": "Planes de hosting WordPress",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-wordpress",
+          "description": "Optimizado para WordPress con LiteSpeed Cache. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 40,
+          "products": [
+            {
+              "code": "hosting-wordpress-plan-5gb",
+              "name": "Plan 5GB",
+              "display_name": "Plan 5GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 13,
+              "highlights": [
+                "5 GB de espacio",
+                "50 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7",
+                "WordPress preinstalado (opcional)"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 165
+                }
+              ]
+            },
+            {
+              "code": "hosting-wordpress-plan-10gb",
+              "name": "Plan 10GB",
+              "display_name": "Plan 10GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 14,
+              "highlights": [
+                "10 GB de espacio",
+                "100 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7",
+                "WordPress preinstalado (opcional)"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 235
+                }
+              ]
+            },
+            {
+              "code": "hosting-wordpress-plan-20gb",
+              "name": "Plan 20GB",
+              "display_name": "Plan 20GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 15,
+              "highlights": [
+                "20 GB de espacio",
+                "200 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7",
+                "WordPress preinstalado (opcional)"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 360
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-wordpress-mayor",
+          "slug": "hosting-wordpress-mayor",
+          "name": "Planes con mayor espacio",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-wordpress-mayor",
+          "description": "Para WordPress con mucho tráfico o varios sitios. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 50,
+          "products": [
+            {
+              "code": "hosting-wordpress-mayor-plan-50gb",
+              "name": "Plan 50GB",
+              "display_name": "Plan 50GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 16,
+              "highlights": [
+                "50 GB de espacio",
+                "1 sitio web",
+                "CPU 3.8 GHz",
+                "4 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "500 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 510
+                }
+              ]
+            },
+            {
+              "code": "hosting-wordpress-mayor-plan-100gb",
+              "name": "Plan 100GB",
+              "display_name": "Plan 100GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 17,
+              "highlights": [
+                "100 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 5.8 GHz",
+                "6 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "750 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 640
+                }
+              ]
+            },
+            {
+              "code": "hosting-wordpress-mayor-plan-150gb",
+              "name": "Plan 150GB",
+              "display_name": "Plan 150GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 18,
+              "highlights": [
+                "150 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 6.9 GHz",
+                "8 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "1 000 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 850
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-ecommerce",
+          "slug": "hosting-ecommerce",
+          "name": "Planes de hosting para tiendas virtuales",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-ecommerce",
+          "description": "Compatible con WooCommerce, PrestaShop y OpenCart. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 60,
+          "products": [
+            {
+              "code": "hosting-ecommerce-plan-10gb",
+              "name": "Plan 10GB",
+              "display_name": "Plan 10GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 19,
+              "highlights": [
+                "10 GB de espacio",
+                "100 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 235
+                }
+              ]
+            },
+            {
+              "code": "hosting-ecommerce-plan-15gb",
+              "name": "Plan 15GB",
+              "display_name": "Plan 15GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 20,
+              "highlights": [
+                "15 GB de espacio",
+                "150 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 290
+                }
+              ]
+            },
+            {
+              "code": "hosting-ecommerce-plan-20gb",
+              "name": "Plan 20GB",
+              "display_name": "Plan 20GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 21,
+              "highlights": [
+                "20 GB de espacio",
+                "200 GB de transferencia",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "SSL instalado",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 360
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-ecommerce-mayor",
+          "slug": "hosting-ecommerce-mayor",
+          "name": "Planes con mayor espacio",
+          "kind": "shared_hosting",
+          "parent_kind": "shared_hosting",
+          "shortcode_type": "hosting-ecommerce-mayor",
+          "description": "Para catálogos grandes y campañas con picos de visitas. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 70,
+          "products": [
+            {
+              "code": "hosting-ecommerce-mayor-plan-50gb",
+              "name": "Plan 50GB",
+              "display_name": "Plan 50GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 22,
+              "highlights": [
+                "50 GB de espacio",
+                "1 sitio web",
+                "CPU 3.8 GHz",
+                "4 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "500 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 510
+                }
+              ]
+            },
+            {
+              "code": "hosting-ecommerce-mayor-plan-100gb",
+              "name": "Plan 100GB",
+              "display_name": "Plan 100GB",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 23,
+              "highlights": [
+                "100 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 5.8 GHz",
+                "6 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "750 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 640
+                }
+              ]
+            },
+            {
+              "code": "hosting-ecommerce-mayor-plan-150gb",
+              "name": "Plan 150GB",
+              "display_name": "Plan 150GB",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 24,
+              "highlights": [
+                "150 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 6.9 GHz",
+                "8 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "1 000 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 850
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-moodle",
+          "slug": "hosting-moodle",
+          "name": "Planes de hosting Moodle",
+          "kind": "moodle",
+          "parent_kind": "moodle",
+          "shortcode_type": "hosting-moodle",
+          "description": "Para aulas virtuales de colegios, institutos, universidades y empresas. Incluye: Alta disponibilidad; Backups diarios (hasta 30 días); Softaculous instalado; Constructor de sitios web; Antivirus instalado; Panel de control cPanel.",
+          "sort_order": 80,
+          "products": [
+            {
+              "code": "hosting-moodle-moodle-i",
+              "name": "Moodle I",
+              "display_name": "Moodle I",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 25,
+              "highlights": [
+                "50 usuarios concurrentes",
+                "50 GB de espacio",
+                "1 sitio web",
+                "CPU 3.8 GHz",
+                "4 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "500 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 510
+                }
+              ]
+            },
+            {
+              "code": "hosting-moodle-moodle-ii",
+              "name": "Moodle II",
+              "display_name": "Moodle II",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 26,
+              "highlights": [
+                "70 usuarios concurrentes",
+                "100 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 5.8 GHz",
+                "6 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "750 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 640
+                }
+              ]
+            },
+            {
+              "code": "hosting-moodle-moodle-iii",
+              "name": "Moodle III",
+              "display_name": "Moodle III",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 27,
+              "highlights": [
+                "90 usuarios concurrentes",
+                "150 GB de espacio",
+                "Sitios web ilimitados",
+                "CPU 6.9 GHz",
+                "8 GB RAM DDR4",
+                "Ancho de banda ilimitado",
+                "SSL instalado",
+                "1 dominio .COM gratis",
+                "Correos ilimitados",
+                "LiteSpeed + LSCache",
+                "MultiPHP",
+                "1 000 000 inodos",
+                "Soporte 24/7"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 850
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "code": "hosting-reseller",
+          "slug": "hosting-reseller",
+          "name": "Planes de hosting reseller",
+          "kind": "reseller_hosting",
+          "parent_kind": "reseller_hosting",
+          "shortcode_type": "hosting-reseller",
+          "description": "Precios incluyen IGV. Pago mensual o anual. Incluye: CloudLinux OS; PHP 5.6 a 8.3; ionCube y Zend Guard Loader; ImageMagick; Editor de zona DNS; Terminal SSH; Constructor SitePad.",
+          "sort_order": 90,
+          "products": [
+            {
+              "code": "hosting-reseller-reseller-1",
+              "name": "Reseller 1",
+              "display_name": "Reseller 1",
+              "billing_type": "recurring",
+              "is_featured": true,
+              "sellable_online": false,
+              "sort_order": 28,
+              "highlights": [
+                "100 GB SSD",
+                "5 TB de transferencia",
+                "Cuenta cPanel/WHM",
+                "SSL gratis para tus dominios",
+                "Softaculous Premium",
+                "LiteSpeed Web Server",
+                "Bases de datos MySQL ilimitadas",
+                "Multi-PHP"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "monthly",
+                  "currency": "PEN",
+                  "amount_gross": 125
+                },
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 1400
+                }
+              ]
+            },
+            {
+              "code": "hosting-reseller-reseller-2",
+              "name": "Reseller 2",
+              "display_name": "Reseller 2",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 29,
+              "highlights": [
+                "200 GB SSD",
+                "10 TB de transferencia",
+                "Cuenta cPanel/WHM",
+                "SSL gratis para tus dominios",
+                "Softaculous Premium",
+                "LiteSpeed Web Server",
+                "Bases de datos MySQL ilimitadas",
+                "Multi-PHP"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "monthly",
+                  "currency": "PEN",
+                  "amount_gross": 230
+                },
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 2650
+                }
+              ]
+            },
+            {
+              "code": "hosting-reseller-reseller-3",
+              "name": "Reseller 3",
+              "display_name": "Reseller 3",
+              "billing_type": "recurring",
+              "is_featured": false,
+              "sellable_online": false,
+              "sort_order": 30,
+              "highlights": [
+                "300 GB SSD",
+                "Transferencia ilimitada",
+                "Cuenta cPanel/WHM",
+                "SSL gratis para tus dominios",
+                "Softaculous Premium",
+                "LiteSpeed Web Server",
+                "Bases de datos MySQL ilimitadas",
+                "Multi-PHP"
+              ],
+              "limits": {},
+              "prices": [
+                {
+                  "cycle": "monthly",
+                  "currency": "PEN",
+                  "amount_gross": 340
+                },
+                {
+                  "cycle": "annual",
+                  "currency": "PEN",
+                  "amount_gross": 3920
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
   }
 }

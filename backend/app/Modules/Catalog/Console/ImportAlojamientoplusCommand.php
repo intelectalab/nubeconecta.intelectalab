@@ -102,15 +102,14 @@ final class ImportAlojamientoplusCommand extends Command
         $only = $this->option('block') ? (string) $this->option('block') : null;
 
         $run = function () use ($data, $only): void {
-            foreach ($data['blocks'] as $block => $categories) {
+            foreach ($data['blocks'] as $block => $content) {
                 if ($only !== null && $block !== $only) {
                     continue;
                 }
-                if (! is_array($categories)) {
-                    continue;
-                }
-                foreach ($categories as $category) {
-                    $this->importCategory((array) $category);
+                $content = (array) $content;
+                $parents = $this->resolveParents((array) ($content['parents'] ?? []));
+                foreach ((array) ($content['categories'] ?? []) as $category) {
+                    $this->importCategory((array) $category, $parents);
                 }
             }
         };
@@ -132,16 +131,55 @@ final class ImportAlojamientoplusCommand extends Command
         return self::SUCCESS;
     }
 
-    /** @param array<string,mixed> $category */
-    private function importCategory(array $category): void
+    /**
+     * Resuelve (reutiliza o crea) la categoría top-level por kind bajo la que cuelgan los
+     * grupos. El esquema solo admite una top-level por kind no-custom
+     * (índice product_categories_kind_uq), así que los grupos van como hijos (parent_id).
+     *
+     * @param  array<int,mixed>  $parents
+     * @return array<string,string>  kind => id de la categoría padre
+     */
+    private function resolveParents(array $parents): array
+    {
+        $map = [];
+        foreach ($parents as $parent) {
+            $parent = (array) $parent;
+            $kind = (string) $parent['kind'];
+            $existing = DB::table('product_categories')->where('organization_id', $this->org)
+                ->where('kind', $kind)->whereNull('parent_id')->value('id');
+            if ($existing !== null) {
+                $map[$kind] = (string) $existing;
+
+                continue;
+            }
+            $id = (string) Str::uuid();
+            DB::table('product_categories')->insert([
+                'id' => $id, 'organization_id' => $this->org, 'code' => (string) $parent['code'],
+                'name' => (string) $parent['name'], 'kind' => $kind, 'shortcode_type' => null,
+                'parent_id' => null, 'sort_order' => 0,
+            ]);
+            $this->created['categories']++;
+            $map[$kind] = $id;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<string,mixed>  $category
+     * @param  array<string,string>  $parents  kind => id de la categoría padre
+     */
+    private function importCategory(array $category, array $parents): void
     {
         $code = (string) $category['code'];
+        $parentKind = isset($category['parent_kind']) ? (string) $category['parent_kind'] : null;
+        $parentId = $parentKind !== null ? ($parents[$parentKind] ?? null) : null;
         $categoryId = $this->upsert('product_categories', ['code' => $code], [
             'name' => (string) $category['name'],
             'kind' => (string) $category['kind'],
             'shortcode_type' => $category['shortcode_type'] ?? null,
             'sort_order' => (int) ($category['sort_order'] ?? 0),
-            'parent_id' => null,
+            'parent_id' => $parentId,
         ], 'categories');
 
         foreach ((array) ($category['products'] ?? []) as $product) {
