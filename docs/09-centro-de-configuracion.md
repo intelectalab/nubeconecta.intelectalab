@@ -194,7 +194,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `domains.transfer_out.min_days_since_registration_or_transfer` | Días posteriores al registro o a una transferencia en que no se acepta una transferencia de salida (las reglas de tld_rules prevalecen). | `60` | global | admin |
 | `domains.transfer_in.alert_days` | Días en trámite tras los que un traslado de dominio se avisa a Soporte. | `10` | global | admin |
 | `domains.owner_change.transfer_lock_days` | Días de bloqueo de transferencia que se avisan al cambiar el titular de un dominio genérico. | `60` | global | admin |
-| `domains.confirmation_link_ttl_hours` | Vigencia del enlace de confirmación por correo de una operación de dominio. | null (por definir) | global | admin |
+| `domains.confirmation_link_ttl_hours` | Vigencia del enlace de confirmación por correo de una operación de dominio. | `48` | global | admin |
 | `catalog.domain_prices.min_margin_percent` | Margen mínimo por extensión y registrador bajo el cual se alerta. | null (por definir) | global, product | admin |
 | `catalog.hosting.allow_node_fallback` | Si el nodo preferido de un paquete de hosting no acepta cuentas nuevas o no tiene capacidad, crear la cuenta en otro nodo con capacidad; si es false, el pedido pasa a revisión manual. | `true` | global, product | admin |
 | `mail.ssl.notice_days` | Días antes de la expiración en que se avisa y se crea tarea para certificados de renovación manual. | `[30,15,7]` | global, product, customer | admin |
