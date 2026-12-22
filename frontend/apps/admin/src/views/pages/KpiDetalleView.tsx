@@ -19,6 +19,7 @@ import { CC, SpecChart, type ChartSpec } from './operacion-kpi/charts';
 import { KDS, cBr, kValQ, kdFiltered, kdGroup, kdInit, kdLab, kdMeasLbl, kdMeasure, kdNum, kdRows, kdTxt, type KdCol, type KdFilterState, type KdRow } from './operacion-kpi/kds';
 import { GoalsModal, KCard, KpiFilters, KpiInfoModal } from './operacion-kpi/parts';
 import { cmpLabel, respFor, useKpiFilter, useKpiPrefs } from './operacion-kpi/state';
+import { LIVE } from './clientes/shared';
 
 const PER = 25;
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -133,6 +134,9 @@ function KpiDetail({ k }: { k: KpiDef }) {
   const cur = F.cur;
   const vSim = kValQ(k, F);
   const rl = real?.points ?? null;
+  // En producción (live) solo mostramos cifras reales. Sin serie real no hay valor del mes
+  // que enseñar: la tarjeta de cabecera y los desgloses dicen «Sin datos» en vez de simular.
+  const noData = LIVE && !rl;
   const v = rl ? rl[rl.length - 1].value : vSim;
   const p = rl && rl.length > 1 ? rl[rl.length - 2].value : kPrev(k, F);
   const dl = kDelta(k, v, p);
@@ -325,16 +329,16 @@ function KpiDetail({ k }: { k: KpiDef }) {
       <section className="card" style={{ marginBottom: 16 }}>
         <div className="statline kd-stats">
           <div>
-            <small>{rl ? 'Mes actual · dato real' : kPerLabel(F)}</small>
-            <b className="kd-big">{kFmt(k, v, cur)}</b>
+            <small>{noData ? 'Mes actual' : rl ? 'Mes actual · dato real' : kPerLabel(F)}</small>
+            <b className="kd-big" style={noData ? { color: 'var(--muted)' } : undefined}>{noData ? '—' : kFmt(k, v, cur)}</b>
           </div>
           <div>
-            <small>{rl ? 'Mes anterior · dato real' : cmpLabel(F)}</small>
-            <b>{kFmt(k, p, cur)}</b>
+            <small>{noData ? 'Mes anterior' : rl ? 'Mes anterior · dato real' : cmpLabel(F)}</small>
+            <b>{noData ? '—' : kFmt(k, p, cur)}</b>
           </div>
           <div>
             <small>Variación</small>
-            <b className={`kc-d ${dl.cls}`}>{dl.txt}</b>
+            <b className={noData ? 'kc-d' : `kc-d ${dl.cls}`}>{noData ? '—' : dl.txt}</b>
           </div>
           <div>
             <small>Meta</small>
@@ -342,29 +346,35 @@ function KpiDetail({ k }: { k: KpiDef }) {
           </div>
           <div>
             <small>Estado</small>
-            <b>
-              <Chip kind={sc}>{stt}</Chip>
-            </b>
+            <b>{noData ? '—' : <Chip kind={sc}>{stt}</Chip>}</b>
           </div>
           <div>
             <small>Registros</small>
             <b>
-              {NF0.format(all.length)} <span className="sub">{sp.e}</span>
+              {LIVE ? '—' : <>{NF0.format(all.length)} <span className="sub">{sp.e}</span></>}
             </b>
           </div>
-          {filt ? (
+          {!LIVE && filt ? (
             <div className="kd-fv">
               <small>Valor con su filtro</small>
               <b>{fv == null ? '—' : kFmt(k, fv, cur)}</b>
             </div>
           ) : null}
         </div>
-        <div className={`kd-recon ${ok ? 'ok' : 'warn'}`}>
-          <Icon name={ok ? 'check' : 'info'} size="sm" />
+        <div className={`kd-recon ${LIVE ? 'ok' : ok ? 'ok' : 'warn'}`}>
+          <Icon name={LIVE ? 'info' : ok ? 'check' : 'info'} size="sm" />
           <span>
-            {ok ? `El total del listado (${kdMeasLbl(k)}) coincide con el indicador.` : 'El listado no coincide con el indicador; revise la fórmula.'}
-            {sp.note ? ' ' + sp.note : ''}
-            {rl ? (estimated ? ' Ojo: el valor del mes es real; la evolución es una estimación por fechas de suscripción. El listado, los desgloses y la meta siguen siendo ilustrativos.' : ' Ojo: el valor del mes y la evolución son datos reales; el listado, los desgloses y la meta siguen siendo ilustrativos.') : ''}
+            {LIVE ? (
+              noData
+                ? 'Este indicador aún no tiene datos reales en el sistema. Se mostrará aquí cuando haya movimiento registrado.'
+                : `El valor del mes y la evolución son datos reales del sistema${estimated ? ' (la evolución es una estimación por fechas de suscripción)' : ''}. El desglose por registro aún no se alimenta de datos reales.`
+            ) : (
+              <>
+                {ok ? `El total del listado (${kdMeasLbl(k)}) coincide con el indicador.` : 'El listado no coincide con el indicador; revise la fórmula.'}
+                {sp.note ? ' ' + sp.note : ''}
+                {rl ? (estimated ? ' Ojo: el valor del mes es real; la evolución es una estimación por fechas de suscripción. El listado, los desgloses y la meta siguen siendo ilustrativos.' : ' Ojo: el valor del mes y la evolución son datos reales; el listado, los desgloses y la meta siguen siendo ilustrativos.') : ''}
+              </>
+            )}
             {sp.nobrand && F.brand !== 'all' ? ' Este indicador es de infraestructura compartida: no se separa por marca.' : ''}
           </span>
         </div>
@@ -373,13 +383,13 @@ function KpiDetail({ k }: { k: KpiDef }) {
         <section className="card kwide">
           <div className="card-h">
             <h2 className="sec">Evolución · 12 {rl ? 'meses' : 'periodos'}</h2>
-            <span className="sub">{rl ? (estimated ? 'estimación por fechas de suscripción (toda la organización)' : 'datos reales del sistema (toda la organización, sin filtros)') : 'valor del indicador, periodo de comparación y meta · ilustrativo'}</span>
+            <span className="sub">{noData ? 'sin datos' : rl ? (estimated ? 'estimación por fechas de suscripción (toda la organización)' : 'datos reales del sistema (toda la organización, sin filtros)') : 'valor del indicador, periodo de comparación y meta · ilustrativo'}</span>
           </div>
           <div className="card-b">
-            <SpecChart spec={evo} id="kdEvo" />
+            {noData ? <EmptyState title="Sin datos" text="Aún no hay datos reales para trazar la evolución de este indicador." /> : <SpecChart spec={evo} id="kdEvo" />}
           </div>
         </section>
-        {dc ? (
+        {!LIVE && dc ? (
           <section className="card">
             <div className="card-h">
               <h2 className="sec">Por {dc.l.toLowerCase()}</h2>
@@ -399,7 +409,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
             </div>
           </section>
         ) : null}
-        {c2 ? (
+        {!LIVE && c2 ? (
           <section className="card">
             <div className="card-h">
               <h2 className="sec">Por {c2.l.toLowerCase()}</h2>
@@ -409,6 +419,17 @@ function KpiDetail({ k }: { k: KpiDef }) {
           </section>
         ) : null}
       </div>
+      {LIVE ? (
+        <section className="card" style={{ marginTop: 16 }}>
+          <div className="card-h">
+            <h2 className="sec">Registros del indicador</h2>
+          </div>
+          <EmptyState
+            title="Sin datos reales"
+            text="El listado detallado por registro aún no se alimenta de datos reales del sistema."
+          />
+        </section>
+      ) : (
       <section className="card" style={{ marginTop: 16 }}>
         <div className="card-h">
           <h2 className="sec">Registros del indicador</h2>
@@ -504,6 +525,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
           />
         )}
       </section>
+      )}
       {others.length ? (
         <section className="kd-more" aria-label="Otros indicadores del grupo">
           <h2 className="sec" style={{ margin: '18px 0 10px' }}>
@@ -511,7 +533,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
           </h2>
           <div className="kgrid">
             {others.map((x) => (
-              <KCard key={x.id} k={x} F={F} pinned={prefs.pins.includes(x.id)} onOpen={openK} onInfo={setInfo} onPin={pin} />
+              <KCard key={x.id} k={x} F={F} pinned={prefs.pins.includes(x.id)} onOpen={openK} onInfo={setInfo} onPin={pin} live={LIVE} />
             ))}
           </div>
         </section>

@@ -13,7 +13,7 @@ import { KBY, KD, kCmpOff, kGroups, kPerLabel, plural } from '../../data';
 import { GoalsModal, KCard, KpiFilters, KpiGroupCharts, KpiInfoModal, brandLabel } from './operacion-kpi/parts';
 import { respFor, useKpiFilter, useKpiPrefs } from './operacion-kpi/state';
 import { hub } from '../../auth/client';
-import { useLoad } from './clientes/shared';
+import { LIVE, useLoad } from './clientes/shared';
 
 export default function KpiView(_props: ViewProps) {
   const { role, toast, navigate, dataVersion } = useApp();
@@ -108,7 +108,7 @@ export default function KpiView(_props: ViewProps) {
           </h2>
           <div className="kgrid">
             {pins.map((k) => (
-              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} />
+              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} live={LIVE} />
             ))}
           </div>
         </section>
@@ -140,10 +140,12 @@ export default function KpiView(_props: ViewProps) {
         ) : null}
         <div className="kgrid">
           {vis.map((k, i) => (
-            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
+            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} live={LIVE} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
           ))}
         </div>
-        <KpiGroupCharts g={T} F={F} />
+        {/* Los gráficos de grupo aún se arman con datos ilustrativos; en producción no se muestran
+            para no exhibir cifras simuladas (pendiente conectarlos a datos reales). */}
+        {LIVE ? null : <KpiGroupCharts g={T} F={F} />}
       </div>
       <KpiInfoModal id={info} onClose={() => setInfo(null)} onOpen={open} />
       <GoalsModal open={goals != null} group={goals || T} F={F} onClose={() => setGoals(null)} />

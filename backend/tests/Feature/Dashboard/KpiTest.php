@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Dashboard;
 
 use App\Models\User;
+use App\Modules\Dashboard\Services\KpiCatalog;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -176,6 +177,70 @@ final class KpiTest extends IdentityTestCase
         $this->assertArrayHasKey('facturado', $acc);
         $this->assertArrayNotHasKey('embudo', $acc);
         $this->assertArrayNotHasKey('tkab', $acc);
+    }
+
+    /** Inserta una fila total (sin desglose) de kpi_snapshots para la definición de la organización dada. */
+    private function snapshotFor(string $orgId, string $code, ?int $valueMinor, ?float $value, ?string $currency, string $periodStart): void
+    {
+        $defId = DB::table('kpi_definitions')->where('organization_id', $orgId)->where('code', $code)->value('id');
+        $this->assertNotNull($defId, "La definición {$code} no está sembrada para la organización.");
+        DB::table('kpi_snapshots')->insert([
+            'organization_id' => $orgId, 'kpi_definition_id' => $defId,
+            'period_type' => 'day', 'period_start' => $periodStart, 'period_end' => $periodStart,
+            'currency' => $currency, 'value' => $value, 'value_minor' => $valueMinor, 'is_partial' => false,
+        ]);
+    }
+
+    public function test_snapshot_kpis_are_served_with_real_values(): void
+    {
+        $this->seedData();
+        (new KpiCatalog)->sync($this->org);
+        $today = now()->toDateString();
+        $this->snapshotFor($this->org, 'KPI-FIN-03', 61000, null, 'PEN', $today); // reconocido (dinero) → 610.00
+        $this->snapshotFor($this->org, 'KPI-CRM-03', null, 18.5, null, $today);    // conversión (porcentaje)
+
+        $data = $this->getJson('/api/v1/admin/kpis')->assertOk()->json('data');
+        $this->assertEqualsWithDelta(610.0, $data['reconocido']['value'], 0.001);
+        $this->assertEqualsWithDelta(18.5, $data['conv']['value'], 0.001);
+        $this->assertIsString($data['reconocido']['as_of']);
+    }
+
+    public function test_snapshot_values_are_isolated_per_organization(): void
+    {
+        $this->seedData();
+        $today = now()->toDateString();
+
+        $other = (string) Str::uuid();
+        DB::table('organizations')->insert(['id' => $other, 'name' => 'Otra Org Kpi', 'slug' => 'otra-org-kpi-'.Str::random(6)]);
+        (new KpiCatalog)->sync($other);
+        $this->snapshotFor($other, 'KPI-CRM-03', null, 99.0, null, $today); // solo la OTRA org tiene conversión
+
+        $data = $this->getJson('/api/v1/admin/kpis')->assertOk()->json('data');
+        $this->assertArrayNotHasKey('conv', $data); // el 99 de la otra organización no se filtra
+    }
+
+    public function test_snapshot_money_metric_is_omitted_with_foreign_currency(): void
+    {
+        $this->seedData();
+        (new KpiCatalog)->sync($this->org);
+        $today = now()->toDateString();
+        $this->snapshotFor($this->org, 'KPI-FIN-03', 50000, null, 'PEN', $today);
+        $this->snapshotFor($this->org, 'KPI-FIN-03', 3000, null, 'USD', $today); // misma definición, otra moneda
+
+        $data = $this->getJson('/api/v1/admin/kpis')->assertOk()->json('data');
+        $this->assertArrayNotHasKey('reconocido', $data); // no se mezclan monedas
+    }
+
+    public function test_snapshot_kpi_is_omitted_without_its_permission(): void
+    {
+        $this->seedData();
+        (new KpiCatalog)->sync($this->org);
+        $today = now()->toDateString();
+        $this->snapshotFor($this->org, 'KPI-FIN-03', 61000, null, 'PEN', $today); // reconocido: fuente de facturación
+
+        $this->actAs($this->makeUser(['support'], mfa: true)); // soporte no ve facturación
+        $data = $this->getJson('/api/v1/admin/kpis')->assertOk()->json('data');
+        $this->assertArrayNotHasKey('reconocido', $data);
     }
 
     public function test_requires_authentication_and_mfa(): void
