@@ -1438,6 +1438,7 @@
       "description": "Vigencia del enlace de confirmación por correo de una operación de dominio.",
       "type": "integer",
       "default": 48,
+      "requires_definition": false,
       "levels": [
         "global"
       ],
