@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Historia 520 — Tramo 2: alineación a la fecha única (RN-BIL-067).
@@ -211,5 +213,24 @@ final class BillingAlignmentTest extends SalesFlowTestCase
         $this->assertSame('already_aligned', $reasons[$alignedAlready]);
         $this->assertSame('service_not_active', $reasons[$suspended]);
         $this->assertCount(0, $data['lines']);
+    }
+
+    /** La renovación automática recorre TODAS las organizaciones, no solo la "actual" (operadora). */
+    public function test_renewal_runs_for_every_organization_not_only_the_current_one(): void
+    {
+        $today = now()->startOfDay()->toDateString();
+        $service = $this->annualService($today); // vence hoy, en la organización operadora
+
+        // Se fija como organización "actual" otra org vacía: antes el job solo facturaba la
+        // organización resuelta por el planificador (la operadora); ahora recorre todas.
+        $other = (string) Str::uuid();
+        DB::table('organizations')->insert(['id' => $other, 'name' => 'Inquilino Vacío', 'slug' => 'vacio-'.Str::lower(Str::random(8)), 'kind' => 'tenant', 'is_operator' => false]);
+        app(CurrentOrganization::class)->set($other);
+
+        app()->call([new \App\Modules\Billing\Jobs\GenerateRenewalInvoices, 'handle']);
+
+        // La suscripción de la operadora igual se renovó (factura creada y fecha avanzada un año).
+        $this->assertSame(1, (int) DB::table('invoices')->whereRaw("custom->>'origin' = 'renewal'")->where('customer_id', $this->rucCustomer)->count());
+        $this->assertSame(\App\Modules\Services\Support\Cycle::add($today, 'annual'), (string) DB::table('subscriptions')->where('service_id', $service)->value('next_invoice_date'));
     }
 }
