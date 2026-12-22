@@ -37,6 +37,28 @@ final class TenantDomainHostResolver
     }
 
     /**
+     * Hostname del dominio propio de PORTAL activo (`custom_portal`) de un inquilino
+     * activo, dado su `organization_id`; null si no tiene uno. Es el inverso de
+     * `activeCustom`: lo usa Identity para que el enlace del correo de invitación /
+     * restablecimiento del cliente apunte al dominio del inquilino (W6) y no al host
+     * global de plataforma. Si un inquilino tuviera más de uno, el más reciente.
+     */
+    public static function activePortalHostForOrganization(string $organizationId): ?string
+    {
+        $organizationId = trim($organizationId);
+        if ($organizationId === '') {
+            return null;
+        }
+
+        return self::activeCustomQuery()
+            ->where('d.organization_id', $organizationId)
+            ->where('d.kind', 'custom_portal')
+            ->orderByDesc('d.verified_at')
+            ->select('d.hostname') // la consulta compartida trae varias columnas; value() tomaría la primera
+            ->value('d.hostname');
+    }
+
+    /**
      * Consulta base compartida (UNA sola regla): dominios propios activos de inquilinos
      * activos. La usan `activeCustom` y el conjunto stateful de Sanctum, para que
      * "certificado emitido" y "sesión permitida" nunca diverjan.

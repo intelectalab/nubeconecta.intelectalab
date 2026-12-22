@@ -29,13 +29,17 @@ final class PortalLinkMail extends Mailable
         $this->afterCommit();
     }
 
-    /** $audience: 'portal' → portal del cliente; 'panel' → panel administrativo (staff). */
-    public static function link(string $kind, string $token, string $audience = 'portal'): string
+    /**
+     * $audience: 'portal' → portal del cliente; 'panel' → panel administrativo (staff).
+     * $baseOverride: URL base del portal del inquilino (dominio propio W6). Solo aplica
+     * al portal del cliente; el panel siempre usa la URL comercial del operador.
+     */
+    public static function link(string $kind, string $token, string $audience = 'portal', ?string $baseOverride = null): string
     {
         $route = $kind === 'invitation' ? 'activar' : 'restablecer';
         $base = $audience === 'panel'
             ? (string) config('hub.commercial.panel_url')
-            : (string) config('hub.portal.url');
+            : ($baseOverride !== null && $baseOverride !== '' ? $baseOverride : (string) config('hub.portal.url'));
 
         return rtrim($base, '/').'/#/'.$route.'?token='.urlencode($token);
     }

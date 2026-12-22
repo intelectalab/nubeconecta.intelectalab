@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Services;
 
 use App\Models\User;
 use App\Modules\Identity\Mail\PortalLinkMail;
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ final class PortalCredentialService
     {
         $hours = max(1, (int) config('hub.auth.invitation_hours'));
         $token = $this->tokens->issue($user, UserTokenService::INVITATION);
-        $link = PortalLinkMail::link('invitation', $token);
+        $link = PortalLinkMail::link('invitation', $token, 'portal', $this->portalBaseUrl($user));
         Mail::to($user->email)->queue(new PortalLinkMail('invitation', $user->name, $link, self::duration($hours * 60)));
         $this->audit->record('user.invitation_sent', 'user', $user->id, null, null, [], actor: ['type' => 'system', 'id' => null], organizationId: $user->organization_id);
 
@@ -61,9 +62,10 @@ final class PortalCredentialService
             return;
         }
         $audience = $user->type === 'staff' ? 'panel' : 'portal';
+        $base = $audience === 'portal' ? $this->portalBaseUrl($user) : null;
         $token = $this->tokens->issue($user, UserTokenService::PASSWORD_RESET);
         Mail::to($user->email)->queue(new PortalLinkMail(
-            'password_reset', $user->name, PortalLinkMail::link('password_reset', $token, $audience),
+            'password_reset', $user->name, PortalLinkMail::link('password_reset', $token, $audience, $base),
             self::duration((int) config('hub.auth.password_reset_minutes')),
             $audience,
         ));
@@ -105,6 +107,21 @@ final class PortalCredentialService
             $this->audit->record($action, 'user', $user->id, null, null, ['revoked_sessions' => $revoked],
                 actor: ['type' => 'user', 'id' => $user->id], organizationId: $user->organization_id);
         });
+    }
+
+    /**
+     * URL base del portal para los enlaces del correo de un cliente: el dominio propio
+     * de portal del inquilino (W6) si está verificado y activo, o null para que el enlace
+     * caiga al host global de plataforma (`hub.portal.url`). Nunca aplica a staff/panel.
+     */
+    private function portalBaseUrl(User $user): ?string
+    {
+        if ($user->organization_id === null) {
+            return null;
+        }
+        $host = TenantDomainHostResolver::activePortalHostForOrganization((string) $user->organization_id);
+
+        return $host !== null ? 'https://'.$host : null;
     }
 
     private static function mask(string $email): string
