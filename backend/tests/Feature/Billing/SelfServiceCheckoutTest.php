@@ -380,6 +380,28 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
     }
 
+    public function test_fulfillment_task_is_delegated_to_the_support_role(): void
+    {
+        // La tarea de aprovisionar queda asignada al primer usuario activo del rol responsable
+        // (settings web_connector.self_service.fulfillment_role, por defecto "support").
+        $support = $this->makeUser(['support']);
+
+        $this->checkout($this->validBuyer(['email' => 'rol@cliente.test', 'doc_number' => '45678111']))->assertCreated();
+        $customer = DB::table('customers')->where('email', 'rol@cliente.test')->value('id');
+        $invoice = DB::table('invoices')->where('customer_id', $customer)->first();
+        $checkout = DB::table('payment_checkouts')->where('customer_id', $customer)->first();
+        $ref = "inv:{$invoice->id}:chk:{$checkout->id}";
+
+        $this->mp['6001'] = ['id' => 6001, 'status' => 'approved', 'status_detail' => 'accredited', 'external_reference' => $ref,
+            'transaction_amount' => round(((int) $invoice->total_minor) / 100, 2), 'currency_id' => 'PEN', 'fee_details' => []];
+        $this->webhook('6001')->assertOk()->assertJsonPath('status', 'processed');
+
+        $task = DB::table('tasks')->where('customer_id', $customer)->first();
+        $this->assertNotNull($task);
+        $this->assertSame($support->id, $task->assignee_id);
+        $this->assertSame('support', json_decode((string) $task->custom, true)['fulfillment_role'] ?? null);
+    }
+
     public function test_resubmitting_same_cart_reuses_invoice(): void
     {
         Event::fake([InvoicePaid::class]);

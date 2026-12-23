@@ -14,6 +14,7 @@ use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\Work\Services\TaskService;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
         private readonly TaskService $tasks,
         private readonly CurrentOrganization $organization,
         private readonly NotificationService $notifications,
+        private readonly SettingsReader $settings,
     ) {}
 
     public function handle(InvoicePaid $event): void
@@ -71,13 +73,29 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                 $this->portal->grant($contact, 'customer_admin');
             }
 
-            // 3) Tarea para el admin: activar el servicio (aprovisionamiento manual).
+            // 3) Tarea para aprovisionar el servicio (activación manual), DELEGADA al rol
+            //    responsable de la organización (settings: web_connector.self_service.fulfillment_role,
+            //    por defecto "support"). Se asigna al primer usuario activo con ese rol; si no hay
+            //    ninguno, la tarea igual se crea sin asignar y queda visible para ese rol.
             $domain = ! empty($custom['domain']) ? ' · dominio '.$custom['domain'] : '';
             $number = $invoice->fullNumber() ? ' ('.$invoice->fullNumber().')' : '';
+            $roleCode = (string) ($this->settings->get('web_connector.self_service.fulfillment_role', 'support') ?: 'support');
+            $assigneeId = DB::table('users as u')
+                ->join('user_roles as ur', 'ur.user_id', '=', 'u.id')
+                ->join('roles as r', 'r.id', '=', 'ur.role_id')
+                ->where('ur.organization_id', $customer->organization_id)
+                ->where('r.code', $roleCode)
+                ->whereNull('u.deleted_at')
+                ->where('u.status', 'active')
+                ->where(fn ($q) => $q->whereNull('ur.expires_at')->orWhere('ur.expires_at', '>', now()))
+                ->orderBy('u.created_at')
+                ->value('u.id');
             $this->tasks->create([
                 'title' => 'Activar servicio comprado en línea'.$number,
                 'description' => 'Compra directa pagada por '.$customer->legal_name.$domain.'. Crear el pedido/servicio y aprovisionar.',
                 'priority' => 'high', 'customer_id' => $customer->id,
+                'assignee_id' => $assigneeId !== null ? (string) $assigneeId : null,
+                'custom' => ['fulfillment_role' => $roleCode, 'source' => 'self_service_checkout'],
             ]);
 
             // 4) Marca la factura como cumplida (idempotencia).
