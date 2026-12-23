@@ -18,6 +18,11 @@ export interface Ticket {
   assignee_id: string | null; assignee?: { id: string; name: string } | null; customer?: { id: string; name: string } | null; first_response_due_at: string | null; first_responded_at: string | null;
   resolution_due_at: string | null; sla_breached: boolean; resolved_at: string | null; closed_at: string | null;
   department: string | null; category: string | null; level: number; version: number; created_at: string;
+  /** Cuenta de inquilino de origen (solo en tickets abiertos por un proveedor hacia el operador). */
+  tenant_account_id?: string | null;
+  tenant_account?: { id: string; provider_name: string; plan: string | null } | null;
+  /** Nombre y correo del usuario del inquilino que abrió el ticket (se guarda al crearlo). */
+  opened_by?: { name: string; email: string } | null;
   messages: TicketMessage[];
   /** Adjuntos ligados al ticket (solo presente en el detalle). */
   attachments?: FileAttachment[];

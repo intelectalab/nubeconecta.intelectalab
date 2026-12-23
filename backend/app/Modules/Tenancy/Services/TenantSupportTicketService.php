@@ -210,6 +210,9 @@ final class TenantSupportTicketService
                     'priority' => $data['priority'] ?? 'medium',
                     'type' => $data['type'] ?? 'request',
                     'subject' => $data['subject'],
+                    // Quién del inquilino abre el ticket: el operador no puede resolver un
+                    // usuario de otra organización, así que se guarda su nombre y correo aquí.
+                    'custom' => ['tenant_opened_by' => ['name' => $actor->name, 'email' => $actor->email]],
                 ]);
                 // Departamento por tipo (RN-TEN-019 → RN-HLP-013) antes del primer save.
                 $dept = $this->assignment->resolveDepartment((string) $ticket->type, $ticket->brand_id);

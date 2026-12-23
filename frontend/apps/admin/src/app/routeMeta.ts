@@ -61,7 +61,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   monitoreo: { t: 'Monitoreo', g: 'Infraestructura', ic: 'activity' },
   alertas: { t: 'Alertas', g: 'Infraestructura', ic: 'bell' },
   proveedores: { t: 'Proveedores', g: 'Infraestructura', ic: 'building' },
-  'servicios-externos': { t: 'Servicios externos', g: 'Infraestructura', ic: 'link' },
+  'servicios-externos': { t: 'Servicios externos', g: 'Infraestructura', ic: 'link', parent: 'proveedores', hidden: true },
   cloud: { t: 'Nube', g: 'Infraestructura', ic: 'cloud' },
   correo: { t: 'Correo y SSL', g: 'Infraestructura', ic: 'mail' },
   boveda: { t: 'Bóveda', g: 'Infraestructura', ic: 'key' },

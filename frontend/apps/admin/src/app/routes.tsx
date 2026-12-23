@@ -35,7 +35,6 @@ const BlogView = lazy(() => import('../views/pages/BlogView'));
 const InfraView = lazy(() => import('../views/pages/InfraView'));
 const MonitoreoView = lazy(() => import('../views/pages/MonitoreoView'));
 const AlertasView = lazy(() => import('../views/pages/AlertasView'));
-const ServiciosExternosView = lazy(() => import('../views/pages/ServiciosExternosView'));
 const ProveedoresView = lazy(() => import('../views/pages/ProveedoresView'));
 const CloudView = lazy(() => import('../views/pages/CloudView'));
 const CorreoView = lazy(() => import('../views/pages/CorreoView'));
@@ -108,7 +107,9 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   monitoreo: MonitoreoView,
   alertas: AlertasView,
   proveedores: ProveedoresView,
-  'servicios-externos': ServiciosExternosView,
+  // «Servicios externos» se fusionó con Proveedores (la conexión vive en la ficha del proveedor);
+  // se mantiene la ruta como redirección para no romper enlaces antiguos.
+  'servicios-externos': ProveedoresView,
   cloud: CloudView,
   correo: CorreoView,
   boveda: BovedaView,

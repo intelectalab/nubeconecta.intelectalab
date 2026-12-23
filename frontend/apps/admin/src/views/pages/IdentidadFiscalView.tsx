@@ -301,7 +301,7 @@ function BrandSenderSection() {
   return <>
     <section className="card card-b" style={{ marginBottom: 16 }}>
       <div className="card-h"><h2 className="sec">Correo de la marca</h2></div>
-      <p className="sub">Define desde qué dirección salen los correos a tus clientes (confirmaciones, facturas, avisos). Para que se envíen por tu propia cuenta de correo, además carga sus credenciales en «Servicios externos».</p>
+      <p className="sub">Define desde qué dirección salen los correos a tus clientes (confirmaciones, facturas, avisos). Para que se envíen por tu propia cuenta de correo, además carga sus credenciales en «Proveedores», dentro de la conexión de la cuenta.</p>
       {editing ? <form className="card-b" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <div className="grid g-3">
           <label className="field">Remitente (correo)<input className="input" type="email" name="email_from" defaultValue={editing.email_from ?? ''} maxLength={200} placeholder="hola@tudominio.com" /></label>
