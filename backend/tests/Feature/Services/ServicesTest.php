@@ -99,6 +99,19 @@ final class ServicesTest extends SalesFlowTestCase
         $this->getJson('/api/v1/admin/services?page[size]=1&page[cursor]='.$page->json('meta.next_cursor'))->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_manual_provisioning_leaves_an_assisted_task(): void
+    {
+        $service = $this->hostingService($this->approvedOrder());
+        $id = $service['id'];
+
+        $this->postJson("/api/v1/admin/services/{$id}/activate", [], $this->key())->assertOk()->assertJsonPath('data.status', 'active');
+
+        // Regla 11 del kit: sin conector automático, la activación deja una TAREA ASISTIDA
+        // de alta prioridad para que el personal cree el recurso real.
+        $this->assertDatabaseHas('tasks', ['service_id' => $id, 'priority' => 'high', 'status' => 'todo']);
+        $this->assertSame(1, DB::table('tasks')->where('service_id', $id)->count());
+    }
+
     public function test_contract_required_product_stays_pending_and_auto_activation(): void
     {
         DB::table('products')->where('id', $this->hostingProduct)->update(['requires_contract' => true]);

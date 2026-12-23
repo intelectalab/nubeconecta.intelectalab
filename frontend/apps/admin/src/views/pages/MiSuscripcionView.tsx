@@ -81,6 +81,8 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   const [planId, setPlanId] = useState('');
   const [reason, setReason] = useState('');
   const canExport = can('tenancy.tenant_subscription.export');
+  // Suscribir, pagar, cambiar de plan y cancelar cambian de estado: exigen el permiso de escritura.
+  const canManage = can('tenancy.tenant_subscription.update');
   const ending = sub.status === 'cancelled' || sub.status === 'closed';
   const trialDaysLeft = sub.status === 'trial' && sub.trial_ends_at
     ? Math.max(0, Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 86400000))
@@ -165,7 +167,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   };
 
   const payable = sub.invoices.filter((i) => i.payable);
-  const canPay = sub.card_payment_available && payable.length > 0;
+  const canPay = canManage && sub.card_payment_available && payable.length > 0;
 
   const startSubscribe = () => {
     dialogs.confirm({
@@ -247,7 +249,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
               ? `Estás probando la plataforma gratis${sub.trial_ends_at ? ` hasta el ${fDate(sub.trial_ends_at)}` : ''}. Cuando termine tu prueba se emitirá tu primera factura${sub.plan ? ` del plan ${sub.plan.name}` : ''}; si quieres, puedes activar el cobro antes.`
               : `Tu cuenta ya está activa${sub.plan ? ` con el plan ${sub.plan.name}` : ''}, pero todavía no se ha emitido tu primera factura. Actívala para empezar a facturar tu plan con NubeConecta.`}</div>
           </div>
-          <button className="btn primary" onClick={startSubscribe} disabled={busy}>{sub.status === 'trial' ? 'Activar suscripción' : 'Activar y emitir primera factura'}</button>
+          {canManage ? <button className="btn primary" onClick={startSubscribe} disabled={busy}>{sub.status === 'trial' ? 'Activar suscripción' : 'Activar y emitir primera factura'}</button> : null}
         </div></div>
       ) : null}
 
@@ -264,7 +266,7 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           : null}
       </div>
 
-      {sub.subscribed && !ending && (otherPlans.length > 0 || canCancel) ? (
+      {canManage && sub.subscribed && !ending && (otherPlans.length > 0 || canCancel) ? (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="card-h">Gestionar mi suscripción</div>
           {otherPlans.length > 0 ? (
