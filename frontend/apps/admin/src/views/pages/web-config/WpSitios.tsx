@@ -18,6 +18,7 @@ const demoSites: WpSite[] = WPS.map((w, i) => ({ id: w.id, organization_id: '', 
 const SITE_LABEL = { pending: 'Pendiente', active: 'Activo', disabled: 'Desactivado' } as const;
 const SITE_CHIP = { pending: 'warn', active: 'ok', disabled: 'neutral' } as const;
 const INVALIDATION_CHIP: Record<string, 'info' | 'ok' | 'danger' | 'neutral'> = { pending: 'info', delivered: 'ok', failed: 'danger' };
+const INVALIDATION_LABEL: Record<string, string> = { pending: 'Pendiente', delivered: 'Entregada', failed: 'Fallida' };
 
 export default function WpSitios({ onCount }: { onCount?: (n: number | null) => void }) {
   const can = useCan();
@@ -188,7 +189,7 @@ function CacheInvalidations({ result, can, onChanged }: { result: ReturnType<typ
   const cols: Column<WpCacheInvalidation>[] = [
     { key: 'date', header: 'Solicitada', className: 'nw', render: (r) => fDateTime(r.created_at) },
     { key: 'site', header: 'Sitio', render: (r) => r.wp_site_id ?? 'Marca / no disponible' }, { key: 'scope', header: 'Alcance', render: (r) => r.scope },
-    { key: 'state', header: 'Estado', render: (r) => <Chip kind={INVALIDATION_CHIP[r.status] ?? 'neutral'}>{r.status}</Chip> },
+    { key: 'state', header: 'Estado', render: (r) => <Chip kind={INVALIDATION_CHIP[r.status] ?? 'neutral'}>{INVALIDATION_LABEL[r.status] ?? r.status}</Chip> },
     { key: 'attempts', header: 'Intentos', align: 'r', render: (r) => r.attempts }, { key: 'error', header: 'Último error', render: (r) => r.last_error || '—' },
     { key: 'retry', header: '', align: 'r', render: (r) => can('web_connector.cache_invalidation.create') && r.status === 'failed' ? <button className="btn sm" onClick={() => void retry(r)}>Reintentar</button> : null },
   ];
