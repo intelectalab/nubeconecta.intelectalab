@@ -40,6 +40,12 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
 // Branding del login (un solo login global), anónimo pre-login: lo consume el portal.
 Route::prefix('public')->name('public.')->group(function (): void {
     Route::get('login-branding', [PublicBrandingController::class, 'loginBranding'])->middleware('throttle:public-branding')->name('login-branding');
+    // Imagen de logo del branding, servida por la app (no por /storage del servidor web).
+    Route::get('branding-logo/{org}/{file}', [PublicBrandingController::class, 'logo'])
+        ->where('org', '[0-9A-Za-z-]{10,40}')
+        ->where('file', 'logo-[0-9A-Za-z]+\.(png|jpe?g|webp)')
+        ->middleware('throttle:public-branding')
+        ->name('branding-logo');
 });
 
 // Públicas del portal: activar la cuenta con invitación y recuperar la contraseña.

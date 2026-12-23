@@ -8,7 +8,6 @@ use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -16,9 +15,12 @@ use Illuminate\Support\Str;
  * POST /api/v1/admin/branding/logo (permiso settings.setting.update).
  *
  * El login del portal es público, así que la imagen se guarda en el disco
- * `public` (servido en APP_URL/storage) bajo una ruta por organización y se
- * devuelve su URL, que la pantalla guarda en el campo logo_url del ajuste. No
- * crea un documento de Files (esos son privados): es un activo público de marca.
+ * `public` bajo una ruta por organización y se devuelve una URL absoluta a la
+ * ruta pública que la sirve (GET /api/v1/public/branding-logo/{org}/{file}, en
+ * PublicBrandingController): así la sirve la propia app (que monta el volumen de
+ * storage), sin depender de que el servidor web exponga /storage. La pantalla
+ * guarda esa URL en el campo logo_url del ajuste. No crea un documento de Files
+ * (esos son privados): es un activo público de marca.
  */
 final class BrandingLogoController
 {
@@ -58,9 +60,8 @@ final class BrandingLogoController
         $name = 'logo-'.Str::ulid()->toBase32().'.'.self::IMAGE_EXTENSIONS[$mime];
         $path = $file->storeAs('branding/'.$orgId, $name, 'public');
 
-        /** @var \Illuminate\Contracts\Filesystem\Cloud $disk */
-        $disk = Storage::disk('public');
-        $url = $disk->url($path);
+        // URL absoluta a la ruta pública que sirve la imagen desde la app (no /storage).
+        $url = url('api/v1/public/branding-logo/'.$orgId.'/'.$name);
 
         $this->audit->record('branding.logo_uploaded', 'setting', null, null, null, [
             'key' => 'portal.login_branding',
