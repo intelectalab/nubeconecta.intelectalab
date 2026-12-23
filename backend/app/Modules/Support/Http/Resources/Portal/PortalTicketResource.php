@@ -22,6 +22,13 @@ final class PortalTicketResource extends JsonResource
             'updated_at' => $this->updated_at,
             'resolved_at' => $this->resolved_at,
             'closed_at' => $this->closed_at,
+            // Compromiso de atención (SLA) visible para el cliente; null si el ticket no tiene política.
+            'sla' => $this->sla_policy_id ? [
+                'first_response_due_at' => $this->first_response_due_at,
+                'first_responded_at' => $this->first_responded_at,
+                'resolution_due_at' => $this->resolution_due_at,
+                'breached' => (bool) $this->sla_breached,
+            ] : null,
             'messages' => $this->whenLoaded('messages', fn ($messages) => PortalTicketMessageResource::collection($messages->where('is_internal', false))),
             // Solo adjuntos visibles para el cliente; nunca los internos del staff.
             'attachments' => $this->whenLoaded('attachments', fn ($files) => $files

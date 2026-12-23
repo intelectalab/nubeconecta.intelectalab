@@ -73,9 +73,17 @@ export interface PortalTicket {
   updated_at: string;
   resolved_at: string | null;
   closed_at: string | null;
+  /** Compromiso de atención (SLA); null si el ticket no tiene política asociada. */
+  sla?: PortalTicketSla | null;
   messages: PortalTicketMessage[];
   /** Adjuntos del cliente (solo presente en el detalle). */
   attachments?: PortalTicketAttachment[];
+}
+export interface PortalTicketSla {
+  first_response_due_at: string | null;
+  first_responded_at: string | null;
+  resolution_due_at: string | null;
+  breached: boolean;
 }
 export interface PortalTicketInput {
   subject: string;
