@@ -9,6 +9,7 @@ import { Chip, EmptyState, Note, PageHead, Select, Skeleton } from '../../compon
 import { errorText, useCan, useLoad } from './clientes/shared';
 import { supportApi } from './soporte/api';
 import TicketDetail from './soporte/TicketDetail';
+import { CustomerSearch } from './clientes/CustomerSearch';
 
 const STATUS: [string, string][] = [['new', 'Nuevo'], ['open', 'Abierto'], ['in_progress', 'En progreso'], ['waiting_customer', 'Esperando cliente'], ['waiting_provider', 'Esperando proveedor'], ['escalated', 'Escalado'], ['resolved', 'Resuelto'], ['closed', 'Cerrado'], ['reopened', 'Reabierto']];
 const PRIORITY: [string, string][] = [['critical', 'Crítica'], ['high', 'Alta'], ['medium', 'Media'], ['low', 'Baja']];
@@ -99,13 +100,30 @@ function TicketInbox({ param }: { param?: string | null }) {
   const [subject, setSubject] = useState('');
   const [channel, setChannel] = useState<TicketChannel>('email');
   const [type, setType] = useState<TicketType>('question');
+  const [prio, setPrio] = useState<TicketPriority>('medium');
+  const [customerId, setCustomerId] = useState('');
+  const [assigneeId, setAssigneeId] = useState('');
+  const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  // Lista de agentes para «Asignar a»; si el usuario no tiene permiso para verla, queda vacía y el campo se oculta.
+  const staff = useLoad(() => hub.customers.staff().catch(() => [] as { id: string; name: string; email: string }[]), []);
+  const staffList = staff.data ?? [];
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
-      const ticket = await supportApi.tickets.create({ subject: subject.trim(), channel, type });
+      const ticket = await supportApi.tickets.create({
+        subject: subject.trim(), channel, type, priority: prio,
+        customer_id: customerId || undefined, assignee_id: assigneeId || undefined,
+      });
+      const desc = body.trim();
+      if (desc) {
+        // La descripción inicial se guarda como nota interna (no notifica al cliente al crear).
+        try { await supportApi.messages.add(ticket.id, { channel: 'internal', body: desc, is_internal: true }); }
+        catch { /* el ticket ya se creó; la descripción puede añadirse desde el detalle */ }
+      }
       toast('Ticket creado', ticket.number);
-      setCreating(false); setSubject(''); list.reload(); summary.reload(); navigate('tickets', ticket.id);
+      setCreating(false); setSubject(''); setBody(''); setPrio('medium'); setCustomerId(''); setAssigneeId('');
+      list.reload(); summary.reload(); navigate('tickets', ticket.id);
     } catch (err) { toast(isProblem(err) && err.status === 422 ? 'Revise los campos' : 'No se pudo crear el ticket', errorText(err), 'err'); }
     finally { setBusy(false); }
   };
@@ -117,7 +135,13 @@ function TicketInbox({ param }: { param?: string | null }) {
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
         <label className="field">Tipo<select className="select" value={type} onChange={(e) => setType(e.target.value as TicketType)}>{TYPES.map((x) => <option key={x} value={x}>{label(TYPE_LABELS, x)}</option>)}</select></label>
         <label className="field">Canal<select className="select" value={channel} onChange={(e) => setChannel(e.target.value as TicketChannel)}>{CHANNEL.map((x) => <option key={x} value={x}>{CHANNEL_LABELS[x] ?? x}</option>)}</select></label>
+        <label className="field">Prioridad<select className="select" value={prio} onChange={(e) => setPrio(e.target.value as TicketPriority)}>{PRIORITY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       </div>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'start' }}>
+        <div style={{ flex: '1 1 240px' }}><CustomerSearch label="Cliente (opcional)" value={customerId} activeOnly onChange={() => undefined} onSelect={(c) => setCustomerId(c?.id ?? '')} /></div>
+        {staffList.length ? <label className="field" style={{ flex: '1 1 200px' }}>Asignar a<select className="select" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}><option value="">Sin asignar (automático por departamento)</option>{staffList.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : null}
+      </div>
+      <label className="field">Descripción<textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalle del caso. Se guarda como nota interna inicial del ticket." /></label>
       <div><button className="btn primary" disabled={busy}>{busy ? 'Creando…' : 'Crear ticket'}</button> <button className="btn" type="button" onClick={() => setCreating(false)}>Cancelar</button></div>
     </form> : null}
 
