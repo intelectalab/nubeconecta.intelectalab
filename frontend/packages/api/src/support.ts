@@ -68,9 +68,17 @@ export interface PortalTicket {
   updated_at: string;
   resolved_at: string | null;
   closed_at: string | null;
+  /** Compromiso de atención (SLA); null si el ticket no tiene política asociada. */
+  sla?: PortalTicketSla | null;
   messages: PortalTicketMessage[];
   /** Adjuntos del cliente (solo presente en el detalle). */
   attachments?: PortalTicketAttachment[];
+}
+export interface PortalTicketSla {
+  first_response_due_at: string | null;
+  first_responded_at: string | null;
+  resolution_due_at: string | null;
+  breached: boolean;
 }
 export interface PortalTicketInput {
   subject: string;
@@ -116,6 +124,25 @@ export interface PortalComplaintInput {
   currency?: PortalComplaintCurrency;
   detail: string;
   consumer_request: string;
+}
+/** Solicitudes ARCO (datos personales, Ley 29733) del titular desde el portal; reusa PrivacyRequestType/Status del panel. */
+export interface PortalPrivacyRequest {
+  id: string;
+  code: string;
+  request_type: PrivacyRequestType;
+  status: PrivacyRequestStatus;
+  requester_name: string;
+  requester_email: string;
+  detail: string;
+  received_at: string;
+  due_at: string;
+  identity_verified: boolean;
+  answered_at: string | null;
+  response_summary: string | null;
+}
+export interface PortalPrivacyRequestInput {
+  request_type: PrivacyRequestType;
+  detail: string;
 }
 export type ComplaintType = 'claim' | 'grievance';
 export type ComplaintDocumentType = 'dni' | 'ce' | 'passport' | 'ruc';
@@ -292,6 +319,13 @@ export function createSupportApi(http: HttpClient) {
       get: (id: string) => http.get<Envelope<PortalComplaint>>(`/api/v1/portal/complaints/${enc(id)}`).then((r) => r.data),
       create: (input: PortalComplaintInput, idempotencyKey = newIdempotencyKey()) =>
         http.post<Envelope<PortalComplaint>>('/api/v1/portal/complaints', input, { idempotencyKey }).then((r) => r.data),
+    },
+    portalPrivacyRequests: {
+      list: (params: ListParams = {}) =>
+        http.get<CursorPage<PortalPrivacyRequest>>(`/api/v1/portal/privacy-requests${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined } })}`),
+      get: (id: string) => http.get<Envelope<PortalPrivacyRequest>>(`/api/v1/portal/privacy-requests/${enc(id)}`).then((r) => r.data),
+      create: (input: PortalPrivacyRequestInput, idempotencyKey = newIdempotencyKey()) =>
+        http.post<Envelope<PortalPrivacyRequest>>('/api/v1/portal/privacy-requests', input, { idempotencyKey }).then((r) => r.data),
     },
     kb: {
       categories: {

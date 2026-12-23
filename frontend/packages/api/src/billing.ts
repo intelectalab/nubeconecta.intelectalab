@@ -108,6 +108,31 @@ export interface ManualInvoiceInput {
   items: ManualInvoiceItemInput[];
 }
 
+/** Motivos SUNAT de nota de crédito (catálogo 09). */
+export const CREDIT_NOTE_REASONS: Record<string, string> = {
+  '01': 'Anulación de la operación', '02': 'Anulación por error en el RUC', '03': 'Corrección por error en la descripción',
+  '04': 'Descuento global', '05': 'Descuento por ítem', '06': 'Devolución total', '07': 'Devolución por ítem',
+  '08': 'Bonificación', '09': 'Disminución en el valor', '10': 'Otros conceptos', '11': 'Ajustes de operaciones de exportación',
+  '12': 'Ajustes afectos al IVAP', '13': 'Corrección del monto neto pendiente de pago y/o fechas de vencimiento',
+};
+/** Motivos SUNAT de nota de débito (catálogo 10). */
+export const DEBIT_NOTE_REASONS: Record<string, string> = {
+  '01': 'Intereses por mora', '02': 'Aumento en el valor', '03': 'Penalidades u otros conceptos',
+};
+/** Motivos de crédito que acreditan el total del comprobante (no admiten líneas parciales). */
+export const CREDIT_NOTE_TOTAL_REASONS = ['01', '06'];
+
+/** Línea libre de una nota (importes en céntimos; moneda e IGV son los del comprobante corregido). */
+export interface NoteItemInput { description: string; quantity?: number; unit_price_minor: number }
+
+/** Alta de nota de crédito/débito enlazada a un comprobante emitido (RN-BIL-017). */
+export interface NoteInput {
+  reason_code: string;
+  reason: string;
+  /** Líneas; se omiten en los motivos "total" (acreditan el comprobante completo). */
+  items?: NoteItemInput[];
+}
+
 export type CardCheckoutStatus = 'created' | 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled';
 
 /** Intento de pago con tarjeta (Mercado Pago Checkout Pro). */
@@ -545,6 +570,12 @@ export function createBillingApi(http: HttpClient) {
     /** Crea una factura o boleta manual con líneas libres; issue=true la emite en el acto. */
     create: (input: ManualInvoiceInput, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(admin, input, { idempotencyKey }).then(unwrap),
+    /** Nota de crédito enlazada a un comprobante emitido (RN-BIL-017): el emitido no se edita. */
+    creditNote: (invoiceId: string, input: NoteInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<Invoice>>(`${admin}/${enc(invoiceId)}/credit-notes`, input, { idempotencyKey }).then(unwrap),
+    /** Nota de débito enlazada a un comprobante emitido. */
+    debitNote: (invoiceId: string, input: NoteInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<Invoice>>(`${admin}/${enc(invoiceId)}/debit-notes`, input, { idempotencyKey }).then(unwrap),
     /** Ruta de la representación impresa (HTML); download = adjunto. */
     documentPath: (id: string, download = false) => `${admin}/${enc(id)}/document${download ? '?download=1' : ''}`,
     /** Representación impresa (HTML) como archivo, con la sesión actual. */

@@ -7,7 +7,7 @@
  * Pagos: ficha con los pagos aplicados y «Registrar pago» (cobranza/PaymentForm).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FISCAL_STATUS_LABELS, INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, type Customer, type FiscalStatus, type Invoice, type InvoiceFilters, type InvoiceType, type ManualInvoiceInput } from '@hub/api';
+import { CREDIT_NOTE_REASONS, CREDIT_NOTE_TOTAL_REASONS, DEBIT_NOTE_REASONS, FISCAL_STATUS_LABELS, INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, type Customer, type FiscalStatus, type Invoice, type InvoiceFilters, type InvoiceType, type ManualInvoiceInput, type NoteInput } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
 import { href } from '../../../app/routeMeta';
@@ -246,6 +246,7 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
   const [msg, setMsg] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [noteKind, setNoteKind] = useState<'credit_note' | 'debit_note' | null>(null);
   const idem = useRef({ issue: newIdempotencyKey(), void: newIdempotencyKey() });
   const i = res.data;
 
@@ -286,6 +287,14 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
   const canIssue = !!i && i.status === 'draft' && can('billing.invoice.issue');
   // Igual que InvoiceService::void: emitido, sin pagos aplicados y con respuesta de SUNAT.
   const canVoid = !!i && i.status === 'issued' && i.balance_minor === i.total_minor && i.fiscal_status !== 'pending' && can('billing.invoice.void');
+  // Igual que NoteService::assertCorrectable: nota sobre factura/boleta emitida (no rechazada ni dada de baja).
+  const canNote =
+    !!i &&
+    (i.type === 'invoice' || i.type === 'receipt') &&
+    ['issued', 'partially_paid', 'paid', 'overdue'].includes(i.status) &&
+    i.fiscal_status !== 'rejected' &&
+    i.fiscal_status !== 'voided' &&
+    can('billing.invoice.create');
   const lines = i?.items ?? [];
 
   return (
@@ -311,6 +320,16 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
               <Icon name="download" size="sm" />
               Descargar
             </button>
+            {canNote ? (
+              <>
+                <button type="button" className="btn" disabled={busy} onClick={() => setNoteKind('credit_note')}>
+                  Nota de crédito
+                </button>
+                <button type="button" className="btn" disabled={busy} onClick={() => setNoteKind('debit_note')}>
+                  Nota de débito
+                </button>
+              </>
+            ) : null}
             {canVoid && !voiding ? (
               <button type="button" className="btn" disabled={busy} onClick={() => setVoiding(true)}>
                 Anular
@@ -457,9 +476,139 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
             {msg}
           </div>
           {preview ? <InvoicePreview src={invoicesApi.documentPath(i.id)} name={invoiceNumber(i)} onDownload={() => void download()} onClose={() => setPreview(false)} /> : null}
+          {noteKind ? (
+            <NoteForm
+              invoice={i}
+              type={noteKind}
+              onClose={() => setNoteKind(null)}
+              onDone={(note) => {
+                setNoteKind(null);
+                toast('Nota emitida', `${INVOICE_TYPE_LABELS[note.type]} ${invoiceNumber(note)}`, 'ok');
+                res.reload();
+                onChanged?.();
+              }}
+            />
+          ) : null}
         </>
       )}
     </Sheet>
+  );
+}
+
+/**
+ * Alta de nota de crédito/débito enlazada a un comprobante emitido (P-BIL-04, RN-BIL-017, billing.invoice.create).
+ * Un comprobante emitido no se edita: se corrige con una nota. La moneda y el IGV son los del comprobante corregido.
+ * Los motivos de crédito "total" (01 anulación, 06 devolución total) acreditan el comprobante completo y no admiten líneas.
+ */
+function NoteForm({ invoice, type, onClose, onDone }: { invoice: Invoice; type: 'credit_note' | 'debit_note'; onClose: () => void; onDone: (note: Invoice) => void }) {
+  const reasons = type === 'credit_note' ? CREDIT_NOTE_REASONS : DEBIT_NOTE_REASONS;
+  const [reasonCode, setReasonCode] = useState(() => Object.keys(reasons)[0]);
+  const [reason, setReason] = useState('');
+  const [items, setItems] = useState<DraftItem[]>([{ ...EMPTY_ITEM }]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const idem = useRef(newIdempotencyKey());
+
+  const isTotal = type === 'credit_note' && CREDIT_NOTE_TOTAL_REASONS.includes(reasonCode);
+
+  const setItem = (idx: number, patch: Partial<DraftItem>) => setItems((xs) => xs.map((x, k) => (k === idx ? { ...x, ...patch } : x)));
+  const addItem = () => setItems((xs) => [...xs, { ...EMPTY_ITEM }]);
+  const removeItem = (idx: number) => setItems((xs) => (xs.length > 1 ? xs.filter((_, k) => k !== idx) : xs));
+
+  const parsedItems = items.map((it) => ({ description: it.description.trim(), quantity: Number(it.quantity) || 0, minor: Math.round((Number(it.price) || 0) * 100) }));
+  const subtotalMinor = parsedItems.reduce((acc, it) => acc + (it.quantity > 0 ? Math.round(it.minor * it.quantity) : 0), 0);
+  const itemsValid = parsedItems.length > 0 && parsedItems.every((it) => it.description.length > 0 && it.quantity > 0 && it.minor >= 1);
+  const valid = reason.trim().length >= 3 && (isTotal || itemsValid);
+
+  const title = type === 'credit_note' ? 'Nueva nota de crédito' : 'Nueva nota de débito';
+
+  const submit = async () => {
+    if (!valid || busy) return;
+    setBusy(true);
+    setErr('');
+    const input: NoteInput = {
+      reason_code: reasonCode,
+      reason: reason.trim(),
+      ...(isTotal ? {} : { items: parsedItems.map((it) => ({ description: it.description, quantity: it.quantity, unit_price_minor: it.minor })) }),
+    };
+    try {
+      const note = type === 'credit_note' ? await invoicesApi.creditNote(invoice.id, input, idem.current) : await invoicesApi.debitNote(invoice.id, input, idem.current);
+      onDone(note);
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+      if (isProblem(e) && e.status >= 400 && e.status < 500) idem.current = newIdempotencyKey();
+    }
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      wide
+      title={title}
+      sub={`Sobre ${INVOICE_TYPE_LABELS[invoice.type]} ${invoiceNumber(invoice)} · ${invoice.currency}`}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            Cancelar
+          </button>
+          <button type="button" className="btn primary" onClick={() => void submit()} disabled={!valid || busy}>
+            {busy ? 'Emitiendo…' : 'Emitir nota'}
+          </button>
+        </>
+      }
+    >
+      {err ? (
+        <Note kind="warn" icon="tri" role="alert" style={{ marginBottom: 12 }}>
+          {err}
+        </Note>
+      ) : null}
+      <div className="form-grid">
+        <label className="field full">
+          Motivo (SUNAT)
+          <Select value={reasonCode} onChange={setReasonCode} options={Object.entries(reasons).map(([k, v]): [string, string] => [k, `${k} · ${v}`])} />
+        </label>
+        <label className="field full">
+          Sustento *
+          <textarea className="input" rows={2} maxLength={500} value={reason} placeholder="Explique el motivo de la nota" onChange={(e) => setReason(e.target.value)} />
+        </label>
+      </div>
+
+      {isTotal ? (
+        <Note icon="info" style={{ marginTop: 12 }}>
+          Este motivo acredita el <b>total</b> del comprobante ({moneyMinor(invoice.total_minor, invoice.currency)}) con sus mismas líneas. Si no tiene pagos aplicados, el comprobante quedará anulado.
+        </Note>
+      ) : (
+        <>
+          <h4 style={{ margin: '16px 0 8px' }}>Líneas</h4>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 120px 36px', gap: 8, marginBottom: 4 }} aria-hidden="true">
+            <span className="sub">Descripción</span>
+            <span className="sub">Cant.</span>
+            <span className="sub">P. unitario</span>
+            <span />
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {items.map((it, idx) => (
+              <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 80px 120px 36px', gap: 8, alignItems: 'start' }}>
+                <input className="input" type="text" value={it.description} maxLength={500} placeholder="Descripción" aria-label={`Descripción de la línea ${idx + 1}`} onChange={(e) => setItem(idx, { description: e.target.value })} />
+                <input className="input" type="number" min="0.01" step="any" value={it.quantity} aria-label={`Cantidad de la línea ${idx + 1}`} onChange={(e) => setItem(idx, { quantity: e.target.value })} />
+                <input className="input" type="number" min="0.01" step="0.01" value={it.price} placeholder="P. unitario" aria-label={`Precio unitario de la línea ${idx + 1}`} onChange={(e) => setItem(idx, { price: e.target.value })} />
+                <button type="button" className="btn icon sm ghost" onClick={() => removeItem(idx)} disabled={items.length <= 1} aria-label={`Quitar la línea ${idx + 1}`}>
+                  <Icon name="trash" size="sm" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={addItem}>
+            <Icon name="plus" size="sm" /> Agregar línea
+          </button>
+          <Note icon="info" style={{ marginTop: 12 }}>
+            Subtotal (sin IGV): <b>{moneyMinor(subtotalMinor, invoice.currency)}</b>. El IGV y el total definitivos los calcula el sistema según el tratamiento tributario del comprobante corregido.
+          </Note>
+        </>
+      )}
+    </Modal>
   );
 }
 

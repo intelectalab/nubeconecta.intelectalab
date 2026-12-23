@@ -7,6 +7,7 @@ import { EmptyState, Note, PageHead, Select, Skeleton, Switch } from '../../comp
 import { errorText, settingsApi, useCan, useLoad } from './configuracion/shared';
 import { DunningEditor } from './configuracion/DunningEditor';
 import { SlaEditor } from './configuracion/SlaEditor';
+import { ScopeOverridesSheet } from './configuracion/ScopeOverrides';
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 /** Etiquetas legibles para los ajustes de cobranza (evita mostrar la clave técnica cruda). */
@@ -46,6 +47,7 @@ export default function AjustesView() {
   const [savingHours, setSavingHours] = useState(false);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [holidayBusy, setHolidayBusy] = useState(false);
+  const [scopeSetting, setScopeSetting] = useState<SettingDefinition | null>(null);
 
   const hours = useLoad<BusinessHours>(() => (canBusinessView ? settingsApi.businessHours.get('default') : Promise.resolve(emptyHours)), [canBusinessView]);
   const holidayList = useLoad<{ data: Holiday[] }>(() => (canHolidayView ? settingsApi.holidays.list() : Promise.resolve({ data: [] })), [canHolidayView]);
@@ -153,10 +155,20 @@ export default function AjustesView() {
         const editable = can(s.edit_permission);
         const busy = savingKey === s.key;
         const label = BILLING_LABELS[s.key] ?? s.key.replace(/^billing\./, '').replace(/\./g, ' · ');
-        return <div className="field" key={s.key} style={{ minWidth: 260, gridColumn: s.key === 'billing.dunning.default_sequence' ? '1 / -1' : undefined }}><strong>{label}</strong><small className="sub">{s.description}</small>{s.key === 'billing.dunning.default_sequence' ? <DunningEditor value={value} disabled={!editable || busy} saving={busy} onSave={(next) => void saveSetting(s, next as SettingValue)} /> : s.type === 'boolean' ? <Switch checked={value === true} onChange={(v) => void saveSetting(s, v)} disabled={!editable || busy}>{busy ? 'Guardando…' : 'Activado'}</Switch> : s.type === 'enum' ? <Select value={String(value ?? '')} onChange={(v) => void saveSetting(s, v === '' ? null : v)} options={[[ '', '—' ], ...(s.enum_values ?? []).map((v) => [v, ENUM_LABELS[s.key]?.[v] ?? v] as [string, string])]} disabled={!editable || busy} /> : ['integer', 'decimal', 'number'].includes(s.type) ? <input key={String(value ?? '')} className="input" type="number" step={s.type === 'integer' ? 1 : 'any'} defaultValue={value == null ? '' : String(value)} disabled={!editable || busy} aria-label={label} onBlur={(e) => { if (e.target.value !== '' && Number(e.target.value) !== Number(value)) void saveSetting(s, Number(e.target.value)); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : s.type === 'json' ? <textarea className="input" rows={5} defaultValue={JSON.stringify(value ?? {}, null, 2)} aria-label={label} disabled={!editable || busy} onBlur={(e) => { try { const parsed = JSON.parse(e.target.value) as SettingValue; if (JSON.stringify(parsed) !== JSON.stringify(value)) void saveSetting(s, parsed); } catch { toast('JSON inválido', 'Revise el contenido antes de guardar.', 'err'); } }} /> : <input key={String(value ?? '')} className="input" defaultValue={String(value ?? '')} aria-label={label} disabled={!editable || busy} onBlur={(e) => { if (e.target.value !== String(value ?? '')) void saveSetting(s, e.target.value); }} />}{!editable ? <small className="sub">Solo lectura: requiere {s.edit_permission}.</small> : null}</div>;
+        return <div className="field" key={s.key} style={{ minWidth: 260, gridColumn: s.key === 'billing.dunning.default_sequence' ? '1 / -1' : undefined }}><strong>{label}</strong><small className="sub">{s.description}</small>{s.key === 'billing.dunning.default_sequence' ? <DunningEditor value={value} disabled={!editable || busy} saving={busy} onSave={(next) => void saveSetting(s, next as SettingValue)} /> : s.type === 'boolean' ? <Switch checked={value === true} onChange={(v) => void saveSetting(s, v)} disabled={!editable || busy}>{busy ? 'Guardando…' : 'Activado'}</Switch> : s.type === 'enum' ? <Select value={String(value ?? '')} onChange={(v) => void saveSetting(s, v === '' ? null : v)} options={[[ '', '—' ], ...(s.enum_values ?? []).map((v) => [v, ENUM_LABELS[s.key]?.[v] ?? v] as [string, string])]} disabled={!editable || busy} /> : ['integer', 'decimal', 'number'].includes(s.type) ? <input key={String(value ?? '')} className="input" type="number" step={s.type === 'integer' ? 1 : 'any'} defaultValue={value == null ? '' : String(value)} disabled={!editable || busy} aria-label={label} onBlur={(e) => { if (e.target.value !== '' && Number(e.target.value) !== Number(value)) void saveSetting(s, Number(e.target.value)); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : s.type === 'json' ? <textarea className="input" rows={5} defaultValue={JSON.stringify(value ?? {}, null, 2)} aria-label={label} disabled={!editable || busy} onBlur={(e) => { try { const parsed = JSON.parse(e.target.value) as SettingValue; if (JSON.stringify(parsed) !== JSON.stringify(value)) void saveSetting(s, parsed); } catch { toast('JSON inválido', 'Revise el contenido antes de guardar.', 'err'); } }} /> : <input key={String(value ?? '')} className="input" defaultValue={String(value ?? '')} aria-label={label} disabled={!editable || busy} onBlur={(e) => { if (e.target.value !== String(value ?? '')) void saveSetting(s, e.target.value); }} />}{!editable ? <small className="sub">Solo lectura: requiere {s.edit_permission}.</small> : null}{s.levels.some((l) => l !== 'global') ? <button type="button" className="btn sm" style={{ marginTop: 6, alignSelf: 'flex-start' }} onClick={() => setScopeSetting(s)}><Icon name="layers" size="sm" />Ámbitos (marca, cliente…)</button> : null}</div>;
       })}</div>}</div>
     </section>
 
     <SlaEditor />
+
+    {scopeSetting ? (
+      <ScopeOverridesSheet
+        settingKey={scopeSetting.key}
+        label={BILLING_LABELS[scopeSetting.key] ?? scopeSetting.key}
+        enumLabels={ENUM_LABELS[scopeSetting.key]}
+        onClose={() => setScopeSetting(null)}
+        onChanged={() => settings.reload()}
+      />
+    ) : null}
   </>;
 }

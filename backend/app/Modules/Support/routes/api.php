@@ -9,6 +9,7 @@ use App\Modules\Support\Http\Controllers\KbCategoryController;
 use App\Modules\Support\Http\Controllers\MacroController;
 use App\Modules\Support\Http\Controllers\Portal\PortalComplaintController;
 use App\Modules\Support\Http\Controllers\Portal\PortalKbController;
+use App\Modules\Support\Http\Controllers\Portal\PortalPrivacyRequestController;
 use App\Modules\Support\Http\Controllers\Portal\PortalTicketController;
 use App\Modules\Support\Http\Controllers\PrivacyRequestController;
 use App\Modules\Support\Http\Controllers\SlaPolicyController;
@@ -54,6 +55,10 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
     Route::get('complaints', [PortalComplaintController::class, 'index'])->middleware('permission:portal.complaint.view')->name('complaints.index');
     Route::post('complaints', [PortalComplaintController::class, 'store'])->middleware(['permission:portal.complaint.create', 'idempotency:optional'])->name('complaints.store');
     Route::get('complaints/{id}', [PortalComplaintController::class, 'show'])->whereUuid('id')->middleware('permission:portal.complaint.view')->name('complaints.show');
+    // Solicitudes ARCO del titular de datos (Ley 29733).
+    Route::get('privacy-requests', [PortalPrivacyRequestController::class, 'index'])->middleware('permission:portal.privacy_request.view')->name('privacy-requests.index');
+    Route::post('privacy-requests', [PortalPrivacyRequestController::class, 'store'])->middleware(['permission:portal.privacy_request.create', 'idempotency:optional'])->name('privacy-requests.store');
+    Route::get('privacy-requests/{id}', [PortalPrivacyRequestController::class, 'show'])->whereUuid('id')->middleware('permission:portal.privacy_request.view')->name('privacy-requests.show');
     Route::get('tickets', [PortalTicketController::class, 'index'])->middleware('permission:portal.ticket.view')->name('tickets.index');
     Route::get('tickets/summary', [PortalTicketController::class, 'summary'])->middleware('permission:portal.ticket.view')->name('tickets.summary');
     Route::post('tickets', [PortalTicketController::class, 'store'])->middleware(['permission:portal.ticket.create', 'idempotency:optional'])->name('tickets.store');
