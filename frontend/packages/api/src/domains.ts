@@ -155,7 +155,7 @@ export function createDomainsApi(http: HttpClient) {
     /** PATCH con control de versión: 409 `version_conflict` si `version` quedó vieja. */
     update: (id: string, version: number, input: DomainUpdateInput) => http.patch<Envelope<Domain>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),
     remove: (id: string) => http.delete<void>(`${base}/${enc(id)}`),
-    renew: (id: string, years: number, version: number) => http.post<Envelope<Domain>>(`${base}/${enc(id)}/renew`, { years, version }).then(unwrap),
+    renew: (id: string, years: number, version: number, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Domain>>(`${base}/${enc(id)}/renew`, { years, version }, { idempotencyKey }).then(unwrap),
     contacts: (id: string) => http.get<Envelope<DomainContact[]>>(`${base}/${enc(id)}/contacts`).then(unwrap),
     createContact: (id: string, input: DomainContactInput) => http.post<Envelope<DomainContact>>(`${base}/${enc(id)}/contacts`, input).then(unwrap),
     updateContact: (id: string, contactId: string, version: number, input: DomainContactUpdateInput) =>

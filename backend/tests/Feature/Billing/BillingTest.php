@@ -277,6 +277,12 @@ final class BillingTest extends SalesFlowTestCase
         $this->assertSame($mine['balance_minor'], $list[0]['balance_minor']);
         $this->assertArrayNotHasKey('origin', $list[0]);
         $this->assertArrayNotHasKey('notes', $list[0]);
+        // El portal no expone ids internos del emisor ni el proveedor de facturación electrónica.
+        $this->assertArrayNotHasKey('legal_entity_id', $list[0]);
+        if (($list[0]['einvoice'] ?? null) !== null) {
+            $this->assertArrayNotHasKey('provider', $list[0]['einvoice']);
+            $this->assertArrayNotHasKey('simulated', $list[0]['einvoice']);
+        }
         $this->getJson("/api/v1/portal/invoices/{$mine['id']}")->assertOk()->assertJsonPath('data.number', 'F001-00000001');
         $this->assertStringContainsString('F001-00000001', $this->get("/api/v1/portal/invoices/{$mine['id']}/document?download=1")->assertOk()->getContent());
         foreach ([$foreign['id'], $draft['id']] as $id) {

@@ -29,14 +29,18 @@ class InvoiceResource extends JsonResource
         $data = [
             'id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'fiscal_status' => $i->fiscal_status, 'tax_treatment' => $i->tax_treatment,
             'series' => $i->series, 'number' => $i->fullNumber(), 'correlative' => $i->number,
-            'references_invoice_id' => $i->references_invoice_id, 'customer_id' => $i->customer_id, 'brand_id' => $i->brand_id, 'legal_entity_id' => $i->legal_entity_id,
+            'references_invoice_id' => $i->references_invoice_id, 'customer_id' => $i->customer_id, 'brand_id' => $i->brand_id,
             'currency' => trim((string) $i->currency), 'issue_date' => $i->issue_date?->toDateString(), 'due_date' => $i->due_date?->toDateString(),
             'subtotal_minor' => $i->subtotal_minor, 'discount_minor' => $i->discount_minor, 'tax_minor' => $i->tax_minor,
             'total_minor' => $i->total_minor, 'balance_minor' => $i->balance_minor, 'tax_rate_percent' => $i->custom['tax_rate_percent'] ?? null,
-            'einvoice' => $einvoice === null ? null : [
+            // En el portal el cliente solo necesita el código fiscal y el CDR; el proveedor de
+            // facturación electrónica, su referencia/mensaje y la marca «simulado» son internos.
+            'einvoice' => $einvoice === null ? null : ($this->portal ? [
+                'code' => $einvoice['code'] ?? null, 'cdr' => $einvoice['cdr'] ?? null,
+            ] : [
                 'provider' => $einvoice['provider'] ?? null, 'reference' => $einvoice['reference'] ?? null, 'code' => $einvoice['code'] ?? null,
                 'message' => $einvoice['message'] ?? null, 'simulated' => (bool) ($einvoice['simulated'] ?? false), 'cdr' => $einvoice['cdr'] ?? null,
-            ],
+            ]),
             'issued_at' => $i->issued_at?->toIso8601String(), 'voided_at' => $i->voided_at?->toIso8601String(),
             'items' => $i->relationLoaded('items') ? $i->items->map(fn (InvoiceItem $l) => [
                 'id' => $l->id, 'kind' => $l->kind, 'service_id' => $l->service_id, 'product_id' => $l->product_id, 'description' => $l->description,
@@ -54,6 +58,7 @@ class InvoiceResource extends JsonResource
             $data['card_payment'] = ['available' => app(CardPaymentService::class)->availableFor($i), 'provider' => 'mercadopago'];
         }
         if (! $this->portal) {
+            $data['legal_entity_id'] = $i->legal_entity_id;
             $data['customer'] = $i->customer === null ? null : ['id' => $i->customer->id, 'code' => $i->customer->code, 'legal_name' => $i->customer->legal_name, 'trade_name' => $i->customer->trade_name];
             $data['origin'] = ['type' => $i->custom['origin'] ?? null, 'order_id' => $i->custom['order_id'] ?? null, 'subscription_id' => $i->custom['subscription_id'] ?? null];
             $data['void_reason'] = $i->void_reason;
