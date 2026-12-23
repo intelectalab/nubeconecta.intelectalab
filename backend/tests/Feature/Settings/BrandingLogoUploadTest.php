@@ -63,4 +63,26 @@ final class BrandingLogoUploadTest extends IdentityTestCase
         // La ruta lleva el organization_id del que sube: no se puede colar en otra org.
         $this->assertSame('branding/'.$user->organization_id, dirname((string) $path));
     }
+
+    public function test_the_uploaded_logo_is_served_by_the_public_route(): void
+    {
+        Storage::fake('public');
+        $user = $this->makeUser(['admin'], mfa: true);
+        $this->actingAs($user);
+
+        $url = $this->postJson('/api/v1/admin/branding/logo', [
+            'file' => UploadedFile::fake()->image('logo.png', 200, 80),
+        ])->assertCreated()->json('url');
+
+        $path = (string) parse_url((string) $url, PHP_URL_PATH);
+        $this->assertStringContainsString('/api/v1/public/branding-logo/'.$user->organization_id.'/', $path);
+
+        // Pública: se sirve como imagen y es cacheable.
+        $res = $this->get($path)->assertOk();
+        $this->assertStringStartsWith('image/', (string) $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('max-age=86400', (string) $res->headers->get('Cache-Control'));
+
+        // Un nombre válido pero inexistente → 404 (sin salto de directorio).
+        $this->get('/api/v1/public/branding-logo/'.$user->organization_id.'/logo-noexiste.png')->assertNotFound();
+    }
 }
