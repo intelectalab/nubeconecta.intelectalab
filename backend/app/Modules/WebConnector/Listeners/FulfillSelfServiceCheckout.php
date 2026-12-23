@@ -11,6 +11,7 @@ use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Services\PortalAccessService;
 use App\Models\User;
 use App\Modules\Notifications\Services\NotificationService;
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\Work\Services\TaskService;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -105,6 +106,13 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
             $detalle = 'Compra en línea';
         }
 
+        // URL del portal del cliente: dominio propio del inquilino (W6) si está activo,
+        // o el host global de plataforma como respaldo (igual criterio que los enlaces del portal).
+        $host = $customer->organization_id !== null
+            ? TenantDomainHostResolver::activePortalHostForOrganization((string) $customer->organization_id)
+            : null;
+        $portalUrl = $host !== null ? 'https://'.$host : rtrim((string) config('hub.portal.url'), '/');
+
         try {
             $this->notifications->send([
                 'template_code' => 'checkout.purchase_confirmation',
@@ -121,6 +129,7 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                     'fecha' => optional($invoice->issue_date)->format('d/m/Y') ?? now()->format('d/m/Y'),
                     'detalle' => $detalle,
                     'total' => $money((int) $invoice->total_minor),
+                    'portal_url' => $portalUrl,
                 ],
             ]);
         } catch (\Throwable $exception) {

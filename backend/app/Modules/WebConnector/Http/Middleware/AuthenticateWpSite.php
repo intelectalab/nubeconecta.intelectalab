@@ -34,6 +34,7 @@ final class AuthenticateWpSite
         '#^/api/v1/public/wp/legal-documents/[a-z0-9]+([_-][a-z0-9]+)*$#',
         '#^/api/v1/public/wp/forms/[a-z0-9]+(-[a-z0-9]+)*$#',
         '#^/api/v1/public/wp/status$#',
+        '#^/api/v1/public/wp/checkout/addons$#',
         '#^/api/v1/public/wp/complaints/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
         '#^/api/v1/public/wp/privacy-requests/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
     ];
@@ -157,7 +158,9 @@ final class AuthenticateWpSite
     {
         if ($method === 'POST') {
             return preg_match('#^/api/v1/public/wp/(?:web-forms|forms)/[a-z0-9-]+/submissions$#', $path) === 1
-                || $path === '/api/v1/public/wp/complaints';
+                || $path === '/api/v1/public/wp/complaints'
+                || $path === '/api/v1/public/wp/checkout'
+                || $path === '/api/v1/public/wp/checkout/coupon';
         }
         if ($method !== 'GET') {
             return false;

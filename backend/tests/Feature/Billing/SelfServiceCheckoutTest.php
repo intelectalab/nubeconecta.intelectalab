@@ -97,6 +97,27 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
             ['x-signature' => "ts={$ts},v1={$sig}", 'x-request-id' => $rid]);
     }
 
+    /** La landing llama al checkout con la CLAVE PUBLICABLE (scope embed) desde el navegador. */
+    public function test_embed_key_can_start_checkout_from_the_browser(): void
+    {
+        $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
+        $embedSite = (string) Str::uuid();
+        DB::table('wp_sites')->insert(['id' => $embedSite, 'organization_id' => $org, 'brand_id' => $this->brand, 'name' => 'Landing', 'base_url' => 'https://landing.marca-a.test/', 'kind' => 'embed', 'status' => 'active', 'allowed_origins' => '{"https://www.marca-a.test"}']);
+        $embedKey = 'hubpk_'.Str::random(40);
+        DB::table('wp_site_tokens')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'wp_site_id' => $embedSite, 'name' => 'Widget', 'token_hash' => hash('sha256', $embedKey), 'token_last_four' => substr($embedKey, -4), 'scope' => 'embed', 'expires_at' => now()->addYear()]);
+
+        $this->flushHeaders();
+        $ok = $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(),
+            ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://www.marca-a.test']);
+        $ok->assertCreated()->assertJsonPath('data.redirect_url', fn ($u) => is_string($u) && $u !== '');
+
+        // Sin un origen permitido, la clave publicable no entra (límite de seguridad).
+        $this->flushHeaders();
+        $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(['email' => 'otro@cliente.test']),
+            ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://evil.test'])
+            ->assertStatus(403);
+    }
+
     public function test_checkout_creates_customer_invoice_and_mp_redirect(): void
     {
         Event::fake([InvoicePaid::class]);
