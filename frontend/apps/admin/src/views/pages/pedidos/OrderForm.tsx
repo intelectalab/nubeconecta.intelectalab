@@ -22,6 +22,23 @@ interface Line {
   domain?: string;
 }
 
+/**
+ * Trae TODOS los productos activos de la marca siguiendo el cursor, para que ningún
+ * plan quede fuera del selector por el límite de página. Tope de seguridad de 20
+ * páginas (2000 productos): más que eso pediría un buscador de planes, no un select.
+ */
+async function loadAllActiveProducts(brandId: string): Promise<Product[]> {
+  const out: Product[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await catalogApi.products.list({ filter: { is_active: true, brand_id: brandId }, size: 100, cursor });
+    out.push(...res.data);
+    if (!res.meta.has_more || !res.meta.next_cursor) break;
+    cursor = res.meta.next_cursor;
+  }
+  return out;
+}
+
 export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order }: { onClose: () => void; onSaved: (o: Order) => void; onConflict?: () => void; initialCustomer?: Customer; order?: Order }) {
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer ?? null);
   const [currency, setCurrency] = useState<Currency>(order?.currency ?? initialCustomer?.currency ?? 'PEN');
@@ -39,8 +56,7 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
 
   // Productos activos vendibles en la marca del cliente (incluye los de todas las marcas).
   const brandId = customer?.origin_brand_id ?? '';
-  const prods = useLoad(() => (brandId ? catalogApi.products.list({ filter: { is_active: true, brand_id: brandId }, size: 100 }).then((r) => r.data) : Promise.resolve([] as Product[])), [brandId]);
-  // TODO(catalog): más de 100 productos activos requerirían un buscador de planes paginado.
+  const prods = useLoad(() => (brandId ? loadAllActiveProducts(brandId) : Promise.resolve([] as Product[])), [brandId]);
 
   const plans = useMemo(() => {
     const out: { plan: Plan; product: Product }[] = [];
