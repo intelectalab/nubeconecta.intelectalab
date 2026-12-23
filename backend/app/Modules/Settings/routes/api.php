@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Settings\Http\Controllers\BrandingLogoController;
 use App\Modules\Settings\Http\Controllers\BusinessHourController;
 use App\Modules\Settings\Http\Controllers\HolidayController;
 use App\Modules\Settings\Http\Controllers\SettingChangeController;
@@ -20,6 +21,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('settings', [SettingController::class, 'index'])->middleware('permission:settings.setting.view')->name('settings.index');
     Route::get('settings/{key}', [SettingController::class, 'show'])->where('key', $key)->middleware('permission:settings.setting.view')->name('settings.show');
     Route::get('settings/{key}/resolve', [SettingController::class, 'resolve'])->where('key', $key)->middleware('permission:settings.setting.view')->name('settings.resolve');
+    Route::post('branding/logo', [BrandingLogoController::class, 'store'])->middleware('permission:settings.setting.update')->name('branding.logo.store');
+
     Route::put('settings/{key}', [SettingController::class, 'put'])->where('key', $key)->name('settings.put');
     Route::delete('settings/{key}', [SettingController::class, 'destroy'])->where('key', $key)->name('settings.destroy');
 

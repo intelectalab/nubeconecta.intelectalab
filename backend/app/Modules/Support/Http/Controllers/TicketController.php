@@ -85,7 +85,7 @@ final class TicketController
         ]]);
     }
 
-    public function show(string $id): TicketResource { return new TicketResource(Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'messages.authorUser:id,name', 'messages.authorContact:id,name', 'attachments'])->findOrFail($id)); }
+    public function show(string $id): TicketResource { return new TicketResource(Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name', 'messages.authorUser:id,name', 'messages.authorContact:id,name', 'attachments'])->findOrFail($id)); }
 
     public function store(Request $request): JsonResponse
     {

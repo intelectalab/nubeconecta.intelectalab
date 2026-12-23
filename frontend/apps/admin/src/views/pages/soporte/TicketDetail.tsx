@@ -126,6 +126,8 @@ export default function TicketDetail({ id }: { id: string }) {
             <div className="field">Prioridad<div>{PRIORITY[t.priority]}</div></div>
             <div className="field">Agente asignado<div>{t.assignee?.name ?? 'Sin asignar'}</div></div>
             <div className="field">Cliente<div>{t.customer ? <a className="rowlink" href={href('cliente', t.customer.id)}>{t.customer.name}</a> : 'Sin cliente asociado'}</div></div>
+            {t.tenant_account ? <div className="field">Inquilino<div><Chip kind="info">{t.tenant_account.provider_name}</Chip>{t.tenant_account.plan ? <span className="sub"> · {t.tenant_account.plan}</span> : null}</div></div> : null}
+            {t.opened_by ? <div className="field">Abierto por<div>{t.opened_by.name}{t.opened_by.email ? <span className="sub"> · {t.opened_by.email}</span> : null}</div></div> : null}
             {t.department || t.category ? <div className="field">Clasificación<div className="sub">{[t.department, t.category].filter(Boolean).join(' · ') || '—'}</div></div> : null}
           </div></section>
           <section className="card"><div className="card-h"><h2 className="sec">Tiempos de respuesta</h2>{t.sla_breached ? <Chip kind="danger">Incumplido</Chip> : null}</div><div className="card-b" style={{ display: 'grid', gap: 10 }}>

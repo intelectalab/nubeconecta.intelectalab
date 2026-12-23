@@ -91,6 +91,7 @@ export default function AccesoPortalView(_props: ViewProps) {
   const canEdit = can('settings.setting.update');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [detail, setDetail] = useState<SettingDetail | null>(null);
   const [value, setValue] = useState<Branding>(DEFAULT);
   const [error, setError] = useState('');
@@ -131,6 +132,20 @@ export default function AccesoPortalView(_props: ViewProps) {
       else toast('No se pudo guardar', errorText(e), 'err');
     } finally { setBusy(false); }
   };
+  const uploadLogo = async (file: File | undefined) => {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { toast('Formato no válido', 'Use una imagen PNG, JPG o WebP.', 'err'); return; }
+    if (file.size > 10 * 1024 * 1024) { toast('Imagen muy grande', 'El logo debe pesar menos de 10 MB.', 'err'); return; }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await hub.http.post<{ url: string }>('/admin/branding/logo', fd);
+      setValue((old) => ({ ...old, logo_url: res.url }));
+      toast('Logo subido', 'Recuerde pulsar «Guardar» para publicarlo en el login.');
+    } catch (e) { toast('No se pudo subir el logo', errorText(e), 'err'); }
+    finally { setUploading(false); }
+  };
   const change = (key: keyof Branding, next: string) => setValue((old) => ({ ...old, [key]: next }));
   const curBase = value.colors.bg_from ?? COLOR_DEFAULTS.bg_from;
   const curAccent = value.colors.accent ?? COLOR_DEFAULTS.accent;
@@ -144,7 +159,17 @@ export default function AccesoPortalView(_props: ViewProps) {
       <section className="card"><div className="card-b"><div className="form-grid">
         <div className="field full"><b>Marca</b><p className="sub" style={{ margin: 0 }}>Se muestra en la esquina superior del login. En el nombre, la segunda palabra (o la segunda parte, p. ej. «Nube|Conecta») se resalta con el color de acento.</p></div>
         <label className="field">Nombre de marca<input className="input" maxLength={80} value={value.brand_name} disabled={!canEdit || busy} onChange={(e) => change('brand_name', e.target.value)} /></label>
-        <label className="field">URL del logo (opcional)<input className="input" type="url" maxLength={2048} placeholder="https://…" value={value.logo_url ?? ''} disabled={!canEdit || busy} onChange={(e) => setValue((old) => ({ ...old, logo_url: e.target.value || null }))} /></label>
+        <div className="field">Logo (opcional)
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+            {value.logo_url ? <img src={value.logo_url} alt="Logo actual" style={{ height: 36, maxWidth: 160, objectFit: 'contain', background: 'rgba(255,255,255,.06)', borderRadius: 6, padding: '2px 6px' }} /> : <span className="sub">Aún sin imagen.</span>}
+            <label className="btn sm" style={{ cursor: canEdit && !busy && !uploading ? 'pointer' : 'default', margin: 0 }}>
+              <Icon name="upload" />{uploading ? 'Subiendo…' : value.logo_url ? 'Cambiar imagen' : 'Subir imagen'}
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden disabled={!canEdit || busy || uploading} onChange={(e) => { void uploadLogo(e.target.files?.[0]); e.currentTarget.value = ''; }} />
+            </label>
+            {value.logo_url ? <button type="button" className="btn sm" disabled={!canEdit || busy || uploading} onClick={() => setValue((old) => ({ ...old, logo_url: null }))}>Quitar</button> : null}
+          </div>
+          <small className="sub">PNG, JPG o WebP, hasta 10 MB. Se sube al elegir el archivo; publícalo con «Guardar».</small>
+        </div>
         <div className="field full" style={{ marginTop: 8 }}><b>Mensaje de bienvenida</b><p className="sub" style={{ margin: 0 }}>Texto principal que ve el cliente antes de iniciar sesión.</p></div>
         <label className="field full">Título principal<input className="input" maxLength={180} value={value.hero_title} disabled={!canEdit || busy} onChange={(e) => change('hero_title', e.target.value)} /><CharCount value={value.hero_title} max={180} /></label>
         <label className="field full">Subtítulo<textarea className="input" rows={3} maxLength={600} value={value.hero_subtitle} disabled={!canEdit || busy} onChange={(e) => change('hero_subtitle', e.target.value)} /><CharCount value={value.hero_subtitle} max={600} /></label>
