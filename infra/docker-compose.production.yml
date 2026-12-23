@@ -108,6 +108,9 @@ services:
       FILES_DISK: ${FILES_DISK:-local}
       HUB_BILLING_PROOFS_DISK: ${HUB_BILLING_PROOFS_DISK:-local}
       HUB_PRIVACY_EXPORTS_DISK: ${HUB_PRIVACY_EXPORTS_DISK:-local}
+      # Logo del branding del portal: 'public' (volumen local) por defecto; 's3' usa el bucket
+      # (Backblaze B2, privado) con las credenciales AWS_* de abajo. Lo sirve igual la app.
+      BRANDING_DISK: ${BRANDING_DISK:-public}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
