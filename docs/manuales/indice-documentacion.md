@@ -28,6 +28,11 @@
 | 2026-12-11 | Despliegue — release 2026.12.11-1 (hotfix frontend) | Despliegue | `.claude/despliegue-2026.12.11-1.md` |
 | 2026-12-11 | Plan — Landing/web comercial en Blade | Plan | `.claude/plan-landing-blade-2026-12-11.md` |
 | 2026-12-11 | **Manuales (usuario, sistema, administrador, programadores, biblioteca de datos)** | Manual | `docs/manuales/*.md` |
+| 2026-12-21 | Guía de inicio rápido (Quick Start) | Manual | `docs/manuales/guia-de-inicio-rapido.md` |
+| 2026-12-21 | Preguntas frecuentes y solución de errores (FAQ) | Manual | `docs/manuales/preguntas-frecuentes.md` |
+| 2026-12-21 | Arquitectura del sistema (diagrama de contenedores) | Técnica | `docs/arquitectura.md` |
+| 2026-12-21 | Manual de instalación y despliegue en producción | Operaciones | `docs/despliegue-produccion.md` |
+| 2026-12-21 | Plan de respaldo y recuperación | Operaciones | `docs/respaldo-y-recuperacion.md` |
 
 ---
 
@@ -64,7 +69,15 @@ Consolidados a partir del KB del sistema y del código:
 - `manual-de-administrador.md` — configuración, roles/superadmin y procedimientos internos (para administradores).
 - `manual-para-programadores.md` — arquitectura, convenciones y flujo de trabajo (para desarrolladores).
 - `biblioteca-de-datos.md` — catálogo de las 206 tablas por módulo (para desarrolladores/analistas).
+- `guia-de-inicio-rapido.md` *(2026-12-21)* — primeros pasos del día uno (login, 2FA, cambio de clave), interno y cliente.
+- `preguntas-frecuentes.md` *(2026-12-21)* — FAQ y solución de errores comunes.
 - `indice-documentacion.md` — este índice.
+
+### `docs/` — arquitectura y operaciones (2026-12-21)
+
+- `arquitectura.md` — diagrama de contenedores y cómo se conectan frontend, backend, BD y servicios externos.
+- `despliegue-produccion.md` — instalación inicial en el VPS y procedimiento de cada release.
+- `respaldo-y-recuperacion.md` — qué se respalda, dónde, cada cuánto y cómo restaurar.
 
 ### `.claude/` — runbooks, planes, auditorías e informes
 
