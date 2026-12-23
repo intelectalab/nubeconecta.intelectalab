@@ -46,6 +46,10 @@ import {
   type PortalComplaintStatus,
   type PortalComplaintType,
   type PortalComplaintCurrency,
+  type PortalPrivacyRequest,
+  type PortalPrivacyRequestInput,
+  type PrivacyRequestType,
+  type PrivacyRequestStatus,
   type PortalKbArticle,
   type PortalDomain,
   type PortalSession,
@@ -1808,13 +1812,16 @@ const TICKET_PRIORITY_LABELS: Record<PortalTicketPriority, string> = { critical:
 const TicketStatusChip = ({ status }: { status: PortalTicketStatus }) => <Chip tone={TICKET_STATUS_TONE[status]}>{TICKET_STATUS_LABELS[status]}</Chip>;
 
 function SupportPage({ openTicket }: { openTicket: (id: string) => void }) {
-  const [section, setSection] = useState<'tickets' | 'complaints'>('tickets');
+  const [section, setSection] = useState<'tickets' | 'complaints' | 'privacy'>('tickets');
   const [complaintId, setComplaintId] = useState<string | null>(null);
+  const [privacyId, setPrivacyId] = useState<string | null>(null);
   return <div style={{ display: 'grid', gap: 20 }}>
-    <Seg label="Sección de soporte" value={section} onChange={(v) => { setSection(v); setComplaintId(null); }} options={[{ id: 'tickets', label: 'Tickets' }, { id: 'complaints', label: 'Reclamos' }]} />
-    {section === 'tickets' ? <SupportTickets openTicket={openTicket} /> : complaintId
-      ? <PortalComplaintPage id={complaintId} back={() => setComplaintId(null)} />
-      : <PortalComplaintsPage openComplaint={setComplaintId} />}
+    <Seg label="Sección de soporte" value={section} onChange={(v) => { setSection(v); setComplaintId(null); setPrivacyId(null); }} options={[{ id: 'tickets', label: 'Tickets' }, { id: 'complaints', label: 'Reclamos' }, { id: 'privacy', label: 'Datos personales' }]} />
+    {section === 'tickets' ? <SupportTickets openTicket={openTicket} />
+      : section === 'privacy' ? (privacyId ? <PortalPrivacyPage id={privacyId} back={() => setPrivacyId(null)} /> : <PortalPrivacyListPage openRequest={setPrivacyId} />)
+      : complaintId
+        ? <PortalComplaintPage id={complaintId} back={() => setComplaintId(null)} />
+        : <PortalComplaintsPage openComplaint={setComplaintId} />}
   </div>;
 }
 
@@ -1950,6 +1957,79 @@ const COMPLAINT_TYPE_LABELS: Record<PortalComplaintType, string> = { claim: 'Rec
 const COMPLAINT_STATUS_LABELS: Record<PortalComplaintStatus, string> = { received: 'Recibido', in_progress: 'En atención', answered: 'Respondido', closed: 'Cerrado' };
 const COMPLAINT_STATUS_TONES: Record<PortalComplaintStatus, Tone> = { received: 'info', in_progress: 'warn', answered: 'ok', closed: '' };
 const COMPLAINT_STATUS_CHIP = ({ status }: { status: PortalComplaintStatus }) => <Chip tone={COMPLAINT_STATUS_TONES[status]}>{COMPLAINT_STATUS_LABELS[status]}</Chip>;
+
+// Solicitudes ARCO (datos personales, Ley 29733).
+const PRIVACY_TYPE_LABELS: Record<PrivacyRequestType, string> = { access: 'Acceso', rectification: 'Rectificación', cancellation: 'Cancelación', opposition: 'Oposición' };
+const PRIVACY_TYPE_HELP: Record<PrivacyRequestType, string> = {
+  access: 'Obtener copia de los datos personales que tratamos sobre usted.',
+  rectification: 'Corregir datos personales inexactos o incompletos.',
+  cancellation: 'Solicitar la supresión de sus datos personales.',
+  opposition: 'Oponerse al tratamiento de sus datos personales.',
+};
+const PRIVACY_STATUS_LABELS: Record<PrivacyRequestStatus, string> = { received: 'Recibida', in_progress: 'En trámite', answered: 'Respondida', rejected: 'Rechazada' };
+const PRIVACY_STATUS_TONES: Record<PrivacyRequestStatus, Tone> = { received: 'info', in_progress: 'warn', answered: 'ok', rejected: 'danger' };
+const PrivacyStatusChip = ({ status }: { status: PrivacyRequestStatus }) => <Chip tone={PRIVACY_STATUS_TONES[status]}>{PRIVACY_STATUS_LABELS[status]}</Chip>;
+
+function PortalPrivacyListPage({ openRequest }: { openRequest: (id: string) => void }) {
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [type, setType] = useState<PrivacyRequestType>('access');
+  const [detail, setDetail] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const res = useLoad(() => hub.support.portalPrivacyRequests.list({ size: 25, cursor }), [cursor]);
+  const rows = res.data?.data ?? [];
+  const meta = res.data?.meta;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg(null); setErrors({});
+    if (!detail.trim()) { setErrors({ detail: 'Describa su solicitud.' }); setMsg('Revise los campos indicados.'); setBusy(false); return; }
+    const input: PortalPrivacyRequestInput = { request_type: type, detail: detail.trim() };
+    try {
+      const request = await hub.support.portalPrivacyRequests.create(input);
+      setCreating(false); setDetail(''); openRequest(request.id);
+    } catch (err) {
+      if (isProblem(err) && err.status === 422) setMsg('No se pudo registrar. Complete en Perfil los datos de su cuenta (razón social, documento, correo) que falten.');
+      else if (isProblem(err) && err.status === 409) { setMsg('El registro cambió. Recargamos la lista.'); res.reload(); }
+      else setMsg(errorText(err));
+      if (isProblem(err)) setErrors(Object.fromEntries(Object.entries(err.errors).map(([k, v]) => [k, v[0] ?? ''])));
+    } finally { setBusy(false); }
+  };
+  return <div style={{ display: 'grid', gap: 20 }}>
+    <PageHead title="Datos personales (ARCO)" lead="Ejerza sus derechos sobre sus datos personales (Ley N.° 29733): acceso, rectificación, cancelación u oposición." actions={<button type="button" className="btn primary" onClick={() => { setCreating((v) => !v); setMsg(null); }}><Icon name="plus" className="sm" /> {creating ? 'Cancelar' : 'Nueva solicitud'}</button>} />
+    {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+    {msg ? <Alert tone="warn" role="alert" title={msg} /> : null}
+    {creating ? <Card title="Nueva solicitud de datos personales" icon="file"><form className="card-b" onSubmit={(e) => void submit(e)} noValidate>
+      <Note tone="warn">Su identidad y datos de contacto se toman de su cuenta. Atenderemos su solicitud dentro del plazo legal y podríamos verificar su identidad antes de responder.</Note>
+      <FormGrid>
+        <Field label="Tipo de solicitud *" error={errors.request_type}><select className="input" value={type} onChange={(e) => setType(e.target.value as PrivacyRequestType)}>{(Object.keys(PRIVACY_TYPE_LABELS) as PrivacyRequestType[]).map((v) => <option key={v} value={v}>{PRIVACY_TYPE_LABELS[v]}</option>)}</select></Field>
+      </FormGrid>
+      <p className="sub" style={{ margin: '0 0 8px' }}>{PRIVACY_TYPE_HELP[type]}</p>
+      <Field label="Detalle de su solicitud *" error={errors.detail}><textarea className="input" rows={5} maxLength={5000} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Indique con claridad qué desea y, si corresponde, sobre qué datos." /></Field>
+      <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</button>
+    </form></Card> : null}
+    <Card title="Mis solicitudes" icon="file">
+      {res.loading && !res.data ? <Loading inCard /> : !rows.length ? <Empty icon="file">Aún no tiene solicitudes de datos personales.</Empty> : <Table cols={[{ label: 'Código' }, { label: 'Tipo' }, { label: 'Estado' }, { label: 'Recibida' }, { label: 'Vence' }, { label: 'Acción', right: true }]}>
+        {rows.map((r) => <tr key={r.id}><td className="mono nw">{r.code}</td><td>{PRIVACY_TYPE_LABELS[r.request_type]}</td><td><PrivacyStatusChip status={r.status} /></td><td className="nw">{fDay(r.received_at)}</td><td className="nw">{fDate(r.due_at)}</td><td className="r nw"><button type="button" className="btn sm" onClick={() => openRequest(r.id)}>Ver detalle →</button></td></tr>)}
+      </Table>}
+      <Pager loading={res.loading} prev={meta?.prev_cursor} next={meta?.next_cursor} onPrev={() => setCursor(meta?.prev_cursor ?? null)} onNext={() => setCursor(meta?.next_cursor ?? null)} />
+    </Card>
+  </div>;
+}
+
+function PortalPrivacyPage({ id, back }: { id: string; back: () => void }) {
+  const res = useLoad(() => hub.support.portalPrivacyRequests.get(id), [id]);
+  const request: PortalPrivacyRequest | null = res.data;
+  return <div style={{ display: 'grid', gap: 20 }}>
+    <PageHead back={{ label: 'Volver a datos personales', onClick: back }} title={request?.code ?? 'Solicitud'} lead={request ? `Registrada el ${fDay(request.received_at)}` : undefined} actions={request ? <PrivacyStatusChip status={request.status} /> : undefined} />
+    {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
+    {res.loading && !request ? <Loading /> : null}
+    {request ? <>
+      <Card title="Detalle de la solicitud" icon="file"><CardBody><Kv rows={[["Código", request.code], ["Tipo", PRIVACY_TYPE_LABELS[request.request_type]], ["Estado", PRIVACY_STATUS_LABELS[request.status]], ["Recibida", fDay(request.received_at)], ["Fecha límite de respuesta", fDate(request.due_at)], ["Identidad verificada", request.identity_verified ? 'Sí' : 'Pendiente'], ["Lo solicitado", request.detail]]} /></CardBody></Card>
+      {request.response_summary ? <Card title="Respuesta" icon="msg"><CardBody><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{request.response_summary}</p>{request.answered_at ? <p className="sub" style={{ marginBottom: 0 }}>Respondida el {fDay(request.answered_at)}.</p> : null}</CardBody></Card> : <Alert tone="info" title="En trámite" text="Su solicitud fue recibida y será atendida dentro del plazo legal." />}
+    </> : null}
+  </div>;
+}
 
 function PortalComplaintsPage({ openComplaint }: { openComplaint: (id: string) => void }) {
   const [cursor, setCursor] = useState<string | null>(null);

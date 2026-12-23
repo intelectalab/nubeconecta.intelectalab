@@ -1,6 +1,6 @@
 {
   "generated_from": "api/openapi.yaml",
-  "count": 688,
+  "count": 696,
   "permissions": [
     {
       "code": "tenancy.tenant.view",
@@ -4741,6 +4741,26 @@
       "description": "Ver los reclamos y quejas del cliente en el portal",
       "scope": "customer",
       "operations": 3
+    },
+    {
+      "code": "portal.privacy_request.create",
+      "module_key": "portal",
+      "module": "PRT",
+      "entity": "privacy_request",
+      "action": "create",
+      "description": "Registrar solicitudes ARCO (datos personales, Ley 29733) desde el portal",
+      "scope": "customer",
+      "operations": 1
+    },
+    {
+      "code": "portal.privacy_request.view",
+      "module_key": "portal",
+      "module": "PRT",
+      "entity": "privacy_request",
+      "action": "view",
+      "description": "Ver las solicitudes de datos personales del cliente en el portal",
+      "scope": "customer",
+      "operations": 2
     },
     {
       "code": "portal.ticket.create",
