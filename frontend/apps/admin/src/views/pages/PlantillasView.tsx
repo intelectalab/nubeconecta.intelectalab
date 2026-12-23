@@ -11,6 +11,8 @@ import { hub } from '../../auth/client';
 import { errorText, fDateTime, useCan, useLoad } from './clientes/shared';
 
 const PAGE_SIZE = 25;
+// Estado del envío de prueba en español (enum de notification_deliveries).
+const DELIVERY_STATUS_LABEL: Record<string, string> = { queued: 'En cola', sent: 'Enviado', delivered: 'Entregado', opened: 'Abierto', bounced: 'Rebotado', failed: 'Falló', complained: 'Marcado como spam' };
 const CATEGORY_OPTIONS: [string, string][] = [
   ['notice', 'Aviso'], ['canned_reply', 'Respuesta predefinida'], ['complaint_response', 'Respuesta a reclamo'], ['form_confirmation', 'Confirmación de formulario'],
 ];
@@ -140,7 +142,7 @@ function TestButton({ template }: { template: NotificationTemplate }) {
     e.preventDefault(); setBusy(true); setMessage('');
     try {
       const delivery = await hub.notifications.test({ template_code: template.code, to: to.trim() });
-      toast('Prueba solicitada', `${template.code} · ${delivery.status}`); setOpen(false); setTo('');
+      toast('Prueba solicitada', `${template.code} · ${DELIVERY_STATUS_LABEL[delivery.status] ?? delivery.status}`); setOpen(false); setTo('');
     } catch (e) { setMessage(errorText(e)); }
     finally { setBusy(false); }
   }

@@ -1,0 +1,326 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hub_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE to the existing Hub DB}
+      POSTGRES_USER: ${DB_OWNER_USERNAME:?Set DB_OWNER_USERNAME to the existing Postgres volume owner}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+    secrets: [db_owner_password]
+    ports: !override []
+    volumes:
+      - postgres_recovery_data:/var/lib/postgresql/data
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: hub-redis:${HUB_RELEASE:-prod-local}
+    container_name: hub_redis
+    build:
+      context: ..
+      dockerfile: infra/docker/redis.Dockerfile
+    restart: unless-stopped
+    ports: !override []
+    entrypoint: ["/usr/local/bin/hub-redis-entrypoint", "/run/secrets/redis_password"]
+    command: []
+    volumes: !override []
+    secrets: [redis_password]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$(cat /run/secrets/redis_password)\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app: &php-service
+    image: hub-php:${HUB_RELEASE:-prod-local}
+    container_name: hub_app
+    build:
+      context: ..
+      dockerfile: infra/docker/php/Dockerfile
+      target: runtime
+      args:
+        INSTALL_PHPREDIS: "0"
+    restart: unless-stopped
+    environment: &php-env
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Errores a stderr → visibles en `docker logs` (ProblemRenderer no deja rastro
+      # propio; solo los 5xx se reportan, ver ProblemException::report()).
+      LOG_CHANNEL: stderr
+      APP_URL: ${HUB_API_URL:?Set HUB_API_URL}
+      APP_KEY_FILE: /run/secrets/laravel_app_key
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE}
+      DB_OWNER_USERNAME: ${DB_OWNER_USERNAME:?Set DB_OWNER_USERNAME}
+      DB_OWNER_PASSWORD_FILE: /run/secrets/db_owner_password
+      DB_USERNAME: ${HUB_DB_APP_USERNAME:-hub_app_login}
+      DB_PASSWORD_FILE: /run/secrets/db_app_password
+      HUB_DB_APP_USERNAME: ${HUB_DB_APP_USERNAME:-hub_app_login}
+      HUB_DB_APP_PASSWORD_FILE: /run/secrets/db_app_password
+      REDIS_CLIENT: predis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      QUEUE_CONNECTION: redis
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      HUB_SCHEMA_PATH: /var/www/database/schema.sql
+      HUB_VAULT_KEY_FILE: /run/secrets/hub_vault_key
+      # Correo saliente (invitación al portal y restablecimiento de contraseña): SMTP del proveedor.
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:?Set MAIL_USERNAME}
+      MAIL_PASSWORD_FILE: /run/secrets/mail_password
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Set MAIL_FROM_ADDRESS}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-NubeConecta}
+      # Redirección global de correo (modo pruebas): si tiene valor, TODOS los correos van solo a esa dirección.
+      MAIL_ALWAYS_TO: ${MAIL_ALWAYS_TO:-}
+      # Buzón de la empresa: recibe por correo las entradas de clientes (quejas y tickets). Vacío = no se envían.
+      HUB_COMPANY_INBOX: ${HUB_COMPANY_INBOX:-}
+      HUB_PORTAL_URL: ${HUB_PORTAL_URL:?Set HUB_PORTAL_URL}
+      # Mercado Pago (pasarela de tarjeta): las llaves solo viven en el entorno, nunca en logs ni auditoría.
+      HUB_CARD_GATEWAY_DRIVER: ${HUB_CARD_GATEWAY_DRIVER:-mercadopago}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      MP_SANDBOX: ${MP_SANDBOX:-true}
+      MP_CURRENCIES: ${MP_CURRENCIES:-PEN}
+      MP_STATEMENT_DESCRIPTOR: ${MP_STATEMENT_DESCRIPTOR:-}
+      MP_NOTIFICATION_URL: ${MP_NOTIFICATION_URL:-}
+      SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:?Set SANCTUM_STATEFUL_DOMAINS}
+      SESSION_SECURE_COOKIE: "true"
+      # Almacenamiento de archivos. Por defecto 'local' = volumen laravel_storage (un solo
+      # host, no cubierto por el respaldo). Para respaldos off-site / multi-host, poner los
+      # discos en 's3' y las credenciales AWS_* (compatible con cualquier S3: fijar AWS_ENDPOINT
+      # y AWS_USE_PATH_STYLE_ENDPOINT=true). Requiere league/flysystem-aws-s3-v3 (ya en composer).
+      FILESYSTEM_DISK: ${FILESYSTEM_DISK:-local}
+      FILES_DISK: ${FILES_DISK:-local}
+      HUB_BILLING_PROOFS_DISK: ${HUB_BILLING_PROOFS_DISK:-local}
+      HUB_PRIVACY_EXPORTS_DISK: ${HUB_PRIVACY_EXPORTS_DISK:-local}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+      AWS_BUCKET: ${AWS_BUCKET:-}
+      AWS_ENDPOINT: ${AWS_ENDPOINT:-}
+      AWS_URL: ${AWS_URL:-}
+      AWS_USE_PATH_STYLE_ENDPOINT: ${AWS_USE_PATH_STYLE_ENDPOINT:-false}
+      # Aprovisionamiento en vivo. Por defecto 'manual' (sin tocar proveedores externos).
+      # VPS Contabo: poner HUB_VPS_PROVISIONER=contabo + las 4 credenciales + el plan
+      # (VpsPlanSpec.provider_plan_ref) en el catálogo. OJO: cada activación es compra real.
+      HUB_VPS_PROVISIONER: ${HUB_VPS_PROVISIONER:-manual}
+      CONTABO_CLIENT_ID: ${CONTABO_CLIENT_ID:-}
+      CONTABO_CLIENT_SECRET: ${CONTABO_CLIENT_SECRET:-}
+      CONTABO_API_USER: ${CONTABO_API_USER:-}
+      CONTABO_API_PASSWORD: ${CONTABO_API_PASSWORD:-}
+      CONTABO_DEFAULT_REGION: ${CONTABO_DEFAULT_REGION:-EU}
+      CONTABO_DEFAULT_IMAGE: ${CONTABO_DEFAULT_IMAGE:-}
+      CONTABO_DEFAULT_USER: ${CONTABO_DEFAULT_USER:-root}
+      # Hosting WHM/cPanel: poner HUB_HOSTING_PROVISIONER=whm + host/usuario/token +
+      # el paquete (HostingPackageSpec.whm_package) en el catálogo. Cuentas en tus servidores.
+      HUB_HOSTING_PROVISIONER: ${HUB_HOSTING_PROVISIONER:-manual}
+      WHM_HOST: ${WHM_HOST:-}
+      WHM_USERNAME: ${WHM_USERNAME:-}
+      WHM_API_TOKEN: ${WHM_API_TOKEN:-}
+      # Registradores de dominios (Namecheap/NameSilo): en producción usar el entorno
+      # real (sandbox=false). Las credenciales por cuenta viven en la Bóveda, no aquí.
+      NAMECHEAP_SANDBOX: ${NAMECHEAP_SANDBOX:-true}
+      NAMESILO_SANDBOX: ${NAMESILO_SANDBOX:-true}
+      # Nameservers del hosting por defecto para "Apuntar DNS1/DNS2" (nombres de servidor, no secretos).
+      REGISTRAR_DEFAULT_NS1: ${REGISTRAR_DEFAULT_NS1:-}
+      REGISTRAR_DEFAULT_NS2: ${REGISTRAR_DEFAULT_NS2:-}
+      # Multitenancy: dominio base para subdominios por inquilino (<sub>.<base>).
+      # Vacío = resolución por host desactivada. Requiere DNS wildcard + Caddy on-demand.
+      HUB_TENANT_BASE_DOMAIN: ${HUB_TENANT_BASE_DOMAIN:-}
+    secrets: &php-secrets
+      - laravel_app_key
+      - db_owner_password
+      - db_app_password
+      - redis_password
+      - hub_vault_key
+      - mail_password
+    volumes: !override
+      - laravel_storage:/var/www/html/storage
+    expose: ["9000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *php-service
+    container_name: hub_worker
+    command: ["php", "artisan", "horizon"]
+    environment: *php-env
+    secrets: *php-secrets
+    volumes: !override
+      - laravel_storage:/var/www/html/storage
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *php-service
+    container_name: hub_scheduler
+    command: ["php", "artisan", "schedule:work"]
+    environment: *php-env
+    secrets: *php-secrets
+    volumes: !override
+      - laravel_storage:/var/www/html/storage
+    healthcheck:
+      disable: true
+
+  web:
+    image: hub-nginx:${HUB_RELEASE:-prod-local}
+    container_name: hub_web
+    build:
+      context: ..
+      dockerfile: infra/docker/nginx/Dockerfile
+    restart: unless-stopped
+    ports: !override []
+    expose: ["80"]
+    volumes: !override []
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  wordpress_db:
+    image: mariadb:10.11
+    container_name: hub_wp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${WP_DB_NAME:?Set WP_DB_NAME}
+      MYSQL_USER: ${WP_DB_USER:?Set WP_DB_USER}
+      MYSQL_PASSWORD_FILE: /run/secrets/wp_db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/wp_db_root_password
+    secrets: [wp_db_password, wp_db_root_password]
+    volumes: !override
+      - wordpress_db_recovery_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  wordpress-plugin-init:
+    image: hub-wordpress:${HUB_RELEASE:-prod-local}
+    container_name: hub_wordpress_plugin_init
+    build:
+      context: ..
+      dockerfile: infra/docker/wordpress.Dockerfile
+      args:
+        INSTALL_HUB_CONNECTOR: "1"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'if [ ! -f /plugin/.hub-plugin-version ] || [ "$$(cat /plugin/.hub-plugin-version)" != "$${HUB_RELEASE:-prod-local}" ]; then find /plugin -mindepth 1 -maxdepth 1 -exec rm -rf {} +; cp -a /usr/src/wordpress/wp-content/plugins/hub-connector/. /plugin/; echo "$${HUB_RELEASE:-prod-local}" > /plugin/.hub-plugin-version; fi'
+    restart: "no"
+    environment:
+      HUB_RELEASE: ${HUB_RELEASE:-prod-local}
+    volumes:
+      - wordpress_connector_plugin:/plugin
+
+  wordpress:
+    image: hub-wordpress:${HUB_RELEASE:-prod-local}
+    container_name: hub_wordpress
+    build:
+      context: ..
+      dockerfile: infra/docker/wordpress.Dockerfile
+      args:
+        INSTALL_HUB_CONNECTOR: "1"
+    restart: unless-stopped
+    environment:
+      WORDPRESS_DB_HOST: wordpress_db:3306
+      WORDPRESS_DB_USER: ${WP_DB_USER:?Set WP_DB_USER}
+      WORDPRESS_DB_PASSWORD_FILE: /run/secrets/wp_db_password
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:?Set WP_DB_NAME}
+      WORDPRESS_CONFIG_EXTRA: "define( 'WP_ENVIRONMENT_TYPE', 'production' ); define( 'FS_METHOD', 'direct' );"
+      HUB_PORTAL_URL: ${HUB_PORTAL_URL:?Set HUB_PORTAL_URL}   # botón «Portal del cliente» de la web
+    secrets: [wp_db_password]
+    ports: !override []
+    expose: ["80"]
+    volumes: !override
+      - wordpress_data:/var/www/html
+      - wordpress_uploads:/var/www/html/wp-content/uploads
+      - wordpress_connector_plugin:/var/www/html/wp-content/plugins/hub-connector:ro
+    depends_on:
+      wordpress_db:
+        condition: service_healthy
+      wordpress-plugin-init:
+        condition: service_completed_successfully
+
+  proxy:
+    image: ${HUB_PROXY_IMAGE:-caddy:2-alpine}
+    container_name: hub_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN:?Set HUB_DOMAIN}
+      WP_DOMAIN: ${WP_DOMAIN:?Set WP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
+    networks:
+      - hub_net
+
+volumes:
+  laravel_storage:
+  wordpress_uploads:
+  wordpress_data:
+  wordpress_connector_plugin:
+  wordpress_db_recovery_data:
+    name: infra_wp_db_data_recovery
+  postgres_recovery_data:
+    name: infra_postgres_data_recovery
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  db_owner_password:
+    file: ${SECRETS_DIR:-./secrets}/db_owner_password.txt
+  db_app_password:
+    file: ${SECRETS_DIR:-./secrets}/db_app_password.txt
+  wp_db_password:
+    file: ${SECRETS_DIR:-./secrets}/wp_db_password.txt
+  wp_db_root_password:
+    file: ${SECRETS_DIR:-./secrets}/wp_db_root_password.txt
+  redis_password:
+    file: ${SECRETS_DIR:-./secrets}/redis_password.txt
+  laravel_app_key:
+    file: ${SECRETS_DIR:-./secrets}/laravel_app_key.txt
+  hub_vault_key:
+    file: ${SECRETS_DIR:-./secrets}/hub_vault_key.txt
+  mail_password:
+    file: ${SECRETS_DIR:-./secrets}/mail_password.txt

@@ -1,0 +1,30 @@
+{
+  email {$ACME_EMAIL}
+}
+
+# Sistema (admin / portal / API)
+{$HUB_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy web:80
+}
+
+# Apex -> redirige a www (comercial canónica en www)
+nubeconecta.com {
+  # El portal del cliente vive en el sistema; /portal aquí redirige al panel.
+  @portal path /portal /portal/*
+  route {
+    redir @portal https://{$HUB_DOMAIN}/portal/ permanent
+    redir https://www.nubeconecta.com{uri} permanent
+  }
+}
+
+# Web comercial (WordPress)
+{$WP_DOMAIN} {
+  encode zstd gzip
+  # El portal del cliente no está en WordPress; redirige al panel del sistema.
+  @portal path /portal /portal/*
+  route {
+    redir @portal https://{$HUB_DOMAIN}/portal/ permanent
+    reverse_proxy wordpress:80
+  }
+}
