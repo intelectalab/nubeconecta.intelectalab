@@ -1,10 +1,11 @@
 /**
- * P-CAT-01 · Catálogo contra la API real (franja MVP): productos por categoría,
- * alta/edición de producto y de plan con precios PEN/USD, activar/desactivar.
+ * P-CAT-01 · Catálogo contra la API real: productos por categoría, alta/edición de
+ * producto y de plan con precios PEN/USD, activar/desactivar, complementos (addons),
+ * paquetes (bundle), fichas técnicas de hosting y VPS (en el editor de producto/plan)
+ * y precios de dominios por extensión (pestaña Dominios).
  *
- * TODO(catalog): fichas técnicas (hosting/VPS), complementos, paquetes, precios de
- * dominios por extensión, fichas por marca y vista previa de shortcode siguen solo
- * en el modo demo (VITE_DEMO=1).
+ * Pendiente (no bloquea la venta): fichas de producto por marca y vista previa del
+ * shortcode del catálogo (esta última va con el módulo WebConnector / «Tu web»).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { currentPrice, cycleLabel, isProblem, type Plan, type Product } from '@hub/api';

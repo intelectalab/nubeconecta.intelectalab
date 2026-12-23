@@ -119,8 +119,8 @@ function ProjectDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const cur = quote.currency;
   const canEdit = can('sales.quote.update');
   const clauseGroups = KINDS.map((k) => [k, (version?.clauses ?? []).filter((c) => c.kind === k)] as const).filter(([, list]) => list.length);
-  // El backend aún no expone el id del proyecto creado al aceptar; si algún día llega en la propuesta, se usa para listar los hitos.
-  const workProjectId = (quote as ProjectQuote & { work_project_id?: string | null }).work_project_id ?? null;
+  // Id del proyecto de Work creado al aceptar (lo resuelve el backend en el detalle); habilita el panel de hitos.
+  const workProjectId = quote.work_project_id ?? null;
   return <>
     <PageHead crumbs={[['Comercial', 'proyectos'], ['Proyectos a medida', 'proyectos'], [quote.number]]} title={version?.project_name ?? quote.number} sub={`${quote.number} · ${party} · ${quote.brand?.name ?? ''} · v${quote.current_version} · válida hasta ${fDate(quote.valid_until)}`}
       actions={<><Chip kind={QUOTE_CHIP[quote.status]}>{QUOTE_STATUS_LABELS[quote.status]}</Chip>

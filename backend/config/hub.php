@@ -134,6 +134,15 @@ return [
         ],
     ],
 
+    // Logo del branding del portal. Disco donde se guarda la imagen subida en
+    // «Acceso del portal». En desarrollo y por defecto es `public` (volumen de la
+    // app, servido por la ruta pública de la app). En producción se pone `s3`
+    // (Backblaze B2, bucket privado) con BRANDING_DISK=s3: la imagen se guarda en
+    // el bucket y la sigue sirviendo la app (que la baja de B2 con las llaves).
+    'branding' => [
+        'disk' => env('BRANDING_DISK', 'public'),
+    ],
+
     // Claves que nunca se guardan en before/after de la auditoría.
     'audit' => [
         'redact' => ['password', 'password_confirmation', 'current_password', 'new_password', 'password_hash', 'session_token_hash', 'preview_token', 'mfa_secret', 'token', 'code_hash', 'secret', 'recovery_codes'],

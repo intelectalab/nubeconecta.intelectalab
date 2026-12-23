@@ -97,6 +97,27 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
             ['x-signature' => "ts={$ts},v1={$sig}", 'x-request-id' => $rid]);
     }
 
+    /** La landing llama al checkout con la CLAVE PUBLICABLE (scope embed) desde el navegador. */
+    public function test_embed_key_can_start_checkout_from_the_browser(): void
+    {
+        $org = DB::table('brands')->where('id', $this->brand)->value('organization_id');
+        $embedSite = (string) Str::uuid();
+        DB::table('wp_sites')->insert(['id' => $embedSite, 'organization_id' => $org, 'brand_id' => $this->brand, 'name' => 'Landing', 'base_url' => 'https://landing.marca-a.test/', 'kind' => 'embed', 'status' => 'active', 'allowed_origins' => '{"https://www.marca-a.test"}']);
+        $embedKey = 'hubpk_'.Str::random(40);
+        DB::table('wp_site_tokens')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'wp_site_id' => $embedSite, 'name' => 'Widget', 'token_hash' => hash('sha256', $embedKey), 'token_last_four' => substr($embedKey, -4), 'scope' => 'embed', 'expires_at' => now()->addYear()]);
+
+        $this->flushHeaders();
+        $ok = $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(),
+            ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://www.marca-a.test']);
+        $ok->assertCreated()->assertJsonPath('data.redirect_url', fn ($u) => is_string($u) && $u !== '');
+
+        // Sin un origen permitido, la clave publicable no entra (límite de seguridad).
+        $this->flushHeaders();
+        $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(['email' => 'otro@cliente.test']),
+            ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://evil.test'])
+            ->assertStatus(403);
+    }
+
     public function test_checkout_creates_customer_invoice_and_mp_redirect(): void
     {
         Event::fake([InvoicePaid::class]);
@@ -357,6 +378,28 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(1, DB::table('tasks')->where('customer_id', $customer)->count());
         $this->assertSame(1, DB::table('users')->where('email', 'bryan@cliente.test')->count());
         $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
+    }
+
+    public function test_fulfillment_task_is_delegated_to_the_support_role(): void
+    {
+        // La tarea de aprovisionar queda asignada al primer usuario activo del rol responsable
+        // (settings web_connector.self_service.fulfillment_role, por defecto "support").
+        $support = $this->makeUser(['support']);
+
+        $this->checkout($this->validBuyer(['email' => 'rol@cliente.test', 'doc_number' => '45678111']))->assertCreated();
+        $customer = DB::table('customers')->where('email', 'rol@cliente.test')->value('id');
+        $invoice = DB::table('invoices')->where('customer_id', $customer)->first();
+        $checkout = DB::table('payment_checkouts')->where('customer_id', $customer)->first();
+        $ref = "inv:{$invoice->id}:chk:{$checkout->id}";
+
+        $this->mp['6001'] = ['id' => 6001, 'status' => 'approved', 'status_detail' => 'accredited', 'external_reference' => $ref,
+            'transaction_amount' => round(((int) $invoice->total_minor) / 100, 2), 'currency_id' => 'PEN', 'fee_details' => []];
+        $this->webhook('6001')->assertOk()->assertJsonPath('status', 'processed');
+
+        $task = DB::table('tasks')->where('customer_id', $customer)->first();
+        $this->assertNotNull($task);
+        $this->assertSame($support->id, $task->assignee_id);
+        $this->assertSame('support', json_decode((string) $task->custom, true)['fulfillment_role'] ?? null);
     }
 
     public function test_resubmitting_same_cart_reuses_invoice(): void

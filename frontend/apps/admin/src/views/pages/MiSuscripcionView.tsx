@@ -82,6 +82,10 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
   const [reason, setReason] = useState('');
   const canExport = can('tenancy.tenant_subscription.export');
   const ending = sub.status === 'cancelled' || sub.status === 'closed';
+  const trialDaysLeft = sub.status === 'trial' && sub.trial_ends_at
+    ? Math.max(0, Math.ceil((new Date(sub.trial_ends_at).getTime() - Date.now()) / 86400000))
+    : null;
+  const trialLeftText = trialDaysLeft == null ? '' : trialDaysLeft === 0 ? 'último día' : `faltan ${trialDaysLeft} día${trialDaysLeft === 1 ? '' : 's'}`;
 
   const exportData = async () => {
     setExporting(true);
@@ -213,10 +217,11 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
           {sub.plan ? <div className="muted sm" style={{ marginTop: 2 }}>{moneyMinor(sub.plan.price_minor, sub.plan.currency)} · cobro {CYCLE_LABEL[sub.billing_cycle] ?? sub.billing_cycle}</div> : null}
         </div></div>
         <div className="card"><div className="card-b">
-          <div className="muted sm">Estado</div>
+          <div className="muted sm">Estado de la cuenta</div>
           <div style={{ marginTop: 8 }}><Chip kind={STATUS_CHIP[sub.status] ?? ''}>{STATUS_LABEL[sub.status] ?? sub.status}</Chip></div>
-          {sub.status === 'trial' && sub.trial_ends_at ? <div className="muted sm" style={{ marginTop: 6 }}>Prueba hasta el {fDate(sub.trial_ends_at)}</div> : null}
-          {sub.status !== 'trial' && sub.next_billing_date ? <div className="muted sm" style={{ marginTop: 6 }}>Próximo cobro el {fDate(sub.next_billing_date)}</div> : null}
+          {sub.status === 'trial' && sub.trial_ends_at ? <div className="muted sm" style={{ marginTop: 6 }}>Prueba gratis hasta el {fDate(sub.trial_ends_at)}{trialLeftText ? ` · ${trialLeftText}` : ''}</div> : null}
+          {!sub.subscribed && sub.status !== 'trial' ? <div className="muted sm" style={{ marginTop: 6 }}>Cobro aún no activado</div> : null}
+          {sub.subscribed && sub.next_billing_date ? <div className="muted sm" style={{ marginTop: 6 }}>Próximo cobro el {fDate(sub.next_billing_date)}</div> : null}
         </div></div>
       </div>
 
@@ -228,6 +233,8 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
         <div className="card-b" style={{ paddingTop: 0 }}><div className="muted sm">Cuando llegues a un tope no podrás crear más de ese recurso; para ampliarlo, cambia de plan o contrata un complemento con NubeConecta.</div></div>
       </div>
 
+      {sub.status === 'trial' ? <Note style={{ marginTop: 12 }}>Estás en tu periodo de prueba gratis{sub.trial_ends_at ? ` hasta el ${fDate(sub.trial_ends_at)}` : ''}{trialLeftText ? ` (${trialLeftText})` : ''}. Usa la plataforma con todo tu plan sin pagar; cuando termine la prueba empezará el cobro con tu primera factura.</Note> : null}
+
       {sub.status === 'past_due' ? <Note kind="warn" style={{ marginTop: 12 }}>Tienes un pago pendiente. Paga tu factura para evitar la suspensión del servicio.</Note> : null}
 
       {sub.cancel_at ? <Note kind="warn" style={{ marginTop: 12 }}>Tu suscripción está programada para cancelarse el {fDate(sub.cancel_at)}. Si pagas o reactivas antes de esa fecha, seguirá activa.</Note> : null}
@@ -235,10 +242,12 @@ function Loaded({ sub, reload }: { sub: MySubscription; reload: () => void }) {
       {!sub.subscribed ? (
         <div className="card" style={{ marginTop: 12 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
-            <strong>Activa tu suscripción</strong>
-            <div className="muted sm">{sub.status === 'trial' ? 'Estás en el periodo de prueba. Activa tu suscripción cuando quieras empezar a pagar.' : 'Aún no tienes una suscripción activa.'}</div>
+            <strong>{sub.status === 'trial' ? 'Activa tu suscripción' : 'Activa el cobro de tu suscripción'}</strong>
+            <div className="muted sm">{sub.status === 'trial'
+              ? `Estás probando la plataforma gratis${sub.trial_ends_at ? ` hasta el ${fDate(sub.trial_ends_at)}` : ''}. Cuando termine tu prueba se emitirá tu primera factura${sub.plan ? ` del plan ${sub.plan.name}` : ''}; si quieres, puedes activar el cobro antes.`
+              : `Tu cuenta ya está activa${sub.plan ? ` con el plan ${sub.plan.name}` : ''}, pero todavía no se ha emitido tu primera factura. Actívala para empezar a facturar tu plan con NubeConecta.`}</div>
           </div>
-          <button className="btn primary" onClick={startSubscribe} disabled={busy}>Activar suscripción</button>
+          <button className="btn primary" onClick={startSubscribe} disabled={busy}>{sub.status === 'trial' ? 'Activar suscripción' : 'Activar y emitir primera factura'}</button>
         </div></div>
       ) : null}
 

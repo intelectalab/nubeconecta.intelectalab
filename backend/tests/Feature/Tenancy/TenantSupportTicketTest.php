@@ -139,6 +139,26 @@ final class TenantSupportTicketTest extends IdentityTestCase
         $this->assertSame('customer', $detail['messages'][0]['author_type']);
     }
 
+    public function test_operator_sees_which_tenant_and_person_opened_the_ticket(): void
+    {
+        [$admin, $account] = $this->makeTenant();
+        $this->actAsTenant($admin);
+        $created = $this->postJson('/api/v1/admin/tenancy/my-support-tickets', [
+            'type' => 'incident', 'priority' => 'high', 'subject' => 'Origen del ticket', 'body' => 'x',
+        ])->assertCreated()->json('data');
+
+        // El operador abre el detalle del ticket y ve de qué inquilino viene y quién lo abrió.
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        app(CurrentOrganization::class)->set($this->operatorOrg);
+        $this->actingAs($this->operator);
+
+        $detail = $this->getJson('/api/v1/admin/tickets/'.$created['id'])->assertOk()->json('data');
+        $this->assertSame($account->legal_name, $detail['tenant_account']['provider_name']);
+        $this->assertSame($admin->name, $detail['opened_by']['name']);
+        $this->assertSame($admin->email, $detail['opened_by']['email']);
+    }
+
     public function test_billing_type_routes_to_billing_other_types_to_support(): void
     {
         $this->setSetting('helpdesk.assignment.department_by_type', [

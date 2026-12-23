@@ -56,3 +56,4 @@ ehthumbs.db
 # Capturas de Playwright y temporales de depuración (solo en la raíz del repo)
 /*.png
 .playwright-mcp/
+.migracion-alojamientoplus/

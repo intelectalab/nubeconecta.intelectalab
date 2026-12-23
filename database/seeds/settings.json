@@ -3642,6 +3642,23 @@
       "origin": "§26"
     },
     {
+      "key": "web_connector.self_service.fulfillment_role",
+      "group": "Conector web (WordPress)",
+      "description": "Rol de la organización responsable de aprovisionar un servicio comprado en línea desde la web (checkout de autoservicio). El primer usuario activo con ese rol queda asignado a la tarea de activación.",
+      "type": "string",
+      "default": "support",
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§26"
+    },
+    {
       "key": "web_connector.forms.captcha_required",
       "group": "Conector web (WordPress)",
       "description": "Exige captcha en los formularios del constructor (cada formulario puede quitarlo solo si el administrador lo permite).",
