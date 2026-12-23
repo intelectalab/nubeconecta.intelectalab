@@ -58,7 +58,8 @@ final class BrandingLogoController
 
         $orgId = $this->organization->id();
         $name = 'logo-'.Str::ulid()->toBase32().'.'.self::IMAGE_EXTENSIONS[$mime];
-        $path = $file->storeAs('branding/'.$orgId, $name, 'public');
+        $disk = (string) config('hub.branding.disk', 'public');
+        $path = $file->storeAs('branding/'.$orgId, $name, $disk);
 
         // URL absoluta a la ruta pública que sirve la imagen desde la app (no /storage).
         $url = url('api/v1/public/branding-logo/'.$orgId.'/'.$name);

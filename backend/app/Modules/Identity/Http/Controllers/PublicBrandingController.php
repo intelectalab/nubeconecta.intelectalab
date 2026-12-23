@@ -51,7 +51,8 @@ final class PublicBrandingController
             abort(404);
         }
 
-        $disk = Storage::disk('public');
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk((string) config('hub.branding.disk', 'public'));
         $path = 'branding/'.$org.'/'.$file;
         if (! $disk->exists($path)) {
             abort(404);
