@@ -14,6 +14,7 @@ use App\Modules\Services\Events\ServiceSuspended;
 use App\Modules\Services\Models\Service;
 use App\Modules\Services\Models\Subscription;
 use App\Modules\Services\Support\Cycle;
+use App\Modules\Work\Services\TaskService;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
@@ -43,6 +44,7 @@ final class ServiceLifecycle
         private readonly AuditLogger $audit,
         private readonly CurrentOrganization $organization,
         private readonly ServiceProvisioner $provisioner,
+        private readonly TaskService $tasks,
     ) {}
 
     /**
@@ -152,6 +154,20 @@ final class ServiceLifecycle
         ]);
         if ($result['status'] !== 'succeeded') {
             throw new ProblemException(409, 'provisioning_failed', $result['message']);
+        }
+        // Regla 11 del kit: cuando no hubo conector (alternativa manual), el servicio se activa
+        // pero el recurso real todavía no existe. Se crea una TAREA ASISTIDA para que el personal
+        // lo cree y registre los accesos; sin ella el servicio quedaría activo y facturable sin recurso.
+        if ($result['connector'] === null) {
+            $this->tasks->create([
+                'title' => 'Aprovisionar manualmente el servicio '.$service->id,
+                'description' => 'El servicio se activó sin conector automático. '.$result['message']
+                    .' Cree el recurso en el proveedor y registre los accesos del cliente.',
+                'priority' => 'high',
+                'customer_id' => $service->customer_id,
+                'service_id' => $service->id,
+                'custom' => ['kind' => 'service_manual_provisioning', 'service_id' => $service->id],
+            ]);
         }
         $service->forceFill(['activated_at' => now()]);
         if (Cycle::isRecurring($cycle)) {

@@ -52,17 +52,22 @@ Route::prefix('admin/tenancy')->name('admin.tenancy.')
 /**
  * "Mi suscripción" del inquilino (M-TEN, Fase 2). Lo usa el staff del propio
  * inquilino (no la operadora), por eso NO lleva el middleware `operator`. La
- * cuenta se resuelve siempre por la organización del usuario autenticado; se
- * gatea por permiso de facturación (el admin del inquilino lo tiene; `tenancy.*`
- * está denegado a los admin, por eso no se usa aquí).
+ * cuenta se resuelve siempre por la organización del usuario autenticado. La
+ * LECTURA (ver suscripción y descargar su factura) se gatea por `billing.invoice.view`;
+ * las acciones que cambian de estado (suscribir, pagar) exigen además el permiso de
+ * escritura `tenancy.tenant_subscription.update`, que el admin del inquilino tiene
+ * (se le deniegan `tenancy.tenant.*` y `tenancy.plan.*`, no `tenant_subscription`).
  */
 Route::prefix('admin/my-subscription')->name('admin.my-subscription.')
     ->middleware(['hub.auth', 'user.type:staff', 'permission:billing.invoice.view'])
     ->group(function (): void {
         Route::get('/', [MySubscriptionController::class, 'show'])->name('show');
         Route::get('invoices/{id}/document', [MySubscriptionController::class, 'document'])->whereUuid('id')->name('invoices.document');
-        Route::post('subscribe', [MySubscriptionController::class, 'subscribe'])->middleware('idempotency:optional')->name('subscribe');
-        Route::post('pay', [MySubscriptionController::class, 'pay'])->middleware('idempotency:optional')->name('pay');
+        // Suscribir y pagar CAMBIAN de estado (alta de suscripción, cobro): exigen además el
+        // permiso de escritura de la suscripción, no solo ver facturas (un rol de solo lectura
+        // —p. ej. un contador— no debe poder suscribir ni pagar).
+        Route::post('subscribe', [MySubscriptionController::class, 'subscribe'])->middleware(['permission:tenancy.tenant_subscription.update', 'idempotency:optional'])->name('subscribe');
+        Route::post('pay', [MySubscriptionController::class, 'pay'])->middleware(['permission:tenancy.tenant_subscription.update', 'idempotency:optional'])->name('pay');
     });
 
 /**
