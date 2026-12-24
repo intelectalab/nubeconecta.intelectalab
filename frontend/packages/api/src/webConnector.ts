@@ -286,18 +286,30 @@ export interface SiteTemplateInstallChange { status: 'provisioning' | 'preview_r
 export interface SiteTemplatePublishResult { install: SiteTemplateInstall; published_url: string }
 
 /* --- "Mi sitio": el inquilino edita y publica su sitio comercial (fase 2) --- */
-export type MySiteFieldType = 'text' | 'textarea' | 'lista';
-export interface MySiteField { key: string; label: string; type: MySiteFieldType; default: string | string[] }
+export type MySiteFieldType = 'text' | 'textarea' | 'lista' | 'pares' | 'si_no' | 'imagen';
+export interface MySiteField { key: string; label: string; type: MySiteFieldType; default: MySiteValue }
 export interface MySiteSection { key: string; titulo: string; campos: MySiteField[] }
-export type MySiteContent = Record<string, Record<string, string | string[]>>;
+export interface MySitePair { titulo: string; texto: string }
+export type MySiteValue = string | string[] | boolean | MySitePair[];
+export type MySiteContent = Record<string, Record<string, MySiteValue>>;
+export interface MySiteTemplate { code: string; name: string; segment: SiteTemplateSegment; description: string | null; version_id: string; version_label: string; design: { estilo?: string; portada?: string } }
+/** Qué le falta a la empresa para cobrar en línea. `screen`: pantalla del panel donde se resuelve. */
+export interface OnlineSalesReadiness { ready: boolean; items: { key: string; title: string; done: boolean; help: string; screen: string | null }[] }
 export interface MySite {
   id: string;
   status: SiteTemplateInstallStatus;
   brand: { id: string; name: string; domain: string | null } | null;
   template_name: string | null;
+  template_code: string | null;
+  template_version_id: string;
+  /** Vacío en las plantillas antiguas, de una sola página. */
+  design: { estilo?: string; portada?: string };
+  upgrade_version_id: string | null;
+  has_unpublished_changes: boolean;
   segment: SiteTemplateSegment | null;
   version_label: string | null;
   schema: MySiteSection[];
+  image_base_url: string;
   content: MySiteContent;
   published_content: MySiteContent;
   is_published: boolean;
@@ -414,6 +426,11 @@ export function createWebConnectorApi(http: HttpClient) {
     /** "Mi sitio": el propio inquilino ve, edita y publica su sitio comercial. */
     mySite: {
       get: () => http.get<Envelope<MySite>>(mySiteBase).then(unwrap),
+      templates: () => http.get<Envelope<MySiteTemplate[]>>(`${mySiteBase}/templates`).then(unwrap),
+      /** Logotipo o foto: devuelve el id que se guarda en el campo. */
+      uploadImage: (file: File, use: 'logo' | 'photo') => { const f = new FormData(); f.append('file', file); f.append('use', use); return http.post<Envelope<{ id: string; url: string }>>(`${mySiteBase}/images`, f).then(unwrap); },
+      /** Elige o cambia la plantilla del borrador; lo publicado no cambia. */
+      chooseTemplate: (versionId: string, version?: number) => http.put<Envelope<MySite>>(`${mySiteBase}/template`, { site_template_version_id: versionId, version }).then(unwrap),
       saveContent: (version: number, content: MySiteContent) => http.put<Envelope<MySite>>(`${mySiteBase}/content`, { version, content }).then(unwrap),
       publish: (version: number) => http.post<Envelope<MySite>>(`${mySiteBase}/publish`, { version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
       /** Bloques de código de terceros, inyectados solo en el sitio público publicado. */
@@ -426,6 +443,7 @@ export function createWebConnectorApi(http: HttpClient) {
         remove: (id: string, version: number) => http.delete<void>(`${mySiteBase}/code-blocks/${id}`, { version }),
       },
     },
+    salesReadiness: () => http.get<Envelope<OnlineSalesReadiness>>('/api/v1/admin/web-connector/online-sales/readiness').then(unwrap),
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {
       list: () => http.get<Envelope<PortalLegalDoc[]>>('/api/v1/portal/legal-documents').then(unwrap),

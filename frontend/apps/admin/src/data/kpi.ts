@@ -93,7 +93,7 @@ export interface KpiFilter {
   kPer: KPer;
   /** 'anterior' = periodo anterior · 'anual' = mismo periodo del año anterior */
   kCmp: 'anterior' | 'anual';
-  /** índices de mes 0..47 (47 = oct 2026) para el periodo 'rango' */
+  /** índices de mes 0..47 (47 = mes en curso) para el periodo 'rango' */
   kFrom: number;
   kTo: number;
   /** categoría ('' = todas): hosting, vps, correo, dominios, ssl, web, otros */
@@ -104,8 +104,11 @@ export interface KpiFilter {
 export const KPI_FILTER_DEFAULT: Omit<KpiFilter, 'brand' | 'cur'> = { kPer: 'mes', kCmp: 'anterior', kFrom: 36, kTo: 47, kCat: '', kResp: '' };
 export const CATF: Record<string, number> = { '': 1, hosting: 0.42, vps: 0.2, correo: 0.14, dominios: 0.08, ssl: 0.04, web: 0.07, otros: 0.05 };
 
-/** Mes del índice i (47 = octubre 2026). */
-export const kMonth = (i: number): Date => new Date(2026, 9 - (47 - i), 1);
+/** Mes del índice i (47 = mes en curso). */
+export const kMonth = (i: number): Date => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth() - (47 - i), 1);
+};
 export const kMonL = (i: number): string => {
   const d = kMonth(i);
   return `${MES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;

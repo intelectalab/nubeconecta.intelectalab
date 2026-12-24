@@ -337,7 +337,7 @@ function LinksModal({ secret, onClose }: { secret: Secret; onClose: () => void }
     setBusy(true);
     try {
       const r = await vault.createOneTimeLink({ purpose, secret_id: secret.id, max_views: Number(maxViews), expires_in_minutes: Number(minutes) });
-      setCreated({ token: r.token, path: r.consume_path });
+      setCreated({ token: r.token, path: window.location.origin + r.consume_path });
       toast('Enlace creado', 'Cópialo ahora: el token se muestra una sola vez.');
       res.reload();
     } catch (err) {
@@ -366,7 +366,7 @@ function LinksModal({ secret, onClose }: { secret: Secret; onClose: () => void }
           <Note kind="warn" style={{ marginTop: 12 }}>
             <b>Comparte este enlace (se muestra una sola vez):</b>
             <div className="mono" style={{ wordBreak: 'break-all', marginTop: 6 }}>{created.path}</div>
-            <button className="btn sm" style={{ marginTop: 6 }} onClick={() => { try { void navigator.clipboard.writeText(created.path); toast('Copiado'); } catch { /* */ } }}><Icon name="copy" size="sm" /> Copiar ruta</button>
+            <button className="btn sm" style={{ marginTop: 6 }} onClick={() => { try { void navigator.clipboard.writeText(created.path); toast('Copiado'); } catch { /* */ } }}><Icon name="copy" size="sm" /> Copiar enlace</button>
           </Note>
         ) : null}
 

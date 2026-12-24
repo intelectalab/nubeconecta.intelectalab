@@ -2,6 +2,7 @@
  * P-CUS-01 · Clientes contra la API real: búsqueda, filtros, orden y
  * paginación por cursor (GET /api/v1/admin/customers).
  */
+import { useCreateIntent } from '../../../app/useCreateIntent';
 import { useEffect, useMemo, useState } from 'react';
 import type { Customer, CustomerFilters } from '@hub/api';
 import { useApp } from '../../../app/context';
@@ -36,6 +37,7 @@ export default function CustomerList() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [qDeb, setQDeb] = useState(q);
   const [creating, setCreating] = useState(false);
+  useCreateIntent('customers.customer.create', () => setCreating(true));
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {

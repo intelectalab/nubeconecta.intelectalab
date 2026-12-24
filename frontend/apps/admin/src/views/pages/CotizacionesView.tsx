@@ -1,6 +1,8 @@
+import { useCreateIntent } from '../../app/useCreateIntent';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isProblem, QUOTE_STATUS_LABELS, type Currency, type Lead, type Quote, type QuoteFilters, type QuoteInput, type QuoteItemInput, type QuoteStatus } from '@hub/api';
 import { useApp } from '../../app/context';
+import { toastEmail } from '../../app/emailOutcome';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
@@ -30,6 +32,7 @@ function QuoteList({ initialStatus = '' }: { initialStatus?: string }) {
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  useCreateIntent('sales.quote.create', () => setCreating(true));
   const [refresh, setRefresh] = useState(0);
   const filter = useMemo<QuoteFilters>(() => ({ status: status as QuoteStatus | '', currency: currency as Currency | '' }), [status, currency]);
   const res = useLoad(() => quotesApi.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, refresh]);
@@ -94,13 +97,13 @@ function QuoteDetail({ id, onBack }: { id: string; onBack: () => void }) {
     if (action === 'remove' && !window.confirm(`¿Eliminar el borrador ${quote.number}?`)) return;
     setBusy(true);
     try {
-      if (action === 'send') await quotesApi.send(id, quote.version);
+      if (action === 'send') toastEmail(toast, await quotesApi.send(id, quote.version), 'Cotización enviada', 'Cotización marcada como enviada');
       else if (action === 'accept') await quotesApi.accept(id, quote.version);
       else if (action === 'reject') await quotesApi.reject(id, quote.version, reason.trim());
       else if (action === 'expire') await quotesApi.expire(id, quote.version);
       else await quotesApi.remove(id, quote.version);
       if (action === 'remove') { toast('Borrador eliminado', quote.number); onBack(); }
-      else { toast('Cotización actualizada', quote.number); setRejecting(false); setReason(''); setReload((n) => n + 1); }
+      else { if (action !== 'send') toast('Cotización actualizada', quote.number); setRejecting(false); setReason(''); setReload((n) => n + 1); }
     } catch (e) {
       if (isProblem(e) && e.status === 409) { setReload((n) => n + 1); toast('Cotización recargada', errorText(e), 'warn'); }
       else toast(isProblem(e) && e.status === 422 ? 'Revise los campos' : 'No se pudo actualizar', errorText(e), 'err');

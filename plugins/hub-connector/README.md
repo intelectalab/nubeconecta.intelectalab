@@ -35,7 +35,11 @@ Conecta las webs públicas de las marcas (WordPress Multisite) con el sistema ce
 
 Sin `moneda`, el sitio pide los precios en todas las monedas de la marca y el selector solo cambia cuál se ve, así la página se puede cachear. Si un atributo es inválido o el sitio no está conectado, el visitante no ve nada y los editores ven un aviso.
 
-Estos shortcodes ya están registrados, pero no pintan nada hasta que el sistema publique sus datos: `hub_comparador`, `hub_paquete`, `hub_dominios`, `hub_buscar_dominio`, `hub_formulario`, `hub_documento_legal`, `hub_libro_reclamaciones`, `hub_asistente`, `hub_estado_servicios`, `hub_promocion`, `hub_whois` y `hub_servidores`.
+`[hub_whois extensiones=".pe,.com.pe,.com"]` muestra el buscador propio de dominios con precio, datos públicos y el botón «Adquirir dominio», que lleva a `url_compra` (por defecto `/cotizacion/`) con `?plan=dominio&nombre=<dominio>&accion=registrar`.
+
+`[hub_comprar_dominio]` es la página de compra: muestra el total con IGV, pide los datos del titular y lleva a Mercado Pago. Ponga el buscador así: `[hub_whois url_compra="/comprar-dominio/"]`. Requiere el ajuste «Permite comprar y pagar dominios en la web».
+
+Estos shortcodes ya están registrados, pero no pintan nada hasta que el sistema publique sus datos: `hub_comparador`, `hub_paquete`, `hub_dominios`, `hub_buscar_dominio`, `hub_formulario`, `hub_documento_legal`, `hub_libro_reclamaciones`, `hub_asistente`, `hub_estado_servicios`, `hub_promocion` y `hub_servidores`.
 
 ## Plantillas y estilos
 - Para sobreescribir una plantilla, cópiala de `templates/` a `<tema>/hub-connector/<nombre>.php`: `plans`, `plan`, `plan-card`, `buy-button`, `contact`, `currency-switcher`, `unavailable`. También existe el filtro `hub_connector_template_path`.
@@ -62,4 +66,4 @@ wp hub-connector install-site [--portal-url=<url>] [--force]
 ## Pendiente
 - `central_urls.cart` y `quote` (D-19/D-20): hoy el sistema solo entrega `portal`, así que los botones de contratar no se muestran hasta que existan.
 - Tokens del tema de marca en `/public/wp/site`.
-- Endpoints de los shortcodes pendientes, modo `relay`, `[hub_whois]` con reenvío, bloques de Gutenberg, ajustes de red, renovación en segundo plano con WP-Cron, traducciones `.po`/`.mo` y empaquetado firmado.
+- Endpoints de los shortcodes pendientes, modo `relay`, bloques de Gutenberg, ajustes de red, renovación en segundo plano con WP-Cron, traducciones `.po`/`.mo` y empaquetado firmado.

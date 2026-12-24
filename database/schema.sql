@@ -128,6 +128,7 @@ CREATE TABLE users (
     locale              text NOT NULL DEFAULT 'es',
     timezone            text NOT NULL DEFAULT 'America/Lima',
     helpdesk_departments jsonb NOT NULL DEFAULT '[]'::jsonb,   -- departamentos de help desk del staff (RN-HLP-013/014); cada valor debe existir en helpdesk.departments
+    workspace           jsonb NOT NULL DEFAULT '{}'::jsonb,   -- escritorio del panel: desk elegido y pins por desk (solo presentación, sin efecto en permisos)
     status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active','disabled')),
     last_login_at       timestamptz NULL,
     disabled_at     timestamptz NULL,
@@ -4394,6 +4395,9 @@ CREATE TABLE site_template_installs (
     content                  jsonb NOT NULL DEFAULT '{}'::jsonb,   -- Fase 2: borrador que edita el inquilino desde «Mi sitio»
     published_content        jsonb NOT NULL DEFAULT '{}'::jsonb,   -- instantánea que se sirve en público
     content_published_at     timestamptz NULL,                    -- cuándo se publicó el contenido
+    published_version_id     uuid NULL REFERENCES site_template_versions(id),   -- diseño que ve el público; el borrador puede usar otro
+    wp_site_id               uuid NULL REFERENCES wp_sites(id),   -- sitio conectado (kind embed) con el que vende
+    embed_key                text NULL,                           -- clave publicable: va a la vista en la página
     version                  integer NOT NULL DEFAULT 1 CHECK (version >= 1),
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NULL, updated_by uuid NULL
@@ -5387,6 +5391,46 @@ ALTER TABLE products ADD CONSTRAINT products_service_type_fk
 
 CREATE INDEX ON services (organization_id, contract_id);
 
+-- Solicitudes del cliente sobre un servicio contratado (área del cliente).
+CREATE TABLE service_requests (
+    id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id     uuid NOT NULL REFERENCES organizations(id),
+    service_id          uuid NOT NULL REFERENCES services(id),
+    customer_id         uuid NOT NULL REFERENCES customers(id),
+    type                text NOT NULL CHECK (type IN ('plan_change','cancellation')),
+    status              text NOT NULL CHECK (status IN ('requested','pending_payment','scheduled','applying','needs_attention','completed','rejected','cancelled')),
+    from_plan_id        uuid NULL REFERENCES plans(id),
+    to_plan_id          uuid NULL REFERENCES plans(id),
+    direction           text NULL CHECK (direction IN ('upgrade','downgrade')),
+    currency            char(3) NULL CHECK (currency IN ('PEN','USD')),
+    credit_minor        bigint NULL CHECK (credit_minor >= 0),       -- valor no usado del plan actual, sin IGV
+    charge_minor        bigint NULL CHECK (charge_minor >= 0),       -- valor del plan nuevo por los días que quedan, sin IGV
+    difference_minor    bigint NULL CHECK (difference_minor >= 0),   -- lo que se cobra, sin IGV; 0 al bajar de plan
+    new_price_minor     bigint NULL CHECK (new_price_minor >= 0),    -- precio de renovación del plan nuevo
+    effective_on        date NULL,                                   -- fecha en que se aplica
+    invoice_id          uuid NULL REFERENCES invoices(id) ON DELETE SET NULL,   -- el borrador sin pagar se elimina
+    task_id             uuid NULL REFERENCES tasks(id),
+    reason              text NULL,                                   -- motivo que escribe el cliente
+    resolution_note     text NULL,                                   -- respuesta visible para el cliente
+    last_error          text NULL,                                   -- detalle interno; nunca sale al portal
+    requested_by        uuid NULL REFERENCES users(id),
+    reviewed_by         uuid NULL REFERENCES users(id),
+    reviewed_at         timestamptz NULL,
+    completed_at        timestamptz NULL,
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (type <> 'plan_change' OR (to_plan_id IS NOT NULL AND direction IS NOT NULL AND currency IS NOT NULL AND new_price_minor IS NOT NULL)),
+    CHECK (status <> 'scheduled' OR effective_on IS NOT NULL),
+    CHECK (status <> 'rejected' OR resolution_note IS NOT NULL),
+    CHECK (status <> 'completed' OR completed_at IS NOT NULL)
+);
+-- una sola solicitud abierta por servicio: cambiar de plan y cancelar a la vez se contradicen
+CREATE UNIQUE INDEX service_requests_open_uq ON service_requests (service_id) WHERE status IN ('requested','pending_payment','scheduled','applying','needs_attention');
+CREATE INDEX service_requests_status_idx ON service_requests (organization_id, status, effective_on);
+CREATE INDEX service_requests_customer_idx ON service_requests (organization_id, customer_id, created_at DESC);
+COMMENT ON TABLE service_requests IS 'Solicitudes del cliente sobre un servicio contratado: cambio de plan y cancelación (RN-SRV-030 a RN-SRV-036).';
+
 -- =====================================================================
 -- Módulo Tenancy (M-TEN) — NubeConecta como SaaS comercial (docs/00 §28)
 -- La operadora (organizations.kind='operator') vende suscripciones a sus
@@ -5518,7 +5562,7 @@ CREATE TABLE tenant_domains (
     organization_id            uuid NOT NULL REFERENCES organizations(id),
     tenant_account_id          uuid NOT NULL REFERENCES tenant_accounts(id),
     hostname                   text NOT NULL CHECK (hostname ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'),
-    kind                       text NOT NULL CHECK (kind IN ('platform_subdomain','custom_portal','custom_panel')),
+    kind                       text NOT NULL CHECK (kind IN ('platform_subdomain','custom_portal','custom_panel','custom_site')),
     status                     text NOT NULL DEFAULT 'pending_dns' CHECK (status IN ('pending_dns','verifying','active','failed','removed')),
     verification_token         text NOT NULL,
     dns_target                 text NOT NULL,

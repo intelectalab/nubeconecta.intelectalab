@@ -12,10 +12,9 @@
  * La presentación usa las piezas compartidas de components/ui (mismo diseño que
  * el portal de muestra y el admin); el armazón lo pone App via shell/PortalShell.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Icon } from '@hub/ui';
 import {
-  CYCLE_LABELS,
   FISCAL_STATUS_LABELS,
   INVOICE_STATUS_LABELS,
   INVOICE_TYPE_LABELS,
@@ -27,7 +26,6 @@ import {
   type Invoice,
   type Payment,
   type PaymentMethodOption,
-  type PlanCycle,
   type PortalSummary,
   type Service,
   type PortalCustomerInput,
@@ -65,22 +63,13 @@ import {
 import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
 import { RichOut } from '../components/richOut';
+import { cycleLabel, errorText, Failed, fDate, money, useLoad } from './shared';
+import { ServiceOptionsCard } from './ServiceOptions';
+import { StorePage, TransfersCard } from './Store';
 
-export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones';
-export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones'];
+export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones' | 'contratar';
+export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones', 'contratar'];
 
-const MONEY: Record<string, Intl.NumberFormat> = {
-  PEN: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }),
-  USD: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'USD' }),
-};
-const money = (minor: number, cur: string) => (MONEY[cur] ?? MONEY.PEN).format(minor / 100);
-const cycleLabel = (cycle: string | null | undefined) => (cycle ? (CYCLE_LABELS[cycle as PlanCycle] ?? cycle) : '—');
-/** Fechas YYYY-MM-DD sin desplazamiento de zona. */
-const fDate = (iso: string | null | undefined) => {
-  if (!iso) return '—';
-  const [y, m, d] = iso.slice(0, 10).split('-');
-  return `${d}/${m}/${y}`;
-};
 /**
  * Fecha de un TIMESTAMP de evento (created_at, received_at…) en la zona local del cliente.
  * fDate corta el día del ISO en UTC, lo que para una hora de la tarde en Lima mostraría el día
@@ -111,32 +100,6 @@ function parseMinor(text: string): number | null {
 }
 const minorToInput = (minor: number) => `${Math.trunc(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
 
-function errorText(e: unknown): string {
-  if (isProblem(e)) return e.status === 403 ? 'No tiene permiso para esta acción.' : e.userMessage;
-  return 'Ocurrió un error inesperado. Intente de nuevo.';
-}
-
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    setError(null);
-    fn()
-      .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e))
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick]);
-  return { data, error, loading, reload: useCallback(() => setTick((t) => t + 1), []) };
-}
-
 const INV_CHIP: Record<string, Tone> = { issued: 'warn', partially_paid: 'warn', paid: 'ok', overdue: 'danger', void: '' };
 const PAY_CHIP = (p: Pick<Payment, 'status' | 'voided'>): Tone => (p.voided ? '' : p.status === 'validated' ? 'ok' : p.status === 'reported' ? 'warn' : p.status === 'rejected' ? 'danger' : 'info');
 const SRV_CHIP: Record<string, Tone> = { active: 'ok', pending: 'info', suspended: 'danger', terminated: '', cancelled: '', handed_over: '' };
@@ -144,22 +107,6 @@ const SRV_ICON: Record<string, string> = { active: 'server', pending: 'clock', s
 
 const InvChip = ({ i }: { i: Pick<Invoice, 'status'> }) => <Chip tone={INV_CHIP[i.status] ?? ''}>{INVOICE_STATUS_LABELS[i.status]}</Chip>;
 const SrvChip = ({ s }: { s: Pick<Service, 'status'> }) => <Chip tone={SRV_CHIP[s.status] ?? ''}>{SERVICE_STATUS_LABELS[s.status]}</Chip>;
-
-function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  return (
-    <Alert
-      tone="warn"
-      role="alert"
-      title="No se pudo cargar"
-      text={errorText(error)}
-      action={
-        <button type="button" className="btn sm" onClick={onRetry}>
-          Reintentar
-        </button>
-      }
-    />
-  );
-}
 
 const EXT_BY_MIME: Record<string, string> = { 'application/pdf': '.pdf', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 function download(blob: Blob, name: string) {
@@ -214,8 +161,11 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
     return <CardReturnPage checkoutId={cardReturn.checkout} paymentId={cardReturn.paymentId} close={close} />;
   }
   if (route === 'resumen') return <SummaryPage openInvoice={openInvoice} go={go} userName={userName} />;
-  if (route === 'servicios') return <ServicesPage openService={openService} />;
-  if (route === 'servicio-detalle') return serviceId ? <ServicePage id={serviceId} back={() => go('servicios')} /> : <ServicesPage openService={openService} />;
+  const canBuy = can('portal.order.create');
+  const services = <ServicesPage openService={openService} onBuy={canBuy ? () => go('contratar') : undefined} />;
+  if (route === 'contratar') return <StorePage canTransfer={can('portal.domain_operation.create')} go={go} />;
+  if (route === 'servicios') return services;
+  if (route === 'servicio-detalle') return serviceId ? <ServicePage id={serviceId} back={() => go('servicios')} canBuy={canBuy} canRequest={can('portal.service_request.create')} openInvoice={openInvoice} /> : services;
   if (route === 'soporte') return <SupportPage openTicket={openTicket} />;
   if (route === 'ayuda') return <HelpPage go={go} />;
   if (route === 'ticket-detalle') return ticketId ? <SupportTicketPage id={ticketId} back={() => go('soporte')} /> : <SupportPage openTicket={openTicket} />;
@@ -223,7 +173,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'usuarios') return <ContactsPage canGrant={can('portal.user.create')} canRevoke={can('portal.user.delete')} />;
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
-  if (route === 'dominios') return <DomainsPage />;
+  if (route === 'dominios') return <DomainsPage openService={openService} canBuy={canBuy} canManage={can('portal.domain_operation.create')} onBuy={() => go('contratar')} />;
   if (route === 'contratos') return <ContractsPage canSign={can('portal.contract.update')} />;
   if (route === 'estado') return <StatusPage />;
   if (route === 'sesiones') return <SessionsPage />;
@@ -436,13 +386,13 @@ function SummaryPage({ openInvoice, go, userName }: { openInvoice: (id: string) 
 }
 
 /* ---------- P-PRT-03 / 04 Servicios ---------- */
-function ServicesPage({ openService }: { openService: (id: string) => void }) {
+function ServicesPage({ openService, onBuy }: { openService: (id: string) => void; onBuy?: () => void }) {
   const res = useLoad(() => hub.services.portalList({ size: 100 }), []);
   const rows: Service[] = res.data?.data ?? [];
   const alerts = rows.filter((s) => s.status === 'suspended').length;
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis servicios contratados" lead={res.data ? (alerts ? `${alerts} servicio(s) requiere(n) atención.` : 'Lo que tiene contratado, con su estado y vencimiento.') : 'Lo que tiene contratado, con su estado y vencimiento.'} />
+      <PageHead title="Mis servicios contratados" lead={res.data ? (alerts ? `${alerts} servicio(s) requiere(n) atención.` : 'Lo que tiene contratado, con su estado y vencimiento.') : 'Lo que tiene contratado, con su estado y vencimiento.'} actions={onBuy ? <button type="button" className="btn primary" onClick={onBuy}><Icon name="plus" className="sm" /> Contratar</button> : undefined} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       <Card title="Servicios" icon="server" sub={res.data ? `${rows.length} servicio(s)` : undefined}>
         {res.loading ? (
@@ -703,7 +653,7 @@ function UsageCard({ usage }: { usage?: UsageMetric[] }) {
   );
 }
 
-function ServicePage({ id, back }: { id: string; back: () => void }) {
+function ServicePage({ id, back, canBuy, canRequest, openInvoice }: { id: string; back: () => void; canBuy: boolean; canRequest: boolean; openInvoice: (id: string) => void }) {
   const res = useLoad(() => hub.services.portalGet(id), [id]);
   const s = res.data;
   return (
@@ -750,6 +700,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
               </CardBody>
             </Card>
             <UsageCard usage={s.usage} />
+            {['active', 'suspended'].includes(s.status) ? <ServiceOptionsCard serviceId={s.id} canRenew={canBuy} canRequest={canRequest} openInvoice={openInvoice} onChanged={res.reload} /> : null}
           </div>
           <div className="stack" style={{ display: 'grid', gap: 16 }}>
             <Card title="Tu plan" icon="receipt">
@@ -846,13 +797,14 @@ function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: 
   );
 }
 
-function DomainsPage() {
+function DomainsPage({ openService, canBuy, canManage, onBuy }: { openService: (id: string) => void; canBuy: boolean; canManage: boolean; onBuy: () => void }) {
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
   const [openId, setOpenId] = useState<string | null>(null);
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <PageHead title="Mis dominios" lead="Tus dominios registrados y su vencimiento." />
+      <PageHead title="Mis dominios" lead="Sus dominios y su vencimiento." actions={canBuy ? <button type="button" className="btn primary" onClick={onBuy}><Icon name="plus" className="sm" /> Registrar o traer un dominio</button> : undefined} />
+      <TransfersCard canManage={canManage} />
       {res.error ? <Failed error={res.error} onRetry={res.reload} /> : null}
       <Card title="Dominios" icon="globe" sub={res.data ? `${rows.length} dominio(s)` : undefined}>
         {res.loading && !res.data ? (
@@ -863,7 +815,7 @@ function DomainsPage() {
             Aún no hay dominios en tu cuenta.
           </Empty>
         ) : (
-          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }, { label: 'DNS' }]}>
+          <Table cols={[{ label: 'Dominio' }, { label: 'Estado' }, { label: 'Vence' }, { label: 'Días' }, { label: 'Renovación' }, { label: 'Acciones' }]}>
             {rows.flatMap((d) => [
               <tr key={d.id}>
                 <td>
@@ -877,7 +829,8 @@ function DomainsPage() {
                 <td className="num">{d.days_remaining === null ? '—' : `${d.days_remaining} d`}</td>
                 <td>{d.auto_renew ? 'Automática' : 'Manual'}</td>
                 <td>
-                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? 'Cerrar' : 'Servidores DNS'}</button>
+                  <button type="button" className="btn sm" onClick={() => setOpenId((o) => (o === d.id ? null : d.id))}>{openId === d.id ? 'Cerrar' : 'Servidores DNS'}</button>{' '}
+                  {canBuy && d.service?.status === 'active' ? <button type="button" className="btn sm" onClick={() => openService(d.service!.id)}>Renovar</button> : null}
                 </td>
               </tr>,
               ...(openId === d.id
@@ -1635,8 +1588,8 @@ function CardReturnPage({ checkoutId, paymentId, close }: { checkoutId: string; 
             <Alert tone={r.tone} icon={r.icon} title={r.title} text={`${r.text}${c.message ? ` ${c.message}` : ''}`} />
             <Kv rows={[['Importe', <span className="num">{money(c.amount_minor, c.currency)}</span>], c.surcharge_minor > 0 ? ['Incluye comisión', <span className="num">{money(c.surcharge_minor, c.currency)}</span>] : null]} />
             <span style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn primary" onClick={() => close(c.invoice_id)}>
-                Ver comprobante
+              <button type="button" className="btn primary" onClick={() => close(c.status === 'approved' ? c.invoice_id : null)}>
+                {c.status === 'approved' ? 'Ver comprobante' : 'Volver a mi cuenta'}
               </button>
               {c.status === 'pending' ? (
                 <button type="button" className="btn" onClick={refresh}>

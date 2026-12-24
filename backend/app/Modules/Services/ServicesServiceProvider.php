@@ -14,6 +14,7 @@ use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Services\Support\VaultConnectorGateways;
+use App\Modules\Billing\Events\InvoiceDiscarded;
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Orders\Events\OrderCancelled;
 use App\Modules\Services\Events\ServiceActivated;
@@ -21,8 +22,12 @@ use App\Modules\Services\Events\ServiceCancelled;
 use App\Modules\Services\Events\ServiceReactivated;
 use App\Modules\Services\Events\ServiceSuspended;
 use App\Modules\Services\Listeners\AdvanceCommercialDueDate;
+use App\Modules\Services\Listeners\ApplyPaidPlanChange;
+use App\Modules\Services\Listeners\CancelUnpaidPlanChange;
 use App\Modules\Services\Listeners\CancelPendingServicesFromOrder;
 use App\Modules\Services\Listeners\CreateServicesFromOrder;
+use App\Modules\Services\Listeners\QueueProviderSync;
+use App\Modules\Services\Listeners\ReactivateServicesOnPayment;
 use App\Modules\Services\Listeners\SendServiceStatusNotice;
 use App\Modules\Services\Services\ServiceLifecycle;
 use App\Modules\Services\Support\HostingAwareProvisioner;
@@ -63,6 +68,15 @@ final class ServicesServiceProvider extends ServiceProvider
         Event::listen(OrderApproved::class, CreateServicesFromOrder::class);
         Event::listen(OrderCancelled::class, CancelPendingServicesFromOrder::class);
         Event::listen(InvoicePaid::class, AdvanceCommercialDueDate::class);
+        // Pago de lo vencido → reactiva lo que suspendió la cobranza (RN-SRV-006).
+        Event::listen(InvoicePaid::class, ReactivateServicesOnPayment::class);
+        // Cambio de plan pedido por el cliente: se aplica al pagarse y se cierra si nadie paga (RN-SRV-031).
+        Event::listen(InvoicePaid::class, ApplyPaidPlanChange::class);
+        Event::listen(InvoiceDiscarded::class, CancelUnpaidPlanChange::class);
+        // Suspender, reactivar o cancelar llega al proveedor, o crea una tarea (RN-SRV-005).
+        Event::listen(ServiceSuspended::class, QueueProviderSync::class);
+        Event::listen(ServiceReactivated::class, QueueProviderSync::class);
+        Event::listen(ServiceCancelled::class, QueueProviderSync::class);
         // Avisos por correo al cliente sobre el estado de su servicio.
         Event::listen(ServiceActivated::class, SendServiceStatusNotice::class);
         Event::listen(ServiceSuspended::class, SendServiceStatusNotice::class);

@@ -19,7 +19,7 @@ final class DomainResource extends JsonResource
             'id' => $this->id, 'name' => $this->name, 'tld' => $this->tld, 'status' => $this->status, 'sync_mode' => $this->sync_mode,
             'holder' => $this->holder,
             'provider_account_id' => $this->provider_account_id,
-            'registrar' => $account === null ? null : ['id' => $account->id, 'name' => $account->relationLoaded('provider') ? $account->provider?->name : null, 'account_label' => $account->label],
+            'registrar' => $account === null ? null : ['id' => $account->id, 'name' => $account->relationLoaded('provider') ? $account->provider?->name : null, 'account_label' => $account->label, 'api' => app(\App\Modules\Domains\Connectors\RegistrarConnectorFactory::class)->supports((string) $account->connector)],
             'customer_id' => $this->customer_id,
             'customer' => $customer === null ? null : ['id' => $customer->id, 'code' => $customer->code, 'name' => $customer->trade_name ?: $customer->legal_name],
             'service_id' => $this->service_id,

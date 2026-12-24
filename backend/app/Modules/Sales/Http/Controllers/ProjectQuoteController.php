@@ -8,6 +8,7 @@ use App\Modules\Billing\Support\AmountInWords;
 use App\Modules\Sales\Http\Resources\ProjectQuoteResource;
 use App\Modules\Sales\Models\Quote;
 use App\Modules\Sales\Services\ProjectQuoteService;
+use App\Modules\Sales\Services\QuoteMailer;
 use App\Modules\Work\Contracts\ProjectMilestonePlanner;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Organization\TenantFeatures;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -84,11 +86,18 @@ final class ProjectQuoteController
         return new ProjectQuoteResource($quote);
     }
 
-    public function send(Request $request, string $id): ProjectQuoteResource
+    /** Pasa a `sent` y envía el PDF por correo; `meta.email` dice si salió o si no hay a quién escribir. */
+    public function send(Request $request, string $id, QuoteMailer $mailer): ProjectQuoteResource
     {
         $data = $request->validate(['version' => ['required', 'integer']]);
+        [$quote, $email] = DB::transaction(function () use ($id, $data, $mailer): array {
+            $quote = $this->quotes->send($this->base()->findOrFail($id), (int) $data['version']);
+            $view = $this->documentData($quote);
 
-        return new ProjectQuoteResource($this->quotes->send($this->base()->findOrFail($id), (int) $data['version']));
+            return [$quote, $mailer->deliver($quote, 'sales::project-quote', $view, $this->baseName($view['doc']).'.pdf', 'Propuesta')];
+        });
+
+        return (new ProjectQuoteResource($quote))->additional(['meta' => ['email' => $email]]);
     }
 
     public function accept(Request $request, string $id): ProjectQuoteResource
@@ -115,14 +124,27 @@ final class ProjectQuoteController
         return response()->json(null, 204);
     }
 
+    /** @return array<string, mixed> variables de la representación impresa */
+    private function documentData(Quote $quote): array
+    {
+        $doc = $this->quotes->document($quote);
+
+        return ['doc' => $doc, 'quote' => $quote, 'words' => AmountInWords::format($doc['total_minor'], $doc['currency'])];
+    }
+
+    /** @param array<string, mixed> $doc */
+    private function baseName(array $doc): string
+    {
+        return 'propuesta-'.($doc['number'] ?? substr((string) $doc['id'], 0, 8));
+    }
+
     /** Representación impresa: `?format=pdf` descarga el PDF; si no, HTML (`?download=1` como adjunto). */
     public function document(Request $request, string $id): Response
     {
         $this->assertCanRead();
         $quote = $this->base()->findOrFail($id);
-        $doc = $this->quotes->document($quote);
-        $data = ['doc' => $doc, 'quote' => $quote, 'words' => AmountInWords::format($doc['total_minor'], $doc['currency'])];
-        $name = 'propuesta-'.($doc['number'] ?? substr((string) $doc['id'], 0, 8));
+        $data = $this->documentData($quote);
+        $name = $this->baseName($data['doc']);
 
         if ($request->query('format') === 'pdf') {
             return Pdf::loadView('sales::project-quote', $data)->setPaper('a4')->download($name.'.pdf');

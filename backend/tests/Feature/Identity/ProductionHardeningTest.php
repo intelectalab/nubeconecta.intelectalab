@@ -54,13 +54,16 @@ final class ProductionHardeningTest extends IdentityTestCase
     {
         $this->assertSame(480, config('sanctum.expiration'));
         $user = $this->makeUser(['support']);
-        $plain = $user->createToken('api')->plainTextToken;
+        $this->setSetting('security.mfa.required_for_staff', false);
+        $plain = $user->createToken('api', ['tickets:read'])->plainTextToken;
         $this->assertNotNull(PersonalAccessToken::query()->value('organization_id'));
 
-        $this->getJson('/api/v1/auth/me', ['Authorization' => "Bearer {$plain}"])->assertOk();
+        // Los tokens solo abren los endpoints de su alcance (EnforceApiTokenAbilities); la sesión del panel no es uno.
+        $this->assertProblem($this->getJson('/api/v1/auth/me', ['Authorization' => "Bearer {$plain}"]), 403, 'token_endpoint_not_allowed');
+        $this->getJson('/api/v1/admin/tickets', ['Authorization' => "Bearer {$plain}"])->assertOk();
         $this->travel(481)->minutes();
         $this->app['auth']->forgetGuards();
-        $this->assertProblem($this->getJson('/api/v1/auth/me', ['Authorization' => "Bearer {$plain}"]), 401, 'unauthenticated');
+        $this->assertProblem($this->getJson('/api/v1/admin/tickets', ['Authorization' => "Bearer {$plain}"]), 401, 'unauthenticated');
 
         $this->artisan('schedule:list')->expectsOutputToContain('sanctum:prune-expired')->assertSuccessful();
         $this->artisan('sanctum:prune-expired', ['--hours' => 0])->assertSuccessful();

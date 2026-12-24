@@ -88,8 +88,8 @@ Este repositorio **no es solo el kit**: ya tiene código. Antes de escribir nada
 
 - **Backend:** 24 carpetas en `backend/app/Modules/` con unas 482 rutas registradas y 88 archivos de prueba. Están completos o muy avanzados: Identity, Settings, Brands, Customers, Sales (CRM con prospectos, etapas, actividades y cotizaciones), Catalog, Providers, Services, Inventory, Cloud, Domains, Mail, Contracts, Orders, Billing, Finance, Support, Work, Vault, Monitoring, WebConnector, Notifications, Files y Tenancy (parcial).
 - **Frontend:** `apps/admin` con 101 pantallas y unas 30.000 líneas, conectado a la API. `apps/portal` está muy por detrás: 10 archivos y unas 6.200 líneas.
-- **Widget embebible** (`docs/15`): implementado y probado en `backend/public/embed/v1/hub-embed.js`, con su pantalla de administración y sus pruebas. Le falta solo el bloque `whois`.
-- **Plugin WordPress:** 11 shortcodes funcionan; 8 siguen como marcadores en `PendingShortcode::TAGS`.
+- **Widget embebible** (`docs/15`): implementado y probado en `backend/public/embed/v1/hub-embed.js`, con su pantalla de administración y sus pruebas. Incluye el bloque `whois`.
+- **Plugin WordPress:** 13 shortcodes funcionan (incluidos `[hub_whois]` y `[hub_comprar_dominio]`); 7 siguen como marcadores en `PendingShortcode::TAGS`.
 
 ### Lo que no existe todavía
 
@@ -104,6 +104,8 @@ La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia
 Proveedores de servidores, almacenamiento y arquitecturas mixtas (docs/00 §29, historias 522 a 528). La venta de VPS de hoy (`VpsGateway`, `ContaboConnector`, `VpsProvisioner`, `config/hub.php` y `CONTABO_*` en `.env`) es una primera versión atada a Contabo que contradice dos reglas del kit: las credenciales salen de la bóveda de la cuenta del proveedor, nunca de `.env`, y ningún proveedor es especial. La historia 522 la adapta al contrato `ServerProvisioner` de docs/08 sin romper lo que ya funciona: Contabo pasa a ser un conector más (`providers.connector = contabo`). Los demás conectores (523 a 525) y el almacenamiento de objetos (526) se construyen sobre ese contrato; no agregues `if ($provider === ...)` en ventas, facturación ni el portal. Orden de conectores decidido (D-40): Contabo, AWS y DigitalOcean; los demás solo cuando un cliente lo pida. Crear un servidor o un bucket es una compra real: en desarrollo y pruebas, solo conectores simulados o sandbox.
 
 Proyectos a medida (docs/00 §30, historias 529 a 533) es un módulo opcional: la función `custom_projects`, que el operador concede a cada proveedor por plan o por complemento (`saas_addons.kind = feature`, RN-TEN-022). Todo endpoint del módulo pasa por la misma verificación de funciones que el resto (`feature_not_in_plan`). La propuesta de proyecto es una cotización con `kind = project`: reutiliza versiones, PDF, envío y aceptación de Sales; no la conviertas en producto del catálogo ni la publiques en la web. Las fases se vuelven hitos de un proyecto de Work (`work_milestones`) y cada hito se factura con Billing al aceptarse con acta; no dupliques facturación dentro de Work.
+
+Facturación electrónica: Nubefact y el SaaS propio (`docs/16`, RN-BIL-070 a 073). La compra directa en la web emite el comprobante solo al confirmarse el pago (RN-BIL-074 y 075): no llames a `issue()` antes, usa `draftForCheckout()`. WHOIS propio, compra y registro de dominios construidos (`docs/17`, historias 534 y 535); el carrito (346 y 347) sigue pendiente y debe reutilizar `DomainRegistrationService`. Autoservicio del cliente (docs/00 §31, historias 537 a 541): `service_requests` guarda cambios de plan y cancelaciones; nunca cambies el plan de un servicio fuera de `PlanChangeService` ni factures una renovación sin `renewalTerms()`. No se construye un importador de WHMCS; AlojamientoPlus se pasa a mano (D-49) y su web vende con el widget (D-50, docs/15 §4.1). Web de cada empresa (docs/00 §32, historias 543 a 545): «Mi sitio» la dibuja el sistema con `resources/views/sitio/paginas`; compra siempre por el widget, nunca con otro checkout. Escritorios por rol (P-IDN-15): al agregar una pantalla, añade su línea en `TOOL_HELP` de `frontend/apps/admin/src/app/desks.ts`; un acceso nunca sustituye al permiso.
 
 ### El conflicto que hay que resolver antes de tocar Tenancy
 
@@ -129,11 +131,10 @@ Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 801 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay seis rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 801 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay cinco rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |
-| `GET /public/wp/whois` | No existe |
 | `GET /public/domain-availability` | `GET /public/wp/domains/availability` |
 | `GET /public/wp/service-status` | `GET /public/wp/status` |
 | `GET /public/wp/promotions/{id}` | `GET /public/wp/catalog/promotions` |

@@ -104,6 +104,9 @@ function xhrSend(method: string, url: string, headers: Record<string, string>, b
   });
 }
 
+/** Qué pasó con el correo de una acción "enviar" (`meta.email`): `no_recipient` = el cliente no tiene correo. */
+export interface EmailOutcome { status: 'queued' | 'no_recipient' | 'failed' | 'not_applicable'; to: string | null }
+
 /** Clave aleatoria para Idempotency-Key. */
 export function newIdempotencyKey(): string {
   const c = (globalThis as { crypto?: Crypto }).crypto;

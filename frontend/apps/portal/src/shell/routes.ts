@@ -8,6 +8,7 @@ export const ROUTES = [
   'resumen',
   'servicios',
   'servicio-detalle',
+  'contratar',
   'dominios',
   'facturas',
   'pagar',
@@ -29,6 +30,7 @@ export const CRUMBS: Record<Route, string> = {
   resumen: 'Resumen',
   servicios: 'Mis servicios',
   'servicio-detalle': 'Detalle de servicio',
+  contratar: 'Contratar',
   dominios: 'Dominios',
   facturas: 'Facturas y pagos',
   pagar: 'Pagar facturas en línea',
@@ -49,6 +51,7 @@ export const NAV_OF: Record<Route, Route> = {
   resumen: 'resumen',
   servicios: 'servicios',
   'servicio-detalle': 'servicios',
+  contratar: 'contratar',
   dominios: 'dominios',
   facturas: 'facturas',
   pagar: 'facturas',
@@ -77,7 +80,7 @@ export interface NavGroup {
 }
 
 /** Menú lateral agrupado; `badges` pone contadores por ruta (demo: avisos de ejemplo). */
-export function navGroups(badges: Partial<Record<Route, number>> = {}): NavGroup[] {
+export function navGroups(badges: Partial<Record<Route, number>> = {}, canBuy = false): NavGroup[] {
   return [
     {
       title: 'Mi cuenta',
@@ -85,6 +88,7 @@ export function navGroups(badges: Partial<Record<Route, number>> = {}): NavGroup
         { id: 'resumen', label: 'Resumen', icon: 'home' },
         { id: 'servicios', label: 'Mis servicios', icon: 'server', badge: badges.servicios },
         { id: 'dominios', label: 'Dominios', icon: 'globe' },
+        ...(canBuy ? [{ id: 'contratar' as const, label: 'Contratar', icon: 'plus' }] : []),
         { id: 'respaldos', label: 'Respaldos', icon: 'archive' },
         { id: 'estado', label: 'Estado del servicio', icon: 'activity' },
       ],

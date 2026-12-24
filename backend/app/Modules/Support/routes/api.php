@@ -33,6 +33,11 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     // Macros de respuesta (respuestas enlatadas) que el agente inserta al responder un ticket (helpdesk.macro.*).
     $crud('macros', MacroController::class, 'helpdesk.macro');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');
+    // Vínculos con servicios y dominios, y conversión en tarea (P-HLP-02/03).
+    Route::get('tickets/{id}/links', [TicketController::class, 'links'])->whereUuid('id')->middleware('permission:helpdesk.ticket_link.view')->name('tickets.links.index');
+    Route::post('tickets/{id}/links', [TicketController::class, 'addLink'])->whereUuid('id')->middleware('permission:helpdesk.ticket_link.create')->name('tickets.links.store');
+    Route::delete('tickets/{id}/links/{linkId}', [TicketController::class, 'removeLink'])->whereUuid(['id', 'linkId'])->middleware('permission:helpdesk.ticket_link.delete')->name('tickets.links.destroy');
+    Route::post('tickets/{id}/create-task', [TicketController::class, 'createTask'])->whereUuid('id')->middleware(['permission:work.task.create', 'idempotency:optional'])->name('tickets.create-task');
     $crud('complaints', ComplaintController::class, 'complaints.complaint');
     Route::post('complaints/{id}/responses', [ComplaintController::class, 'addResponse'])->whereUuid('id')->middleware(['permission:complaints.complaint_response.create', 'idempotency:optional'])->name('complaints.responses.store');
     // Solicitudes ARCO del titular de datos (Ley 29733): registro, verificación de identidad, respuesta/rechazo. Sin baja (no se borran).

@@ -6,6 +6,8 @@ use App\Modules\Billing\Http\Controllers\BillingAlignmentController;
 use App\Modules\Billing\Http\Controllers\CashflowController;
 use App\Modules\Billing\Http\Controllers\CollectionsController;
 use App\Modules\Billing\Http\Controllers\CouponController;
+use App\Modules\Billing\Http\Controllers\EInvoiceSubmissionController;
+use App\Modules\Billing\Http\Controllers\EInvoiceWebhookController;
 use App\Modules\Billing\Http\Controllers\InvoiceController;
 use App\Modules\Billing\Http\Controllers\MercadoPagoWebhookController;
 use App\Modules\Billing\Http\Controllers\ManualInvoiceController;
@@ -35,6 +37,13 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::post('invoices', [ManualInvoiceController::class, 'store'])->middleware(['permission:billing.invoice.create', 'idempotency'])->name('invoices.store');
     Route::post('invoices/{id}/issue', [InvoiceController::class, 'issue'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('invoices.issue');
     Route::post('invoices/{id}/void', [InvoiceController::class, 'void'])->whereUuid('id')->middleware(['permission:billing.invoice.void', 'idempotency'])->name('invoices.void');
+    // Envío a SUNAT: historial, reenvío con el mismo número y copia propia del XML, CDR y PDF (RN-BIL-021).
+    Route::get('einvoice-submissions', [EInvoiceSubmissionController::class, 'index'])->middleware('permission:billing.einvoice_submission.view')->name('einvoice-submissions.index');
+    Route::get('einvoice-submissions/{id}', [EInvoiceSubmissionController::class, 'show'])->whereUuid('id')->middleware('permission:billing.einvoice_submission.view')->name('einvoice-submissions.show');
+    Route::post('einvoice-submissions/{id}/retry', [EInvoiceSubmissionController::class, 'retry'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('einvoice-submissions.retry');
+    Route::post('invoices/{id}/einvoice/retry', [EInvoiceSubmissionController::class, 'retryInvoice'])->whereUuid('id')->middleware(['permission:billing.invoice.issue', 'idempotency'])->name('invoices.einvoice.retry');
+    Route::get('invoices/{id}/einvoice/{kind}', [EInvoiceSubmissionController::class, 'file'])->whereUuid('id')->whereIn('kind', ['xml', 'cdr', 'pdf'])->middleware('permission:billing.invoice.view')->name('invoices.einvoice.file');
+
     // Notas de crédito y débito enlazadas (RN-BIL-017): el comprobante emitido no se edita.
     Route::post('invoices/{id}/credit-notes', [NoteController::class, 'credit'])->whereUuid('id')->middleware(['permission:billing.invoice.create', 'idempotency'])->name('invoices.credit-notes.store');
     Route::post('invoices/{id}/debit-notes', [NoteController::class, 'debit'])->whereUuid('id')->middleware(['permission:billing.invoice.create', 'idempotency'])->name('invoices.debit-notes.store');
@@ -100,4 +109,6 @@ Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:cus
 });
 
 // Webhook público de Mercado Pago: sin sesión, firma x-signature obligatoria.
+// Respuesta de SUNAT avisada por el SaaS de facturación propio (firma HMAC por cuenta).
+Route::post('webhooks/einvoice', EInvoiceWebhookController::class)->middleware('throttle:einvoice-webhooks')->name('webhooks.einvoice');
 Route::post('webhooks/mercadopago', MercadoPagoWebhookController::class)->middleware('throttle:card-webhooks')->name('webhooks.mercadopago');

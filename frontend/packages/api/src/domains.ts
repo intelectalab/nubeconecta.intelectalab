@@ -38,7 +38,7 @@ export interface Domain {
   sync_mode: string;
   holder: DomainHolder;
   provider_account_id: string | null;
-  registrar: { id: string; name: string; account_label: string } | null;
+  registrar: { id: string; name: string; account_label: string; /** true si se renueva por API en el registrador. */ api?: boolean } | null;
   customer_id: string | null;
   customer: { id: string; code: string; name: string } | null;
   service_id: string | null;
@@ -133,7 +133,7 @@ export interface PortalDomain {
   can_manage_dns: boolean;
   /** DNS del hosting (opción "Usar los DNS de mi hosting"). */
   hosting_nameservers: string[];
-  service: { code: string; label: string; status: string } | null;
+  service: { id: string; code: string; label: string; status: string } | null;
 }
 
 export interface PortalNameserversInput { mode: 'hosting' | 'custom'; nameservers?: string[] }
@@ -143,19 +143,33 @@ export interface DomainImportResult { total: number; created: number; skipped: n
 interface Envelope<T> { data: T }
 const enc = encodeURIComponent;
 
+export type DomainLookupStatus = 'available' | 'registered' | 'reserved' | 'unknown';
+export interface WhoisData { registrar: string | null; created_at: string | null; updated_at: string | null; expires_at: string | null; status: string[]; nameservers: string[]; dnssec: boolean | null }
+/** Consulta del panel (GET /admin/whois). `managed`: el dominio ya está en el sistema. */
+export interface WhoisResult {
+  domain: string; tld: string; status: DomainLookupStatus; whois: WhoisData | null; protocol: 'rdap' | 'whois' | null; source: 'registry' | 'cache'; response_ms: number; checked_at: string;
+  price: { currency: 'PEN' | 'USD'; register_minor: number; renew_minor: number | null; transfer_minor: number | null } | null;
+  managed: { id: string; customer: { id: string; name: string } | null } | null;
+}
+/** Uso del buscador de dominios de las webs (whois_lookups): sin IP ni datos del titular. */
+export interface WhoisUsage { id: string; brand_id: string; wp_site_id: string | null; visitor_hash: string; query_kind: 'availability' | 'whois' | 'suggestions'; domain_name: string; tld: string; result: DomainLookupStatus | 'unsupported' | 'rate_limited' | 'captcha_required'; captcha_verified: boolean; served_from_cache: boolean; response_ms: number | null; created_at: string }
+
 export function createDomainsApi(http: HttpClient) {
   const base = '/api/v1/admin/domains';
   const unwrap = <T>(r: Envelope<T>) => r.data;
   return {
     list: (p: DomainListParams = {}) =>
       http.get<CursorPage<Domain>>(`${base}${toQuery({ ...p.filter, sort: p.sort, page: { size: p.size, cursor: p.cursor ?? undefined }, expiring_30d: p.filter?.expiring_30d ? '1' : undefined })}`),
+    whois: (domain: string) => http.get<Envelope<WhoisResult[]>>(`/api/v1/admin/whois${toQuery({ domain })}`).then(unwrap),
+    whoisUsage: (p: { q?: string; cursor?: string | null; size?: number; filter?: { result?: string; visitor_hash?: string } } = {}) =>
+      http.get<CursorPage<WhoisUsage>>(`/api/v1/admin/whois-lookups${toQuery({ q: p.q, filter: p.filter, page: { size: p.size, cursor: p.cursor ?? undefined } })}`),
     summary: () => http.get<Envelope<DomainSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Domain>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: DomainInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Domain>>(base, input, { idempotencyKey }).then(unwrap),
     /** PATCH con control de versión: 409 `version_conflict` si `version` quedó vieja. */
     update: (id: string, version: number, input: DomainUpdateInput) => http.patch<Envelope<Domain>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),
     remove: (id: string) => http.delete<void>(`${base}/${enc(id)}`),
-    renew: (id: string, years: number, version: number) => http.post<Envelope<Domain>>(`${base}/${enc(id)}/renew`, { years, version }).then(unwrap),
+    renew: (id: string, years: number, version: number) => http.post<Envelope<Domain> & { meta: { mode: 'registrar' | 'manual' } }>(`${base}/${enc(id)}/renew`, { years, version }, { idempotencyKey: newIdempotencyKey() }).then((r) => ({ domain: r.data, mode: r.meta.mode })),
     contacts: (id: string) => http.get<Envelope<DomainContact[]>>(`${base}/${enc(id)}/contacts`).then(unwrap),
     createContact: (id: string, input: DomainContactInput) => http.post<Envelope<DomainContact>>(`${base}/${enc(id)}/contacts`, input).then(unwrap),
     updateContact: (id: string, contactId: string, version: number, input: DomainContactUpdateInput) =>

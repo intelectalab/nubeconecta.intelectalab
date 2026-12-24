@@ -222,6 +222,8 @@ El paso a `payment_validated` lo provoca `billing.payment.validate` en BIL; la e
 - Productos marcados para venta en línea
 - Carrito con plan, ciclo y cupón
 - Configuración del dominio con consulta de disponibilidad
+- Datos del titular al comprar un dominio
+- Contratar desde el área del cliente
 - Cuenta, verificación de correo y aceptación de términos
 - Pago de la compra con tarjeta, PayPal o voucher
 - Pedido, factura y aprovisionamiento tras el pago validado

@@ -17,7 +17,7 @@ import { BR, KBY, KD, KG, NF0, NF2, TODAY, fD, iso, kCmpOff, kDelta, kFmt, kGoal
 import type { BrandId, KpiDef } from '../../data';
 import { CC, SpecChart, type ChartSpec } from './operacion-kpi/charts';
 import { KDS, cBr, kValQ, kdFiltered, kdGroup, kdInit, kdLab, kdMeasLbl, kdMeasure, kdNum, kdRows, kdTxt, type KdCol, type KdFilterState, type KdRow } from './operacion-kpi/kds';
-import { GoalsModal, KCard, KpiFilters, KpiInfoModal } from './operacion-kpi/parts';
+import { GoalsModal, useGoals, KCard, KpiFilters, KpiInfoModal } from './operacion-kpi/parts';
 import { cmpLabel, respFor, useKpiFilter, useKpiPrefs } from './operacion-kpi/state';
 
 const PER = 25;
@@ -107,6 +107,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
   const qRef = useRef<HTMLInputElement>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [goals, setGoals] = useState(false);
+  const G = useGoals();
   const qt = useRef(0);
   useEffect(() => () => window.clearTimeout(qt.current), []);
 
@@ -136,7 +137,10 @@ function KpiDetail({ k }: { k: KpiDef }) {
   const v = rl ? rl[rl.length - 1].value : vSim;
   const p = rl && rl.length > 1 ? rl[rl.length - 2].value : kPrev(k, F);
   const dl = kDelta(k, v, p);
-  const g = kGoal(k, F);
+  // Con dato real, solo vale la meta guardada; la ilustrativa solo acompaña a valores ilustrativos.
+  const realGoal = G.goalOf[k.id];
+  const noGoal = !!rl && realGoal === undefined;
+  const g = rl && realGoal !== undefined ? realGoal : kGoal(k, F);
   const [stt, sc] = kStatus(k, v, g);
   const all = useMemo(() => kdRows(k, F), [k, F, dataVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => kdFiltered(k, all, S, cur), [k, all, S, cur]);
@@ -289,10 +293,10 @@ function KpiDetail({ k }: { k: KpiDef }) {
             <button type="button" className="btn" onClick={() => setInfo(k.id)}>
               ⓘ Fórmula
             </button>
-            <button type="button" className="btn" onClick={() => setGoals(true)}>
+            {G.canEdit ? <button type="button" className="btn" onClick={() => setGoals(true)}>
               <Icon name="tasks" size="sm" />
               Meta
-            </button>
+            </button> : null}
             <button type="button" className="btn primary" onClick={csv}>
               <Icon name="download" size="sm" />
               Exportar CSV
@@ -338,12 +342,12 @@ function KpiDetail({ k }: { k: KpiDef }) {
           </div>
           <div>
             <small>Meta</small>
-            <b>{kFmt(k, g, cur)}</b>
+            <b>{noGoal ? 'Sin meta' : kFmt(k, g, cur)}</b>
           </div>
           <div>
             <small>Estado</small>
             <b>
-              <Chip kind={sc}>{stt}</Chip>
+              {noGoal ? '—' : <Chip kind={sc}>{stt}</Chip>}
             </b>
           </div>
           <div>
@@ -517,7 +521,7 @@ function KpiDetail({ k }: { k: KpiDef }) {
         </section>
       ) : null}
       <KpiInfoModal id={info} onClose={() => setInfo(null)} onOpen={openK} />
-      <GoalsModal open={goals} group={k.g} F={F} onClose={() => setGoals(false)} />
+      <GoalsModal open={goals} group={k.g} reals={G.reals} targets={G.targets} onClose={() => setGoals(false)} onSaved={G.reload} />
     </>
   );
 }

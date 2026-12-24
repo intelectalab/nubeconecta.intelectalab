@@ -1,5 +1,6 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { Currency, CursorPage, ListParams } from './customers';
+import type { ServiceRequest } from './portalStore';
 
 /** M-SRV (franja MVP): /api/v1/admin/services y /api/v1/portal/services. */
 export type ServiceStatus = 'pending' | 'active' | 'suspended' | 'terminated' | 'cancelled' | 'handed_over';
@@ -106,6 +107,11 @@ export function createServicesApi(http: HttpClient) {
     /** Define el acceso del cliente (URL del panel + guía). */
     setAccess: (id: string, input: { url?: string | null; label?: string | null; notes?: string | null }, version?: number) =>
       http.patch<Envelope<Service>>(`${admin}/${enc(id)}/access`, { ...input, version }).then(unwrap),
+    /** Solicitudes de los clientes: cambios de plan y cancelaciones. */
+    requests: (p: { group?: 'attention' | 'open' | 'closed'; type?: 'plan_change' | 'cancellation'; service_id?: string; cursor?: string | null; size?: number } = {}) =>
+      http.get<CursorPage<ServiceRequest>>(`/api/v1/admin/service-requests${toQuery({ filter: { group: p.group, type: p.type, service_id: p.service_id }, sort: '-created_at', page: { size: p.size, cursor: p.cursor ?? undefined } })}`),
+    decideRequest: (id: string, action: 'approve' | 'reject' | 'retry' | 'complete', note?: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<ServiceRequest>>(`/api/v1/admin/service-requests/${enc(id)}/${action}`, note === undefined ? {} : { note }, { idempotencyKey }).then(unwrap),
     portalList: list(portal),
     portalGet: (id: string) => http.get<Envelope<Service>>(`${portal}/${enc(id)}`).then(unwrap),
     /**

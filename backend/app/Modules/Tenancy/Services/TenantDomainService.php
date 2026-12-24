@@ -25,7 +25,7 @@ use Illuminate\Support\Str;
 final class TenantDomainService
 {
     /** Tipos que el inquilino puede agregar (el subdominio de plataforma lo crea el alta). */
-    public const ADDABLE_KINDS = ['custom_portal', 'custom_panel'];
+    public const ADDABLE_KINDS = ['custom_portal', 'custom_panel', 'custom_site'];
 
     public function __construct(
         private readonly CurrentOrganization $org,

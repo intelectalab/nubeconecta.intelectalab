@@ -1,4 +1,4 @@
-import { newIdempotencyKey, toQuery, type HttpClient } from './http';
+import { newIdempotencyKey, toQuery, type EmailOutcome, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
 
 /** M-SAL: CRM básico (/api/v1/admin/leads) y «Convertir en prospecto» de la bandeja de solicitudes web. */
@@ -460,7 +460,7 @@ export function createSalesApi(http: HttpClient) {
       get: (id: string) => http.get<Envelope<Quote>>(`${quotesBase}/${enc(id)}`).then(unwrap),
       create: (input: QuoteInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Quote>>(quotesBase, input, { idempotencyKey }).then(unwrap),
       update: (id: string, version: number, input: QuoteUpdateInput) => http.patch<Envelope<Quote>>(`${quotesBase}/${enc(id)}`, { ...input, version }).then(unwrap),
-      send: (id: string, version: number) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/send`, { version }).then(unwrap),
+      send: (id: string, version: number) => http.post<Envelope<Quote> & { meta: { email: EmailOutcome } }>(`${quotesBase}/${enc(id)}/send`, { version }).then((r) => r.meta.email),
       accept: (id: string, version: number) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/accept`, { version }).then(unwrap),
       reject: (id: string, version: number, reason: string) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/reject`, { version, reason }).then(unwrap),
       expire: (id: string, version: number) => http.post<Envelope<Quote>>(`${quotesBase}/${enc(id)}/expire`, { version }).then(unwrap),
@@ -478,7 +478,7 @@ export function createSalesApi(http: HttpClient) {
       create: (input: ProjectQuoteInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<ProjectQuote>>(projectBase, input, { idempotencyKey }).then(unwrap),
       /** Crea una versión nueva del borrador; si no llegan `phases`, conserva las vigentes. */
       update: (id: string, version: number, input: ProjectQuoteUpdateInput) => http.patch<Envelope<ProjectQuote>>(`${projectBase}/${enc(id)}`, { ...input, version }).then(unwrap),
-      send: (id: string, version: number) => http.post<Envelope<ProjectQuote>>(`${projectBase}/${enc(id)}/send`, { version }).then(unwrap),
+      send: (id: string, version: number) => http.post<Envelope<ProjectQuote> & { meta: { email: EmailOutcome } }>(`${projectBase}/${enc(id)}/send`, { version }).then((r) => r.meta.email),
       accept: (id: string, version: number, scenarioId?: string | null) =>
         http.post<Envelope<ProjectQuote>>(`${projectBase}/${enc(id)}/accept`, { version, ...(scenarioId ? { scenario_id: scenarioId } : {}) }).then(unwrap),
       /** Fija el plano de la versión vigente del borrador; devuelve el archivo. */

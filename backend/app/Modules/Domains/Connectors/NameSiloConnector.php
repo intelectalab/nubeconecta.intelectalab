@@ -27,6 +27,9 @@ final class NameSiloConnector implements RegistrarGateway
 
     private const SUCCESS = 300;
 
+    /** 301 y 302: registrado, pero con los DNS o el contacto de la cuenta. */
+    private const REGISTERED = [300, 301, 302];
+
     /** @param array<string, mixed> $config credenciales + ajustes (sandbox, timeout) */
     public function __construct(private readonly array $config) {}
 
@@ -50,7 +53,7 @@ final class NameSiloConnector implements RegistrarGateway
 
     public function capabilities(): array
     {
-        return ['check', 'list', 'get', 'renew', 'nameservers', 'lock'];
+        return ['check', 'list', 'get', 'register', 'renew', 'nameservers', 'lock'];
     }
 
     public function checkAvailability(string $domain): array
@@ -111,6 +114,40 @@ final class NameSiloConnector implements RegistrarGateway
         ];
     }
 
+    public function register(string $domain, int $years, array $registrant, array $nameservers, string $idempotencyKey): array
+    {
+        [$first, $last] = NamecheapConnector::names((string) $registrant['name']);
+        $a = $registrant['address'];
+        $params = [
+            'domain' => $domain, 'years' => max(1, $years), 'private' => 1, 'auto_renew' => 0, 'fn' => $first, 'ln' => $last, 'ad' => $a['line1'], 'cy' => $a['city'],
+            'st' => $a['state'], 'zp' => $a['postal_code'], 'ct' => $a['country'], 'em' => $registrant['email'], 'ph' => preg_replace('/\D/', '', (string) $registrant['phone']),
+        ] + (! empty($registrant['company']) ? ['cp' => $registrant['company']] : []);
+        foreach (array_slice(array_values($nameservers), 0, 13) as $i => $ns) {
+            $params['ns'.($i + 1)] = $ns;
+        }
+        $result = $this->call('registerDomain', $params, self::REGISTERED);
+        if (! $result['ok']) {
+            return $result;
+        }
+
+        return ['ok' => true] + match ((int) ($result['reply']['code'] ?? 0)) {
+            301 => ['warning' => 'Se registró, pero con los servidores DNS del registrador. Cámbielos en Dominios.'],
+            302 => ['warning' => 'Se registró, pero a nombre del contacto de su cuenta y no del cliente. Corrija el titular en NameSilo.'],
+            default => [],
+        };
+    }
+
+    /** Sin declarar en capabilities(): la documentación pública no detalla los parámetros. Se hace a mano. */
+    public function transferIn(string $domain, string $authCode, string $idempotencyKey): array
+    {
+        return ['ok' => false, 'error' => 'Este registrador no admite traslados desde el sistema.'];
+    }
+
+    public function transferStatus(string $domain, string $transferId): array
+    {
+        return ['ok' => false, 'error' => 'Este registrador no admite traslados desde el sistema.'];
+    }
+
     public function renew(string $domain, int $years, string $idempotencyKey): array
     {
         return $this->ack($this->call('renewDomain', ['domain' => $domain, 'years' => max(1, $years)]));
@@ -143,7 +180,7 @@ final class NameSiloConnector implements RegistrarGateway
      * @param  array<string, scalar>  $params
      * @return array{ok: true, reply: array<string, mixed>}|array{ok: false, error: string}
      */
-    private function call(string $operation, array $params): array
+    private function call(string $operation, array $params, array $success = [self::SUCCESS]): array
     {
         if (! $this->isConfigured()) {
             return $this->fail('El conector de NameSilo no está configurado.');
@@ -153,25 +190,25 @@ final class NameSiloConnector implements RegistrarGateway
         try {
             $response = $this->http()->get($this->base().'/'.$operation, $query);
         } catch (ConnectionException) {
-            return $this->fail('No se pudo conectar con NameSilo.');
+            return $this->noReply('No se pudo conectar con NameSilo.');
         } catch (Throwable $e) {
             // Solo la operación: el mensaje de la excepción podría incluir la URL con `key`.
             Log::warning('namesilo.request_failed', ['operation' => $operation, 'exception' => $e::class]);
 
-            return $this->fail('Error al consultar NameSilo.');
+            return $this->noReply('Error al consultar NameSilo.');
         }
 
         if (! $response->successful()) {
             Log::warning('namesilo.http_error', ['operation' => $operation, 'status' => $response->status()]);
 
-            return $this->fail("NameSilo respondió HTTP {$response->status()}.");
+            return $this->noReply("NameSilo respondió HTTP {$response->status()}.");
         }
 
         $reply = $response->json('reply');
         if (! is_array($reply)) {
-            return $this->fail('NameSilo devolvió una respuesta no reconocible.');
+            return $this->noReply('NameSilo devolvió una respuesta no reconocible.');
         }
-        if ((int) ($reply['code'] ?? 0) !== self::SUCCESS) {
+        if (! in_array((int) ($reply['code'] ?? 0), $success, true)) {
             $detail = trim((string) ($reply['detail'] ?? ''));
 
             return $this->fail($detail !== '' ? "NameSilo: {$detail}" : 'NameSilo rechazó la operación.');
@@ -237,6 +274,12 @@ final class NameSiloConnector implements RegistrarGateway
     private function base(): string
     {
         return filter_var($this->config['sandbox'] ?? false, FILTER_VALIDATE_BOOLEAN) ? self::SANDBOX : self::PRODUCTION;
+    }
+
+    /** @return array{ok: false, no_reply: true, error: string} */
+    private function noReply(string $error): array
+    {
+        return ['ok' => false, 'no_reply' => true, 'error' => $error];
     }
 
     /** @return array{ok: false, error: string} */

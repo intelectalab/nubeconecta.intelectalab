@@ -1,4 +1,4 @@
-import { newIdempotencyKey, toQuery, type HttpClient } from './http';
+import { newIdempotencyKey, toQuery, type EmailOutcome, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
 
 export type ContractStatus = 'draft' | 'in_review' | 'approved' | 'sent' | 'signed_active' | 'expired' | 'terminated';
@@ -107,7 +107,7 @@ export function createContractsApi(http: HttpClient) {
     update: (id: string, version: number, input: ContractUpdateInput) => http.patch<Envelope<Contract>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),
     submit: (id: string, version: number) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/submit`, { version }).then(unwrap),
     approve: (id: string, version: number) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/approve`, { version }).then(unwrap),
-    send: (id: string, version: number) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/send`, { version }).then(unwrap),
+    send: (id: string, version: number) => http.post<Envelope<Contract> & { meta: { email: EmailOutcome } }>(`${base}/${enc(id)}/send`, { version }).then((r) => r.meta.email),
     sign: (id: string, version: number) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/sign`, { version }).then(unwrap),
     terminate: (id: string, version: number, reason: string) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/terminate`, { version, reason }).then(unwrap),
     expire: (id: string, version: number) => http.post<Envelope<Contract>>(`${base}/${enc(id)}/expire`, { version }).then(unwrap),

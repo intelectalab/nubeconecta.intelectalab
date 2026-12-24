@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Identity\Mail\MfaCodeMail;
 use App\Modules\Identity\Models\MfaRecoveryCode;
 use App\Shared\Audit\AuditLogger;
+use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
 /** Segundo factor por aplicación TOTP y códigos de recuperación. */
 final class MfaService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly SettingsReader $settings) {}
 
     /** Verifica un código TOTP e impide reutilizar el mismo paso de tiempo. */
     public function verifyTotp(User $user, string $code, ?string $secret = null): bool
@@ -63,7 +64,7 @@ final class MfaService
      */
     public function sendEmailCode(User $user): bool
     {
-        if ($user->email === null || $user->email === '') {
+        if (! $this->emailAllowed($user) || $user->email === null || $user->email === '') {
             return false;
         }
 
@@ -73,9 +74,10 @@ final class MfaService
             return false;
         }
 
-        $minutes = (int) config('hub.auth.mfa_email_minutes', 10);
+        $minutes = max(1, (int) ($this->settings->get('security.mfa.email_code_ttl_minutes') ?? config('hub.auth.mfa_email_minutes', 10)));
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         Cache::put(self::emailCodeKey($user), self::hashEmailCode($code), $minutes * 60);
+        Cache::forget(self::emailCodeKey($user).':attempts');
 
         Mail::to($user->email)->queue(new MfaCodeMail(
             recipientName: $user->name ?? $user->email,
@@ -92,7 +94,16 @@ final class MfaService
     public function verifyEmailCode(User $user, string $code): bool
     {
         $stored = Cache::get(self::emailCodeKey($user));
-        if (! is_string($stored)) {
+        if (! is_string($stored) || ! $this->emailAllowed($user)) {
+            return false;
+        }
+
+        // `security.mfa.email_code_max_attempts`: superado el tope, el código deja de valer aunque sea el correcto.
+        $attemptsKey = self::emailCodeKey($user).':attempts';
+        Cache::add($attemptsKey, 0, 86400);
+        if ((int) Cache::increment($attemptsKey) > max(1, (int) ($this->settings->get('security.mfa.email_code_max_attempts') ?? 5))) {
+            Cache::forget(self::emailCodeKey($user));
+
             return false;
         }
 
@@ -103,6 +114,12 @@ final class MfaService
         Cache::forget(self::emailCodeKey($user));
 
         return true;
+    }
+
+    /** `security.mfa.email_enabled`; a quien tiene el correo como único método no se le deja fuera. */
+    public function emailAllowed(User $user): bool
+    {
+        return $user->mfa_method === 'email' || (bool) ($this->settings->get('security.mfa.email_enabled') ?? true);
     }
 
     private static function emailCodeKey(User $user): string

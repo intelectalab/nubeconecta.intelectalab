@@ -39,6 +39,10 @@ final class FileService
             'soft_deletes' => true,
             'customer_column' => 'id',
         ],
+        'site_template_install' => [
+            'table' => 'site_template_installs',
+            'soft_deletes' => false,
+        ],
     ];
 
     /** @var array<string, string> */

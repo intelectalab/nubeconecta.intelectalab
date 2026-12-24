@@ -42,7 +42,7 @@ export function scCode(name: string, vals: ScVals): string {
 /** Equivalencia shortcode → bloque del widget embebible (docs/15 §3). */
 const BLOCK_NAME: Record<string, string> = {
   hub_planes: 'planes', hub_plan: 'plan', hub_comparador: 'comparador', hub_paquete: 'paquete',
-  hub_dominios: 'dominios', hub_buscar_dominio: 'buscar-dominio', hub_servidores: 'servidores',
+  hub_dominios: 'dominios', hub_buscar_dominio: 'buscar-dominio', hub_whois: 'whois', hub_servidores: 'servidores',
   hub_promocion: 'promocion', hub_contacto: 'contacto', hub_documento_legal: 'documento-legal',
   hub_estado_servicios: 'estado', hub_formulario: 'formulario', hub_libro_reclamaciones: 'libro-reclamaciones',
   hub_boton_contratar: 'boton-contratar', hub_selector_moneda: 'moneda',

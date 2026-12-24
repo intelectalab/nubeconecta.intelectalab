@@ -60,6 +60,8 @@ final class WpDomainAvailabilityController
                 'status' => $this->status($label, (string) $row['tld']),
                 'currency' => $row['currency'],
                 'register_minor' => $row['register_minor'],
+                'register_total_minor' => $row['register_total_minor'],
+                'tax_included' => $row['tax_included'],
                 'allows_transfer_in' => $row['allows_transfer_in'],
             ];
         }

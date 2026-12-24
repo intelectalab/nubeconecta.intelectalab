@@ -1,6 +1,8 @@
+import { useCreateIntent } from '../../app/useCreateIntent';
 import { useEffect, useMemo, useState } from 'react';
-import { isProblem, type Ticket, type TicketChannel, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
+import { type Ticket, type TicketChannel, type TicketPriority, type TicketStatus, type TicketType } from '@hub/api';
 import { useApp } from '../../app/context';
+import { useSession } from '../../auth/session';
 import { parseFilterParam } from '../../app/filterParam';
 import type { ViewProps } from '../../app/routes';
 import { hub } from '../../auth/client';
@@ -9,14 +11,13 @@ import { Chip, EmptyState, Note, PageHead, Select, Skeleton } from '../../compon
 import { errorText, useCan, useLoad } from './clientes/shared';
 import { supportApi } from './soporte/api';
 import TicketDetail from './soporte/TicketDetail';
-import { CustomerSearch } from './clientes/CustomerSearch';
+import NewTicketForm from './soporte/NewTicketForm';
 
 const STATUS: [string, string][] = [['new', 'Nuevo'], ['open', 'Abierto'], ['in_progress', 'En progreso'], ['waiting_customer', 'Esperando cliente'], ['waiting_provider', 'Esperando proveedor'], ['escalated', 'Escalado'], ['resolved', 'Resuelto'], ['closed', 'Cerrado'], ['reopened', 'Reabierto']];
 const PRIORITY: [string, string][] = [['critical', 'Crítica'], ['high', 'Alta'], ['medium', 'Media'], ['low', 'Baja']];
 const TYPE_LABELS: [string, string][] = [['incident', 'Incidente'], ['request', 'Solicitud'], ['question', 'Consulta'], ['billing', 'Facturación'], ['complaint', 'Reclamo'], ['security', 'Seguridad']];
 const CHANNEL_LABELS: Record<string, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp', phone: 'Teléfono', internal: 'Interno', monitoring: 'Monitoreo', assistant: 'Asistente', web_form: 'Formulario web' };
 const CHANNEL: TicketChannel[] = ['email', 'portal', 'whatsapp', 'phone', 'internal', 'monitoring', 'assistant', 'web_form'];
-const TYPES: TicketType[] = ['incident', 'request', 'question', 'billing', 'complaint', 'security'];
 const label = (values: [string, string][], value: string) => values.find(([v]) => v === value)?.[1] ?? value;
 const prioKind = (p: TicketPriority): string => (p === 'critical' ? 'danger' : p === 'high' ? 'high' : p === 'medium' ? 'info' : '');
 const prioIcon = (p: TicketPriority): string => (p === 'critical' ? 'oct' : p === 'high' ? 'tri' : p === 'medium' ? 'dot' : 'dot');
@@ -72,78 +73,50 @@ function TicketSla({ t }: { t: Ticket }) {
   );
 }
 
+/** Vencimiento de la primera respuesta. */
+function FirstResponse({ t }: { t: Ticket }) {
+  if (t.first_responded_at) return <Chip kind="ok" icon="check">Respondido</Chip>;
+  if (!t.first_response_due_at) return <span className="muted">—</span>;
+  const left = (new Date(t.first_response_due_at).getTime() - Date.now()) / 60000;
+  return <small style={{ color: left < 0 ? 'var(--danger-text)' : 'var(--muted)', fontWeight: left < 0 ? 700 : 500 }}>{left < 0 ? `Vencida hace ${fmtLeft(left)}` : `Quedan ${fmtLeft(left)}`}</small>;
+}
+
 export default function TicketsView({ param }: ViewProps) {
   return param && !param.startsWith('f~') ? <TicketDetail id={param} /> : <TicketInbox param={param} />;
 }
 
 function TicketInbox({ param }: { param?: string | null }) {
-  const { toast, navigate } = useApp();
+  const { navigate } = useApp();
+  const { user } = useSession();
+  // En la operadora los clientes de los tickets son los proveedores que usan NubeConecta (P-HLP-01).
+  const isOperator = user.organization?.kind === 'operator';
+  const customerLabel = isOperator ? 'Proveedor' : 'Cliente';
   const can = useCan();
   const [preset, setPreset] = useState('abiertos');
   const [priority, setPriority] = useState<TicketPriority | ''>('');
+  const [type, setType] = useState<TicketType | ''>('');
+  const [channel, setChannel] = useState<TicketChannel | ''>('');
   const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   const [view, setView] = useState<'list' | 'kanban'>('list');
   useEffect(() => { setPreset(presetFromParam(param)); const f = parseFilterParam(param); if (f && PRIORITY.some(([k]) => k === f.priority)) setPriority(f.priority as TicketPriority); }, [param]);
 
   const me = useLoad(() => hub.auth.me(), []);
   const meId = me.data?.id;
   const base = useMemo(() => PRESETS.find(([k]) => k === preset)?.[2] ?? {}, [preset]);
-  const filter = useMemo(() => ({ status: base.status, sla: base.sla, unassigned: base.unassigned, open: base.open, assignee_id: base.mine ? meId : undefined, priority: priority || undefined }), [base, meId, priority]);
-  const list = useLoad(() => supportApi.tickets.list({ size: 50, filter }), [filter]);
+  const filter = useMemo(() => ({ status: base.status, sla: base.sla, unassigned: base.unassigned, open: base.open, assignee_id: base.mine ? meId : undefined, priority: priority || undefined, type: type || undefined, channel: channel || undefined }), [base, meId, priority, type, channel]);
+  const list = useLoad(() => supportApi.tickets.list({ size: 50, q: term || undefined, filter }), [filter, term]);
   const summary = useLoad(() => supportApi.tickets.summary(), []);
   const s = (summary.data ?? {}) as TicketCount;
-  const allRows = (list.data?.data ?? []) as Ticket[];
-  const term = q.trim().toLowerCase();
-  const rows = term ? allRows.filter((t) => `${t.subject} ${t.number} ${t.customer?.name ?? ''}`.toLowerCase().includes(term)) : allRows;
+  const rows = (list.data?.data ?? []) as Ticket[];
 
   const [creating, setCreating] = useState(false);
-  const [subject, setSubject] = useState('');
-  const [channel, setChannel] = useState<TicketChannel>('email');
-  const [type, setType] = useState<TicketType>('question');
-  const [prio, setPrio] = useState<TicketPriority>('medium');
-  const [customerId, setCustomerId] = useState('');
-  const [assigneeId, setAssigneeId] = useState('');
-  const [body, setBody] = useState('');
-  const [busy, setBusy] = useState(false);
-  // Lista de agentes para «Asignar a»; si el usuario no tiene permiso para verla, queda vacía y el campo se oculta.
-  const staff = useLoad(() => hub.customers.staff().catch(() => [] as { id: string; name: string; email: string }[]), []);
-  const staffList = staff.data ?? [];
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true);
-    try {
-      const ticket = await supportApi.tickets.create({
-        subject: subject.trim(), channel, type, priority: prio,
-        customer_id: customerId || undefined, assignee_id: assigneeId || undefined,
-      });
-      const desc = body.trim();
-      if (desc) {
-        // La descripción inicial se guarda como nota interna (no notifica al cliente al crear).
-        try { await supportApi.messages.add(ticket.id, { channel: 'internal', body: desc, is_internal: true }); }
-        catch { /* el ticket ya se creó; la descripción puede añadirse desde el detalle */ }
-      }
-      toast('Ticket creado', ticket.number);
-      setCreating(false); setSubject(''); setBody(''); setPrio('medium'); setCustomerId(''); setAssigneeId('');
-      list.reload(); summary.reload(); navigate('tickets', ticket.id);
-    } catch (err) { toast(isProblem(err) && err.status === 422 ? 'Revise los campos' : 'No se pudo crear el ticket', errorText(err), 'err'); }
-    finally { setBusy(false); }
-  };
+  useCreateIntent('helpdesk.ticket.create', () => setCreating(true));
 
   return <>
     <PageHead crumbs={[["Soporte", 'tickets'], ['Tickets', 'tickets']]} title="Tickets" sub="Bandeja de soporte, ordenada por prioridad y SLA." actions={can('helpdesk.ticket.create') ? <button className="btn primary" type="button" onClick={() => setCreating((v) => !v)}><Icon name="plus" size="sm" /> Nuevo ticket</button> : null} />
-    {creating ? <form className="card card-b" onSubmit={submit} style={{ display: 'grid', gap: 12, marginBottom: 16 }}>
-      <label className="field">Asunto<input className="input" required maxLength={500} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-        <label className="field">Tipo<select className="select" value={type} onChange={(e) => setType(e.target.value as TicketType)}>{TYPES.map((x) => <option key={x} value={x}>{label(TYPE_LABELS, x)}</option>)}</select></label>
-        <label className="field">Canal<select className="select" value={channel} onChange={(e) => setChannel(e.target.value as TicketChannel)}>{CHANNEL.map((x) => <option key={x} value={x}>{CHANNEL_LABELS[x] ?? x}</option>)}</select></label>
-        <label className="field">Prioridad<select className="select" value={prio} onChange={(e) => setPrio(e.target.value as TicketPriority)}>{PRIORITY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-      </div>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'start' }}>
-        <div style={{ flex: '1 1 240px' }}><CustomerSearch label="Cliente (opcional)" value={customerId} activeOnly onChange={() => undefined} onSelect={(c) => setCustomerId(c?.id ?? '')} /></div>
-        {staffList.length ? <label className="field" style={{ flex: '1 1 200px' }}>Asignar a<select className="select" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}><option value="">Sin asignar (automático por departamento)</option>{staffList.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : null}
-      </div>
-      <label className="field">Descripción<textarea className="input" rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Detalle del caso. Se guarda como nota interna inicial del ticket." /></label>
-      <div><button className="btn primary" disabled={busy}>{busy ? 'Creando…' : 'Crear ticket'}</button> <button className="btn" type="button" onClick={() => setCreating(false)}>Cancelar</button></div>
-    </form> : null}
+    {creating ? <NewTicketForm customerLabel={customerLabel} onCancel={() => setCreating(false)} onCreated={(id) => { setCreating(false); navigate('tickets', id); }} /> : null}
 
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 220px) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
       <nav className="card" aria-label="Filtros" style={{ padding: 8, display: 'grid', gap: 2 }}>
@@ -165,9 +138,11 @@ function TicketInbox({ param }: { param?: string | null }) {
             <button type="button" role="tab" aria-selected={view === 'list'} className={`btn sm${view === 'list' ? ' primary' : ''}`} onClick={() => setView('list')}>Lista</button>
             <button type="button" role="tab" aria-selected={view === 'kanban'} className={`btn sm${view === 'kanban' ? ' primary' : ''}`} onClick={() => setView('kanban')}>Kanban</button>
           </div>
-          <input className="input" placeholder="Código, asunto o cliente…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px', minWidth: 160 }} />
-          <Select value={priority} onChange={(v) => setPriority(v as TicketPriority | '')} label="Prioridad" options={[['', 'Todas las prioridades'], ...PRIORITY]} />
-          <span className="sub" style={{ marginLeft: 'auto' }}>{rows.length}{list.data?.meta?.next_cursor ? '+' : ''} tickets</span>
+          <input className="input" placeholder={`Código, asunto o ${customerLabel.toLowerCase()}…`} aria-label="Buscar tickets" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px', minWidth: 160 }} />
+          <span style={{ flex: '0 1 190px' }}><Select value={priority} onChange={(v) => setPriority(v as TicketPriority | '')} label="Prioridad" options={[['', 'Todas las prioridades'], ...PRIORITY]} /></span>
+          <span style={{ flex: '0 1 190px' }}><Select value={type} onChange={(v) => setType(v as TicketType | '')} label="Tipo" options={[['', 'Todos los tipos'], ...TYPE_LABELS]} /></span>
+          <span style={{ flex: '0 1 190px' }}><Select value={channel} onChange={(v) => setChannel(v as TicketChannel | '')} label="Canal" options={[['', 'Todos los canales'], ...CHANNEL.map((c): [string, string] => [c, CHANNEL_LABELS[c]])]} /></span>
+          <span className="sub" style={{ marginLeft: 'auto' }}>{rows.length}{list.data?.meta?.next_cursor ? '+' : ''} {rows.length === 1 ? 'ticket' : 'tickets'}</span>
         </div>
 
         {list.error ? <div className="card-b"><Note kind="warn" role="alert">No se pudieron cargar los tickets: {errorText(list.error)} <button className="btn sm" type="button" onClick={list.reload}>Reintentar</button></Note></div>
@@ -175,12 +150,14 @@ function TicketInbox({ param }: { param?: string | null }) {
             : !rows.length ? <EmptyState title="Sin tickets" text="No hay tickets que coincidan con estos filtros." />
               : view === 'kanban' ? <TicketKanban rows={rows} onOpen={(id) => navigate('tickets', id)} />
                 : <div className="tw"><table className="t">
-                  <thead><tr><th>Ticket</th><th>Cliente</th><th>Prioridad</th><th>Estado</th><th>SLA de resolución</th><th>Agente</th></tr></thead>
+                  <thead><tr><th>Ticket</th><th>{customerLabel}</th><th>Tipo</th><th>Prioridad</th><th>Estado</th><th>Primera respuesta</th><th>SLA de resolución</th><th>Agente</th></tr></thead>
                   <tbody>{rows.map((t) => <tr key={t.id}>
                     <td><button type="button" className="rowlink" onClick={() => navigate('tickets', t.id)}>{t.subject}</button><div className="sub mono">{t.number} · {CHANNEL_LABELS[t.channel] ?? t.channel}</div></td>
-                    <td>{t.customer?.name ?? <span className="muted">—</span>}</td>
+                    <td>{t.tenant_account?.provider_name ?? t.customer?.name ?? <span className="muted">—</span>}{t.tenant_account?.plan ? <div className="sub">Plan {t.tenant_account.plan}</div> : null}</td>
+                    <td>{label(TYPE_LABELS, t.type)}{t.department ? <div className="sub">{t.department}</div> : null}</td>
                     <td><Chip kind={prioKind(t.priority)} icon={prioIcon(t.priority)}>{label(PRIORITY, t.priority)}</Chip></td>
                     <td><Chip>{label(STATUS, t.status)}</Chip></td>
+                    <td><FirstResponse t={t} /></td>
                     <td><TicketSla t={t} /></td>
                     <td>{t.assignee?.name ?? <span className="muted">Sin asignar</span>}</td>
                   </tr>)}</tbody>

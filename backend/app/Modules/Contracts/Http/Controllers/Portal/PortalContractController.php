@@ -45,7 +45,7 @@ final class PortalContractController
     public function document(Request $request, string $id): Response
     {
         $contract = Contract::query()
-            ->with(['brand:id,name', 'customer:id,legal_name,trade_name,tax_id'])
+            ->with(['brand:id,name', 'customer:id,legal_name,trade_name,tax_id', 'currentVersion'])
             ->where('customer_id', PortalCustomer::id($request))
             ->whereIn('status', self::VISIBLE_STATUSES)
             ->findOrFail($id);

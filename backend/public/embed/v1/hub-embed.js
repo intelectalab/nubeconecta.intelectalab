@@ -16,6 +16,9 @@
   var LANG = (script.getAttribute('data-idioma') || 'es').slice(0, 2);
   var state = { currency: (script.getAttribute('data-moneda') || 'PEN').toUpperCase() === 'USD' ? 'USD' : 'PEN' };
   var blocks = [];
+  // Compra en línea: hace falta la página de condiciones de la propia web y que el sistema la tenga activa.
+  var TERMS = (function () { var v = script.getAttribute('data-condiciones'); if (!v) return ''; try { var u = new URL(v, location.href); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; } })();
+  var shop = { enabled: false, domains_enabled: false };
 
   /* -------- utilidades -------- */
   var cache = {};
@@ -93,6 +96,20 @@
     '.hub-err{font-size:13px;color:#a12a2a;padding:8px 0}',
     '.hub-legal h1,.hub-legal h2,.hub-legal h3{line-height:1.25}',
     '.hub-legal{font-size:14px}',
+    'dialog{border:0;border-radius:var(--hub-radio,12px);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:#fff;color:#1f2430;box-shadow:0 20px 60px rgba(0,0,0,.35)}',
+    'dialog::backdrop{background:rgba(10,18,40,.6)}',
+    '.hub-dlg{padding:20px}',
+    '.hub-dlg-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}',
+    '.hub-x{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;padding:6px 10px;color:inherit;border-radius:8px}',
+    '.hub-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}',
+    '@media(max-width:480px){.hub-two{grid-template-columns:1fr}}',
+    '.hub-check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}',
+    '.hub-check input{margin-top:3px}',
+    '.hub-total{display:flex;justify-content:space-between;gap:12px;font-weight:800;font-size:18px;border-top:1px solid rgba(0,0,0,.12);padding-top:10px;margin:10px 0}',
+    '.hub-input[aria-invalid=true],.hub-select[aria-invalid=true]{border-color:#a12a2a}',
+    '.hub-btn:focus-visible,.hub-x:focus-visible,.hub-input:focus-visible,.hub-select:focus-visible{outline:3px solid var(--hub-color-primario,#2a6df4);outline-offset:2px}',
+    '.hub-btn[disabled]{opacity:.55;cursor:default}',
+    '.hub-dlg .hub-err{padding:2px 0}',
     '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}'
   ].join('');
 
@@ -162,9 +179,9 @@
         rows.forEach(function (r) {
           var tr = el('tr');
           tr.appendChild(el('td', null, r.name || ('.' + r.tld)));
-          tr.appendChild(el('td', null, money(r.register_minor, r.currency)));
-          tr.appendChild(el('td', null, r.renew_minor != null ? money(r.renew_minor, r.currency) : '—'));
-          tr.appendChild(el('td', null, r.transfer_minor != null ? money(r.transfer_minor, r.currency) : '—'));
+          tr.appendChild(el('td', null, money(r.register_total_minor, r.currency)));
+          tr.appendChild(el('td', null, r.renew_total_minor != null ? money(r.renew_total_minor, r.currency) : '—'));
+          tr.appendChild(el('td', null, r.transfer_total_minor != null ? money(r.transfer_total_minor, r.currency) : '—'));
           tb.appendChild(tr);
         });
         tbl.appendChild(tb); wrap.appendChild(tbl);
@@ -195,11 +212,60 @@
               li.appendChild(el('b', null, res.domain));
               var badge = res.status === 'available' ? el('span', 'hub-badge ok', 'Disponible') : res.status === 'registered' ? el('span', 'hub-badge no', 'Ocupado') : el('span', 'hub-badge unk', 'Sin datos');
               li.appendChild(badge);
-              if (res.status === 'available' && res.register_minor != null) { li.appendChild(el('span', null, money(res.register_minor, res.currency) + '/año')); }
+              if (res.status === 'available' && res.register_total_minor != null) { li.appendChild(el('span', null, money(res.register_total_minor, res.currency) + ' /año' + (res.tax_included ? ' con IGV' : ''))); }
               ul.appendChild(li);
             });
             out.appendChild(ul);
           }).catch(function (e) { out.innerHTML = ''; out.appendChild(el('div', 'hub-err', 'No se pudo consultar la disponibilidad.')); if (window.console) console.warn('[hub-embed]', e); });
+      });
+    },
+    whois: function (div, wrap) {
+      wrap.innerHTML = '';
+      var uid = 'hub-who-' + Math.random().toString(36).slice(2, 8);
+      var form = el('form'); var row = el('div', 'hub-row');
+      var fld = el('div', 'hub-field'); fld.style.flex = '1 1 220px';
+      var lab = el('label', null, div.dataset.titulo || 'Busca tu dominio'); lab.setAttribute('for', uid); fld.appendChild(lab);
+      var input = el('input', 'hub-input'); input.id = uid; input.placeholder = 'miempresa o miempresa.pe'; input.autocomplete = 'off'; fld.appendChild(input);
+      row.appendChild(fld);
+      var btn = el('button', 'hub-btn', 'Buscar'); btn.type = 'submit'; row.appendChild(btn);
+      form.appendChild(row); wrap.appendChild(form);
+      var out = el('div'); out.style.marginTop = '10px'; out.setAttribute('aria-live', 'polite'); wrap.appendChild(out);
+      // Adquirir: página de compra o contacto de la propia web (data-comprar). Sin ella se compra aquí mismo si el sistema lo permite; si no, no hay botón.
+      var buyBase = null;
+      try { if (div.dataset.comprar) { var u = new URL(div.dataset.comprar, window.location.href); if (/^https?:$/.test(u.protocol)) buyBase = u; } } catch (e) { buyBase = null; }
+      function buy(domain) { var u = new URL(buyBase.href); u.searchParams.set('dominio', domain); var a = el('a', 'hub-btn', 'Adquirir dominio'); a.href = u.href; a.setAttribute('aria-label', 'Adquirir dominio ' + domain); return a; }
+      function line(domain, status, price, whois) {
+        var li = el('li'); li.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0';
+        li.appendChild(el('b', null, domain));
+        li.appendChild(status === 'available' ? el('span', 'hub-badge ok', 'Disponible') : status === 'registered' || status === 'reserved' ? el('span', 'hub-badge no', status === 'reserved' ? 'Reservado' : 'Ocupado') : el('span', 'hub-badge unk', status === 'unsupported' ? 'Extensión no vendida' : 'No pudimos verificar'));
+        if (status === 'available') { if (price) li.appendChild(el('span', null, money(price.total_minor, price.currency) + ' /año' + (price.tax_included ? ' con IGV' : ''))); if (buyBase) li.appendChild(buy(domain)); else if (shop.domains_enabled) li.appendChild(domainButton(domain)); }
+        var day = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+        var facts = whois ? [['Registrador', whois.registrar], ['Registrado', day(whois.created_at)], ['Vence', day(whois.expires_at)], ['DNS', (whois.nameservers || []).join(', ')]].filter(function (f) { return f[1]; }) : [];
+        if (facts.length) {
+          var d = el('details'); d.style.flexBasis = '100%'; d.appendChild(el('summary', null, 'Ver datos públicos del dominio'));
+          facts.forEach(function (f) { var p = el('div', 'hub-tag'); p.appendChild(el('b', null, f[0] + ': ')); p.appendChild(document.createTextNode(f[1])); d.appendChild(p); });
+          li.appendChild(d);
+        }
+        return li;
+      }
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var name = input.value.trim(); if (!name) { input.focus(); return; }
+        btn.disabled = true; out.innerHTML = ''; out.appendChild(el('div', 'hub-msg', 'Consultando…'));
+        fetch(API + '/whois?domain=' + encodeURIComponent(name) + (div.dataset.tlds ? '&tlds=' + encodeURIComponent(div.dataset.tlds) : '') + (div.dataset.sugerencias === 'no' ? '&suggestions=0' : '') + (div.dataset.mostrarWhois === 'no' ? '&whois=0' : '') + '&currency=' + state.currency, { headers: { Authorization: 'Bearer ' + KEY, Accept: 'application/json' }, credentials: 'omit' })
+          .then(function (r) { return r.json().then(function (b) { if (!r.ok) { var e = new Error((b && (b.detail || b.title)) || ('HTTP ' + r.status)); e.shown = r.status < 500; throw e; } return b.data; }); })
+          .then(function (d) {
+            btn.disabled = false; out.innerHTML = '';
+            var ul = el('ul', 'hub-list'); ul.style.listStyle = 'none';
+            d.results.forEach(function (r) { ul.appendChild(line(r.domain, r.status, r.prices && r.prices.register, r.whois)); });
+            out.appendChild(ul);
+            if (d.suggestions.length) {
+              out.appendChild(el('p', 'hub-tag', 'También están libres:'));
+              var more = el('ul', 'hub-list'); more.style.listStyle = 'none';
+              d.suggestions.forEach(function (s) { more.appendChild(line(s.domain, 'available', s.register_price, null)); });
+              out.appendChild(more);
+            }
+          }).catch(function (e) { btn.disabled = false; out.innerHTML = ''; out.appendChild(el('div', 'hub-err', e.shown ? e.message : 'No se pudo consultar ahora. Intenta de nuevo en unos minutos.')); if (window.console) console.warn('[hub-embed]', e); });
       });
     },
     contacto: function (div, wrap) {
@@ -275,10 +341,8 @@
     'boton-contratar': function (div, wrap) {
       wrap.innerHTML = '';
       var plan = div.dataset.plan || div.dataset.id || '';
-      var a = el('a', 'hub-btn', div.dataset.texto || 'Contratar');
-      a.href = ORIGIN + '/cart?add=' + encodeURIComponent(plan);
-      a.target = '_blank'; a.rel = 'noopener';
-      wrap.appendChild(a);
+      if (!plan) { fail(wrap, 'falta data-plan'); return; }
+      if (shop.enabled) wrap.appendChild(buyButton(plan, '', div.dataset.texto));
     },
     moneda: function (div, wrap) {
       wrap.innerHTML = '';
@@ -316,7 +380,7 @@
           b.items.forEach(function (it) { var q = it.quantity && it.quantity !== 1 ? (it.quantity + '× ') : ''; ul.appendChild(el('li', null, q + it.name)); });
           card.appendChild(ul);
         }
-        if (b.sellable_online) { var a = el('a', 'hub-btn', div.dataset.texto || 'Contratar'); a.href = ORIGIN + '/cart?add=' + encodeURIComponent(b.id); a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a); }
+        if (b.sellable_online && shop.enabled) card.appendChild(buyButton(b.id, b.name, div.dataset.texto));
         wrap.appendChild(card);
       }).catch(function (e) { fail(wrap, e); });
     },
@@ -381,7 +445,7 @@
       var r2 = el('div', 'hub-row'); r2.appendChild(field('Correo electrónico', email)); r2.appendChild(field('Teléfono (opcional)', phone)); form.appendChild(r2);
       form.appendChild(field('Dirección', address));
       var mf = el('div', 'hub-field'); var ml = el('label'); ml.style.display = 'flex'; ml.style.gap = '8px'; ml.style.alignItems = 'center'; ml.style.fontWeight = '400';
-      ml.appendChild(minor); ml.appendChild(document.createTextNode('El consumidor es menor de edad')); mf.appendChild(ml); form.appendChild(mf);
+      minor.style.width = 'auto'; minor.style.flex = 'none'; ml.appendChild(minor); ml.appendChild(document.createTextNode('El consumidor es menor de edad')); mf.appendChild(ml); form.appendChild(mf);
       var gf = field('Nombre del padre, madre o representante', guardian); gf.style.display = 'none'; form.appendChild(gf);
       minor.addEventListener('change', function () { gf.style.display = minor.checked ? '' : 'none'; });
       form.appendChild(field('Servicio contratado', serviceDesc));
@@ -455,9 +519,7 @@
       p.highlights.forEach(function (h) { ul.appendChild(el('li', null, typeof h === 'string' ? h : (h && (h[LANG] || h.es)) || '')); });
       card.appendChild(ul);
     }
-    if (p.sellable_online) {
-      var a = el('a', 'hub-btn', 'Contratar'); a.href = ORIGIN + '/cart?add=' + encodeURIComponent(p.id); a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
-    }
+    if (p.sellable_online && shop.enabled) card.appendChild(buyButton(p.id, p.name));
     return card;
   }
 
@@ -477,9 +539,7 @@
     if (sp.location) ul.appendChild(el('li', null, sp.location));
     if (sp.is_managed) ul.appendChild(el('li', null, 'Administrado'));
     card.appendChild(ul);
-    if (s.sellable_online) {
-      var a = el('a', 'hub-btn', 'Contratar'); a.href = ORIGIN + '/cart?add=' + encodeURIComponent(s.id); a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
-    }
+    if (s.sellable_online && shop.enabled) card.appendChild(buyButton(s.id, s.name));
     return card;
   }
 
@@ -499,6 +559,181 @@
     return card;
   }
 
+  /* -------- compra en línea (RN-WCN-026) -------- */
+  function buyButton(plan, name, text) {
+    var b = el('button', 'hub-btn', text || 'Contratar'); b.type = 'button';
+    if (name) b.setAttribute('aria-label', (text || 'Contratar') + ' ' + name);
+    b.addEventListener('click', function () { openPlan(plan); });
+    return b;
+  }
+  function domainButton(domain) {
+    var b = el('button', 'hub-btn', 'Adquirir dominio'); b.type = 'button'; b.setAttribute('aria-label', 'Adquirir dominio ' + domain);
+    b.addEventListener('click', function () { openDomain(domain); });
+    return b;
+  }
+  function openDialog(title) {
+    var host = document.createElement('div'); document.body.appendChild(host);
+    var root = host.attachShadow({ mode: 'open' });
+    var st = document.createElement('style'); st.textContent = STYLE; root.appendChild(st);
+    var dlg = el('dialog'); var box = el('div', 'hub-dlg'); dlg.appendChild(box); root.appendChild(dlg);
+    var top = el('div', 'hub-dlg-top'); var h = el('h2', 'hub-name', title); h.id = 'hub-dlg-t'; dlg.setAttribute('aria-labelledby', 'hub-dlg-t');
+    var x = el('button', 'hub-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Cerrar'); x.addEventListener('click', function () { dlg.close(); });
+    top.appendChild(h); top.appendChild(x); box.appendChild(top);
+    var body = el('div'); box.appendChild(body);
+    dlg.addEventListener('close', function () { host.remove(); });
+    dlg.showModal();
+    return { body: body, title: h, close: function () { dlg.close(); } };
+  }
+  var DOCS = [['dni', 'DNI'], ['ruc', 'RUC'], ['ce', 'Carné de extranjería'], ['passport', 'Pasaporte'], ['foreign_tax_id', 'Documento de otro país']];
+  /** Formulario común: campos con su error debajo, condiciones y botón de pago. */
+  function buyForm(submitText) {
+    var form = el('form'); form.setAttribute('novalidate', 'novalidate'); form.style.marginTop = '12px';
+    var ctl = {}; var errs = {};
+    function add(parent, name, label, o) {
+      o = o || {};
+      var f = el('div', 'hub-field'); var id = 'hub-b-' + name; var lab = el('label', null, label); lab.setAttribute('for', id);
+      var c;
+      if (o.options) { c = el('select', 'hub-select'); o.options.forEach(function (x) { var op = el('option', null, x[1]); op.value = x[0]; c.appendChild(op); }); }
+      else { c = el('input', 'hub-input'); c.type = o.type || 'text'; if (o.max) c.maxLength = o.max; if (o.placeholder) c.placeholder = o.placeholder; if (o.auto) c.autocomplete = o.auto; }
+      if (o.value) c.value = o.value;
+      c.id = id; c.name = name; if (!o.optional) c.required = true;
+      var e = el('div', 'hub-err'); e.id = id + '-e'; c.setAttribute('aria-describedby', e.id);
+      f.appendChild(lab); f.appendChild(c); if (o.hint) f.appendChild(el('small', 'hub-tag', o.hint)); f.appendChild(e);
+      parent.appendChild(f); ctl[name] = c; errs[name] = e; return f;
+    }
+    function two() { var d = el('div', 'hub-two'); form.appendChild(d); return d; }
+    var end = el('div'); var general = el('div', 'hub-err'); general.setAttribute('role', 'alert');
+    var tl = el('label', 'hub-check'); var terms = el('input'); terms.type = 'checkbox'; tl.appendChild(terms);
+    var tx = el('span', null, 'Acepto las '); var ta = el('a', null, 'condiciones'); ta.href = TERMS; ta.target = '_blank'; ta.rel = 'noopener'; tx.appendChild(ta); tl.appendChild(tx);
+    ctl.accept_terms = terms; errs.accept_terms = el('div', 'hub-err');
+    var pay = el('button', 'hub-btn', submitText); pay.type = 'submit'; pay.style.width = '100%';
+    end.appendChild(tl); end.appendChild(errs.accept_terms); end.appendChild(general); end.appendChild(pay);
+    end.appendChild(el('small', 'hub-tag', 'Pagará en la página segura de Mercado Pago.'));
+    function clear() { general.textContent = ''; for (var k in errs) { errs[k].textContent = ''; ctl[k].removeAttribute('aria-invalid'); } }
+    function show(e) {
+      var map = (e && e.body && e.body.errors) || {}; var first = null; var rest = [];
+      for (var k in map) { var m = [].concat(map[k])[0]; if (errs[k]) { errs[k].textContent = m; ctl[k].setAttribute('aria-invalid', 'true'); first = first || ctl[k]; } else rest.push(m); }
+      if (!first && !rest.length) rest.push(e && e.status && e.status < 500 ? e.message : 'No pudimos continuar. No se le cobró nada. Inténtelo de nuevo en unos minutos.');
+      general.textContent = rest.join(' '); if (first) first.focus();
+    }
+    // La misma clave mientras no cambien los datos: un reintento no crea otra compra.
+    var key = uuid(); form.addEventListener('input', function () { key = uuid(); });
+    function onSubmit(path, build) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); clear();
+        var data = build(); data.accept_terms = terms.checked; data.currency = state.currency; data.idempotency_key = key;
+        pay.disabled = true; pay.textContent = 'Un momento…';
+        post(path, data).then(function (d) {
+          var u = null; try { u = new URL(d.redirect_url); } catch (e) { u = null; }
+          if (!u || u.protocol !== 'https:') throw new Error('sin enlace de pago');
+          location.assign(u.href);
+        }).catch(function (e) { pay.disabled = false; pay.textContent = submitText; show(e); if (window.console) console.warn('[hub-embed]', e); });
+      });
+    }
+    return { form: form, ctl: ctl, errs: errs, add: add, two: two, end: end, pay: pay, terms: tx, onSubmit: onSubmit, show: show, clear: clear };
+  }
+  function totalLine(parent) { var t = el('div', 'hub-total'); t.setAttribute('aria-live', 'polite'); var v = el('span'); t.appendChild(el('span', null, 'Total de hoy')); t.appendChild(v); parent.appendChild(t); return v; }
+
+  /** `plan`: id o código del plan. `original`: enlace de la web que se ofrece si el plan no se puede comprar aquí. */
+  function openPlan(plan, original) {
+    var dlg = openDialog('Contratar'); loading(dlg.body, 'Cargando plan');
+    api('/catalog/plans', { ids: plan, currency: state.currency, lang: LANG }).then(function (rows) {
+      var p = rows && rows[0]; if (!p || !p.sellable_online) throw new Error('plan no disponible');
+      return api('/checkout/addons', { plan_id: p.id, currency: state.currency }).catch(function () { return []; }).then(function (addons) { drawPlan(dlg, p, addons || []); });
+    }).catch(function (e) {
+      dlg.body.innerHTML = ''; dlg.body.appendChild(el('p', null, 'Este plan no se puede comprar en línea por ahora.'));
+      if (original) { var a = el('a', 'hub-btn', 'Enviar una solicitud'); a.href = original; dlg.body.appendChild(a); }
+      if (window.console) console.warn('[hub-embed]', e);
+    });
+  }
+  function drawPlan(dlg, p, addons) {
+    dlg.body.innerHTML = ''; dlg.title.textContent = p.name;
+    var cur = p.price.currency; var cyc = cycleLabel(p.cycle); var base = p.price.amount_minor; var coupon = '';
+    var line = el('div', 'hub-price', money(base, cur)); if (cyc) line.appendChild(el('small', null, ' / ' + cyc)); dlg.body.appendChild(line);
+    dlg.body.appendChild(el('p', 'hub-tag', (p.price.tax_included ? 'Precio con IGV.' : '') + (p.price.renewal_minor != null ? ' Al renovar: ' + money(p.price.renewal_minor, cur) + '.' : '')));
+    var f = buyForm('Pagar con Mercado Pago');
+    f.add(f.form, 'name', 'Nombre o razón social', { max: 300, auto: 'name' });
+    f.add(f.form, 'email', 'Correo electrónico', { type: 'email', max: 255, auto: 'email', hint: 'Aquí le enviaremos sus accesos.' });
+    var d = f.two(); f.add(d, 'doc_type', 'Documento', { options: DOCS }); f.add(d, 'doc_number', 'Número de documento', { max: 30, auto: 'off' });
+    f.add(f.form, 'domain', 'Dominio (opcional)', { max: 253, optional: true, placeholder: 'miempresa.pe', auto: 'off' });
+    var boxes = [];
+    if (addons.length) {
+      var fs = el('div', 'hub-field'); fs.appendChild(el('b', null, 'Servicios adicionales'));
+      addons.forEach(function (a) {
+        var l = el('label', 'hub-check'); var c = el('input'); c.type = 'checkbox'; c.checked = a.is_required; c.disabled = a.is_required; l.appendChild(c);
+        l.appendChild(el('span', null, a.name + ' · ' + money(a.price.amount_minor, a.price.currency))); fs.appendChild(l);
+        c.addEventListener('change', sum); boxes.push([c, a]);
+      });
+      f.form.appendChild(fs);
+    }
+    var cr = el('div', 'hub-row'); f.form.appendChild(cr);
+    var cf = f.add(cr, 'coupon_code', 'Cupón (opcional)', { max: 64, optional: true, auto: 'off' }); cf.style.flex = '1';
+    var cb = el('button', 'hub-btn ghost', 'Aplicar'); cb.type = 'button'; cb.style.marginBottom = '14px'; cr.appendChild(cb);
+    var total = totalLine(f.form); f.form.appendChild(f.end); dlg.body.appendChild(f.form);
+    function sum() { var t = base; boxes.forEach(function (b) { if (b[0].checked) t += b[1].price.amount_minor; }); total.textContent = money(t, cur); }
+    sum();
+    f.ctl.coupon_code.addEventListener('input', function () { if (coupon) { coupon = ''; base = p.price.amount_minor; sum(); } });
+    cb.addEventListener('click', function () {
+      f.clear(); var code = f.ctl.coupon_code.value.trim(); if (!code) { f.ctl.coupon_code.focus(); return; }
+      cb.disabled = true;
+      post('/checkout/coupon', { plan_id: p.id, coupon_code: code, currency: state.currency }).then(function (r) { cb.disabled = false; coupon = r.code; base = r.amount_minor; cb.textContent = 'Aplicado'; setTimeout(function () { cb.textContent = 'Aplicar'; }, 2000); sum(); })
+        .catch(function (e) { cb.disabled = false; f.show(e); });
+    });
+    f.onSubmit('/checkout', function () {
+      var c = f.ctl;
+      return { plan_id: p.id, name: c.name.value.trim(), email: c.email.value.trim(), doc_type: c.doc_type.value, doc_number: c.doc_number.value.trim(), domain: c.domain.value.trim().toLowerCase() || null, coupon_code: c.coupon_code.value.trim() || null, addons: boxes.filter(function (b) { return b[0].checked; }).map(function (b) { return b[1].addon_product_id; }) };
+    });
+    f.ctl.name.focus();
+  }
+  function openDomain(domain) {
+    var dlg = openDialog(domain); loading(dlg.body, 'Comprobando disponibilidad');
+    getFresh('/checkout/domain?domain=' + encodeURIComponent(domain) + '&currency=' + state.currency).then(function (q) {
+      dlg.body.innerHTML = '';
+      if (!q.purchasable) { dlg.body.appendChild(el('p', null, q.status === 'unknown' ? 'No pudimos confirmar que esté libre. Inténtelo en unos minutos.' : 'Este dominio ya no se puede comprar en línea.')); return; }
+      dlg.body.appendChild(el('p', 'hub-tag', 'Por 1 año, con IGV.' + (q.renew_amount_minor != null ? ' Al renovar: ' + money(q.renew_amount_minor, q.currency) + ' por año.' : '')));
+      var f = buyForm('Pagar con Mercado Pago'); var d = f.two();
+      f.add(d, 'doc_type', 'Documento', { options: DOCS }); f.add(d, 'doc_number', 'Número de documento', { max: 30, auto: 'off' });
+      f.add(f.form, 'name', 'Nombre completo o razón social', { max: 200, auto: 'name', hint: 'El dominio quedará a este nombre.' });
+      var holder = f.add(f.form, 'holder_name', 'Persona de contacto', { max: 200, hint: 'Quien representa a la empresa.' });
+      f.add(f.form, 'email', 'Correo electrónico', { type: 'email', max: 255, auto: 'email' });
+      f.add(f.form, 'phone', 'Teléfono con código de país', { type: 'tel', max: 25, auto: 'tel', placeholder: '+51 999888777' });
+      f.add(f.form, 'address', 'Dirección', { max: 200, auto: 'street-address' });
+      d = f.two(); f.add(d, 'city', 'Ciudad', { max: 100, auto: 'address-level2' }); f.add(d, 'state', 'Departamento o región', { max: 100, auto: 'address-level1' });
+      f.add(d, 'postal_code', 'Código postal', { max: 20, auto: 'postal-code', placeholder: '15001' }); f.add(d, 'country', 'País (2 letras)', { max: 2, auto: 'country', value: 'PE' });
+      f.terms.appendChild(document.createTextNode(' y que mis datos se envíen al registrador para poner el dominio a mi nombre.'));
+      var sync = function () { holder.style.display = f.ctl.doc_type.value === 'ruc' ? '' : 'none'; }; f.ctl.doc_type.addEventListener('change', sync); sync();
+      totalLine(f.form).textContent = money(q.amount_minor, q.currency); f.form.appendChild(f.end); dlg.body.appendChild(f.form);
+      f.onSubmit('/checkout/domain', function () {
+        var o = { domain: q.domain }; ['doc_type', 'doc_number', 'name', 'holder_name', 'email', 'phone', 'address', 'city', 'state', 'postal_code', 'country'].forEach(function (k) { o[k] = f.ctl[k].value.trim(); });
+        if (o.doc_type !== 'ruc') o.holder_name = null; return o;
+      });
+      f.ctl.doc_type.focus();
+    }).catch(function (e) { dlg.body.innerHTML = ''; dlg.body.appendChild(el('p', null, e.status && e.status < 500 ? e.message : 'No pudimos comprobarlo ahora. Inténtelo en unos minutos.')); });
+  }
+  /** Vuelta de Mercado Pago (?hub_compra=1). Solo informa: el pago lo confirma el sistema por su cuenta. */
+  function showReturn() {
+    var q = new URLSearchParams(location.search); if (q.get('hub_compra') !== '1') return;
+    var st = q.get('collection_status') || q.get('status') || '';
+    var ok = st === 'approved'; var wait = st === 'pending' || st === 'in_process';
+    var dlg = openDialog(ok ? 'Gracias por su compra' : wait ? 'Su pago está en proceso' : 'El pago no se completó');
+    dlg.body.appendChild(el('p', null, ok ? 'Apenas confirmemos el pago le enviaremos los siguientes pasos a su correo.' : wait ? 'Le avisaremos por correo cuando se confirme. No necesita pagar otra vez.' : 'Si no llegó a pagar, puede intentarlo de nuevo cuando quiera.'));
+    var b = el('button', 'hub-btn', 'Entendido'); b.type = 'button'; b.addEventListener('click', dlg.close); dlg.body.appendChild(b);
+    // Se quitan los datos del pago de la dirección para que recargar no repita el aviso.
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* sin historial */ }
+  }
+  /** Botones propios de la web: <a data-hub-comprar="PLAN"> o data-hub-comprar-dominio="dominio". Si no se puede comprar, el enlace sigue como siempre. */
+  document.addEventListener('click', function (ev) {
+    if (!shop.enabled || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-hub-comprar],[data-hub-comprar-dominio]') : null; if (!t) return;
+    var domain = t.getAttribute('data-hub-comprar-dominio');
+    if (domain) { if (!shop.domains_enabled) return; ev.preventDefault(); openDomain(domain); return; }
+    ev.preventDefault(); openPlan(t.getAttribute('data-hub-comprar'), t.href || '');
+  });
+  function loadShop() {
+    if (!TERMS || !window.HTMLDialogElement) return Promise.resolve();
+    return getFresh('/checkout/options').then(function (o) { shop = { enabled: !!(o && o.enabled), domains_enabled: !!(o && o.enabled && o.domains_enabled) }; }).catch(function (e) { if (window.console) console.warn('[hub-embed]', e); });
+  }
+
   function renderAll() {
     blocks.forEach(function (b) {
       var fn = RENDER[b.name];
@@ -512,7 +747,8 @@
     var nodes = document.querySelectorAll('[data-hub-block]');
     blocks = [];
     for (var i = 0; i < nodes.length; i++) { blocks.push({ div: nodes[i], name: nodes[i].getAttribute('data-hub-block') }); }
-    renderAll();
+    if (TERMS) showReturn();
+    loadShop().then(renderAll);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

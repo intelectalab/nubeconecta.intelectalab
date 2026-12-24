@@ -48,7 +48,7 @@ final class PortalDomainResource extends JsonResource
             'nameservers' => $this->nameservers ?? [],
             'can_manage_dns' => $this->canManageDns($request),
             'hosting_nameservers' => array_values(array_filter((array) config('hub.registrars.default_nameservers', []))),
-            'service' => $service === null ? null : ['code' => $service->code, 'label' => $service->label, 'status' => $service->status],
+            'service' => $service === null ? null : ['id' => $service->id, 'code' => $service->code, 'label' => $service->label, 'status' => $service->status],
         ];
     }
 }

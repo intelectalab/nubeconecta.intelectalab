@@ -4,7 +4,7 @@
  * atención por severidad, capacidad de nodos y renovaciones próximas.
  * Respeta el filtro global de marca y la moneda de visualización.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { api, type Attention, type Cashflow, type CashflowSeries, type DashboardSummary, type HostingNode } from '@hub/api';
 import { useApp, useMoney } from '../../app/context';
 import { useSession } from '../../auth/session';
@@ -12,6 +12,9 @@ import { filterParam } from '../../app/filterParam';
 import { useActions } from '../../app/actions';
 import { href, type RouteId } from '../../app/routeMeta';
 import type { ViewProps } from '../../app/routes';
+import { NEW } from '../../app/useCreateIntent';
+import { useWorkspace } from '../../app/workspace';
+import { DeskHome } from './DeskHome';
 import TenantOnboarding from './TenantOnboarding';
 import { Icon, SevIcon } from '../../components/Icon';
 import { DualMoney } from '../../components/Money';
@@ -22,7 +25,7 @@ import {
 } from '../../data';
 import type { MoneyPair, Sev } from '../../data';
 import { useWidth } from './operacion-kpi/charts';
-import { errorText, LIVE, useLoad, type Loadable } from './clientes/shared';
+import { errorText, LIVE, useCan, useLoad, type Loadable } from './clientes/shared';
 
 interface Att {
   sev: Sev;
@@ -45,11 +48,16 @@ export default function InicioView(_props: ViewProps) {
   // El operador solo-SaaS gestiona a sus inquilinos en "Cuentas de la plataforma", no en "Clientes".
   const isOperator = !session.demo && user.organization?.kind === 'operator';
   const isTenant = !session.demo && user.organization?.kind === 'tenant';
+  const can = useCan();
+  const { desk } = useWorkspace();
+  const canNodes = !LIVE || can('inventory.hosting_node.view');
+  const canCash = !LIVE || can('billing.invoice.view');
+  const canRenewals = !LIVE || can('services.service.view') || can('domains.domain.view');
   const m = useMoney();
   const act = useActions();
   // TODO: filtrar por marca cuando el selector use brand_id reales
   const summary = useLoad<DashboardSummary>(() => api.dashboard.summary(), [dataVersion]);
-  const nodesRes = useLoad(() => api.inventory.hostingNodes.list({ size: 100, sort: 'hostname' }), [dataVersion]);
+  const nodesRes = useLoad(() => (canNodes ? api.inventory.hostingNodes.list({ size: 100, sort: 'hostname' }) : Promise.resolve(null)), [dataVersion, canNodes]);
   const nodes = useMemo(() => (nodesRes.data?.data ?? []).filter((n) => n.status !== 'retired'), [nodesRes.data]);
 
   const D = useMemo(() => {
@@ -72,8 +80,8 @@ export default function InicioView(_props: ViewProps) {
     return pair;
   }, { PEN: 0, USD: 0 });
 
-  const cashflow = useLoad<Cashflow>(() => api.billing.cashflow(), [dataVersion]);
-  const attention = useLoad<Attention>(() => api.dashboard.attention(), [dataVersion]);
+  const cashflow = useLoad<Cashflow | null>(() => (canCash ? api.billing.cashflow() : Promise.resolve(null)), [dataVersion, canCash]);
+  const attention = useLoad<Attention | null>(() => (LIVE ? Promise.resolve(null) : api.dashboard.attention()), [dataVersion]);
 
   const att = useMemo<Att[]>(() => {
     const d = attention.data;
@@ -91,7 +99,7 @@ export default function InicioView(_props: ViewProps) {
   }, [attention.data]);
   const pending = att.filter((x) => x.n > 0).length;
 
-  const renewalsRes = useLoad(() => api.dashboard.renewals(), [dataVersion]);
+  const renewalsRes = useLoad(() => (canRenewals ? api.dashboard.renewals() : Promise.resolve([])), [dataVersion, canRenewals]);
   const renewals = renewalsRes.data ?? [];
 
   const fdl = fDL(new Date());
@@ -105,73 +113,86 @@ export default function InicioView(_props: ViewProps) {
       <PageHead
         crumbs={[['Operación', 'inicio'], ['Resumen del día', 'inicio']]}
         title={`${greet}, ${firstName}`}
-        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brandName(brand)} · ${attention.data ? `${pending} ${pending === 1 ? 'asunto requiere' : 'asuntos requieren'} atención` : 'Resumen operativo'}`}
+        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brandName(brand)} · ${LIVE ? desk.goal : attention.data ? `${pending} ${pending === 1 ? 'asunto requiere' : 'asuntos requieren'} atención` : 'Resumen operativo'}`}
         actions={
           <>
-            <button type="button" className="btn" onClick={() => navigate('cobranza')}>
-              <Icon name="wallet" size="sm" />
-              Bandeja de cobranza
-            </button>
-            {isOperator ? (
-              <button type="button" className="btn primary" onClick={() => navigate('plataforma')}>
-                <Icon name="plus" size="sm" />
-                Nueva empresa
-              </button>
-            ) : (
-              <button type="button" className="btn primary" onClick={() => act.newClient()}>
-                <Icon name="plus" size="sm" />
-                Nuevo cliente
-              </button>
+            {/* Con datos reales, los accesos salen del escritorio de cada rol. */}
+            {LIVE ? null : (
+              <>
+                <button type="button" className="btn" onClick={() => navigate('cobranza')}>
+                  <Icon name="wallet" size="sm" />
+                  Bandeja de cobranza
+                </button>
+                {isOperator ? (
+                  <button type="button" className="btn primary" onClick={() => navigate('plataforma')}>
+                    <Icon name="plus" size="sm" />
+                    Nueva empresa
+                  </button>
+                ) : (
+                  <button type="button" className="btn primary" onClick={() => (LIVE ? navigate('clientes', NEW) : act.newClient())}>
+                    <Icon name="plus" size="sm" />
+                    Nuevo cliente
+                  </button>
+                )}
+              </>
             )}
           </>
         }
       />
-      {isTenant ? <TenantOnboarding /> : null}
+      {isTenant && desk.id === 'admin' ? <TenantOnboarding /> : null}
+      {LIVE ? <DeskHome /> : null}
+      <MoreNumbers open={desk.id === 'admin'} plain={!LIVE}>
       {summary.error ? <Note kind="warn" role="alert" style={{ marginBottom: 12 }}>No se pudieron cargar las KPI: {errorText(summary.error)} <button type="button" className="btn sm" onClick={summary.reload}>Reintentar</button></Note> : null}
       <section className="grid g-kpi" aria-label="Indicadores clave">
-        <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} />
-        <KpiCard label="Por cobrar" icon="wallet" value={receivable ? <DualMoney r={receivable} int twin /> : '—'} meta={<span className="delta-dn">Vencido: {vencidoMeta}</span>} to="cobranza" param={COB_VENCIDAS} />
-        <KpiCard
-          label="Vencen en 30 días"
-          icon="cal"
-          value={
-            <>
-              {summary.data?.services_due_30 !== undefined ? NF0.format(summary.data.services_due_30) : '—'} <small>servicios</small>
-            </>
-          }
-          meta="Suscripciones"
-          to="servicios"
-        />
-        <KpiCard
-          label="Tickets abiertos"
-          icon="msg"
-          value={summary.data?.tickets ? `${summary.data.tickets.open}` : '—'}
-          meta={
-            <>
-              {summary.data?.tickets ? <>{summary.data.tickets.overdue_sla ? <span className="delta-dn">{summary.data.tickets.overdue_sla} fuera de SLA</span> : 'Todos dentro de SLA'} · {summary.data.tickets.unassigned} sin asignar</> : '—'}
-            </>
-          }
-          to="tickets"
-          param={filterParam({ status: 'open' })}
-        />
-        <KpiCard
-          label="Uso de nodos de hosting"
-          icon="server"
-          value={D.avg === null ? <>—</> : <>{D.avg} % <small>promedio</small></>}
-          meta={
-            D.count === 0 ? 'Sin nodos registrados' : (
+        {!LIVE || summary.data?.mrr ? <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} /> : null}
+        {!LIVE || summary.data?.receivable ? <KpiCard label="Por cobrar" icon="wallet" value={receivable ? <DualMoney r={receivable} int twin /> : '—'} meta={<span className="delta-dn">Vencido: {vencidoMeta}</span>} to="cobranza" param={COB_VENCIDAS} /> : null}
+        {!LIVE || summary.data?.services_due_30 !== undefined ? (
+          <KpiCard
+            label="Vencen en 30 días"
+            icon="cal"
+            value={
               <>
-                {D.hot ? <span className="delta-dn">{D.hot} nodo{D.hot === 1 ? '' : 's'} sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodo{D.count === 1 ? '' : 's'}
+                {summary.data?.services_due_30 !== undefined ? NF0.format(summary.data.services_due_30) : '—'} <small>servicios</small>
               </>
-            )
-          }
-          to="infra"
-        />
+            }
+            meta="Suscripciones"
+            to="servicios"
+          />
+        ) : null}
+        {!LIVE || summary.data?.tickets ? (
+          <KpiCard
+            label="Tickets abiertos"
+            icon="msg"
+            value={summary.data?.tickets ? `${summary.data.tickets.open}` : '—'}
+            meta={
+              <>
+                {summary.data?.tickets ? <>{summary.data.tickets.overdue_sla ? <span className="delta-dn">{summary.data.tickets.overdue_sla} fuera de SLA</span> : 'Todos dentro de SLA'} · {summary.data.tickets.unassigned} sin asignar</> : '—'}
+              </>
+            }
+            to="tickets"
+            param={filterParam({ status: 'open' })}
+          />
+        ) : null}
+        {!LIVE || canNodes ? (
+          <KpiCard
+            label="Uso de nodos de hosting"
+            icon="server"
+            value={D.avg === null ? <>—</> : <>{D.avg} % <small>promedio</small></>}
+            meta={
+              D.count === 0 ? 'Sin nodos registrados' : (
+                <>
+                  {D.hot ? <span className="delta-dn">{D.hot} nodo{D.hot === 1 ? '' : 's'} sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodo{D.count === 1 ? '' : 's'}
+                </>
+              )
+            }
+            to="infra"
+          />
+        ) : null}
       </section>
       <div style={{ height: 16 }} />
       <div className="grid g-2">
-        <CashflowCard cashflow={cashflow} />
-        <section className="card" aria-labelledby="hAtt">
+        {canCash ? <CashflowCard cashflow={cashflow} /> : null}
+        {LIVE ? null : <section className="card" aria-labelledby="hAtt">
           <div className="card-h">
             <h2 className="sec" id="hAtt">
               Atención hoy
@@ -205,11 +226,11 @@ export default function InicioView(_props: ViewProps) {
               </ul>
             </>
           )}
-        </section>
+        </section>}
       </div>
       <div style={{ height: 16 }} />
       <div className="grid g-2e">
-        <section className="card" aria-labelledby="hCap">
+        {canNodes ? <section className="card" aria-labelledby="hCap">
           <div className="card-h">
             <h2 className="sec" id="hCap">
               Capacidad de nodos
@@ -251,8 +272,8 @@ export default function InicioView(_props: ViewProps) {
               <Icon name="arrow" size="sm" />
             </a>
           </div>
-        </section>
-        <section className="card" aria-labelledby="hRen">
+        </section> : null}
+        {canRenewals ? <section className="card" aria-labelledby="hRen">
           <div className="card-h">
             <h2 className="sec" id="hRen">
               Renovaciones próximas
@@ -303,10 +324,17 @@ export default function InicioView(_props: ViewProps) {
               </div>
             </>
           )}
-        </section>
+        </section> : null}
       </div>
+      </MoreNumbers>
     </>
   );
+}
+
+/** Cifras generales: Dirección las ve abiertas; los demás roles las conservan un clic más abajo. */
+function MoreNumbers({ open, plain, children }: { open: boolean; plain: boolean; children: ReactNode }) {
+  if (plain) return <>{children}</>;
+  return <details className="more-nums" open={open} key={String(open)}><summary>Más cifras</summary>{children}</details>;
 }
 
 /** Utilización del nodo: el mayor de cuentas y disco (datos reales de hosting_nodes); null si no hay métricas. */
@@ -334,7 +362,7 @@ function parseMonth(m: string): [number, number] {
 }
 
 /** Gráfico facturado vs. cobrado (selector de moneda) + cobrado por medio de pago del mes actual. */
-function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow> }) {
+function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
   const [sel, setSel] = useState<string | null>(null);
   const cf = cashflow.data;
   const currencies = useMemo(() => {

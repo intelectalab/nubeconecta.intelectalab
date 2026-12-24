@@ -1,0 +1,188 @@
+openapi: 3.0.3
+info:
+  title: SaaS de facturación propio (lo que consume NubeConecta)
+  version: 1.0.0
+  description: Contrato que debe cumplir el SaaS de facturación. Explicación y reglas en docs/16-contrato-facturador-propio.md.
+servers:
+- url: https://facturador.example.com
+security:
+- apiKey: []
+paths:
+  /v1/ping:
+    get:
+      operationId: ping
+      summary: Probar la clave y saber a qué RUC pertenece
+      responses:
+        '200':
+          description: Clave válida.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, issuer_tax_id]
+                properties:
+                  version: {type: string}
+                  issuer_tax_id: {type: string, pattern: '^\d{11}$'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /v1/documents:
+    post:
+      operationId: submitDocument
+      summary: Emitir un comprobante
+      description: Si el `id` ya fue recibido con los mismos datos, devuelve su estado y no lo emite otra vez.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Document'}
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        '201': {$ref: '#/components/responses/Result'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/documents/{id}:
+    parameters:
+    - $ref: '#/components/parameters/DocumentId'
+    get:
+      operationId: getDocument
+      summary: Consultar un comprobante
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/documents/{id}/void:
+    parameters:
+    - $ref: '#/components/parameters/DocumentId'
+    post:
+      operationId: voidDocument
+      summary: Pedir la baja
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: {type: string, minLength: 3}
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    get:
+      operationId: getVoid
+      summary: Consultar la baja
+      responses:
+        '200': {$ref: '#/components/responses/Result'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/Problem'}
+components:
+  securitySchemes:
+    apiKey: {type: http, scheme: bearer}
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string}
+    DocumentId:
+      name: id
+      in: path
+      required: true
+      description: '{RUC}-{tipo}-{serie}-{número}'
+      schema: {type: string, pattern: '^\d{11}-\d{2}-[A-Z0-9]{4}-\d{1,8}$'}
+  responses:
+    Result:
+      description: Estado del comprobante o de la baja.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Result'}
+    Problem:
+      description: No se procesó.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              code: {type: string}
+              message: {type: string}
+    Unauthorized:
+      description: La clave no es válida.
+  schemas:
+    Amount:
+      type: string
+      pattern: '^\d+\.\d{2}$'
+      example: '118.00'
+    Party:
+      type: object
+      required: [legal_name]
+      properties:
+        tax_id_type: {type: string, nullable: true, enum: [ruc, dni, ce, passport, foreign_tax_id, other, null]}
+        tax_id: {type: string, nullable: true}
+        legal_name: {type: string}
+        address: {type: string, nullable: true}
+    Document:
+      type: object
+      required: [id, type, series, number, issue_date, currency, operation, issuer, customer, items, totals]
+      properties:
+        id: {type: string}
+        type: {type: string, enum: ['01', '03', '07', '08']}
+        series: {type: string}
+        number: {type: integer, minimum: 1}
+        issue_date: {type: string, format: date}
+        due_date: {type: string, format: date, nullable: true}
+        currency: {type: string, enum: [PEN, USD]}
+        operation: {type: string, enum: [domestic, export]}
+        issuer: {$ref: '#/components/schemas/Party'}
+        customer: {$ref: '#/components/schemas/Party'}
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              description: {type: string}
+              unit: {type: string, example: ZZ}
+              quantity: {type: string}
+              unit_value: {type: string, description: Sin IGV; puede traer más de dos decimales.}
+              subtotal: {$ref: '#/components/schemas/Amount'}
+              tax: {$ref: '#/components/schemas/Amount'}
+              total: {$ref: '#/components/schemas/Amount'}
+              tax_affectation: {type: string, enum: ['10', '30', '40']}
+        totals:
+          type: object
+          properties:
+            taxable: {$ref: '#/components/schemas/Amount'}
+            unaffected: {$ref: '#/components/schemas/Amount'}
+            tax: {$ref: '#/components/schemas/Amount'}
+            total: {$ref: '#/components/schemas/Amount'}
+        tax_rate_percent: {type: string, nullable: true}
+        modifies:
+          type: object
+          nullable: true
+          properties:
+            type: {type: string}
+            full_number: {type: string}
+            issue_date: {type: string, format: date}
+            reason_code: {type: string}
+            reason: {type: string}
+    Result:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [accepted, pending, rejected]}
+        reference: {type: string, nullable: true}
+        code: {type: string, nullable: true}
+        message: {type: string}
+        hash: {type: string, nullable: true}
+        files:
+          type: object
+          properties:
+            xml: {type: string, format: uri, nullable: true}
+            cdr: {type: string, format: uri, nullable: true}
+            pdf: {type: string, format: uri, nullable: true}

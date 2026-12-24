@@ -130,7 +130,7 @@ function ComplaintDetail({ id }: { id: string }) {
       let file_id: string | undefined;
       if (evidence) { const f = await hub.files.upload(evidence, { visibility: 'customer' }); file_id = f.id; }
       await supportApi.complaints.responses.add(c.id, { body: preview.body, body_html: bodyHtml(preview.body), previewed_at: preview.previewedAt, is_final: true, file_id });
-      toast('Respuesta oficial registrada', c.consumer_email); setReply(''); setPreview(null); setEvidence(null); detail.reload();
+      toast('Respuesta oficial enviada', `Correo enviado a ${c.consumer_email}`); setReply(''); setPreview(null); setEvidence(null); detail.reload();
     } catch (err) { toast(isProblem(err) && err.status === 422 ? 'Revise los campos' : 'No se pudo registrar la respuesta', errorText(err), 'err'); if (isProblem(err) && (err.status === 409 || err.code === 'version_conflict')) detail.reload(); }
     finally { setBusy(false); }
   };

@@ -73,6 +73,7 @@ final class WebConnectorServiceProvider extends ServiceProvider
         Event::listen([BrandUpdated::class, BrandThemeVersionPublished::class, BrandThemeVersionReverted::class], InvalidateBrandSites::class);
         Event::listen([PlanChanged::class, PlanPriceChanged::class], InvalidateCatalogSites::class);
         Event::listen(ProductCatalogChanged::class, InvalidateProductSites::class);
+        Event::listen(\App\Modules\Billing\Events\InvoiceDiscarded::class, \App\Modules\WebConnector\Listeners\DestroyUnusedTransferCode::class);
         Event::listen(\App\Modules\Billing\Events\InvoicePaid::class, \App\Modules\WebConnector\Listeners\FulfillSelfServiceCheckout::class);
         // Deriva cada envío de formulario a prospecto/ticket/correo (M-WCN §7.7) en cola.
         Event::listen(WebFormSubmitted::class, static function (WebFormSubmitted $event): void {

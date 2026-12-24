@@ -253,6 +253,24 @@
         "title": "Estados del servicio con historial",
         "priority": "High",
         "description": "Como usuario interno, quiero suspender, reactivar y cancelar con registro, para saber qué pasó y quién lo hizo.\n\nCriterios de aceptación:\n- Transiciones validadas por máquina de estados\n- Suspender y cancelar piden confirmación y permiso\n- Cada cambio queda en el historial"
+      },
+      {
+        "id": "538",
+        "title": "Cambio de plan desde el área del cliente",
+        "priority": "High",
+        "description": "Como cliente, quiero subir o bajar de plan, para pagar solo lo que uso.\n\nCriterios de aceptación:\n- Subir: paga la diferencia de los días que quedan y se aplica con el pago confirmado\n- Bajar: se aplica al vencer, sin cobro ni devolución\n- El importe cambió desde que lo vio: 409 y vuelve a mostrarlo\n- Sin conector o con error: tarea para soporte y el cliente ve que está en proceso"
+      },
+      {
+        "id": "539",
+        "title": "Renovación por adelantado",
+        "priority": "Medium",
+        "description": "Como cliente, quiero renovar antes del vencimiento, para no preocuparme después.\n\nCriterios de aceptación:\n- El vencimiento avanza solo con el pago confirmado\n- El periodo pagado no se vuelve a facturar\n- Pasado el límite de meses por delante no se ofrece"
+      },
+      {
+        "id": "540",
+        "title": "Cancelación pedida por el cliente",
+        "priority": "High",
+        "description": "Como cliente, quiero pedir la cancelación de un servicio, para no recibir otro cobro.\n\nCriterios de aceptación:\n- Elige al vencer o cuanto antes y escribe el motivo\n- La confirma o rechaza un administrador; soporte recibe 403\n- Confirmada al vencer: no se factura otro periodo y puede conservarlo hasta esa fecha"
       }
     ]
   },
@@ -371,6 +389,18 @@
         "title": "Renovación interna de dominios cubiertos por la fecha comercial",
         "priority": "High",
         "description": "Como operación, quiero que un dominio ya pagado por el cliente se renueve solo en su fecha real con el registrador, para cobrar una vez al año sin dejar vencer nada.\n\nCriterios de aceptación:\n- RenewCoveredDomains crea la operación renewal domains.covered_renewal_days_before días antes de la fecha real cuando la fecha comercial es posterior\n- No emite factura al cliente y registra el costo del registrador en el servicio\n- Servicio suspendido o cancelado: no renueva y avisa a soporte según domains.internal_notice_days\n- Un reintento no crea una segunda operación"
+      },
+      {
+        "id": "534",
+        "title": "Registrar un dominio nuevo en el registrador",
+        "priority": "High",
+        "description": "Como soporte, quiero que un dominio pagado se registre solo en el registrador de su extensión, para entregarlo sin trabajo manual.\n\nCriterios de aceptación:\n- RegistrarGateway gana la capacidad register; Namecheap y NameSilo la declaran solo si la cuenta tiene escritura habilitada\n- Se registra solo con la factura pagada y tras comprobar que sigue libre\n- Corte después de comprar y reintento: una sola compra\n- Sin capacidad register o con rechazo: tarea para soporte con los datos y aviso, nunca error al cliente\n- En desarrollo y pruebas solo conectores simulados"
+      },
+      {
+        "id": "541",
+        "title": "Traslado de un dominio desde otra empresa",
+        "priority": "Medium",
+        "description": "Como cliente, quiero traer mi dominio, para tener todo en un solo lugar.\n\nCriterios de aceptación:\n- Dominio bloqueado, libre o sin respuesta del registro: no se cobra\n- El código de autorización se guarda cifrado y se borra al terminar\n- Corte después de pedirlo: no se pide dos veces\n- Código inválido: el cliente envía otro sin pagar de nuevo\n- Registrador sin la capacidad: tarea para soporte"
       }
     ]
   },
@@ -436,6 +466,12 @@
         "title": "Fecha única de facturación anual por cliente",
         "priority": "High",
         "description": "Como cliente con servicios que vencen en fechas distintas, quiero pagar todo una sola vez al año, para no recibir facturas en fechas diferentes.\n\nCriterios de aceptación:\n- El cliente puede estar en modo por servicio, agrupado o fecha única con día y mes (1 a 28)\n- Alinear a la fecha única muestra antes, por servicio, la fecha actual, la nueva y el tramo prorrateado, y al confirmar emite una sola factura de ajuste (sin cobro si billing.unified_date.charge_alignment es falso)\n- Solo se alinean los ciclos de billing.unified_date.cycles; los demás quedan excluidos con su motivo\n- Desde la alineación GenerateRenewalInvoices emite una sola factura anual por cliente y una sola secuencia de avisos\n- Un servicio nuevo se prorratea hasta la fecha única, o hasta la del año siguiente si faltan menos de billing.unified_date.min_prorated_days días\n- Volver a otro modo no mueve fechas"
+      },
+      {
+        "id": "536",
+        "title": "Comprobante de la compra en línea solo con pago confirmado",
+        "priority": "Highest",
+        "description": "Como finanzas, quiero que la compra en la web emita su comprobante al confirmarse el pago, para no enviar a SUNAT ventas que nadie pagó.\n\nCriterios de aceptación:\n- Compra sin pagar: borrador sin número y nada enviado a SUNAT\n- Pago aprobado: comprobante emitido y pagado una sola vez\n- Sin serie activa no se inicia el cobro\n- Borrador vencido: se consulta a la pasarela antes de descartarlo y se libera el cupón\n- Cobro que no pudo emitirse: aviso a Finanzas y reintento automático"
       }
     ]
   },
@@ -2293,6 +2329,18 @@
         "title": "Solicitar cotización para productos sin venta en línea",
         "priority": "Medium",
         "description": "Como visitante, quiero pedir una cotización de un servicio complejo desde la web, para que ventas me contacte.\n\nCriterios de aceptación:\n- Entra al CRM con producto, página y marca de origen\n- Respeta el consentimiento del formulario\n- Asignación con las reglas de la marca"
+      },
+      {
+        "id": "535",
+        "title": "Datos del titular al comprar un dominio",
+        "priority": "High",
+        "description": "Como comprador, quiero indicar a nombre de quién queda el dominio, para ser su titular.\n\nCriterios de aceptación:\n- Se piden solo los datos que exige la extensión según tld_rules\n- El titular por defecto es el cliente (domains.holder = customer)\n- Los datos se guardan en domain_contacts y no salen en el WHOIS público del sistema\n- Faltan datos obligatorios: 422 antes de pagar"
+      },
+      {
+        "id": "537",
+        "title": "Contratar desde el área del cliente",
+        "priority": "High",
+        "description": "Como cliente, quiero contratar planes y dominios desde mi área, para no volver a escribir mis datos.\n\nCriterios de aceptación:\n- Precio, IGV, moneda y cliente los pone el servidor\n- Compra apagada en ajustes: la pantalla lo explica y el servidor la rechaza\n- Usa el mismo cobro que la web y no crea un cliente duplicado"
       }
     ]
   },
@@ -3430,6 +3478,30 @@
         "title": "Página de prueba y pruebas del widget",
         "priority": "Medium",
         "description": "Como desarrollador, quiero una página de prueba del widget, para comprobar que funciona en cualquier web.\n\nCriterios de aceptación:\n- Página con estilos agresivos que no altera los bloques ni es alterada por ellos\n- Prueba desde un origen no permitido y con un token read en el navegador: ambos 403\n- Lighthouse sin bloqueo de renderizado ni errores nuevos de accesibilidad"
+      },
+      {
+        "id": "542",
+        "title": "Comprar desde una web a medida",
+        "priority": "High",
+        "description": "Como proveedor con web propia, quiero que mis botones de compra cobren en línea, para vender sin rehacer mi web.\n\nCriterios de aceptación:\n- Apagada por defecto; apagada, los enlaces de la web funcionan como siempre\n- Solo se venden productos marcados como vendibles en línea y con precio del servidor\n- Exige aceptar las condiciones y un origen permitido\n- Máximo de compras iniciadas por visitante y hora\n- Al volver del pago la web muestra el resultado"
+      },
+      {
+        "id": "543",
+        "title": "Página web de la empresa con plantillas",
+        "priority": "High",
+        "description": "Como empresa que usa NubeConecta, quiero elegir un diseño y escribir mis textos, para tener mi web sin programar.\n\nCriterios de aceptación:\n- Elige entre las plantillas publicadas y puede cambiar sin perder sus textos\n- Ve cómo queda cada página en computadora y en celular antes de publicar\n- El público no ve cambios hasta que se publica\n- Una página sin contenido no aparece en el menú\n- Puede usar su propio dominio\n- Puede subir su logotipo y sus fotos"
+      },
+      {
+        "id": "544",
+        "title": "Vender desde la página web de la empresa",
+        "priority": "High",
+        "description": "Como empresa que usa NubeConecta, quiero que mi web cobre en línea, para vender planes y dominios a toda hora.\n\nCriterios de aceptación:\n- Solo aparecen planes activos y vendibles en línea, con precio final con IGV\n- El pago llega a la cuenta de Mercado Pago de la empresa\n- Sin cuenta de pago o sin condiciones publicadas no se cobra\n- El mensaje de contacto llega como prospecto\n- La web incluye el Libro de Reclamaciones"
+      },
+      {
+        "id": "545",
+        "title": "Pantalla de ventas en línea",
+        "priority": "High",
+        "description": "Como administrador, quiero ver qué me falta para cobrar y qué pueden comprar mis clientes, para activar la venta con seguridad.\n\nCriterios de aceptación:\n- Muestra cada requisito como listo o pendiente, con enlace para resolverlo\n- Cada tipo de compra tiene su interruptor\n- Activar la compra de dominios pide confirmación\n- Sin permiso los interruptores no se pueden usar"
       }
     ]
   }

@@ -39,8 +39,9 @@ const methodLabel = (m: PaymentMethodOption) => m.name;
 export default function ConciliacionView(_props: ViewProps) {
   const can = useCan();
   const canImport = can('billing.payment.validate');
+  const canMethods = can('billing.payment.create');
 
-  const methods = useLoad(() => billing.paymentMethods(), []);
+  const methods = useLoad(() => (canMethods ? billing.paymentMethods() : Promise.resolve([])), [canMethods]);
   const methodList = methods.data ?? [];
   // Por defecto, el primer método de pasarela (tarjeta); si no hay, el primero.
   const defaultMethod = useMemo(() => methodList.find((m) => m.kind === 'card_gateway')?.id ?? methodList[0]?.id ?? '', [methodList]);

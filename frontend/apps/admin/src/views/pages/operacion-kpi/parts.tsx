@@ -4,12 +4,15 @@
  * por grupo (kCharts). Prototipo l.2938-3075.
  */
 import { useState, type ReactNode } from 'react';
+import { isProblem, type KpiTarget, type KpiTargetValue, type KpiValues } from '@hub/api';
 import { useApp } from '../../../app/context';
+import { hub } from '../../../auth/client';
+import { useCan, useLoad } from '../clientes/shared';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
 import { Chip, Kv } from '../../../components/ui';
 import {
-  AGENTS, BR, BRANDS, BRAND_SHARE, CATF, CHANNELS, COSTR, GOALS, KBY, KD, KG, ME, NF0, NF2, NODES, PACC, STAGES, SYM, TC,
+  AGENTS, BR, BRANDS, BRAND_SHARE, CATF, CHANNELS, COSTR, KBY, KD, KG, ME, NF0, NF2, NODES, PACC, STAGES, SYM, TC,
   compact, conv, fLeads, kCmpOff, kDelta, kFmt, kGoal, kGroups, kLabels, kLen, kPerLabel, kPrev, kSpark, kStatus,
 } from '../../../data';
 import type { KpiDef, KpiFilter } from '../../../data';
@@ -40,16 +43,18 @@ export interface KCardProps {
   custom?: { idx: number; n: number; onMove: (id: string, d: -1 | 1) => void; onHide: (id: string) => void } | null;
   /** Valor REAL del indicador (del backend). Si está, se muestra en vez del simulado y se oculta la tendencia/meta simuladas. */
   real?: number;
+  /** Meta REAL del mes (kpi_targets), solo junto a un dato real. */
+  goal?: number;
   /** Carga inicial del backend en curso: en los KPIs con dato real muestra «cargando» en vez del valor ilustrativo (evita el parpadeo). */
   loading?: boolean;
 }
-export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real, loading }: KCardProps) {
+export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real, goal, loading }: KCardProps) {
   const isReal = typeof real === 'number' && Number.isFinite(real);
   const pending = !!loading && !isReal && REAL_KPI_IDS.has(k.id);
   const v = isReal ? (real as number) : kValQ(k, F);
   const p = kPrev(k, F);
   const dl = kDelta(k, v, p);
-  const g = kGoal(k, F);
+  const g = isReal && goal !== undefined ? goal : kGoal(k, F);
   const [st, sc, r] = kStatus(k, v, g);
   const cur = F.cur;
   return (
@@ -116,7 +121,7 @@ export function KCard({ k, F, pinned, onOpen, onInfo, onPin, custom, real, loadi
           </>
         )}
       </button>
-      {isReal || pending ? null : (
+      {(isReal && goal === undefined) || pending ? null : (
         <div className="kc-g">
           <div className="kc-gt">
             <span>Meta {kFmt(k, g, cur, true)}</span>
@@ -264,140 +269,118 @@ export function KpiInfoModal({ id, onClose, onOpen }: { id: string | null; onClo
 }
 
 /* ---------- Metas por indicador ---------- */
-const UNIT_L: Record<string, string> = { money: 'S/', pct: '%', days: 'días', hours: 'horas', min: 'min', num: 'cantidad' };
-interface GoalDraft {
-  g: string;
-  b: KpiFilter['brand'];
-  p: 'mes' | 'trimestre' | 'año';
-  tmp: Record<string, number>;
+/** Indicadores con dato real que además tienen meta en el catálogo (database/seeds/kpis.json). */
+export const KPI_CODES: Record<string, string> = {
+  mrr: 'KPI-COM-01', arr: 'KPI-COM-02', activos: 'KPI-COM-04', embudo: 'KPI-CRM-01', facturado: 'KPI-FIN-01', cobrado: 'KPI-FIN-02',
+  vencido: 'KPI-COB-03', domv: 'KPI-OPE-03', tkab: 'KPI-SOP-01', rrec: 'KPI-REC-01',
+};
+/** Primer día del mes en curso (YYYY-MM-DD): el periodo de las metas que edita el panel. */
+export const goalPeriod = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+};
+/** Metas guardadas → valor por id del panel (dinero en S/, unidad mayor). */
+export function goalValues(targets: KpiTarget[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, code] of Object.entries(KPI_CODES)) {
+    const t = targets.find((x) => x.kpi_code === code && x.brand_id === null && (x.target === null || x.target.currency === 'PEN'));
+    if (t) out[id] = t.target ? t.target.amount_minor / 100 : Number(t.target_value);
+  }
+  return out;
 }
-export function GoalsModal({ open, group, F, onClose }: { open: boolean; group: string; F: KpiFilter; onClose: () => void }) {
+
+/** Valores reales, metas del mes y permisos para editarlas. */
+export function useGoals() {
+  const can = useCan();
+  const canView = can('dashboard.kpi_target.view');
+  const reals = useLoad(() => hub.dashboard.kpis(), []);
+  const targets = useLoad(() => (canView ? hub.dashboard.kpiTargets.list(goalPeriod()) : Promise.resolve([])), [canView]);
+  return {
+    reals: reals.data ?? {}, loading: reals.loading, targets: targets.data ?? [], goalOf: goalValues(targets.data ?? []), reload: targets.reload,
+    canEdit: canView && ['create', 'update', 'delete'].every((a) => can(`dashboard.kpi_target.${a}`)) && !targets.loading && !targets.error,
+  };
+}
+
+export function GoalsModal({ open, group, reals, targets, onClose, onSaved }: { open: boolean; group: string; reals: KpiValues; targets: KpiTarget[]; onClose: () => void; onSaved: () => void }) {
   if (!open) return null;
-  return <GoalsInner group={group} F={F} onClose={onClose} />;
+  return <GoalsInner group={group} reals={reals} targets={targets} onClose={onClose} onSaved={onSaved} />;
 }
-function GoalsInner({ group, F, onClose }: { group: string; F: KpiFilter; onClose: () => void }) {
-  const { role, toast, refresh, brandName } = useApp();
-  const gs = kGroups(role);
-  const [GD, setGD] = useState<GoalDraft>(() => ({ g: gs.some((x) => x[0] === group) ? group : gs[0][0], b: F.brand, p: F.kPer === 'rango' ? 'mes' : F.kPer, tmp: {} }));
+function GoalsInner({ group, reals, targets, onClose, onSaved }: { group: string; reals: KpiValues; targets: KpiTarget[]; onClose: () => void; onSaved: () => void }) {
+  const { role, toast } = useApp();
+  const gs = kGroups(role).filter(([g]) => KD.some((k) => k.g === g && KPI_CODES[k.id]));
+  const [g, setG] = useState(gs.some((x) => x[0] === group) ? group : gs[0]?.[0] ?? '');
+  const saved = goalValues(targets);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const FG: KpiFilter = { ...F, brand: GD.b, kPer: GD.p };
-  const ks = KD.filter((k) => k.g === GD.g);
-  const n = Object.keys(GD.tmp).length;
-  const save = () => {
-    if (!n) {
-      toast('Sin cambios', 'No modificó ninguna meta.', 'info');
-      return;
+  const changed = Object.entries(draft).filter(([id, v]) => v.trim() !== (saved[id] === undefined ? '' : String(saved[id])));
+  const save = async () => {
+    if (!changed.length) { toast('Sin cambios', 'No modificó ninguna meta.', 'info'); return; }
+    if (changed.some(([, v]) => v.trim() !== '' && !(Number(v) >= 0))) { setErr('Ingrese un número mayor o igual a 0, o deje la casilla vacía para quitar la meta.'); return; }
+    setErr(''); setBusy(true);
+    try {
+      for (const [id, v] of changed) {
+        const code = KPI_CODES[id];
+        const current = targets.find((t) => t.kpi_code === code && t.brand_id === null && (t.target === null || t.target.currency === 'PEN'));
+        const value: KpiTargetValue = KBY[id].unit === 'money' ? { target: { amount_minor: Math.round(Number(v) * 100), currency: 'PEN' } } : { target_value: Number(v) };
+        if (v.trim() === '') { if (current) await hub.dashboard.kpiTargets.remove(current.id); }
+        else if (current) await hub.dashboard.kpiTargets.update(current.id, current.version, value);
+        else await hub.dashboard.kpiTargets.create({ kpi_code: code, period_type: 'month', period_start: goalPeriod(), ...value });
+      }
+      toast('Metas guardadas', `${changed.length} ${changed.length === 1 ? 'meta' : 'metas'} de este mes`);
+      onSaved(); onClose();
+    } catch (e) {
+      setErr(isProblem(e) ? e.userMessage : 'No se pudieron guardar las metas.');
+      setBusy(false); onSaved();
     }
-    Object.assign(GOALS, GD.tmp);
-    onClose();
-    toast('Metas guardadas', `${n} metas · ${GD.b === 'all' ? 'todas las marcas' : brandName(GD.b)} · ${GD.p}`);
-    refresh();
   };
   return (
     <Modal
       open
       wide
       onClose={onClose}
-      title="Metas por indicador"
-      sub="Se aplican al marcar estado y barra de avance de cada tarjeta"
+      title="Metas de este mes"
+      sub="Toda la organización, en soles. Se ven en las tarjetas con dato real."
       initialFocus="select"
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>
             Cancelar
           </button>
-          <button type="button" className="btn primary" onClick={save}>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}>
             <Icon name="check" size="sm" />
-            Guardar metas{n ? ` (${n})` : ''}
+            {busy ? 'Guardando…' : `Guardar metas${changed.length ? ` (${changed.length})` : ''}`}
           </button>
         </>
       }
     >
-      <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
-        <label className="field">
-          Grupo
-          <select className="select" value={GD.g} onChange={(e) => setGD((d) => ({ ...d, g: e.target.value }))}>
-            {gs.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Marca
-          <select className="select" value={GD.b} onChange={(e) => setGD((d) => ({ ...d, b: e.target.value as KpiFilter['brand'] }))}>
-            <option value="all">Todas</option>
-            {BRANDS.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Periodo
-          <select className="select" value={GD.p} onChange={(e) => setGD((d) => ({ ...d, p: e.target.value as GoalDraft['p'] }))}>
-            <option value="mes">Mes</option>
-            <option value="trimestre">Trimestre</option>
-            <option value="año">Año</option>
-          </select>
-        </label>
-      </div>
-      <div className="tw" style={{ border: '1px solid var(--border)', borderRadius: 8 }}>
-        <table className="t">
-          <thead>
-            <tr>
-              <th>Indicador</th>
-              <th className="r">Actual</th>
-              <th className="r">Meta</th>
-              <th>Unidad</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ks.map((k) => {
-              const key = `${k.id}|${GD.b}|${GD.p}`;
-              const cur = GD.tmp[key] ?? kGoal(k, FG);
-              return (
-                <tr key={key}>
-                  <td>
-                    <b>{k.n}</b>
-                    <div className="sub">{k.dir === 'up' ? '▲ mayor es mejor' : '▼ menor es mejor'}</div>
-                  </td>
-                  <td className="r num">{kFmt(k, kValQ(k, FG), F.cur)}</td>
-                  <td className="r">
-                    <input
-                      key={key}
-                      className="input"
-                      type="number"
-                      step="any"
-                      min={0}
-                      defaultValue={+cur.toFixed(2)}
-                      aria-label={`Meta de ${k.n}`}
-                      style={{ width: 140, textAlign: 'right' }}
-                      onBlur={(e) => {
-                        const v = parseFloat(e.target.value);
-                        if (!(v >= 0)) {
-                          setErr('Ingrese un número mayor o igual a 0.');
-                          return;
-                        }
-                        setErr('');
-                        // Como el evento «change» del prototipo: solo cuenta si el valor cambió
-                        if (GD.tmp[key] === undefined && e.target.value === e.target.defaultValue) return;
-                        setGD((d) => ({ ...d, tmp: { ...d.tmp, [key]: v } }));
-                      }}
-                    />
-                  </td>
-                  <td className="sub">{UNIT_L[k.unit]}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <span className="err" role="alert">
-        {err}
-      </span>
+      {!gs.length ? <p className="sub">Los indicadores de su área todavía no tienen dato real, por eso no se les puede fijar una meta.</p> : (
+        <>
+          <label className="field" style={{ maxWidth: 260 }}>
+            Grupo
+            <select className="select" value={g} onChange={(e) => setG(e.target.value)}>
+              {gs.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </label>
+          <div className="tw" style={{ border: '1px solid var(--border)', borderRadius: 8, marginTop: 12 }}>
+            <table className="t">
+              <thead><tr><th>Indicador</th><th className="r">Actual</th><th className="r">Meta</th><th>Unidad</th></tr></thead>
+              <tbody>
+                {KD.filter((k) => k.g === g && KPI_CODES[k.id]).map((k) => (
+                  <tr key={k.id}>
+                    <td><b>{k.n}</b><div className="sub">{k.dir === 'up' ? '▲ mayor es mejor' : '▼ menor es mejor'}</div></td>
+                    <td className="r num">{reals[k.id] ? kFmt(k, reals[k.id].value, 'PEN') : <span className="muted" title="Sin dato real: falta permiso o hay importes en otra moneda">—</span>}</td>
+                    <td className="r"><input className="input" type="number" step="any" min={0} value={draft[k.id] ?? (saved[k.id] === undefined ? '' : String(saved[k.id]))} placeholder="Sin meta" aria-label={`Meta de ${k.n}`} style={{ width: 140, textAlign: 'right' }} onChange={(e) => setDraft((d) => ({ ...d, [k.id]: e.target.value }))} /></td>
+                    <td className="sub">{k.unit === 'money' ? 'S/' : 'cantidad'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="sub" style={{ marginTop: 8 }}>Los demás indicadores aún muestran valores ilustrativos y no admiten meta.</p>
+        </>
+      )}
+      <span className="err" role="alert">{err}</span>
     </Modal>
   );
 }

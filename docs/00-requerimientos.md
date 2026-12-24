@@ -1695,3 +1695,29 @@ Versiones, vista previa, PDF, envío y aceptación funcionan igual que en cualqu
 5. El soporte corre por fase y tras la salida en vivo; los tickets del cliente se marcan dentro o fuera de soporte para cotizar aparte lo que no está incluido.
 
 El consumo de la nube lo paga el cliente al proveedor (modalidad "arquitectura administrada en cuenta del cliente", sección 20) o se refactura con porcentaje si así se pacta.
+
+## 31. Autoservicio del cliente en su área
+
+Pedido por el dueño el 23-12-2026 (D-48). El cliente resuelve desde su área lo que hoy pide por ticket:
+
+1. **Contratar** planes y dominios con sus datos ya registrados.
+2. **Cambiar de plan.** Al subir paga hoy solo la diferencia de los días que quedan. Al bajar, el cambio se aplica al vencer, sin devolución.
+3. **Renovar por adelantado.**
+4. **Pedir la cancelación**, al vencer o cuanto antes. La confirma una persona.
+5. **Traer un dominio** que tiene en otra empresa.
+
+Cada acción tiene su interruptor en `settings`. Reglas: RN-SRV-030 a RN-SRV-036, RN-DOM-023 a RN-DOM-025 y RN-ORD-018. No incluye importar datos desde WHMCS (D-49).
+
+## 32. Página web de cada empresa, con venta en línea
+
+Pedido por el dueño el 23-12-2026 (D-51). Cada empresa que contrata NubeConecta crea su web en «Mi sitio» y vende desde ella:
+
+1. **Elige un diseño** entre las plantillas del operador y puede cambiarlo sin perder sus textos.
+2. **Tiene varias páginas:** Inicio, Planes, Dominios, Nosotros, Contacto, Libro de Reclamaciones y sus documentos legales. Una página sin contenido no aparece en el menú.
+3. **Muestra su catálogo.** Planes, precios y extensiones salen del sistema; la plantilla nunca los lleva escritos.
+4. **Vende y cobra** con la misma ventana de compra del widget (docs/15 §4.1). El dinero llega a la cuenta de Mercado Pago de esa empresa.
+5. **Se publica cuando la empresa decide.** Hasta entonces el público ve la versión anterior.
+6. **Usa su propio dominio** o el subdominio de NubeConecta.
+7. **Muestra su logotipo y sus fotos.** Sin logotipo aparece el nombre de la marca.
+
+La pantalla «Ventas en línea» dice qué falta para cobrar y reúne los interruptores de compra. El sistema dibuja estas webs; no se instala WordPress. Reglas: RN-WCN-027 a RN-WCN-032.

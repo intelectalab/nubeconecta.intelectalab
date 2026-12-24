@@ -203,6 +203,7 @@ export default function App() {
 
   const nav = navGroups(
     DEMO_MODE ? { servicios: SRV.filter((s) => s.st === 'warn').length, facturas: INV.filter((i) => i.st !== 'pagada').length } : {},
+    !DEMO_MODE && can('portal.order.create'),
   );
 
   /* Avisos de la campana: demo = datos de ejemplo; con backend = feed real del cliente. */

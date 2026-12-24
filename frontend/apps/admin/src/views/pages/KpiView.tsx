@@ -10,17 +10,14 @@ import type { ViewProps } from '../../app/routes';
 import { Icon } from '../../components/Icon';
 import { PageHead, Tabs } from '../../components/ui';
 import { KBY, KD, kCmpOff, kGroups, kPerLabel, plural } from '../../data';
-import { GoalsModal, KCard, KpiFilters, KpiGroupCharts, KpiInfoModal, brandLabel } from './operacion-kpi/parts';
+import { GoalsModal, KCard, KpiFilters, KpiGroupCharts, KpiInfoModal, brandLabel, useGoals } from './operacion-kpi/parts';
 import { respFor, useKpiFilter, useKpiPrefs } from './operacion-kpi/state';
-import { hub } from '../../auth/client';
-import { useLoad } from './clientes/shared';
 
 export default function KpiView(_props: ViewProps) {
   const { role, toast, navigate, dataVersion } = useApp();
   const { F, setF } = useKpiFilter();
   const [prefs, setPrefs] = useKpiPrefs();
-  const kpisLoad = useLoad(() => hub.dashboard.kpis(), []);
-  const reals = kpisLoad.data ?? {};
+  const { reals, loading, targets, goalOf, reload, canEdit } = useGoals();
   const gs = kGroups(role);
   const [tabRaw, setTab] = useViewState<string | null>('kpi.tab', null);
   const [custom, setCustom] = useViewState<boolean>('kpi.custom', false);
@@ -92,10 +89,10 @@ export default function KpiView(_props: ViewProps) {
               <Icon name="sliders" size="sm" />
               {custom ? 'Terminar personalización' : 'Personalizar'}
             </button>
-            <button type="button" className="btn primary" onClick={() => setGoals(T)}>
+            {canEdit ? <button type="button" className="btn primary" onClick={() => setGoals(T)}>
               <Icon name="tasks" size="sm" />
               Metas
-            </button>
+            </button> : null}
           </>
         }
       />
@@ -108,7 +105,7 @@ export default function KpiView(_props: ViewProps) {
           </h2>
           <div className="kgrid">
             {pins.map((k) => (
-              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} />
+              <KCard key={k.id} k={k} pinned {...cardProps} real={reals[k.id]?.value} goal={goalOf[k.id]} loading={loading} />
             ))}
           </div>
         </section>
@@ -140,13 +137,13 @@ export default function KpiView(_props: ViewProps) {
         ) : null}
         <div className="kgrid">
           {vis.map((k, i) => (
-            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} loading={kpisLoad.loading} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
+            <KCard key={k.id} k={k} pinned={prefs.pins.includes(k.id)} {...cardProps} real={reals[k.id]?.value} goal={goalOf[k.id]} loading={loading} custom={custom ? { idx: i, n: vis.length, onMove: move, onHide: hide } : null} />
           ))}
         </div>
         <KpiGroupCharts g={T} F={F} />
       </div>
       <KpiInfoModal id={info} onClose={() => setInfo(null)} onOpen={open} />
-      <GoalsModal open={goals != null} group={goals || T} F={F} onClose={() => setGoals(null)} />
+      <GoalsModal open={goals != null} group={goals || T} reals={reals} targets={targets} onClose={() => setGoals(null)} onSaved={reload} />
     </>
   );
 }

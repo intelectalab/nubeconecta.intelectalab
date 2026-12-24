@@ -186,9 +186,11 @@ return [
     ],
 
     // Disponibilidad de dominios con RDAP/WHOIS públicos (D-35, solución inicial).
-    // `whois`: lista blanca extensión => servidor (no se consultan otros hosts); el resto va por RDAP.
+    // `whois`: servidor fijo por extensión; el resto va por RDAP y, si no tiene, por el WHOIS que publica IANA.
     'domain_availability' => [
         'rdap_bootstrap_url' => 'https://data.iana.org/rdap/dns.json',
+        // Para extensiones sin RDAP: IANA indica su servidor WHOIS. Vacío = no se consulta.
+        'iana_whois' => env('HUB_IANA_WHOIS', 'whois.iana.org'),
         'whois' => [
             'pe' => 'whois.nic.pe',
             'com.pe' => 'whois.nic.pe',
@@ -312,7 +314,9 @@ return [
             'auto_suspend' => (bool) env('HUB_BILLING_AUTO_SUSPEND', false),
         ],
         'einvoice' => [
+            // Solo sin cuenta conectada y fuera de producción: 'fake' simula. El proveedor real sale de Servicios externos.
             'driver' => env('HUB_EINVOICE_DRIVER', 'fake'),
+            'timeout_seconds' => (int) env('HUB_EINVOICE_TIMEOUT', 30),
         ],
         // Constancias de pago (vouchers y comprobantes adjuntos): disco privado,
         // tipos verificados por contenido y tamaño máximo en KB (docs/10 §Archivos).

@@ -69,7 +69,7 @@ export interface Invoice {
   balance_minor: number;
   tax_rate_percent: string | null;
   /** simulated = true: CDR ficticio del conector de prueba (sin validez ante SUNAT). */
-  einvoice: { provider: string; reference: string | null; code: string | null; message: string; simulated: boolean; cdr: Record<string, unknown> | null } | null;
+  einvoice: { provider: string; reference: string | null; code: string | null; message: string; simulated: boolean; cdr: Record<string, unknown> | null; void_pending?: boolean; void_message?: string | null; late?: boolean } | null;
   items: InvoiceItem[] | null;
   issued_at: string | null;
   voided_at: string | null;
@@ -542,6 +542,11 @@ export function createBillingApi(http: HttpClient) {
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/issue`, version === undefined ? {} : { version }, { idempotencyKey }).then(unwrap),
     void: (id: string, reason: string, version?: number, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/void`, { reason, version }, { idempotencyKey }).then(unwrap),
+    /** Reenvía a SUNAT con el mismo número (pendiente o rechazado). */
+    retryEInvoice: (id: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<{ invoice_id: string; fiscal_status: FiscalStatus }>>(`${admin}/${enc(id)}/einvoice/retry`, {}, { idempotencyKey }).then(unwrap),
+    /** Copia propia del XML o del CDR; 404 si aún no está. */
+    einvoiceFile: (id: string, kind: 'xml' | 'cdr' | 'pdf') => http.getBlob(`${admin}/${enc(id)}/einvoice/${kind}`),
     /** Crea una factura o boleta manual con líneas libres; issue=true la emite en el acto. */
     create: (input: ManualInvoiceInput, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(admin, input, { idempotencyKey }).then(unwrap),

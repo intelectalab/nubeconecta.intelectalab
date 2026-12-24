@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Billing\Contracts\EInvoiceConnector;
-use App\Modules\Billing\Events\EInvoiceAccepted;
-use App\Modules\Billing\Events\EInvoiceRejected;
+use App\Modules\Billing\Events\InvoiceDiscarded;
 use App\Modules\Billing\Events\InvoiceDrafted;
 use App\Modules\Billing\Events\InvoiceIssued;
 use App\Modules\Billing\Events\InvoiceVoided;
@@ -20,6 +19,8 @@ use App\Modules\Orders\Events\OrderApproved;
 use App\Modules\Orders\Services\OrderTotals;
 use App\Modules\Services\Models\Service;
 use App\Modules\Services\Models\Subscription;
+use App\Modules\Services\Services\CancellationService;
+use App\Modules\Services\Services\PlanChangeService;
 use App\Modules\Services\Support\Cycle;
 use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Audit\AuditLogger;
@@ -121,6 +122,12 @@ final class InvoiceService
                 return null;
             }
             $start = $sub->next_invoice_date->toDateString();
+            if (CancellationService::endsBefore((string) $service->id, $start)) {
+                return null; // RN-SRV-036: el cliente canceló y no llega a ese periodo
+            }
+            $new = PlanChangeService::renewalTerms((string) $service->id, $start);
+            $price = $new['price_minor'] ?? (int) $sub->price_minor;
+            $label = $new['label'] ?? $service->label;
             $duplicate = InvoiceItem::query()->where('subscription_id', $sub->id)->where('period_start', $start)
                 ->whereIn('invoice_id', Invoice::query()->where('status', '<>', 'void')->select('id'))->exists();
             if ($duplicate) {
@@ -132,9 +139,9 @@ final class InvoiceService
             $quantity = (string) $sub->quantity;
             $lines = [[
                 'kind' => 'service', 'service_id' => $service->id, 'subscription_id' => $sub->id, 'product_id' => $service->product_id,
-                'description' => "Renovación · {$service->label}", 'period_start' => $start, 'period_end' => self::periodEnd($start, $sub->cycle),
-                'quantity' => $quantity, 'unit_price_minor' => $sub->price_minor,
-                'amount_minor' => OrderTotals::lineAmount($quantity, $sub->price_minor), 'taxed' => $taxed,
+                'description' => "Renovación · {$label}", 'period_start' => $start, 'period_end' => self::periodEnd($start, $sub->cycle),
+                'quantity' => $quantity, 'unit_price_minor' => $price,
+                'amount_minor' => OrderTotals::lineAmount($quantity, $price), 'taxed' => $taxed,
             ]];
             $invoice = $this->createDraft($service->customer_id, $service->brand_id, trim((string) $sub->currency), $lines, $tax['rate_percent'], $start, [
                 'origin' => 'renewal', 'subscription_id' => $sub->id, 'period_start' => $start,
@@ -148,7 +155,8 @@ final class InvoiceService
     /**
      * Factura ad-hoc para el checkout de autoservicio de la web (sin pedido ni
      * servicio todavía: el aprovisionamiento lo hace el admin tras el pago).
-     * Crea el borrador con IGV y lo emite de una. `custom.self_service=true`
+     * Crea solo el borrador con IGV: se emite al confirmarse el pago (RN-BIL-074,
+     * `custom.issue_on_payment`). `custom.self_service=true`
      * marca el comprobante para que, al pagarse, se cree el usuario del cliente.
      *
      * @param  list<array<string, mixed>>  $lines
@@ -156,7 +164,7 @@ final class InvoiceService
      */
     public function draftForCheckout(string $customerId, string $brandId, string $currency, array $lines, array $custom): Invoice
     {
-        return DB::transaction(fn (): Invoice => $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], null, $custom));
+        return DB::transaction(fn (): Invoice => $this->createDraft($customerId, $brandId, $currency, $lines, $this->taxRate()['rate_percent'], null, $custom + ['issue_on_payment' => true]));
     }
 
     /**
@@ -235,6 +243,12 @@ final class InvoiceService
                     continue;
                 }
                 $start = $sub->next_invoice_date->toDateString();
+                if (CancellationService::endsBefore((string) $service->id, $start)) {
+                    continue;
+                }
+                $new = PlanChangeService::renewalTerms((string) $service->id, $start);
+                $price = $new['price_minor'] ?? (int) $sub->price_minor;
+                $label = $new['label'] ?? $service->label;
                 $duplicate = InvoiceItem::query()->where('subscription_id', $sub->id)->where('period_start', $start)
                     ->whereIn('invoice_id', Invoice::query()->where('status', '<>', 'void')->select('id'))->exists();
                 if ($duplicate) {
@@ -244,9 +258,9 @@ final class InvoiceService
                 $quantity = (string) $sub->quantity;
                 $lines[] = [
                     'kind' => 'service', 'service_id' => $service->id, 'subscription_id' => $sub->id, 'product_id' => $service->product_id,
-                    'description' => "Renovación · {$service->label}", 'period_start' => $start, 'period_end' => self::periodEnd($start, $sub->cycle),
-                    'quantity' => $quantity, 'unit_price_minor' => $sub->price_minor,
-                    'amount_minor' => OrderTotals::lineAmount($quantity, $sub->price_minor), 'taxed' => $taxed,
+                    'description' => "Renovación · {$label}", 'period_start' => $start, 'period_end' => self::periodEnd($start, $sub->cycle),
+                    'quantity' => $quantity, 'unit_price_minor' => $price,
+                    'amount_minor' => OrderTotals::lineAmount($quantity, $price), 'taxed' => $taxed,
                 ];
                 $subs[] = $sub;
                 $brandId ??= $service->brand_id;
@@ -337,11 +351,7 @@ final class InvoiceService
             if (! $invoice->items()->exists()) {
                 throw new ProblemException(409, 'invalid_transition', 'El comprobante no tiene líneas.');
             }
-            $series = DB::table('document_series')->where('organization_id', $invoice->organization_id)->where('legal_entity_id', $invoice->legal_entity_id)
-                ->where('document_type', $invoice->type)->where('is_active', true)->orderBy('series')->first(['id', 'series']);
-            if ($series === null) {
-                throw new ProblemException(409, 'series_missing', "La entidad emisora no tiene una serie activa para {$this->typeLabel($invoice->type)}.", ['type' => $invoice->type]);
-            }
+            $series = $this->activeSeries($invoice);
             $before = $invoice->attributesToArray();
             $number = $this->numbers->take((string) $series->id);
             $today = now()->toDateString();
@@ -360,14 +370,22 @@ final class InvoiceService
         });
     }
 
+    /** Serie con la que se numerará; sin ella no se puede emitir (ni conviene cobrar). */
+    public function activeSeries(Invoice $invoice): object
+    {
+        return DB::table('document_series')->where('organization_id', $invoice->organization_id)->where('legal_entity_id', $invoice->legal_entity_id)
+            ->where('document_type', $invoice->type)->where('is_active', true)->orderBy('series')->first(['id', 'series'])
+            ?? throw new ProblemException(409, 'series_missing', "La entidad emisora no tiene una serie activa para {$this->typeLabel($invoice->type)}.", ['type' => $invoice->type]);
+    }
+
     /**
-     * Anulación (docs/03 §3): emitido sin pagos aplicados → `void` y, si SUNAT ya lo aceptó, comunicación de baja
-     * por el conector (`fiscal_status = voided`). La nota de crédito queda
-     * pendiente (no es imprescindible para anular en la franja MVP).
+     * Anulación (docs/03 §3): emitido sin pagos aplicados → `void`. Si SUNAT ya lo aceptó, se pide
+     * la baja al proveedor y el comprobante solo pasa a `void` cuando SUNAT la acepta; mientras tanto
+     * queda `einvoice.void_pending` y CheckPendingEInvoices consulta la respuesta (RN-BIL-072).
      */
     public function void(Invoice $invoice, string $reason, ?int $version, EInvoiceConnector $connector): Invoice
     {
-        return DB::transaction(function () use ($invoice, $reason, $version, $connector): Invoice {
+        $invoice = DB::transaction(function () use ($invoice, $reason, $version): Invoice {
             $invoice = Invoice::query()->lockForUpdate()->findOrFail($invoice->id);
             if ($version !== null) {
                 VersionGuard::check($invoice, $version);
@@ -379,32 +397,88 @@ final class InvoiceService
             if ($invoice->status !== 'issued') {
                 throw new ProblemException(409, 'invalid_transition', "No se puede anular un comprobante en estado {$invoice->status}.", ['status' => $invoice->status]);
             }
-            if ($invoice->status === 'issued' && $invoice->balance_minor !== $invoice->total_minor) {
+            if ($invoice->balance_minor !== $invoice->total_minor) {
                 throw new ProblemException(409, 'invoice_has_payments', 'El comprobante tiene pagos aplicados: corríjalo con una nota de crédito.');
             }
-            if ($invoice->status === 'issued' && $invoice->fiscal_status === 'pending') {
+            if ($invoice->fiscal_status === 'pending') {
                 throw new ProblemException(409, 'einvoice_pending', 'El comprobante aún espera la respuesta de SUNAT; anúlelo cuando esté aceptado o rechazado.');
             }
             if ($this->hasReportedPayments($invoice)) {
                 throw new ProblemException(409, 'invoice_has_pending_payments', 'Hay vouchers por validar aplicados a este comprobante: valídelos contra otro comprobante o rechácelos antes de anular.');
             }
-            $before = $invoice->attributesToArray();
-            $fiscal = $invoice->fiscal_status;
-            if ($invoice->fiscal_status === 'accepted') {
-                $result = $connector->void((string) ($invoice->custom['einvoice']['reference'] ?? $invoice->fullNumber()), $reason, "invoice:{$invoice->id}:void");
-                $this->submission($invoice, 'void', $result);
-                if ($result['status'] !== 'accepted') {
-                    throw new ProblemException(502, 'einvoice_error', 'El proveedor de facturación electrónica no aceptó la baja: '.$result['message']);
-                }
-                $fiscal = 'voided';
+            if ($invoice->fiscal_status !== 'accepted') {
+                return $this->markVoid($invoice, $reason, $invoice->fiscal_status);
             }
-            $invoice->forceFill(['status' => 'void', 'fiscal_status' => $fiscal, 'voided_at' => now(), 'void_reason' => $reason, 'balance_minor' => 0])->save();
-            $this->audit->record('invoice.voided', 'invoice', $invoice->id, $before, $invoice->refresh()->attributesToArray(), ['reason' => $reason], $invoice->customer_id);
-            $this->rewindRenewal($invoice);
-            InvoiceVoided::dispatch($invoice->organization_id, $invoice->id, $invoice->customer_id);
+            if (isset($invoice->custom['einvoice']['void_pending'])) {
+                throw new ProblemException(409, 'einvoice_void_pending', 'La baja ya se pidió y espera la respuesta de SUNAT.');
+            }
+            $days = $this->settings->get('billing.einvoice.void_deadline_days');
+            if (is_numeric($days) && $invoice->issue_date !== null && now()->toDateString() > $invoice->issue_date->copy()->addDays((int) $days)->toDateString()) {
+                throw new ProblemException(409, 'einvoice_void_deadline_passed', 'Pasó el plazo para dar de baja este comprobante: corríjalo con una nota de crédito.');
+            }
+            $custom = $invoice->custom ?? [];
+            $custom['einvoice']['void_pending'] = ['reason' => $reason, 'requested_at' => now()->toIso8601String(), 'reference' => null];
+            $invoice->forceFill(['custom' => $custom])->save();
 
             return $invoice;
         });
+        if ($invoice->status === 'void') {
+            return $invoice;
+        }
+
+        // Fuera del bloqueo: el proveedor puede tardar.
+        $document = $this->document($invoice) + ['einvoice_provider' => $invoice->custom['einvoice']['provider'] ?? null];
+        $result = $connector->void((string) ($invoice->custom['einvoice']['reference'] ?? $invoice->fullNumber()), $reason, "invoice:{$invoice->id}:void", $document);
+        $settled = $this->settleVoid($invoice->id, $reason, $result);
+        if ($result['status'] === 'rejected' || ($result['status'] === 'error' && $result['code'] !== null)) {
+            throw new ProblemException(502, 'einvoice_error', 'El proveedor de facturación electrónica no aceptó la baja: '.$result['message']);
+        }
+
+        return $settled;
+    }
+
+    /**
+     * Aplica la respuesta a una baja pedida. `pending` y un error sin respuesta la dejan en espera.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public function settleVoid(string $invoiceId, string $reason, array $result): Invoice
+    {
+        return DB::transaction(function () use ($invoiceId, $reason, $result): Invoice {
+            $invoice = Invoice::query()->lockForUpdate()->findOrFail($invoiceId);
+            $custom = $invoice->custom ?? [];
+            if (! isset($custom['einvoice']['void_pending'])) {
+                return $invoice;
+            }
+            $this->submission($invoice, 'void', $result);
+            if ($result['status'] === 'pending' || ($result['status'] === 'error' && $result['code'] === null)) {
+                $custom['einvoice']['void_pending']['reference'] = $result['reference'] ?? $custom['einvoice']['void_pending']['reference'] ?? null;
+                $invoice->forceFill(['custom' => $custom])->save();
+
+                return $invoice;
+            }
+            unset($custom['einvoice']['void_pending']);
+            $custom['einvoice']['void_message'] = $result['message'];
+            $invoice->forceFill(['custom' => $custom])->save();
+            if ($result['status'] !== 'accepted') {
+                $this->audit->record('invoice.void_rejected', 'invoice', $invoice->id, null, null, ['code' => $result['code'], 'message' => $result['message']], $invoice->customer_id);
+
+                return $invoice;
+            }
+
+            return $this->markVoid($invoice, $reason, 'voided');
+        });
+    }
+
+    private function markVoid(Invoice $invoice, string $reason, string $fiscal): Invoice
+    {
+        $before = $invoice->attributesToArray();
+        $invoice->forceFill(['status' => 'void', 'fiscal_status' => $fiscal, 'voided_at' => now(), 'void_reason' => $reason, 'balance_minor' => 0])->save();
+        $this->audit->record('invoice.voided', 'invoice', $invoice->id, $before, $invoice->refresh()->attributesToArray(), ['reason' => $reason], $invoice->customer_id);
+        $this->rewindRenewal($invoice);
+        InvoiceVoided::dispatch($invoice->organization_id, $invoice->id, $invoice->customer_id);
+
+        return $invoice;
     }
 
     /**
@@ -489,34 +563,7 @@ final class InvoiceService
             $invoice->delete();
             $this->audit->record('invoice.discarded', 'invoice', $invoice->id, $before, null, ['reason' => $reason], $invoice->customer_id);
             $this->rewindRenewal($invoice);
-        });
-    }
-
-    /** Envío electrónico (job SubmitEInvoice): una fila de einvoice_submissions por intento; la numeración no cambia al reintentar. */
-    public function submit(string $invoiceId, EInvoiceConnector $connector): void
-    {
-        DB::transaction(function () use ($invoiceId, $connector): void {
-            $invoice = Invoice::query()->lockForUpdate()->find($invoiceId);
-            if ($invoice === null || $invoice->status === 'draft' || ! in_array($invoice->fiscal_status, ['pending'], true)) {
-                return;
-            }
-            $result = $connector->submit($this->document($invoice), "invoice:{$invoice->id}:issue");
-            $this->submission($invoice, 'issue', $result);
-            if ($result['status'] === 'error') {
-                return; // sigue `pending`: el job reintenta o finanzas reenvía
-            }
-            $before = $invoice->attributesToArray();
-            $accepted = $result['status'] === 'accepted';
-            $invoice->forceFill([
-                'fiscal_status' => $accepted ? 'accepted' : 'rejected',
-                'custom' => array_merge($invoice->custom ?? [], ['einvoice' => [
-                    'provider' => $result['provider'], 'reference' => $result['reference'], 'code' => $result['code'],
-                    'message' => $result['message'], 'cdr' => $result['cdr'], 'simulated' => $result['simulated'],
-                ]]),
-            ])->save();
-            $this->audit->record($accepted ? 'invoice.einvoice_accepted' : 'invoice.einvoice_rejected', 'invoice', $invoice->id, $before, $invoice->refresh()->attributesToArray(),
-                ['provider' => $result['provider'], 'code' => $result['code'], 'simulated' => $result['simulated']], $invoice->customer_id, ['type' => 'connector', 'id' => null]);
-            ($accepted ? EInvoiceAccepted::class : EInvoiceRejected::class)::dispatch($invoice->organization_id, $invoice->id, $invoice->customer_id);
+            InvoiceDiscarded::dispatch((string) $invoice->organization_id, (string) $invoice->id, (string) $invoice->customer_id, (array) $invoice->custom);
         });
     }
 
@@ -635,13 +682,13 @@ final class InvoiceService
         DB::table('einvoice_submissions')->insert([
             'id' => (string) Str::uuid7(), 'organization_id' => $invoice->organization_id, 'invoice_id' => $invoice->id,
             'provider' => $result['provider'], 'operation' => $operation, 'attempt' => $attempt,
-            'status' => $result['status'], 'provider_reference' => $result['reference'], 'response_code' => $result['code'],
+            'status' => ['pending' => 'sent', 'not_found' => 'error'][$result['status']] ?? $result['status'], 'provider_reference' => $result['reference'], 'response_code' => $result['code'],
             'response_message' => $result['message'], 'sent_at' => now(), 'responded_at' => now(), 'created_by' => Auth::id(),
         ]);
     }
 
     /** @return array{id: string, rate_percent: string} tasa de IGV vigente (RN-BIL-023: nunca fija en el código) */
-    private function taxRate(): array
+    public function taxRate(): array
     {
         $today = now()->toDateString();
         $row = DB::table('tax_rates')->where('organization_id', $this->organization->id())->where('code', 'igv')
