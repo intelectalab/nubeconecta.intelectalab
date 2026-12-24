@@ -8,6 +8,7 @@ use App\Modules\WebConnector\Http\Resources\MySiteResource;
 use App\Modules\WebConnector\Services\MySiteService;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -23,6 +24,21 @@ final class MySiteController
     public function show(): MySiteResource
     {
         return new MySiteResource($this->resolveOrFail());
+    }
+
+    /** Plantillas publicadas que el inquilino puede elegir para crear su sitio (autoservicio). */
+    public function templates(): JsonResponse
+    {
+        return response()->json(['data' => $this->site->availableTemplates()]);
+    }
+
+    /** Crea el sitio del inquilino a partir de una plantilla elegida (un sitio por organización). */
+    public function create(Request $request): JsonResponse
+    {
+        $data = $request->validate(['site_template_version_id' => ['required', 'uuid']]);
+        $install = $this->site->createFromTemplate($data['site_template_version_id']);
+
+        return (new MySiteResource($this->compose($install)))->response()->setStatusCode(201);
     }
 
     public function saveContent(Request $request): MySiteResource

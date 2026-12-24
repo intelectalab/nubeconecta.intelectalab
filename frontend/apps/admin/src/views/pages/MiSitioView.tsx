@@ -13,10 +13,12 @@ import {
   type MySite,
   type MySiteContent,
   type MySiteField,
+  type MySiteTemplateOption,
   type SiteCodeBlock,
   type SiteCodeBlockInput,
   type SiteCodeBlockKind,
   type SiteCodeBlockPlacement,
+  type SiteTemplateSegment,
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -45,12 +47,81 @@ export default function MiSitioView(_props: ViewProps) {
       />
       {res.error
         ? noSite
-          ? <div className="card"><div className="card-b"><EmptyState title="Aún no tienes un sitio" text="Tu empresa todavía no tiene una página comercial instalada. Cuando se te asigne una plantilla, podrás editarla aquí." icon="globe" /></div></div>
+          ? <SiteCreator onCreated={res.reload} />
           : <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></div>
         : res.loading || !res.data
           ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
           : <Editor initial={res.data} />}
     </>
+  );
+}
+
+const SEGMENT_LABELS: Record<SiteTemplateSegment, string> = {
+  smb_b2b: 'Empresas y B2B',
+  cloud_vps: 'Nube y VPS',
+  entrepreneurs: 'Emprendedores',
+  education: 'Educación',
+  agency: 'Agencias',
+  enterprise: 'Corporativo',
+};
+
+/**
+ * Creación de sitio en autoservicio para quien aún no tiene uno: elige un diseño publicado
+ * y se crea su página (editable y publicable después). Pensado para público general, sin
+ * conocimientos técnicos. Al crearlo, recarga la vista para mostrar el editor.
+ */
+function SiteCreator({ onCreated }: { onCreated: () => void }) {
+  const { toast } = useApp();
+  const res = useLoad(() => mySite.templates(), []);
+  const templates: MySiteTemplateOption[] = res.data ?? [];
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const create = async (versionId: string) => {
+    setBusy(versionId);
+    try {
+      await mySite.create(versionId);
+      toast('¡Tu página fue creada!', 'Ya puedes editar los textos y publicarla cuando quieras.');
+      onCreated();
+    } catch (e) {
+      toast('No se pudo crear la página', errorText(e), 'err');
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <div className="card-b">
+        <EmptyState
+          title="Crea tu página web"
+          text="Elige un diseño para empezar. Luego podrás cambiar los textos y publicarla cuando quieras; no necesitas conocimientos técnicos."
+          icon="globe"
+        />
+        {res.loading ? (
+          <Skeleton rows={3} />
+        ) : res.error ? (
+          <Note kind="warn">No se pudieron cargar los diseños: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+        ) : templates.length === 0 ? (
+          <Note>Todavía no hay diseños disponibles. Vuelve más tarde o escríbenos y te ayudamos a crear tu página.</Note>
+        ) : (
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12, marginTop: 8 }}>
+            {templates.map((t) => (
+              <div className="card" key={t.version_id} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="card-b" style={{ flex: 1, display: 'grid', gap: 8 }}>
+                  <div style={{ fontWeight: 700 }}>{t.name}</div>
+                  {t.segment ? <div><Chip kind="info">{SEGMENT_LABELS[t.segment] ?? t.segment}</Chip></div> : null}
+                  {t.description ? <p className="muted sm" style={{ margin: 0 }}>{t.description}</p> : null}
+                </div>
+                <div className="card-b" style={{ borderTop: '1px solid var(--border)' }}>
+                  <button className="btn primary sm" disabled={busy !== null} onClick={() => create(t.version_id)}>
+                    {busy === t.version_id ? 'Creando…' : 'Usar este diseño'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

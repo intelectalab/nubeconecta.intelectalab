@@ -290,6 +290,8 @@ export type MySiteFieldType = 'text' | 'textarea' | 'lista';
 export interface MySiteField { key: string; label: string; type: MySiteFieldType; default: string | string[] }
 export interface MySiteSection { key: string; titulo: string; campos: MySiteField[] }
 export type MySiteContent = Record<string, Record<string, string | string[]>>;
+/** Plantilla publicada que el inquilino puede elegir para crear su sitio (autoservicio). */
+export interface MySiteTemplateOption { version_id: string; code: string; name: string; segment: SiteTemplateSegment | null; description: string | null; version_label: string }
 export interface MySite {
   id: string;
   status: SiteTemplateInstallStatus;
@@ -414,6 +416,10 @@ export function createWebConnectorApi(http: HttpClient) {
     /** "Mi sitio": el propio inquilino ve, edita y publica su sitio comercial. */
     mySite: {
       get: () => http.get<Envelope<MySite>>(mySiteBase).then(unwrap),
+      /** Plantillas publicadas elegibles para crear el sitio (autoservicio, cuando aún no se tiene uno). */
+      templates: () => http.get<Envelope<MySiteTemplateOption[]>>(`${mySiteBase}/templates`).then(unwrap),
+      /** Crea el sitio del inquilino a partir de una versión de plantilla publicada. */
+      create: (versionId: string, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<MySite>>(mySiteBase, { site_template_version_id: versionId }, { idempotencyKey }).then(unwrap),
       saveContent: (version: number, content: MySiteContent) => http.put<Envelope<MySite>>(`${mySiteBase}/content`, { version, content }).then(unwrap),
       publish: (version: number) => http.post<Envelope<MySite>>(`${mySiteBase}/publish`, { version }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
       /** Bloques de código de terceros, inyectados solo en el sitio público publicado. */

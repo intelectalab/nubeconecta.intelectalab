@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\WebConnector\Services;
 
+use App\Modules\WebConnector\Models\SiteTemplate;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -28,7 +30,11 @@ final class MySiteService
 
     private const MAX_LIST_ITEMS = 20;
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly SiteTemplateService $templates,
+        private readonly CurrentOrganization $organization,
+    ) {}
 
     /** La instalación del sitio del inquilino de la sesión (la más reciente de su organización), o null. */
     public function currentInstall(): ?SiteTemplateInstall
@@ -37,6 +43,57 @@ final class MySiteService
             ->with('brand:id,name,code,domain')
             ->latest('created_at')
             ->first();
+    }
+
+    /**
+     * Catálogo de plantillas que el inquilino puede elegir para crear su sitio: solo las
+     * publicadas del operador y con una versión publicada. La plantilla vive en la
+     * organización OPERADORA, así que se lee sin el scope de organización.
+     *
+     * @return list<array{version_id:string,code:string,name:string,segment:?string,description:?string,version_label:string}>
+     */
+    public function availableTemplates(): array
+    {
+        return SiteTemplate::query()->withoutGlobalScope('organization')
+            ->where('status', 'published')
+            ->with(['versions' => fn ($q) => $q->withoutGlobalScope('organization')->where('status', 'published')->latest('created_at')])
+            ->orderBy('sort_order')->orderBy('name')
+            ->get()
+            ->map(function (SiteTemplate $t): ?array {
+                $v = $t->versions->first();
+
+                return $v === null ? null : [
+                    'version_id' => $v->id, 'code' => $t->code, 'name' => $t->name,
+                    'segment' => $t->segment, 'description' => $t->description, 'version_label' => $v->version_label,
+                ];
+            })
+            ->filter()->values()->all();
+    }
+
+    /**
+     * Autoservicio: el inquilino crea su sitio a partir de una versión publicada.
+     * Un sitio por organización (si ya tiene uno, lo edita desde «Mi sitio»). Reusa la
+     * misma creación de instalación del operador (`createInstall`); el sitio nace en
+     * borrador editable y se publica con su propio ciclo de contenido.
+     */
+    public function createFromTemplate(string $versionId): SiteTemplateInstall
+    {
+        if ($this->currentInstall() !== null) {
+            throw new ProblemException(409, 'site_already_exists', 'Tu empresa ya tiene un sitio. Edítalo desde «Mi sitio».');
+        }
+
+        $version = SiteTemplateVersion::query()->withoutGlobalScope('organization')->findOrFail($versionId);
+
+        $brandId = DB::table('brands')
+            ->where('organization_id', $this->organization->id())
+            ->whereNull('deleted_at')
+            ->orderBy('created_at')
+            ->value('id');
+        if ($brandId === null) {
+            throw ProblemException::validation(['brand' => ['Tu empresa aún no tiene una marca configurada para crear el sitio.']]);
+        }
+
+        return $this->templates->createInstall((string) $brandId, $version, null);
     }
 
     /** Versión de la plantilla (catálogo del operador): se lee sin el scope de organización. */

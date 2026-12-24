@@ -97,6 +97,9 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     // «Mi sitio»: autoservicio del inquilino sobre su propio sitio comercial (fase 2).
     // La instalación se resuelve por la organización de la sesión (sin id en la URL).
     Route::get('my-site', [MySiteController::class, 'show'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.show');
+    // Autoservicio: elegir una plantilla y crear el propio sitio cuando aún no se tiene uno.
+    Route::get('my-site/templates', [MySiteController::class, 'templates'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.templates');
+    Route::post('my-site', [MySiteController::class, 'create'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.create');
     Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.content');
     Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.publish');
 
