@@ -85,7 +85,8 @@ final class ProviderSyncTest extends SalesFlowTestCase
         $this->move($id, 'reactivate');
         $this->assertSame(['unsuspend', 'mitienda'], $this->whm->calls[1]);
         $this->assertSame('active', DB::table('hosting_accounts')->where('service_id', $id)->value('status'));
-        $this->assertSame(0, DB::table('tasks')->count());
+        // Suspender y reactivar con éxito no debe dejar tareas (aparte de la tarea asistida de alta sin conector).
+        $this->assertSame(0, DB::table('tasks')->whereRaw("coalesce(custom->>'kind', '') <> 'service_manual_provisioning'")->count());
         $this->assertTrue(DB::table('audit_events')->where('action', 'hosting_account.suspended')->exists());
     }
 
@@ -96,7 +97,8 @@ final class ProviderSyncTest extends SalesFlowTestCase
         $this->move($id, 'cancel');
 
         $this->assertSame([['suspend', 'mitienda']], $this->whm->calls, 'Cancelar no debe borrar la cuenta.');
-        $task = DB::table('tasks')->where('service_id', $id)->first();
+        $task = DB::table('tasks')->where('service_id', $id)->where('title', 'like', 'Dar de baja%')->first();
+        $this->assertNotNull($task);
         $this->assertStringStartsWith('Dar de baja en el proveedor', $task->title);
         $this->assertTrue((bool) $task->requires_approval);
     }
@@ -105,7 +107,7 @@ final class ProviderSyncTest extends SalesFlowTestCase
     {
         [$id] = $this->activeHosting(); // sin cuenta WHM conectada
         $this->move($id, 'suspend');
-        $this->assertStringContainsString('no tiene una cuenta WHM', (string) DB::table('tasks')->where('service_id', $id)->value('description'));
+        $this->assertStringContainsString('no tiene una cuenta WHM', (string) DB::table('tasks')->where('service_id', $id)->whereRaw("coalesce(custom->>'kind', '') <> 'service_manual_provisioning'")->value('description'));
         $this->assertSame('active', DB::table('hosting_accounts')->where('service_id', $id)->value('status'), 'No se marca suspendida una cuenta que sigue activa.');
 
         $this->connectWhm();
@@ -124,7 +126,8 @@ final class ProviderSyncTest extends SalesFlowTestCase
         $this->approvedOrder(items: [['plan_id' => $this->hourly, 'quantity' => 1]]);
         $pending = (string) DB::table('services')->where('plan_id', $this->hourly)->value('id');
         $this->move($pending, 'cancel');
-        $this->assertSame(0, DB::table('tasks')->count());
+        // Cancelar un servicio que nunca se activó no deja tarea (la única posible es la asistida de alta sin conector).
+        $this->assertSame(0, DB::table('tasks')->whereRaw("coalesce(custom->>'kind', '') <> 'service_manual_provisioning'")->count());
     }
 
     /** @return array{0: string, 1: string} servicio suspendido por cobranza y su factura */

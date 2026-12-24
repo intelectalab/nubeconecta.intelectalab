@@ -158,7 +158,13 @@ final class ServiceLifecycle
         // Regla 11 del kit: cuando no hubo conector (alternativa manual), el servicio se activa
         // pero el recurso real todavía no existe. Se crea una TAREA ASISTIDA para que el personal
         // lo cree y registre los accesos; sin ella el servicio quedaría activo y facturable sin recurso.
-        if ($result['connector'] === null) {
+        // Excepción: los dominios los aprovisiona su propio módulo (el registrador) y tienen su
+        // propio flujo de tareas; no se abre una tarea de "crear el recurso" para un dominio ya registrado.
+        $selfProvisioned = $service->product_id !== null && DB::table('products')
+            ->join('product_categories', 'product_categories.id', '=', 'products.category_id')
+            ->where('products.id', $service->product_id)
+            ->value('product_categories.kind') === 'domain';
+        if ($result['connector'] === null && ! $selfProvisioned) {
             $this->tasks->create([
                 'title' => 'Aprovisionar manualmente el servicio '.$service->id,
                 'description' => 'El servicio se activó sin conector automático. '.$result['message']
