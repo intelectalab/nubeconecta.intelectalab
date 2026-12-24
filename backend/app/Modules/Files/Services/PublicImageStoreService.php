@@ -58,29 +58,82 @@ final class PublicImageStoreService implements PublicImageStore
     /** Vuelve a dibujar la imagen: así pesa menos y no conserva datos ocultos (ubicación, cámara). @return array{0: string, 1: string} archivo y tipo */
     private function shrink(string $path, string $mime, int $maxSide): array
     {
-        $img = @imagecreatefromstring((string) file_get_contents($path));
-        if (! $img instanceof GdImage) {
-            throw ProblemException::validation(['file' => ['No se pudo leer la imagen. Pruebe con otra.']]);
-        }
-        $turn = $mime === 'image/jpeg' && function_exists('exif_read_data') ? [3 => 180, 6 => -90, 8 => 90][(int) ((@exif_read_data($path) ?: [])['Orientation'] ?? 0)] ?? 0 : 0;
-        if ($turn !== 0) {
-            $img = imagerotate($img, $turn, 0) ?: $img;
-        }
-        [$w, $h] = [imagesx($img), imagesy($img)];
-        $scale = min(1, $maxSide / max($w, $h));
-        [$nw, $nh] = [max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale))];
-        $out = imagecreatetruecolor($nw, $nh);
-        imagealphablending($out, false);
-        imagesavealpha($out, true);
-        imagefill($out, 0, 0, (int) imagecolorallocatealpha($out, 0, 0, 0, 127));
-        imagecopyresampled($out, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
-        $tmp = (string) tempnam(sys_get_temp_dir(), 'img');
-        // Un servidor cuya GD no trae WebP guarda en JPG o PNG (transparencia).
-        $type = function_exists('imagewebp') ? 'webp' : ($mime === 'image/jpeg' ? 'jpeg' : 'png');
-        match ($type) {
-            'webp' => imagewebp($out, $tmp, 84), 'jpeg' => imagejpeg($out, $tmp, 84), 'png' => imagepng($out, $tmp)
-        };
+        // GD decodifica el bitmap completo en memoria (ancho × alto × 4 bytes): una foto grande
+        // válida (hasta MAX_PIXELS) ocupa ~100 MB solo el origen, más el giro y el lienzo de salida.
+        // Con un memory_limit bajo (p. ej. 128 MB por defecto) agotaría el proceso, así que aseguramos
+        // holgura antes de abrir y la restauramos al salir. El tope de store() acota cuánto puede subir.
+        $prevLimit = ini_get('memory_limit');
+        $this->ensureMemory($path);
+        try {
+            $img = @imagecreatefromstring((string) file_get_contents($path));
+            if (! $img instanceof GdImage) {
+                throw ProblemException::validation(['file' => ['No se pudo leer la imagen. Pruebe con otra.']]);
+            }
+            $turn = $mime === 'image/jpeg' && function_exists('exif_read_data') ? [3 => 180, 6 => -90, 8 => 90][(int) ((@exif_read_data($path) ?: [])['Orientation'] ?? 0)] ?? 0 : 0;
+            if ($turn !== 0) {
+                $rotated = imagerotate($img, $turn, 0);
+                if ($rotated instanceof GdImage) {
+                    imagedestroy($img);  // libera el bitmap original cuanto antes
+                    $img = $rotated;
+                }
+            }
+            [$w, $h] = [imagesx($img), imagesy($img)];
+            $scale = min(1, $maxSide / max($w, $h));
+            [$nw, $nh] = [max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale))];
+            $out = imagecreatetruecolor($nw, $nh);
+            imagealphablending($out, false);
+            imagesavealpha($out, true);
+            imagefill($out, 0, 0, (int) imagecolorallocatealpha($out, 0, 0, 0, 127));
+            imagecopyresampled($out, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+            imagedestroy($img);
+            $tmp = (string) tempnam(sys_get_temp_dir(), 'img');
+            // Un servidor cuya GD no trae WebP guarda en JPG o PNG (transparencia).
+            $type = function_exists('imagewebp') ? 'webp' : ($mime === 'image/jpeg' ? 'jpeg' : 'png');
+            match ($type) {
+                'webp' => imagewebp($out, $tmp, 84), 'jpeg' => imagejpeg($out, $tmp, 84), 'png' => imagepng($out, $tmp)
+            };
+            imagedestroy($out);
 
-        return [$tmp, $type];
+            return [$tmp, $type];
+        } finally {
+            ini_set('memory_limit', $prevLimit);
+        }
+    }
+
+    /**
+     * Sube el memory_limit lo justo para decodificar y redibujar la imagen en GD, si el actual no
+     * alcanza. Pico estimado: origen + giro/lienzo ≈ 2 bitmaps, más una base del proceso. Acotado
+     * por MAX_PIXELS (store() rechaza imágenes mayores). No baja un límite mayor ni toca uno sin tope.
+     */
+    private function ensureMemory(string $path): void
+    {
+        $dim = @getimagesize($path) ?: [0, 0];
+        $pixels = (int) ($dim[0] ?? 0) * (int) ($dim[1] ?? 0);
+        if ($pixels <= 0) {
+            return;
+        }
+        $need = $pixels * 4 * 2 + 96 * 1024 * 1024;
+        $current = $this->bytes((string) ini_get('memory_limit'));
+        if ($current === -1 || $current >= $need) {
+            return;
+        }
+        ini_set('memory_limit', (int) ceil($need / (1024 * 1024)).'M');
+    }
+
+    /** Convierte un valor de memory_limit ("128M", "1G", "512K", "-1") a bytes; -1 = sin tope. */
+    private function bytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-1') {
+            return -1;
+        }
+        $num = (int) $value;
+
+        return match (strtolower($value[strlen($value) - 1])) {
+            'g' => $num * 1024 * 1024 * 1024,
+            'm' => $num * 1024 * 1024,
+            'k' => $num * 1024,
+            default => $num,
+        };
     }
 }

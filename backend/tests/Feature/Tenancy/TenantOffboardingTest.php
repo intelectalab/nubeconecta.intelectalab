@@ -34,6 +34,9 @@ final class TenantOffboardingTest extends IdentityTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // El export escribe en el disco de hub.files.disk (que en algún entorno es s3); fijarlo a
+        // 'local' y simularlo mantiene la prueba determinista y sin tocar almacenamiento real.
+        config(['hub.files.disk' => 'local']);
         Storage::fake('local');
         Carbon::setTestNow(self::NOW);
         $this->operatorOrg = (string) Organization::query()->where('is_operator', true)->value('id');
