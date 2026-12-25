@@ -9,6 +9,7 @@ export const ROUTES = [
   'resumen',
   'servicios',
   'servicio-detalle',
+  'contratar',
   'dominios',
   'facturas',
   'pagar',
@@ -30,6 +31,7 @@ export const NAV_OF: Record<Route, Route> = {
   resumen: 'resumen',
   servicios: 'servicios',
   'servicio-detalle': 'servicios',
+  contratar: 'contratar',
   dominios: 'dominios',
   facturas: 'facturas',
   pagar: 'facturas',
@@ -65,6 +67,7 @@ export function navGroups(t: TFunction, badges: Partial<Record<Route, number>> =
       items: [
         { id: 'resumen', label: t('nav.items.resumen'), icon: 'home' },
         { id: 'servicios', label: t('nav.items.servicios'), icon: 'server', badge: badges.servicios },
+        { id: 'contratar', label: t('nav.items.contratar'), icon: 'card' },
         { id: 'dominios', label: t('nav.items.dominios'), icon: 'globe' },
         { id: 'respaldos', label: t('nav.items.respaldos'), icon: 'archive' },
         { id: 'estado', label: t('nav.items.estado'), icon: 'activity' },

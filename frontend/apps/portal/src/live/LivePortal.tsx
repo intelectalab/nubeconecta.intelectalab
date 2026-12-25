@@ -16,6 +16,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { Icon } from '@hub/ui';
 import i18n from 'i18next';
 import { Trans, useTranslation } from 'react-i18next';
+import { StorePage, TransfersCard } from './Store';
+import { ServiceOptionsCard } from './ServiceOptions';
 import {
   isProblem,
   newIdempotencyKey,
@@ -60,8 +62,8 @@ import { hub } from '../auth/client';
 import { Alert, Card, CardBody, Chip, DetailHead, Empty, Field, FormGrid, Hello, Kpi, Kpis, Kv, Loading, Note, PageHead, Pager, Seg, Table, type Tone } from '../components/ui';
 import { RichOut } from '../components/richOut';
 
-export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones';
-export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones'];
+export type LiveRoute = 'resumen' | 'servicios' | 'servicio-detalle' | 'contratar' | 'facturas' | 'pagar' | 'perfil' | 'usuarios' | 'seguridad' | 'soporte' | 'ayuda' | 'ticket-detalle' | 'dominios' | 'contratos' | 'respaldos' | 'estado' | 'sesiones';
+export const LIVE_ROUTES: LiveRoute[] = ['resumen', 'servicios', 'servicio-detalle', 'contratar', 'facturas', 'pagar', 'perfil', 'usuarios', 'seguridad', 'soporte', 'ayuda', 'ticket-detalle', 'dominios', 'contratos', 'respaldos', 'estado', 'sesiones'];
 
 const MONEY: Record<string, Intl.NumberFormat> = {
   PEN: new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' }),
@@ -215,7 +217,8 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   }
   if (route === 'resumen') return <SummaryPage openInvoice={openInvoice} go={go} userName={userName} />;
   if (route === 'servicios') return <ServicesPage openService={openService} />;
-  if (route === 'servicio-detalle') return serviceId ? <ServicePage id={serviceId} back={() => go('servicios')} /> : <ServicesPage openService={openService} />;
+  if (route === 'servicio-detalle') return serviceId ? <ServicePage id={serviceId} back={() => go('servicios')} can={can} openInvoice={openInvoice} /> : <ServicesPage openService={openService} />;
+  if (route === 'contratar') return <StorePage canTransfer={can('portal.domain_operation.create')} go={go} />;
   if (route === 'soporte') return <SupportPage openTicket={openTicket} />;
   if (route === 'ayuda') return <HelpPage go={go} />;
   if (route === 'ticket-detalle') return ticketId ? <SupportTicketPage id={ticketId} back={() => go('soporte')} /> : <SupportPage openTicket={openTicket} />;
@@ -223,7 +226,7 @@ export function LivePortal({ route, go, can, userName }: { route: LiveRoute; go:
   if (route === 'usuarios') return <ContactsPage canGrant={can('portal.user.create')} canRevoke={can('portal.user.delete')} />;
   if (route === 'seguridad') return <SecurityPage />;
   if (route === 'pagar') return <PaymentsPage go={go} />;
-  if (route === 'dominios') return <DomainsPage />;
+  if (route === 'dominios') return <DomainsPage can={can} />;
   if (route === 'contratos') return <ContractsPage canSign={can('portal.contract.update')} />;
   if (route === 'estado') return <StatusPage />;
   if (route === 'sesiones') return <SessionsPage />;
@@ -705,7 +708,7 @@ function UsageCard({ usage }: { usage?: UsageMetric[] }) {
   );
 }
 
-function ServicePage({ id, back }: { id: string; back: () => void }) {
+function ServicePage({ id, back, can, openInvoice }: { id: string; back: () => void; can: (p: string) => boolean; openInvoice: (invoiceId: string) => void }) {
   const { t } = useTranslation();
   const res = useLoad(() => hub.services.portalGet(id), [id]);
   const s = res.data;
@@ -768,6 +771,7 @@ function ServicePage({ id, back }: { id: string; back: () => void }) {
                 />
               </CardBody>
             </Card>
+            {['active', 'suspended'].includes(s.status) ? <ServiceOptionsCard serviceId={id} canRenew={can('portal.order.create')} canRequest={can('portal.service_request.create')} openInvoice={openInvoice} onChanged={res.reload} /> : null}
           </div>
         </div>
       ) : res.loading ? (
@@ -849,7 +853,7 @@ function NameserversPanel({ domain, onSaved }: { domain: PortalDomain; onSaved: 
   );
 }
 
-function DomainsPage() {
+function DomainsPage({ can }: { can: (p: string) => boolean }) {
   const { t } = useTranslation();
   const res = useLoad(() => hub.domains.portalList({ size: 100 }), []);
   const rows: PortalDomain[] = res.data?.data ?? [];
@@ -897,6 +901,7 @@ function DomainsPage() {
           </Table>
         )}
       </Card>
+      <TransfersCard canManage={can('portal.domain_operation.create')} />
     </div>
   );
 }
