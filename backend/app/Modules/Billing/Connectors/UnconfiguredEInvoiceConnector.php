@@ -6,10 +6,15 @@ namespace App\Modules\Billing\Connectors;
 
 use App\Modules\Billing\Contracts\EInvoiceConnector;
 
-/** Driver sin implementar (OSE/PSE real aún no elegido, D-01): todo envío queda en `error` y el comprobante sigue `pending`. */
+/** Empresa emisora sin proveedor utilizable: todo queda en `error` y el comprobante sigue `pending`. */
 final class UnconfiguredEInvoiceConnector implements EInvoiceConnector
 {
-    public function __construct(private readonly string $driver) {}
+    public const CODE = 'HUB-SIN-PROVEEDOR';
+
+    public function __construct(
+        private readonly string $driver,
+        private readonly string $message = 'La empresa emisora no tiene un proveedor de facturación electrónica conectado. Conéctelo en Servicios externos.',
+    ) {}
 
     public function name(): string
     {
@@ -21,13 +26,18 @@ final class UnconfiguredEInvoiceConnector implements EInvoiceConnector
         return $this->error();
     }
 
-    public function void(string $reference, string $reason, string $idempotencyKey): array
+    public function void(string $reference, string $reason, string $idempotencyKey, array $document = []): array
+    {
+        return $this->error();
+    }
+
+    public function status(array $document, string $operation = 'issue', ?string $reference = null): array
     {
         return $this->error();
     }
 
     private function error(): array
     {
-        return ['status' => 'error', 'provider' => $this->driver, 'reference' => null, 'code' => null, 'message' => "Conector de facturación electrónica '{$this->driver}' no implementado (D-01).", 'cdr' => null, 'simulated' => false];
+        return ['status' => 'error', 'provider' => $this->driver, 'reference' => null, 'code' => self::CODE, 'message' => $this->message, 'cdr' => null, 'simulated' => false];
     }
 }

@@ -16,7 +16,7 @@ final class TenantDomainResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $custom = in_array($this->kind, ['custom_portal', 'custom_panel'], true);
+        $custom = in_array($this->kind, ['custom_portal', 'custom_panel', 'custom_site'], true);
 
         return [
             'id' => $this->id,

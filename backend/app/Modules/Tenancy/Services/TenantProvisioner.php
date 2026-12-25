@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Services;
 
 use App\Models\User;
+use App\Modules\Billing\Database\Seeders\BillingSeeder;
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Brands\Models\LegalEntity;
 use App\Modules\Identity\Database\Seeders\IdentitySeeder;
@@ -18,6 +19,7 @@ use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
 use App\Modules\WebConnector\Services\SiteTemplateService;
 use App\Shared\Organization\CurrentOrganization;
+use App\Shared\Organization\Platform;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -44,7 +46,19 @@ final class TenantProvisioner
         private readonly IdentitySeeder $seeder,
         private readonly SiteTemplateService $siteTemplates,
         private readonly SettingsReader $settings,
+        private readonly BillingSeeder $billing,
     ) {}
+
+    /** La tasa vigente la toma de la operadora (mismo país); nunca se escribe en el código. */
+    private function copyTaxRate(Organization $organization, ?string $operatorOrgId): void
+    {
+        $today = now()->toDateString();
+        $rate = $operatorOrgId === null ? null : Platform::crossOrg(fn () => DB::table('tax_rates')->where('organization_id', $operatorOrgId)->where('code', 'igv')->where('country', $organization->country)
+            ->where('effective_from', '<=', $today)->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))->orderByDesc('effective_from')->first());
+        if ($rate !== null) {
+            DB::table('tax_rates')->insertOrIgnore(['id' => (string) Str::uuid7(), 'organization_id' => $organization->id, 'code' => 'igv', 'name' => $rate->name, 'country' => $rate->country, 'rate_percent' => $rate->rate_percent, 'effective_from' => $rate->effective_from]);
+        }
+    }
 
     /**
      * @param  array{name:string,slug:string,subdomain?:?string,country?:string,saas_plan_id?:?string,saas_renewal_date?:?string,admin_name:string,admin_email:string,has_commercial_site?:bool,commercial_site_url?:?string,site_template_id?:?string,skip_account?:bool,account_status?:string,trial_ends_at?:mixed,billing_cycle?:string}  $data
@@ -120,6 +134,10 @@ final class TenantProvisioner
                     'status' => 'active',
                     'locale' => 'es',
                 ]);
+
+                // Sin medios de pago ni IGV la empresa no puede cobrar ni emitir, y no hay pantalla para crearlos.
+                $this->billing->seed(BillingSeeder::TENANT);
+                $this->copyTaxRate($organization, $operatorOrgId);
 
                 // Instalación de la plantilla elegida (modo manual: queda en cola y el
                 // equipo la arma/publica). Best-effort: no debe tumbar el alta.

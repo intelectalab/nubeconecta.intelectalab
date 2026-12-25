@@ -252,6 +252,34 @@ final class VaultService implements SigningSecretStore
         return $plaintext;
     }
 
+    /** Secreto vivo de la organización, sin su valor. */
+    public function systemSecret(string $secretId): ?Secret
+    {
+        return Str::isUuid($secretId) ? Secret::query()->find($secretId) : null;
+    }
+
+    /** Lectura del sistema (sin persona) para usarlo una vez en un proveedor; queda en la bitácora. */
+    public function systemRead(string $secretId, string $reason): ?string
+    {
+        $secret = $this->systemSecret($secretId);
+        if ($secret === null) {
+            return null;
+        }
+        DB::table('secret_access_logs')->insert(['id' => (string) Str::uuid(), 'organization_id' => $secret->organization_id, 'secret_id' => $secret->id, 'user_id' => Auth::id(), 'action' => 'connector_use', 'reason' => $reason, 'created_at' => now()]);
+
+        return $this->decrypt($secret);
+    }
+
+    /** Ya no hace falta: se pisa el valor cifrado y se da de baja. La bitácora se conserva. */
+    public function destroy(string $secretId): void
+    {
+        $secret = $this->systemSecret($secretId);
+        if ($secret !== null) {
+            $this->updateValue($secret, Str::random(40));
+            $this->deleteSigningSecret($secretId);
+        }
+    }
+
     public function revealSigningSecret(string $secretId): string
     {
         return $this->decrypt(Secret::query()->findOrFail($secretId));

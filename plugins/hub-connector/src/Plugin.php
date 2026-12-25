@@ -116,6 +116,11 @@ class Plugin
                 'callback' => [$checkoutRelay, 'handle'],
                 'permission_callback' => '__return_true',
             ]);
+            // Compra de un dominio ([hub_comprar_dominio]): cotización y pago, con el mismo nonce.
+            register_rest_route('hub-connector/v1', '/checkout/domain', [
+                ['methods' => 'GET', 'callback' => [$checkoutRelay, 'domainQuote'], 'permission_callback' => '__return_true'],
+                ['methods' => 'POST', 'callback' => [$checkoutRelay, 'domain'], 'permission_callback' => '__return_true'],
+            ]);
             // Previsualización del descuento de un cupón (mismo nonce); no crea ni cobra nada.
             register_rest_route('hub-connector/v1', '/checkout/coupon', [
                 'methods' => 'POST',
@@ -126,6 +131,12 @@ class Plugin
             register_rest_route('hub-connector/v1', '/domains/availability', [
                 'methods' => 'GET',
                 'callback' => [new DomainAvailabilityController($this->client), 'handle'],
+                'permission_callback' => '__return_true',
+            ]);
+            // WHOIS propio ([hub_whois]): mismo nonce que la disponibilidad; no se guarda nada.
+            register_rest_route('hub-connector/v1', '/whois', [
+                'methods' => 'GET',
+                'callback' => [new \HubConnector\Rest\WhoisController($this->client), 'handle'],
                 'permission_callback' => '__return_true',
             ]);
             // Datos personales (ARCO, Ley 29733): el navegador envía el formulario con nonce; se reenvía al sistema.
@@ -155,6 +166,8 @@ class Plugin
             new ComparadorShortcode($this),
             new PreciosDominiosShortcode($this),
             new PreciosDominiosShortcode($this, 'hub_dominios'),
+            new \HubConnector\Shortcodes\WhoisShortcode($this),
+            new \HubConnector\Shortcodes\ComprarDominioShortcode($this),
             new FormularioShortcode($this),
             new \HubConnector\Shortcodes\CheckoutShortcode($this),
             new \HubConnector\Shortcodes\DatosPersonalesShortcode($this),

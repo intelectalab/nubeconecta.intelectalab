@@ -26,6 +26,9 @@ final class NamecheapConnector implements RegistrarGateway
 
     private const SANDBOX = 'https://api.sandbox.namecheap.com/xml.response';
 
+    /** Estados de traslado que ya no avanzan (tabla «Transfer Statuses» de su documentación). */
+    private const TRANSFER_FAILED = [2, 4, 8, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 31, 32, 33, 34, 36, 37, 45, 48, 49, 50, 51, -4, -202];
+
     /** @param array<string, mixed> $config credenciales + ajustes (sandbox, timeout) */
     public function __construct(private readonly array $config) {}
 
@@ -60,7 +63,7 @@ final class NamecheapConnector implements RegistrarGateway
 
     public function capabilities(): array
     {
-        return ['check', 'list', 'get', 'renew', 'nameservers', 'lock'];
+        return ['check', 'list', 'get', 'register', 'transfer_in', 'renew', 'nameservers', 'lock'];
     }
 
     public function checkAvailability(string $domain): array
@@ -131,6 +134,59 @@ final class NamecheapConnector implements RegistrarGateway
         ];
     }
 
+    public function register(string $domain, int $years, array $registrant, array $nameservers, string $idempotencyKey): array
+    {
+        [$first, $last] = self::names((string) $registrant['name']);
+        $a = $registrant['address'];
+        $params = ['DomainName' => $domain, 'Years' => max(1, $years), 'AddFreeWhoisguard' => 'yes', 'WGEnabled' => 'yes'];
+        foreach (['Registrant', 'Tech', 'Admin', 'AuxBilling'] as $role) {
+            $params += [
+                $role.'FirstName' => $first, $role.'LastName' => $last, $role.'Address1' => $a['line1'], $role.'City' => $a['city'], $role.'StateProvince' => $a['state'],
+                $role.'PostalCode' => $a['postal_code'], $role.'Country' => $a['country'], $role.'Phone' => $registrant['phone'], $role.'EmailAddress' => $registrant['email'],
+            ] + (! empty($registrant['company']) ? [$role.'OrganizationName' => $registrant['company']] : []);
+        }
+        if ($nameservers !== []) {
+            $params['Nameservers'] = implode(',', $nameservers);
+        }
+        $result = $this->command('namecheap.domains.create', $params, true);
+        if (! $result['ok']) {
+            return $result;
+        }
+        $node = $this->first($result['xml'], 'DomainCreateResult');
+
+        return $node === null ? $this->noReply('Namecheap no confirmó el registro.')
+            : ($this->bool((string) $node['Registered']) ? ['ok' => true] : $this->fail('Namecheap no registró el dominio.'));
+    }
+
+    public function transferIn(string $domain, string $authCode, string $idempotencyKey): array
+    {
+        // Con símbolos, Namecheap pide el código en base64. Va por POST para que no quede en ninguna URL.
+        $code = preg_match('/^[A-Za-z0-9]+$/', $authCode) === 1 ? $authCode : 'base64:'.base64_encode($authCode);
+        $result = $this->command('namecheap.domains.transfer.create', ['DomainName' => $domain, 'Years' => 1, 'EPPCode' => $code, 'AddFreeWhoisguard' => 'yes', 'WGenable' => 'yes'], true);
+        if (! $result['ok']) {
+            return $result;
+        }
+        $node = $this->first($result['xml'], 'DomainTransferCreateResult');
+
+        return $node === null ? $this->noReply('Namecheap no confirmó el traslado.')
+            : ($this->bool((string) $node['Transfer']) ? ['ok' => true, 'transfer_id' => (string) $node['TransferID']] : $this->fail('Namecheap no aceptó el traslado.'));
+    }
+
+    public function transferStatus(string $domain, string $transferId): array
+    {
+        $result = $this->command('namecheap.domains.transfer.getStatus', ['TransferID' => $transferId]);
+        $node = $result['ok'] ? $this->first($result['xml'], 'DomainTransferGetStatusResult') : null;
+        if ($node === null) {
+            return $result['ok'] ? $this->fail('Namecheap no devolvió el estado del traslado.') : $result;
+        }
+        $id = (int) $node['StatusID'];
+        $text = trim((string) $node['Status']);
+        // -22 significa dos cosas en su tabla (esperando el código o dato inválido): decide el texto.
+        $failed = in_array($id, self::TRANSFER_FAILED, true) || ($id === -22 && preg_match('/cancel|invalid/i', $text) === 1);
+
+        return ['ok' => true, 'status' => $id === 5 ? 'completed' : ($failed ? 'failed' : 'pending'), 'message' => $text !== '' ? 'Namecheap: '.$text : 'Namecheap: estado '.$id];
+    }
+
     public function renew(string $domain, int $years, string $idempotencyKey): array
     {
         return $this->ack($this->command('namecheap.domains.renew', [
@@ -163,7 +219,7 @@ final class NamecheapConnector implements RegistrarGateway
      * @param  array<string, scalar>  $params
      * @return array{ok: true, xml: SimpleXMLElement}|array{ok: false, error: string, raw?: array<string, mixed>}
      */
-    private function command(string $command, array $params): array
+    private function command(string $command, array $params, bool $post = false): array
     {
         if (! $this->isConfigured()) {
             return $this->fail('El conector de Namecheap no está configurado.');
@@ -175,25 +231,26 @@ final class NamecheapConnector implements RegistrarGateway
         ] + $params;
 
         try {
-            $response = $this->http()->get($this->endpoint(), $query);
+            // El registro lleva muchos datos: Namecheap recomienda POST.
+            $response = $post ? $this->http()->asForm()->post($this->endpoint(), $query) : $this->http()->get($this->endpoint(), $query);
         } catch (ConnectionException) {
-            return $this->fail('No se pudo conectar con Namecheap.');
+            return $this->noReply('No se pudo conectar con Namecheap.');
         } catch (Throwable $e) {
             // Solo la clase: el mensaje podría incluir la URL con el ApiKey.
             Log::warning('namecheap.request_failed', ['command' => $command, 'exception' => $e::class]);
 
-            return $this->fail('Error al consultar Namecheap.');
+            return $this->noReply('Error al consultar Namecheap.');
         }
 
         if (! $response->successful()) {
             Log::warning('namecheap.http_error', ['command' => $command, 'status' => $response->status()]);
 
-            return $this->fail("Namecheap respondió HTTP {$response->status()}.");
+            return $this->noReply("Namecheap respondió HTTP {$response->status()}.");
         }
 
         $xml = $this->parse($response->body());
         if ($xml === null) {
-            return $this->fail('Namecheap devolvió una respuesta no reconocible.');
+            return $this->noReply('Namecheap devolvió una respuesta no reconocible.');
         }
         if (strtoupper((string) $xml['Status']) !== 'OK') {
             $error = '';
@@ -278,6 +335,20 @@ final class NamecheapConnector implements RegistrarGateway
     private function endpoint(): string
     {
         return filter_var($this->config['sandbox'] ?? false, FILTER_VALIDATE_BOOLEAN) ? self::SANDBOX : self::PRODUCTION;
+    }
+
+    /** Nombre y apellido por separado; con una sola palabra se repite, porque ambos son obligatorios. @return array{0: string, 1: string} */
+    public static function names(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name), 2) ?: [$name];
+
+        return [$parts[0], $parts[1] ?? $parts[0]];
+    }
+
+    /** @return array{ok: false, no_reply: true, error: string} */
+    private function noReply(string $error): array
+    {
+        return ['ok' => false, 'no_reply' => true, 'error' => $error];
     }
 
     /** @return array{ok: false, error: string} */

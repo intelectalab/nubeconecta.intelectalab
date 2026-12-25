@@ -8196,19 +8196,51 @@ paths:
       - Domains (DOM)
       operationId: renewDomain
       summary: Renovar dominio en el registrador
+      description: 'Con registrador por API compra la renovación y solo cambia la fecha si el registrador la confirma. Sin conector registra una renovación hecha fuera. 409: `registrar_write_disabled`, `registrar_not_configured`, `renewal_unpaid`, `renewal_in_progress`, `registry_date_changed`, `version_conflict`.'
       x-permission: domains.domain.update
       x-module: DOM
       parameters:
       - $ref: '#/components/parameters/PathId'
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - years
+              - version
+              properties:
+                years:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                version:
+                  type: integer
+                  minimum: 1
       responses:
-        '202':
-          description: Aceptado; se procesa en cola.
+        '200':
+          description: Renovado o registrado.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/JobResource'
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Domain'
+                  meta:
+                    type: object
+                    properties:
+                      mode:
+                        type: string
+                        enum:
+                        - registrar
+                        - manual
         '400':
           $ref: '#/components/responses/E400'
         '401':
@@ -11082,13 +11114,91 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/invoices/{id}/einvoice/retry:
+    post:
+      tags:
+      - Billing (BIL)
+      operationId: retryInvoiceEinvoice
+      summary: Consultar o reenviar a SUNAT el comprobante
+      description: Solo comprobantes emitidos `pending` o `rejected`. Consulta primero al proveedor si ya lo tiene y solo entonces lo envía, con la misma serie y número (RN-BIL-071). Responde 409 `einvoice_void_pending` si hay una anulación en espera.
+      x-permission: billing.invoice.issue
+      x-module: BIL
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '202':
+          description: Aceptado; se procesa en cola.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      invoice_id:
+                        type: string
+                        format: uuid
+                      fiscal_status:
+                        type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/invoices/{id}/einvoice/{kind}:
+    get:
+      tags:
+      - Billing (BIL)
+      operationId: downloadInvoiceEinvoiceFile
+      summary: Descargar la copia propia del XML, el CDR o el PDF del proveedor
+      description: Archivos guardados al aceptarse el comprobante; 404 si todavía no están.
+      x-permission: billing.invoice.view
+      x-module: BIL
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - xml
+          - cdr
+          - pdf
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Archivo.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/invoices/{id}/void:
     post:
       tags:
       - Billing (BIL)
       operationId: voidInvoice
       summary: Descartar borrador o anular comprobante emitido (comunicación de baja)
-      description: Un borrador sin número pasa a `void` sin efecto fiscal. Un comprobante emitido sin pagos aplicados pasa a `void` y encola la comunicación de baja (`einvoice_submissions.operation = void`).
+      description: Un borrador sin número pasa a `void` sin efecto fiscal. Un comprobante emitido sin pagos aplicados encola la comunicación de baja (`einvoice_submissions.operation = void`) y pasa a `void` cuando SUNAT la confirma; mientras tanto `einvoice.void_pending = true` y sigue vigente (RN-BIL-072). Fuera de `billing.einvoice.void_deadline_days` responde 409 `einvoice_void_deadline_passed` y se corrige con nota de crédito.
       x-permission: billing.invoice.void
       x-module: BIL
       parameters:
@@ -14889,6 +14999,135 @@ paths:
           $ref: '#/components/responses/E429'
       parameters:
       - $ref: '#/components/parameters/AcceptLanguage'
+  /admin/orders/{id}/domain-registrations:
+    get:
+      tags:
+      - Domains (DOM)
+      operationId: listOrderDomainRegistrations
+      summary: Estado del registro de los dominios comprados en el pedido
+      x-permission: orders.order.view
+      x-module: DOM
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DomainRegistration'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+  /admin/orders/{id}/domain-registrations/{item}/retry:
+    post:
+      tags:
+      - Domains (DOM)
+      operationId: retryDomainRegistration
+      summary: Intentar ahora el registro del dominio
+      description: Es una compra real en el registrador. Comprueba antes si ya se compró (RN-DOM-021). `meta.result` es `registered`, `submitted`, `completed`, `busy`, `retry` o `manual`. Sirve también para traslados.
+      x-permission: orders.provisioning_run.create
+      x-module: DOM
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - name: item
+        in: path
+        required: true
+        description: Línea del pedido.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DomainRegistration'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/orders/{id}/domain-registrations/{item}/complete:
+    post:
+      tags:
+      - Domains (DOM)
+      operationId: completeDomainRegistration
+      summary: Anotar un registro hecho fuera del sistema
+      description: Para extensiones sin API. No compra nada. Exige además `domains.domain.create`.
+      x-permission: orders.provisioning_run.create
+      x-module: DOM
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - name: item
+        in: path
+        required: true
+        description: Línea del pedido.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - registry_expires_at
+              properties:
+                registry_expires_at:
+                  type: string
+                  format: date
+                provider_account_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DomainRegistration'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
   /admin/orders/{id}:
     get:
       tags:
@@ -23672,6 +23911,206 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/service-requests:
+    get:
+      tags:
+      - Services (SRV)
+      operationId: listServiceRequests
+      summary: Solicitudes de los clientes
+      description: 'Cambios de plan y cancelaciones pedidos desde el portal (P-SRV-07). `attention` son las que esperan a una persona.'
+      x-permission: services.service.view
+      x-module: SRV
+      parameters:
+      - name: filter[group]
+        in: query
+        schema:
+          type: string
+          enum:
+          - attention
+          - open
+          - closed
+      - name: filter[type]
+        in: query
+        schema:
+          type: string
+          enum:
+          - plan_change
+          - cancellation
+      - name: filter[service_id]
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-requests/{id}/approve:
+    post:
+      tags:
+      - Services (SRV)
+      operationId: approveServiceRequest
+      summary: Confirmar una cancelación
+      description: 'RN-SRV-036. Al vencer queda programada; cuanto antes se cancela en el momento.'
+      x-permission: services.service.delete
+      x-module: SRV
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-requests/{id}/reject:
+    post:
+      tags:
+      - Services (SRV)
+      operationId: rejectServiceRequest
+      summary: Rechazar una solicitud
+      description: '`note` es la respuesta que lee el cliente. Si ya pagó, la devolución la decide Finanzas.'
+      x-permission: services.service.delete
+      x-module: SRV
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - note
+              properties:
+                note:
+                  type: string
+                  minLength: 3
+                  maxLength: 1000
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-requests/{id}/retry:
+    post:
+      tags:
+      - Services (SRV)
+      operationId: retryServiceRequest
+      summary: Intentar ahora el cambio de plan
+      description: 'Solo en `needs_attention`.'
+      x-permission: orders.provisioning_run.create
+      x-module: SRV
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/service-requests/{id}/complete:
+    post:
+      tags:
+      - Services (SRV)
+      operationId: completeServiceRequest
+      summary: Anotar que el plan ya se cambió a mano
+      description: 'Actualiza plan y precio del servicio. Solo en `needs_attention`.'
+      x-permission: orders.provisioning_run.create
+      x-module: SRV
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/services:
     get:
       tags:
@@ -28927,6 +29366,96 @@ paths:
           $ref: '#/components/responses/E429'
       parameters:
       - $ref: '#/components/parameters/AcceptLanguage'
+  /auth/me/work-queue:
+    get:
+      tags:
+      - Auth
+      operationId: getMyWorkQueue
+      summary: Pendientes y cifras de la persona («Pendiente hoy» y «Cómo voy»)
+      description: 'Cada clave llega solo si la persona tiene permiso para resolver o ver ese dato; una clave ausente no se muestra. Claves en `docs/modulos/M-IDN.md`, sección «Escritorio del panel».'
+      x-module: IDN
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      type: integer
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /auth/me/workspace:
+    get:
+      tags:
+      - Auth
+      operationId: getMyWorkspace
+      summary: Escritorio del panel (herramientas fijadas y punto de partida por rol)
+      x-module: IDN
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+    put:
+      tags:
+      - Auth
+      operationId: updateMyWorkspace
+      summary: Guardar el escritorio elegido y lo fijado
+      description: Solo presentación; no da ni quita permisos. `pins = null` vuelve al punto de partida del rol; sin `pins` solo recuerda el escritorio.
+      x-module: IDN
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - desk
+              properties:
+                desk:
+                  type: string
+                  pattern: '^[a-z][a-z_]{1,39}$'
+                pins:
+                  type: array
+                  nullable: true
+                  maxItems: 30
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /auth/mfa/recovery-codes:
     post:
       tags:
@@ -31355,6 +31884,727 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /portal/services/{id}/options:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalServiceOptions
+      summary: Qué puede hacer el cliente con su servicio
+      description: 'Planes a los que puede cambiar con su importe, renovación por adelantado, cancelación y solicitudes anteriores. `reason` explica por qué algo no está disponible.'
+      x-permission: portal.service.view
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalServiceOptions'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/services/{id}/plan-change:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalChangePlan
+      summary: Cambiar de plan
+      description: 'RN-SRV-030 a RN-SRV-034. Al subir devuelve `redirect_url` para pagar la diferencia; al bajar queda programado. Si el importe ya no es `expected_total_minor` responde 409.'
+      x-permission: portal.service_request.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - expected_total_minor
+              properties:
+                plan_id:
+                  type: string
+                  format: uuid
+                expected_total_minor:
+                  type: integer
+                  format: int64
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      request:
+                        $ref: '#/components/schemas/PortalServiceRequest'
+                      redirect_url:
+                        type: string
+                        nullable: true
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/services/{id}/renewal:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalRenewService
+      summary: Renovar un periodo por adelantado
+      description: 'RN-SRV-035. El vencimiento avanza al confirmarse el pago.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - expected_total_minor
+              properties:
+                expected_total_minor:
+                  type: integer
+                  format: int64
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalPayment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/services/{id}/cancellation:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalRequestCancellation
+      summary: Pedir la cancelación del servicio
+      description: 'RN-SRV-036. La confirma una persona.'
+      x-permission: portal.service_request.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - when
+              - reason
+              properties:
+                when:
+                  type: string
+                  enum:
+                  - end_of_period
+                  - immediate
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/services/{id}/requests/{item}/withdraw:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalWithdrawServiceRequest
+      summary: Anular una solicitud propia que aún no se aplicó
+      description: 'Solo en `requested`, `pending_payment` o `scheduled`.'
+      x-permission: portal.service_request.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - name: item
+        in: path
+        required: true
+        description: Solicitud.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalServiceRequest'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalStore
+      summary: Planes y opciones para contratar
+      description: 'RN-ORD-018. Con la compra apagada, `enabled` es false y `plans` llega vacío.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalStore'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store/addons:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalStoreAddons
+      summary: Complementos de un plan
+      description: 'Precios en la moneda del cliente.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - name: plan_id
+        in: query
+        required: true
+        description: Plan elegido.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        addon_product_id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        is_required:
+                          type: boolean
+                        price:
+                          type: object
+                          properties:
+                            currency:
+                              type: string
+                            amount_minor:
+                              type: integer
+                            tax_included:
+                              type: boolean
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store/coupon:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalStoreCoupon
+      summary: Comprobar un cupón
+      description: 'Solo calcula; el cupón se usa al pagar.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - coupon_code
+              properties:
+                plan_id:
+                  type: string
+                  format: uuid
+                coupon_code:
+                  type: string
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      currency:
+                        type: string
+                      original_minor:
+                        type: integer
+                      discount_minor:
+                        type: integer
+                      amount_minor:
+                        type: integer
+                      code:
+                        type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store/plan:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalBuyPlan
+      summary: Contratar un plan
+      description: 'Crea el borrador y el enlace de pago (RN-BIL-074). El precio enviado por el navegador se ignora.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - accept_terms
+              properties:
+                plan_id:
+                  type: string
+                  format: uuid
+                domain:
+                  type: string
+                  nullable: true
+                coupon_code:
+                  type: string
+                  nullable: true
+                addons:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                accept_terms:
+                  type: boolean
+                  enum:
+                  - true
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalPayment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store/domain:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalQuoteDomain
+      summary: Ver si un dominio está libre y su precio
+      description: 'Consulta el WHOIS propio (RN-DOM-015).'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - name: domain
+        in: query
+        required: true
+        description: Dominio completo.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalDomainQuote'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalBuyDomain
+      summary: Comprar un dominio
+      description: 'Mismas reglas que la compra en la web (RN-ORD-017 y RN-DOM-020). Con RUC, `holder_name` es obligatorio.'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              - email
+              - phone
+              - address
+              - city
+              - state
+              - postal_code
+              - country
+              - accept_terms
+              properties:
+                domain:
+                  type: string
+                holder_name:
+                  type: string
+                  nullable: true
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                address:
+                  type: string
+                city:
+                  type: string
+                state:
+                  type: string
+                postal_code:
+                  type: string
+                country:
+                  type: string
+                  minLength: 2
+                  maxLength: 2
+                accept_terms:
+                  type: boolean
+                  enum:
+                  - true
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalPayment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/store/transfer:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalQuoteTransfer
+      summary: Ver si un dominio se puede traer y su precio
+      description: '`problem` explica por qué no se puede (RN-DOM-023).'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - name: domain
+        in: query
+        required: true
+        description: Dominio completo.
+        schema:
+          type: string
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalTransferQuote'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalBuyTransfer
+      summary: Traer un dominio de otra empresa
+      description: 'Exige además `portal.domain_operation.create`. El código se guarda cifrado y nunca se devuelve (RN-DOM-024).'
+      x-permission: portal.order.create
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              - auth_code
+              - accept_terms
+              properties:
+                domain:
+                  type: string
+                auth_code:
+                  type: string
+                  writeOnly: true
+                  minLength: 4
+                  maxLength: 100
+                accept_terms:
+                  type: boolean
+                  enum:
+                  - true
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PortalPayment'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/domain-transfers:
+    get:
+      tags:
+      - Portal (PRT)
+      operationId: portalDomainTransfers
+      summary: Traslados de dominio del cliente
+      description: 'Los que están en camino, los que esperan otro código y los terminados.'
+      x-permission: portal.domain.view
+      x-module: PRT
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PortalDomainTransfer'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /portal/domain-transfers/{item}/auth-code:
+    post:
+      tags:
+      - Portal (PRT)
+      operationId: portalReplaceTransferCode
+      summary: Enviar otro código de autorización
+      description: 'Sin pagar de nuevo. Solo si el traslado está en `needs_attention`; si no, 409.'
+      x-permission: portal.domain_operation.create
+      x-module: PRT
+      parameters:
+      - name: item
+        in: path
+        required: true
+        description: Traslado.
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - auth_code
+              properties:
+                auth_code:
+                  type: string
+                  writeOnly: true
+                  minLength: 4
+                  maxLength: 100
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PortalDomainTransfer'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /portal/services/{id}/reboot-requests:
     post:
       tags:
@@ -33065,7 +34315,7 @@ paths:
       summary: Respuesta asíncrona del proveedor de facturación electrónica (CDR, aceptación, rechazo)
       description: 1) Valida la firma; si falla responde 401 y no guarda nada procesable. 2) Inserta el evento crudo en `webhook_events` con su identificador externo único (un duplicado responde 200 con
         `duplicate=true` y se descarta). 3) Encola el procesamiento (cola billing) y responde 200 de inmediato. Cada intento de procesamiento se registra en `webhook_event_processings` (y, si dispara reglas,
-        en `automation_runs`). Actualiza `fiscal_status` y guarda XML y CDR. El esquema exacto depende del proveedor elegido (pendiente en la sección 14).
+        en `automation_runs`). Actualiza `fiscal_status` y guarda XML y CDR. Lo usa el SaaS de facturación propio con `?account=<id de la cuenta del proveedor>`, cabecera `X-Einvoice-Signature` y cuerpo de `docs/16-contrato-facturador-propio.md`. El aviso solo despierta la consulta; el estado se lee siempre del proveedor.
       x-module: BIL
       requestBody:
         required: true
@@ -35600,6 +36850,188 @@ paths:
           $ref: '#/components/responses/E409'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/web-connector/my-site/templates:
+    get:
+      tags:
+      - WebConnector (WCN)
+      operationId: listMySiteTemplates
+      summary: Plantillas disponibles para la web de la empresa
+      x-permission: web_connector.my_site.view
+      x-module: WCN
+      x-table: site_templates
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code:
+                          type: string
+                        name:
+                          type: string
+                        segment:
+                          type: string
+                        description:
+                          type: string
+                          nullable: true
+                        version_id:
+                          type: string
+                        version_label:
+                          type: string
+                        design:
+                          type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/web-connector/my-site/template:
+    put:
+      tags:
+      - WebConnector (WCN)
+      operationId: chooseMySiteTemplate
+      summary: Elegir o cambiar la plantilla de la web de la empresa
+      description: Solo cambia el borrador; el público ve la versión publicada hasta volver a publicar (RN-WCN-027).
+      x-permission: web_connector.my_site.update
+      x-module: WCN
+      x-table: site_template_installs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - site_template_version_id
+              properties:
+                site_template_version_id:
+                  type: string
+                  format: uuid
+                version:
+                  type: integer
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/web-connector/my-site/images:
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: uploadMySiteImage
+      summary: Subir el logotipo o una foto de la web de la empresa
+      x-permission: web_connector.my_site.update
+      x-module: WCN
+      x-table: files
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                use:
+                  type: string
+                  enum:
+                  - logo
+                  - photo
+      responses:
+        '201':
+          description: Imagen guardada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      url:
+                        type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/web-connector/online-sales/readiness:
+    get:
+      tags:
+      - WebConnector (WCN)
+      operationId: getOnlineSalesReadiness
+      summary: Qué le falta a la empresa para cobrar en línea
+      x-permission: settings.setting.view
+      x-module: WCN
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      ready:
+                        type: boolean
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            title:
+                              type: string
+                            done:
+                              type: boolean
+                            help:
+                              type: string
+                            screen:
+                              type: string
+                              nullable: true
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
         '429':
           $ref: '#/components/responses/E429'
   /admin/web-connector/my-site/code-blocks:
@@ -40144,6 +41576,271 @@ paths:
           $ref: '#/components/responses/E429'
       security:
       - wpSiteToken: []
+  /public/wp/checkout:
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: publicPlanCheckout
+      summary: Comprar un plan desde la web
+      description: 'Devuelve el enlace de pago. Con clave `embed` exige `accept_terms` y la compra activa (RN-WCN-026); el comprobante se emite al pagarse (RN-BIL-074).'
+      x-module: WCN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - name
+              - email
+              - doc_type
+              - doc_number
+              properties:
+                plan_id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                doc_type:
+                  type: string
+                doc_number:
+                  type: string
+                domain:
+                  type: string
+                  nullable: true
+                coupon_code:
+                  type: string
+                  nullable: true
+                addons:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                currency:
+                  type: string
+                  enum:
+                  - PEN
+                  - USD
+                accept_terms:
+                  type: boolean
+                idempotency_key:
+                  type: string
+      responses:
+        '201':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      redirect_url:
+                        type: string
+                        nullable: true
+                      invoice_number:
+                        type: string
+                        nullable: true
+                      amount_minor:
+                        type: integer
+                      currency:
+                        type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /public/wp/checkout/options:
+    get:
+      tags:
+      - WebConnector (WCN)
+      operationId: publicCheckoutOptions
+      summary: Qué se puede comprar desde esta web
+      description: Con `enabled` en false el widget no dibuja botones de compra.
+      x-module: WCN
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      enabled:
+                        type: boolean
+                      domains_enabled:
+                        type: boolean
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+  /public/wp/checkout/domain:
+    get:
+      tags:
+      - Domains (DOM)
+      operationId: quoteDomainPurchase
+      summary: Disponibilidad y total con IGV de un dominio
+      description: No crea ni cobra nada. `purchasable = false` si no está libre o la compra en línea está apagada (RN-ORD-017).
+      x-module: WCN
+      parameters:
+      - name: domain
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 253
+      - name: currency
+        in: query
+        schema:
+          $ref: '#/components/schemas/Currency'
+      responses:
+        '200':
+          description: Cotización.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      domain:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                        - available
+                        - registered
+                        - reserved
+                        - unknown
+                      purchasable:
+                        type: boolean
+                      years:
+                        type: integer
+                      currency:
+                        type: string
+                      subtotal_minor:
+                        type: integer
+                      tax_minor:
+                        type: integer
+                      amount_minor:
+                        type: integer
+                      renew_amount_minor:
+                        type: integer
+                        nullable: true
+        '401':
+          $ref: '#/components/responses/E401'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    post:
+      tags:
+      - Domains (DOM)
+      operationId: purchaseDomain
+      summary: Comprar un dominio y abrir el pago
+      description: Crea o reutiliza el cliente, emite el comprobante y devuelve la dirección de pago. Al confirmarse el pago se crea el pedido y se registra el dominio (RN-DOM-020). El precio enviado por el navegador se ignora.
+      x-module: WCN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              - name
+              - email
+              - doc_type
+              - doc_number
+              - phone
+              - address
+              - city
+              - state
+              - postal_code
+              - country
+              - accept_terms
+              properties:
+                domain:
+                  type: string
+                name:
+                  type: string
+                holder_name:
+                  type: string
+                  nullable: true
+                  description: Persona de contacto; obligatoria con RUC.
+                email:
+                  type: string
+                  format: email
+                doc_type:
+                  type: string
+                doc_number:
+                  type: string
+                phone:
+                  type: string
+                  description: Con código de país, por ejemplo +51 999888777.
+                address:
+                  type: string
+                city:
+                  type: string
+                state:
+                  type: string
+                postal_code:
+                  type: string
+                country:
+                  type: string
+                  pattern: '^[A-Za-z]{2}$'
+                accept_terms:
+                  type: boolean
+                currency:
+                  $ref: '#/components/schemas/Currency'
+                idempotency_key:
+                  type: string
+      responses:
+        '201':
+          description: Pago iniciado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      redirect_url:
+                        type: string
+                        nullable: true
+                      invoice_number:
+                        type: string
+                        nullable: true
+                        description: Nulo mientras no se pague. El comprobante se emite al confirmarse el pago (RN-BIL-074).
+                      amount_minor:
+                        type: integer
+                      currency:
+                        type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /public/wp/whois:
     get:
       tags:
@@ -40151,10 +41848,10 @@ paths:
       - API pública
       operationId: wpLookupDomain
       summary: Disponibilidad, WHOIS y sugerencias (`[hub_whois]`)
-      description: El plugin reenvía la consulta del visitante con el token del sitio y la cabecera `X-Hub-Visitor-Ip` (la IP solo se usa para el HMAC de `whois_lookups.visitor_hash`). Consulta a los registradores
-        conectados (`RegistrarConnector::checkAvailability` y `whois`), con caché `web_connector.whois.cache_minutes`. Límite `web_connector.whois.limit_per_visitor_per_hour` (429 con `code = rate_limited`
+      description: El plugin reenvía la consulta del visitante con el token del sitio y la cabecera `X-Hub-Visitor-Ip` (la IP solo se usa para el HMAC de `whois_lookups.visitor_hash`). Consulta con el motor propio
+        (`DomainLookup`, RDAP y, si no hay, WHOIS por puerto 43 del registro de la extensión), con caché `web_connector.whois.cache_minutes`. Límite `web_connector.whois.limit_per_visitor_per_hour` (429 con `code = rate_limited`
         y Retry-After) y captcha tras `web_connector.whois.captcha_after_lookups` (429 con `code = captcha_required` hasta enviar `captcha_token`). WHOIS público solo con `web_connector.whois.public_fields`.
-        Nunca da por disponible un dominio sin respuesta del registrador.
+        Nunca da por disponible un dominio sin respuesta del registro. `data` es el primer dominio y `data.results` trae todos los consultados.
       x-module: DOM
       parameters:
       - name: domain
@@ -40308,6 +42005,85 @@ paths:
           $ref: '#/components/responses/E429'
       security:
       - wpSiteToken: []
+  /admin/whois:
+    get:
+      tags:
+      - Domains (DOM)
+      operationId: lookupDomainWhois
+      summary: Consultar un dominio desde el panel
+      description: Un nombre sin extensión se consulta en las extensiones activas del catálogo; un dominio completo, solo en la suya. Basta `domains.whois_lookup.view` o `catalog.domain_extension.view`. No devuelve datos personales del titular (RN-DOM-015).
+      x-permission: domains.whois_lookup.view
+      x-module: DOM
+      parameters:
+      - name: domain
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: currency
+        in: query
+        schema:
+          $ref: '#/components/schemas/Currency'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        domain:
+                          type: string
+                        tld:
+                          type: string
+                        status:
+                          type: string
+                          enum:
+                          - available
+                          - registered
+                          - reserved
+                          - unknown
+                        whois:
+                          type: object
+                          nullable: true
+                        protocol:
+                          type: string
+                          nullable: true
+                          enum:
+                          - rdap
+                          - whois
+                          - null
+                        source:
+                          type: string
+                          enum:
+                          - registry
+                          - cache
+                        response_ms:
+                          type: integer
+                        checked_at:
+                          type: string
+                          format: date-time
+                        price:
+                          type: object
+                          nullable: true
+                        managed:
+                          type: object
+                          nullable: true
+                          description: El dominio ya está en el sistema.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/whois-lookups:
     get:
       tags:
@@ -46124,6 +47900,12 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Contract'
+        meta:
+          type: object
+          description: Solo al enviar o responder.
+          properties:
+            email:
+              $ref: '#/components/schemas/EmailOutcome'
     ContractSignature:
       type: object
       description: Firma del contrato (archivo escaneado, firma digital o servicio externo).
@@ -56553,6 +58335,12 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/Quote'
+        meta:
+          type: object
+          description: Solo al enviar o responder.
+          properties:
+            email:
+              $ref: '#/components/schemas/EmailOutcome'
     QuoteVersion:
       type: object
       description: Versión inmutable de una cotización.
@@ -57596,6 +59384,8 @@ components:
           - ticket
           - invoice
           - server
+          - lead
+          - quote
         id:
           type: string
           format: uuid
@@ -57603,6 +59393,498 @@ components:
           type: string
         subtitle:
           type: string
+    ServiceRequest:
+      type: object
+      description: Solicitud de un cliente vista en el panel.
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - plan_change
+          - cancellation
+        status:
+          type: string
+          enum:
+          - requested
+          - pending_payment
+          - scheduled
+          - applying
+          - needs_attention
+          - completed
+          - rejected
+          - cancelled
+        direction:
+          type: string
+          enum:
+          - upgrade
+          - downgrade
+          nullable: true
+        from_plan:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        to_plan:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        currency:
+          type: string
+          nullable: true
+        difference_minor:
+          type: integer
+          nullable: true
+        new_price_minor:
+          type: integer
+          nullable: true
+        effective_on:
+          type: string
+          format: date
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        resolution_note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_error:
+          type: string
+          nullable: true
+          description: Detalle interno; no sale al portal.
+        invoice_id:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          type: integer
+        service:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            code:
+              type: string
+            label:
+              type: string
+            status:
+              type: string
+        customer:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+    PortalServiceRequest:
+      type: object
+      description: La misma solicitud vista por el cliente. `needs_attention` llega como `applying`.
+      properties:
+        id:
+          type: string
+          format: uuid
+        service_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - plan_change
+          - cancellation
+        status:
+          type: string
+          enum:
+          - requested
+          - pending_payment
+          - scheduled
+          - applying
+          - needs_attention
+          - completed
+          - rejected
+          - cancelled
+        direction:
+          type: string
+          enum:
+          - upgrade
+          - downgrade
+          nullable: true
+        from_plan:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        to_plan:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        currency:
+          type: string
+          nullable: true
+        difference_minor:
+          type: integer
+          nullable: true
+        new_price_minor:
+          type: integer
+          nullable: true
+        effective_on:
+          type: string
+          format: date
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        resolution_note:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        can_cancel:
+          type: boolean
+    PortalPayment:
+      type: object
+      properties:
+        redirect_url:
+          type: string
+          nullable: true
+          description: Página de pago de Mercado Pago.
+    PortalServiceOptions:
+      type: object
+      properties:
+        plan_change:
+          type: object
+          properties:
+            available:
+              type: boolean
+            reason:
+              type: string
+              nullable: true
+            invoice_id:
+              type: string
+              format: uuid
+              nullable: true
+            plans:
+              type: array
+              items:
+                type: object
+                properties:
+                  plan_id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  cycle:
+                    type: string
+                  currency:
+                    type: string
+                  disk_mb:
+                    type: integer
+                    nullable: true
+                  direction:
+                    type: string
+                    enum:
+                    - upgrade
+                    - downgrade
+                  new_price_minor:
+                    type: integer
+                  current_price_minor:
+                    type: integer
+                  days_left:
+                    type: integer
+                  days_total:
+                    type: integer
+                  credit_minor:
+                    type: integer
+                  charge_minor:
+                    type: integer
+                  difference_minor:
+                    type: integer
+                  tax_minor:
+                    type: integer
+                  total_minor:
+                    type: integer
+                  effective_on:
+                    type: string
+                    format: date
+                  blocked_reason:
+                    type: string
+                    nullable: true
+        renewal:
+          type: object
+          properties:
+            available:
+              type: boolean
+            reason:
+              type: string
+              nullable: true
+            invoice_id:
+              type: string
+              format: uuid
+              nullable: true
+            period_start:
+              type: string
+              format: date
+            period_end:
+              type: string
+              format: date
+            currency:
+              type: string
+            subtotal_minor:
+              type: integer
+            tax_minor:
+              type: integer
+            total_minor:
+              type: integer
+        cancellation:
+          type: object
+          properties:
+            available:
+              type: boolean
+            reason:
+              type: string
+              nullable: true
+            due_date:
+              type: string
+              format: date
+              nullable: true
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortalServiceRequest'
+    PortalStore:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        currency:
+          type: string
+        plans:
+          type: array
+          description: Totales con IGV.
+          items:
+            type: object
+            properties:
+              plan_id:
+                type: string
+              product_id:
+                type: string
+              product:
+                type: string
+              name:
+                type: string
+              description:
+                type: string
+                nullable: true
+              category:
+                type: string
+              cycle:
+                type: string
+              featured:
+                type: boolean
+              disk_mb:
+                type: integer
+                nullable: true
+              needs_domain:
+                type: boolean
+              first_total_minor:
+                type: integer
+              renew_total_minor:
+                type: integer
+        domains_enabled:
+          type: boolean
+        transfers_enabled:
+          type: boolean
+        holder:
+          type: object
+          properties:
+            is_company:
+              type: boolean
+            name:
+              type: string
+            email:
+              type: string
+              nullable: true
+            phone:
+              type: string
+              nullable: true
+            address:
+              type: string
+              nullable: true
+            country:
+              type: string
+    PortalDomainQuote:
+      type: object
+      properties:
+        domain:
+          type: string
+        status:
+          type: string
+          enum:
+          - available
+          - registered
+          - reserved
+          - premium
+          - unknown
+        purchasable:
+          type: boolean
+        currency:
+          type: string
+        subtotal_minor:
+          type: integer
+        tax_minor:
+          type: integer
+        amount_minor:
+          type: integer
+        renew_amount_minor:
+          type: integer
+          nullable: true
+    PortalTransferQuote:
+      type: object
+      properties:
+        domain:
+          type: string
+        transferable:
+          type: boolean
+        problem:
+          type: string
+          nullable: true
+        currency:
+          type: string
+        subtotal_minor:
+          type: integer
+          nullable: true
+        tax_minor:
+          type: integer
+          nullable: true
+        amount_minor:
+          type: integer
+          nullable: true
+        renew_amount_minor:
+          type: integer
+          nullable: true
+    PortalDomainTransfer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        domain:
+          type: string
+        state:
+          type: string
+          enum:
+          - in_progress
+          - in_transfer
+          - needs_attention
+          - completed
+        requested_at:
+          type: string
+          format: date-time
+          nullable: true
+    DomainRegistration:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - registration
+          - transfer
+        order_item_id:
+          type: string
+          format: uuid
+        domain:
+          type: string
+        tld:
+          type: string
+        state:
+          type: string
+          enum:
+          - pending
+          - in_progress
+          - retrying
+          - needs_attention
+          - registered
+          - in_transfer
+          - completed
+        message:
+          type: string
+          nullable: true
+        attempts:
+          type: integer
+        last_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+        domain_id:
+          type: string
+          format: uuid
+          nullable: true
+        registry_expires_at:
+          type: string
+          format: date
+          nullable: true
+    WorkspaceResource:
+      type: object
+      description: Escritorio del panel; las listas usan los ids de pantalla del panel.
+      properties:
+        data:
+          type: object
+          properties:
+            desk:
+              type: string
+              nullable: true
+            pins:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+            defaults:
+              type: object
+              description: Ajuste `dashboard.workspace.defaults`.
+              additionalProperties:
+                type: array
+                items:
+                  type: string
     SeatLicense:
       type: object
       description: Licencias por usuario (compradas, asignadas, facturadas).
@@ -60211,6 +62493,18 @@ components:
         custom:
           type: object
           additionalProperties: true
+        description:
+          type: string
+          writeOnly: true
+          x-derived: true
+          maxLength: 20000
+          description: 'Solo al crear: se guarda como primer mensaje. No cuenta como primera respuesta.'
+        service_id:
+          type: string
+          format: uuid
+          writeOnly: true
+          x-derived: true
+          description: 'Solo al crear: servicio afectado; debe ser del mismo cliente (422 si no) y queda en ticket_links.'
       required:
       - customer_id
       - type
@@ -60408,6 +62702,12 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/TicketMessage'
+        meta:
+          type: object
+          description: Solo al enviar o responder.
+          properties:
+            email:
+              $ref: '#/components/schemas/EmailOutcome'
     TicketResource:
       type: object
       required:
@@ -68373,6 +70673,20 @@ components:
           description: 'Meta en dinero (indicadores money): columnas target_minor y currency.'
         notes:
           type: string
+    EmailOutcome:
+      type: object
+      description: Qué pasó con el correo al cliente. El panel no anuncia un envío si status no es queued.
+      properties:
+        status:
+          type: string
+          enum:
+          - queued
+          - no_recipient
+          - failed
+          - not_applicable
+        to:
+          type: string
+          nullable: true
     KpiTargetInput:
       type: object
       description: Datos de escritura de una meta. Exactamente uno de target_value o target, según la unidad del indicador.
@@ -68380,6 +70694,11 @@ components:
         kpi_definition_id:
           type: string
           format: uuid
+        kpi_code:
+          type: string
+          writeOnly: true
+          x-derived: true
+          description: Alternativa a kpi_definition_id (por ejemplo KPI-FIN-01).
         brand_id:
           type: string
           format: uuid
@@ -68405,7 +70724,6 @@ components:
         notes:
           type: string
       required:
-      - kpi_definition_id
       - period_type
       - period_start
     KpiTargetCollection:
@@ -69173,7 +71491,7 @@ components:
               - reserved
               - unsupported
               - unknown
-              description: 'unknown: el registrador no respondió; nunca se da por disponible un dominio sin respuesta.'
+              description: 'unknown: el registro no respondió; nunca se da por disponible un dominio sin respuesta.'
             premium:
               type: boolean
             transfer_allowed:
@@ -69208,6 +71526,11 @@ components:
                   type: array
                   items:
                     type: string
+            results:
+              type: array
+              description: Un resultado por extensión consultada, con las mismas claves (sin `suggestions`).
+              items:
+                type: object
             suggestions:
               type: array
               items:
@@ -69238,7 +71561,7 @@ components:
             source:
               type: string
               enum:
-              - registrar
+              - registry
               - cache
         meta:
           type: object
@@ -70869,6 +73192,7 @@ components:
           - platform_subdomain
           - custom_portal
           - custom_panel
+          - custom_site
         last_checked_at:
           type: string
           format: date-time
@@ -70947,6 +73271,7 @@ components:
           - platform_subdomain
           - custom_portal
           - custom_panel
+          - custom_site
         tenant_account_id:
           type: string
           format: uuid

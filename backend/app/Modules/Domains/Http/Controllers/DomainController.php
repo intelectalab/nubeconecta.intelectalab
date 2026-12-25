@@ -6,6 +6,7 @@ namespace App\Modules\Domains\Http\Controllers;
 
 use App\Modules\Domains\Http\Resources\DomainResource;
 use App\Modules\Domains\Models\Domain;
+use App\Modules\Domains\Services\DomainRenewalService;
 use App\Modules\Domains\Services\DomainService;
 use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Shared\Contracts\AccessControl;
@@ -75,11 +76,14 @@ final class DomainController
         return new DomainResource($this->domains->update($domain, $request->validate($this->domains->rules($domain))));
     }
 
-    public function renew(Request $request, string $id): DomainResource
+    /** `meta.mode`: `registrar` = comprada y confirmada en el registrador; `manual` = solo se registró la fecha. */
+    public function renew(Request $request, string $id, DomainRenewalService $renewals): DomainResource
     {
         $domain = Domain::query()->findOrFail($id);
         $data = $request->validate(['years' => ['required', 'integer', 'min:1', 'max:10'], 'version' => ['required', 'integer', 'min:1']]);
-        return new DomainResource($this->domains->renew($domain, (int) $data['years'], (int) $data['version']));
+        $result = $renewals->renew($domain, (int) $data['years'], (int) $data['version']);
+
+        return (new DomainResource($result['domain']))->additional(['meta' => ['mode' => $result['mode']]]);
     }
 
     /** Apunta el dominio a los nameservers del hosting (DNS1/DNS2) en el registrador. */

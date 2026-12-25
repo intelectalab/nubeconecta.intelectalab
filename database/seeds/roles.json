@@ -593,6 +593,7 @@
         "portal.user.*",
         "portal.domain_operation.*",
         "portal.server_action.*",
+        "portal.service_request.*",
         "portal.contract.update",
         "portal.quote.update"
       ],

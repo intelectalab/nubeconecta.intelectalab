@@ -5,7 +5,7 @@
  * cliente), perder (motivo obligatorio), asignar responsable y registrar actividad.
  * El modo demo (VITE_DEMO=1) sigue en CrmView con datos de ejemplo.
  */
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { isProblem, LEAD_ACTIVITY_LABELS, LEAD_STATUS_LABELS, type Lead, type LeadActivityType, type LeadBoardColumn, type LeadDetail, type LeadStatus, type PipelineStage } from '@hub/api';
 import { useApp } from '../../../app/context';
 import type { ViewProps } from '../../../app/routes';
@@ -192,6 +192,16 @@ export default function CrmLive({ param }: ViewProps) {
         ).then((d) => d && setOpenId(d.id));
       },
     });
+
+  // Alta directa desde el inicio: espera a tener las marcas, que el formulario necesita.
+  const wantsNew = parseFilterParam(param)?.nuevo === '1';
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!wantsNew || !canCreate || !opts.data || opened.current) return;
+    opened.current = true;
+    newLeadDialog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsNew, canCreate, opts.data]);
 
   /* ---------- Tablero ---------- */
   const dropOn = (e: DragEvent, col: LeadBoardColumn) => {

@@ -1,6 +1,8 @@
+import { useCreateIntent } from '../../app/useCreateIntent';
 import { useMemo, useState, type FormEvent } from 'react';
 import { isProblem, type Contract, type ContractFilters, type ContractInput, type ContractStatus, type ContractUpdateInput, type Currency } from '@hub/api';
 import { useApp } from '../../app/context';
+import { toastEmail } from '../../app/emailOutcome';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
@@ -26,6 +28,7 @@ function ContractList({ initialStatus = '' }: { initialStatus?: string }) {
   const [q, setQ] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  useCreateIntent('contracts.contract.create', () => setCreating(true));
   const [reload, setReload] = useState(0);
   const filter = useMemo<ContractFilters>(() => ({ status: status as ContractStatus | '' }), [status]);
   const res = useLoad(() => contractsApi.list({ filter, q: q || undefined, cursor, size: PER, sort: '-created_at' }), [filter, q, cursor, reload]);
@@ -90,12 +93,12 @@ function ContractDetail({ id, onBack }: { id: string; onBack: () => void }) {
     try {
       if (action === 'submit') await contractsApi.submit(id, c.version);
       else if (action === 'approve') await contractsApi.approve(id, c.version);
-      else if (action === 'send') await contractsApi.send(id, c.version);
+      else if (action === 'send') toastEmail(toast, await contractsApi.send(id, c.version), 'Contrato enviado', 'Contrato marcado como enviado');
       else if (action === 'sign') await contractsApi.sign(id, c.version);
       else if (action === 'terminate') await contractsApi.terminate(id, c.version, reason.trim());
       else if (action === 'expire') await contractsApi.expire(id, c.version);
       else await contractsApi.addendum(id, c.version, { body: reason.trim(), change_summary: changeSummary.trim() || null });
-      toast('Contrato actualizado', c.number);
+      if (action !== 'send') toast('Contrato actualizado', c.number);
       setModal(null); setReason(''); setChangeSummary(''); refresh();
     } catch (e) {
       if (isProblem(e) && e.status === 409) { refresh(); toast('Contrato recargado', errorText(e), 'warn'); }

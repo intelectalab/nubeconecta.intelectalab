@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Catalog;
 
 use App\Modules\Catalog\Console\DemoCatalogCommand;
+use App\Modules\Catalog\Console\ImportAlojamientoplusCommand;
 use App\Modules\Catalog\Console\LaunchCatalogCommand;
+use App\Modules\Catalog\Console\NetPricesCommand;
 use App\Modules\Catalog\Services\PriceResolver;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -25,7 +27,7 @@ final class CatalogServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([DemoCatalogCommand::class, LaunchCatalogCommand::class]);
+            $this->commands([DemoCatalogCommand::class, LaunchCatalogCommand::class, NetPricesCommand::class, ImportAlojamientoplusCommand::class]);
         }
 
         if (! $this->app->routesAreCached()) {

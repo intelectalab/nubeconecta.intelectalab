@@ -108,6 +108,8 @@ stateDiagram-v2
 | — | draft | `GenerateRenewalInvoices` (RN-BIL-001); carga de `provider_bills` (RN-BIL-004); recargo por mora (RN-BIL-015); comisión de medio de pago sobre factura emitida (RN-BIL-013); alta manual | Sistema; `finance` con `billing.invoice.create` | Moneda PEN/USD; `legal_entity_id` único; tratamiento `taxed`/`export` resuelto (RN-BIL-008); un solo borrador por suscripción y periodo (RN-BIL-002) | `InvoiceDrafted` | Cálculo de líneas, IGV y detracción |
 | draft | issued | Acción `POST /admin/invoices/{id}/issue` o regla de automatización que la invoca | `finance` con `billing.invoice.issue`; sistema por regla | `Idempotency-Key`; al menos una línea; tipo de cambio disponible si aplica; configuración de detracción definida si el producto está alcanzado (RN-BIL-010); número asignado con bloqueo de `document_series` (RN-BIL-016) | `InvoiceIssued` | `fiscal_status` pasa a `pending`; PDF con plantilla de la marca; calendario de cobranza calculado (RN-BIL-030) |
 | draft | void | Descartar borrador | `finance` con `billing.invoice.void` | Sin número asignado | `InvoiceVoided` | Ninguno fiscal |
+| draft | issued | Pago aprobado de una compra directa en la web | Sistema | Serie activa; borrador con `custom.issue_on_payment` (RN-BIL-074) | `InvoiceIssued`, `InvoicePaid` | Pasa a `paid` en la misma operación |
+| draft | (se elimina) | Job `ReviewOnlineDrafts` | Sistema | Compra en línea sin pagar, vencida y comprobada con la pasarela (RN-BIL-075) | — | Libera el cupón; queda en auditoría |
 | issued | partially_paid | Oyente de `PaymentValidated` con aplicación menor al saldo | Sistema | `payment_allocations` en la misma moneda o convertida | `InvoicePartiallyPaid` | `balance_minor` recalculado |
 | issued / partially_paid / overdue | paid | Oyente de `PaymentValidated` que deja saldo cero; retención de IGV registrada (RN-BIL-012) | Sistema | `balance_minor = 0` | `InvoicePaid` | Renueva o reactiva servicios; compromiso `kept`; pedido a `payment_validated` |
 | issued / partially_paid | overdue | Job diario de cobranza | Sistema | `due_date` < hoy en zona del cliente y `balance_minor > 0` | `InvoiceOverdue` | Etapas posteriores al vencimiento; recargo por mora (RN-BIL-015) |
@@ -413,14 +415,14 @@ stateDiagram-v2
 
 ## 13. `domain_operations.status`
 
-Tipos: `contact_change`, `owner_change`, `nameserver_change`, `transfer_out`, `transfer_in`, `renewal` (`transfer_in` lo registra soporte o la sincronización cuando un dominio llega a un registrador propio; el cliente no lo solicita y entra directo en `sent`).
+Tipos: `contact_change`, `owner_change`, `nameserver_change`, `transfer_out`, `transfer_in`, `renewal` (`transfer_in` lo registra soporte, la sincronización o la compra de un traslado pagada por el cliente, D-48; entra directo en `sent`).
 
 Estados: `requested`, `email_confirmed`, `in_review`, `sent`, `completed`, `rejected`, `cancelled`. Finales: `completed`, `rejected`, `cancelled`.
 
 ```mermaid
 stateDiagram-v2
     [*] --> requested : solicitud del cliente o de soporte
-    [*] --> sent : transfer_in registrado por soporte
+    [*] --> sent : transfer_in registrado por soporte o pagado por el cliente
     requested --> email_confirmed : confirmación por correo
     requested --> sent : renovación con pago validado
     requested --> cancelled : enlace vencido o anulada
@@ -1126,7 +1128,47 @@ El proyecto (`work_projects.status`) pasa de `active` a `completed` cuando todos
 
 ---
 
-## 38. Flujos de negocio A a W
+## 38. `service_requests.status`
+
+Tipos: `plan_change`, `cancellation`.
+
+Estados: `requested`, `pending_payment`, `scheduled`, `applying`, `needs_attention`, `completed`, `rejected`, `cancelled`. Finales: `completed`, `rejected`, `cancelled`. Un servicio tiene como máximo una solicitud abierta.
+
+```mermaid
+stateDiagram-v2
+    [*] --> requested : cancelación pedida
+    [*] --> pending_payment : subir de plan
+    [*] --> scheduled : bajar de plan
+    requested --> scheduled : personal confirma, al vencer
+    requested --> completed : personal confirma, cuanto antes
+    requested --> rejected : personal rechaza
+    pending_payment --> applying : pago confirmado
+    scheduled --> applying : llega la fecha de la bajada
+    scheduled --> completed : llega la fecha de la cancelación
+    applying --> completed : proveedor actualizado
+    applying --> needs_attention : no se pudo o no hay conector
+    needs_attention --> applying : intentar ahora
+    needs_attention --> completed : cambiado a mano
+    needs_attention --> rejected : personal rechaza
+    requested --> cancelled : cliente anula
+    pending_payment --> cancelled : cliente anula o no paga
+    scheduled --> cancelled : cliente anula
+```
+
+| Desde | Hacia | Disparador | Quién | Validaciones | Efectos |
+|---|---|---|---|---|---|
+| — | requested | Cancelar servicio | `customer_admin` con `portal.service_request.create` | Interruptor activo; servicio propio; sin otra solicitud abierta | Aparece en P-SRV-07 |
+| — | pending_payment | Subir de plan | `customer_admin` con `portal.service_request.create` | RN-SRV-030 a RN-SRV-032 | Borrador por la diferencia y enlace de pago |
+| — | scheduled | Bajar de plan | `customer_admin` con `portal.service_request.create` | RN-SRV-033 | Sin cobro ni devolución |
+| requested | scheduled, completed | Confirmar | `services.service.delete` | — | Al vencer, no se factura otro periodo |
+| requested, needs_attention | rejected | Rechazar | `services.service.delete` | Respuesta para el cliente | Si ya pagó, la devolución la decide Finanzas |
+| pending_payment | applying | `InvoicePaid` | Sistema | Comprobante de esa solicitud | `ApplyPlanChange` |
+| applying | needs_attention | Sin conector, rechazo o reintentos agotados | Sistema | — | Tarea para Soporte |
+| needs_attention | applying, completed | Intentar ahora; Ya lo cambié | `orders.provisioning_run.create` | — | Plan y precio nuevos en el servicio |
+
+---
+
+## 39. Flujos de negocio A a W
 
 Cada paso indica la máquina y la transición que mueve. Las pruebas de extremo a extremo (Playwright) recorren cada flujo completo (docs/00 §11).
 

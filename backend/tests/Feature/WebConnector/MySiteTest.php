@@ -46,10 +46,10 @@ final class MySiteTest extends IdentityTestCase
 
         $this->actingAs($this->admin);
 
-        // Ver: trae el esquema de 4 secciones y el contenido vacío.
+        // Ver: trae el esquema de 8 secciones y el contenido vacío.
         $show = $this->getJson('/api/v1/admin/web-connector/my-site')->assertOk();
         $show->assertJsonPath('data.id', $install->id);
-        $show->assertJsonCount(4, 'data.schema');
+        $show->assertJsonCount(9, 'data.schema');
         $show->assertJsonPath('data.is_published', false);
         $this->assertNotEmpty($show->json('data.template_name'));
 
@@ -58,7 +58,7 @@ final class MySiteTest extends IdentityTestCase
             'version' => $show->json('data.version'),
             'content' => [
                 'portada' => ['titulo' => 'Hosting Juan', 'subtitulo' => 'Tu web en línea hoy', 'cta_texto' => 'Comprar'],
-                'servicios' => ['items' => ['Hosting', 'Dominios']],
+                'ventajas' => ['items' => [['titulo' => 'Hosting', 'texto' => 'Con SSL'], ['titulo' => '', 'texto' => 'sin título: se descarta']]],
             ],
         ])->assertOk();
         $save->assertJsonPath('data.content.portada.titulo', 'Hosting Juan');
@@ -129,7 +129,7 @@ final class MySiteTest extends IdentityTestCase
 
         $version = $site->version($resolved);
         $this->assertNotNull($version, 'La versión de la plantilla debe leerse aunque esté en otra organización.');
-        $this->assertCount(4, $site->schema($version));
+        $this->assertCount(9, $site->schema($version));
 
         app(CurrentOrganization::class)->set(null);
     }

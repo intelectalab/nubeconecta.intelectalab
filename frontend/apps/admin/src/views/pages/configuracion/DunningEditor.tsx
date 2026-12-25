@@ -16,7 +16,7 @@ type Stage = Record<string, unknown> & {
 type DunningValue = { stages: Stage[]; options: Record<string, string[]> };
 
 const TIMING: Record<string, string> = { before_due: 'antes del vencimiento', on_due: 'el día del vencimiento', after_due: 'después del vencimiento' };
-const CHANNEL: Record<string, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp' };
+const CHANNEL: Record<string, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp (todavía no se envía)' };
 const ACTION: Record<string, string> = { send_notice: 'Enviar aviso', create_finance_task: 'Crear tarea de finanzas', suspend_service: 'Suspender servicio' };
 const COPY: Record<string, string> = { finance: 'Copia a Finanzas', account_manager: 'Copia al ejecutivo de cuenta', none: 'Sin copia interna' };
 const NON_BUSINESS: Record<string, string> = { send_anyway: 'Enviar igual', next_business_day: 'Pasar al siguiente día hábil' };
@@ -153,7 +153,7 @@ export function DunningEditor({ value, disabled, saving, onSave }: {
                   </label>
                 ) : null}
               </div>
-              <CheckGroup legend="Canales" all={options.channels ?? Object.keys(CHANNEL)} selected={st.channels ?? []} onToggle={(v) => patch(i, { channels: toggleIn(st.channels, v) })} disabled={disabled} labels={CHANNEL} />
+              <CheckGroup legend="Canales" all={(options.channels ?? Object.keys(CHANNEL)).filter((c) => c !== 'whatsapp' || (st.channels ?? []).includes('whatsapp'))} selected={st.channels ?? []} onToggle={(v) => patch(i, { channels: toggleIn(st.channels, v) })} disabled={disabled} labels={CHANNEL} />
               <CheckGroup legend="Acciones" all={options.actions ?? Object.keys(ACTION)} selected={st.actions ?? []} onToggle={(v) => patch(i, { actions: toggleIn(st.actions, v) })} disabled={disabled} labels={ACTION} />
               <details>
                 <summary className="sub" style={{ cursor: 'pointer' }}>Opciones avanzadas</summary>

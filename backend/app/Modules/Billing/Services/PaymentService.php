@@ -153,6 +153,21 @@ final class PaymentService
         });
     }
 
+    /** Aplica a un comprobante un cobro de la pasarela que se registró sin poder aplicarse (RN-BIL-074). */
+    public function applyLate(Payment $payment, Invoice $invoice, int $amountMinor): void
+    {
+        DB::transaction(function () use ($payment, $invoice, $amountMinor): void {
+            $payment = $this->lock($payment, null, 'validated', 'aplicar');
+            $free = $payment->amount_minor - (int) $payment->allocations()->sum('amount_minor');
+            $row = ['invoice_id' => (string) $invoice->id, 'amount_minor' => min($amountMinor, $free)];
+            $this->saveAllocations($payment, [$row]);
+            $this->audit->record('payment.applied', 'payment', $payment->id, null, $row, ['via' => 'review'], $payment->customer_id, ['type' => 'system', 'id' => null]);
+            foreach ($this->lockInvoices([$row['invoice_id']]) as $locked) {
+                $this->recalculate($locked);
+            }
+        });
+    }
+
     /**
      * Finanzas valida un pago `reported` (voucher): aplica las asignaciones propuestas o las que indique.
      * No valida un pago que registró él mismo desde el panel (restricción no_self_validation de roles.json).

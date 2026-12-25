@@ -155,6 +155,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `billing.card_gateway.accepted_brands` | Tarjetas y billeteras que se ofrecen en el formulario de la pasarela. | `["visa","mastercard","amex","diners"]` | global | admin, finance |
 | `billing.card_gateway.settlement_days` | Plazo de abono de la pasarela en días desde la transacción, según contrato; pasado el plazo sin liquidación, la conciliación marca la transacción como pendiente. | null (por definir) | global | admin, finance |
 | `billing.card_gateway.checkout_expiry_minutes` | Minutos de validez de un intento de pago con tarjeta antes de pasar a vencido. | null (por definir) | global | admin, finance |
+| `billing.card_gateway.unpaid_draft_hours` | Horas que se guarda una compra en línea sin pagar antes de descartar su borrador. Nunca menos de 24. | `72` | global | admin, finance |
 | `billing.late_fee.enabled` | Recargo por mora activo. | `true` | global, brand, product, customer, contract | admin, finance |
 | `billing.late_fee.type` | Forma del recargo por mora: porcentaje del saldo vencido o monto fijo. | null (por definir) | global, brand, product, customer, contract | admin, finance |
 | `billing.late_fee.value` | Valor del recargo por mora (porcentaje o monto según billing.late_fee.type). | null (por definir) | global, brand, product, customer, contract | admin, finance |
@@ -170,7 +171,11 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `billing.export.invoice_note` | Nota fija del comprobante de exportación sobre impuestos, retenciones y comisiones a cargo del cliente. | null (por definir) | global, brand | admin |
 | `billing.statement.aging_buckets` | Tramos de antigüedad de deuda en días (desde, hasta; hasta vacío = sin límite). | `[[0,30],[31,60],[61,90],[91,null]]` | global | admin, finance |
 | `billing.price_change.notice_days` | Días de anticipación con que se avisa un cambio de precio antes de la siguiente renovación. | null (por definir) | global, brand, product | admin |
-| `billing.einvoice.provider` | Proveedor de facturación electrónica (OSE/PSE) activo. | null (por definir) | global | admin |
+| `billing.einvoice.provider` | Proveedor de facturación electrónica principal cuando un mismo RUC tiene más de uno activo: `nubefact` u `own_einvoice` (SaaS propio). Con uno solo activo no hace falta. | null (por definir) | global | admin |
+| `billing.einvoice.invoice_deadline_days` | Días calendario desde la emisión para enviar una factura o su nota; pasado el plazo no se envía y se avisa a Finanzas. | `3` | global | admin |
+| `billing.einvoice.receipt_deadline_days` | Días calendario desde la emisión para enviar una boleta o su nota; pasado el plazo no se envía y se avisa a Finanzas. | `5` | global | admin |
+| `billing.einvoice.void_deadline_days` | Días calendario desde la emisión para pedir la baja; después se corrige con nota de crédito. | `7` | global | admin |
+| `billing.dunning.auto_suspend` | Ejecutar la etapa «Suspender servicio» de la secuencia: suspende el servicio y la cuenta de hosting al cumplirse el plazo. Apagado, la secuencia solo avisa. | `false` | global | admin, finance |
 | `billing.dunning.default_sequence` | Secuencia de avisos y acciones de cobranza (etapas editables, activables y desactivables). Por defecto la que usa hoy la empresa: avisos a 30, 15, 7 y 3 días antes, el día del vencimiento y suspensión con aviso 1 día después. | JSON, ver detalle | global, brand, product, customer, contract | admin, finance |
 | `finance.labor_hour_cost` | Costo de la hora técnica para la rentabilidad: general y por técnico ({"default": {"amount_minor", "currency"}, "users": {"<user_id>": {...}}}). | null (por definir) | global | admin, finance |
 | `billing.collections_inbox_days` | Días hacia adelante que muestra la bandeja diaria de cobranza en la sección de próximos vencimientos. | `15` | global | admin, finance |
@@ -181,11 +186,13 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `services.terminate_requires_approval` | La baja definitiva tras suspensión requiere aprobación del administrador (tarea en in_review); el sistema solo la propone. | `true` | global | admin |
 | `services.reactivation.auto_on_payment` | Reactivar automáticamente el servicio suspendido al validarse el pago. | `true` | global, brand, product, customer, contract | admin, finance |
 | `services.suspension.exempt` | Exento de suspensión automática (sigue recibiendo avisos). | `false` | global, product, customer, contract | admin |
+| `services.plan_change.quote_hours` | Horas que se respeta el importe calculado de un cambio de plan sin pagar. | `24` | global | admin |
 | `domains.customer_notice_days` | Días antes del vencimiento comercial en que se avisa al cliente. | `[30,15,7,3]` | global, brand, product, customer, contract | admin, finance |
 | `domains.internal_notice_days` | Días antes de la expiración real en el registrador en que se avisa internamente. | `[30,15,7,3]` | global, brand, product | admin |
 | `domains.covered_renewal_days_before` | Días antes de la fecha real en el registrador en que se renueva un dominio cuya fecha comercial ya la cubre (renovación interna sin factura al cliente). | `15` | global, product | admin |
 | `domains.sync_frequency` | Frecuencia de sincronización con registradores. | `daily` | global | admin |
 | `domains.transfer_out.min_days_since_registration_or_transfer` | Días posteriores al registro o a una transferencia en que no se acepta una transferencia de salida (las reglas de tld_rules prevalecen). | `60` | global | admin |
+| `domains.transfer_in.alert_days` | Días en trámite tras los que un traslado de dominio se avisa a Soporte. | `10` | global | admin |
 | `domains.owner_change.transfer_lock_days` | Días de bloqueo de transferencia que se avisan al cambiar el titular de un dominio genérico. | `60` | global | admin |
 | `domains.confirmation_link_ttl_hours` | Vigencia del enlace de confirmación por correo de una operación de dominio. | null (por definir) | global | admin |
 | `catalog.domain_prices.min_margin_percent` | Margen mínimo por extensión y registrador bajo el cual se alerta. | null (por definir) | global, product | admin |
@@ -196,6 +203,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `mail.dns_checks.frequency` | Frecuencia de verificación de MX, SPF, DKIM y DMARC y lectura de certificados publicados. | `daily` | global | admin |
 | `providers.account_renewal_notice_days` | Días antes de la renovación de cada cuenta de proveedor en que se avisa internamente. | `[30,7]` | global | admin |
 | `inventory.capacity_thresholds` | Umbrales de uso de nodos y planes que generan alerta. | `[70,85,95]` | global, product | admin |
+| `inventory.capacity_alert_creates_task` | Al abrir una alerta de saturación de nodo, crear además una tarea para que operaciones actúe. | `true` | global | admin |
 | `inventory.vps.auto_provisioning.enabled` | Crear por API el VPS o dedicado vendido cuando el plan tiene proveedor con conector y cuenta de reventa; si es false, cada venta crea una tarea manual con el procedimiento. | `false` | global, product | admin |
 | `inventory.vps.ready_timeout_minutes` | Minutos que se espera a que un servidor recién comprado tenga IP y esté encendido; al vencer, el pedido pasa a revisión manual con alerta (los pedidos de OVHcloud usan el triple). | `30` | global, product | admin |
 | `inventory.vps.catalog_sync_frequency` | Frecuencia con que se leen de cada proveedor los planes, imágenes, regiones y costos de los servidores que se venden. | `weekly` | global | admin |
@@ -230,6 +238,12 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `portal.actions.usage_view.enabled` | Acción del cliente: ver consumo y características. | `true` | global, customer | admin |
 | `portal.actions.dns_change.enabled` | Acción del cliente: cambiar servidores DNS (con confirmación por correo y aviso de impacto). | `false` | global, customer | admin |
 | `portal.actions.server_reboot.enabled` | Acción del cliente: solicitar reinicio de servidor (soporte aprueba, el sistema ejecuta). | `false` | global, customer | admin |
+| `portal.actions.purchase.enabled` | El cliente puede contratar planes y dominios desde su área. Requiere la compra en línea activa y Mercado Pago configurado. | `true` | global | admin |
+| `portal.actions.renewal.enabled` | El cliente puede renovar y pagar por adelantado. | `true` | global | admin |
+| `portal.actions.renewal.max_months_ahead` | Hasta cuántos meses por delante puede tener pagado un servicio para permitir otra renovación adelantada. | `12` | global | admin |
+| `portal.actions.plan_change.enabled` | El cliente puede cambiar de plan. Subir se paga y se aplica al momento; bajar se aplica al vencer. | `true` | global | admin |
+| `portal.actions.cancellation.enabled` | El cliente puede pedir la cancelación de un servicio. Siempre la confirma una persona. | `true` | global | admin |
+| `portal.actions.domain_transfer.enabled` | El cliente puede traer un dominio que tiene en otra empresa y pagarlo en línea. Antes de activarlo, cargue el precio de traslado de cada extensión. | `false` | global | admin |
 | `sales.lead.followup_alert_days` | Días sin seguimiento tras los cuales un prospecto abierto genera alerta. | null (por definir) | global, brand | admin |
 | `sales.quote.validity_days` | Vigencia por defecto de una cotización. | null (por definir) | global, brand, product | admin |
 | `sales.project_quotes.support_days_per_phase` | Días de soporte por correo después de entregar cada fase de un proyecto a medida; cada propuesta puede cambiarlo. | `7` | global, brand | admin |
@@ -275,6 +289,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `complaints.retention_years` | Años que se conservan las hojas y sus respuestas para fiscalización antes de anonimizar los datos del consumidor. | null (por definir) | global | admin |
 | `complaints.privacy_response_days` | Plazo de respuesta por tipo de solicitud de derechos sobre datos personales (acceso, rectificación, cancelación, oposición), en días hábiles. | JSON, ver detalle | global | admin |
 | `orders.online.enabled` | Compra en línea activa en la web de la marca. Apagada, los planes muestran "Solicitar cotización". | `true` | global, brand | admin |
+| `orders.online.domain_purchase_enabled` | Permite comprar y pagar dominios en la web. Apagada, «Adquirir dominio» solo puede llevar a una consulta. Requiere también la compra en línea activa y Mercado Pago configurado. | `false` | global | admin |
 | `orders.online.new_customer_max_open_checkouts` | Compras en línea en curso o pagadas que puede tener un cliente nuevo dentro de la ventana; la siguiente pasa a revisión manual. | `2` | global, brand | admin |
 | `orders.online.new_customer_window_days` | Días desde el alta durante los que un cliente se considera nuevo para el límite de compras en línea. | `30` | global | admin |
 | `orders.online.manual_review_rules` | Reglas que mandan una compra en línea a revisión manual: total máximo por moneda, cantidad máxima de dominios, país del cliente distinto del de la IP, correo de dominio desechable. | JSON, ver detalle | global, brand | admin |
@@ -343,6 +358,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `web_connector.whois.public_fields` | Campos del WHOIS público que se muestran de un dominio registrado; nunca nombre, correo, teléfono ni dirección del titular aunque el registro los publique. | JSON, ver detalle | global | admin |
 | `web_connector.whois.suggestions_max` | Máximo de sugerencias de nombres y extensiones alternativas por búsqueda. | `8` | global | admin |
 | `web_connector.whois.retention_days` | Días que se conservan las consultas WHOIS (whois_lookups) antes de purgarlas. | null (por definir) | global | admin |
+| `web_connector.site_templates.enabled` | Habilita las plantillas de sitio para el inquilino; si está apagado, no se pueden instalar plantillas. | `true` | global | admin |
 | `tenancy.trial_days` | Días de prueba gratuita de un proveedor nuevo. | `14` | global | admin |
 | `tenancy.trial_reminder_days` | Días antes del fin de la prueba en que se avisa al administrador del proveedor. | `[7,3,1]` | global | admin |
 | `tenancy.past_due_grace_days` | Días que una cuenta morosa sigue operando antes de suspenderse. | `7` | global | admin |
@@ -356,12 +372,15 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `tenancy.usage.warning_percent` | Porcentaje del límite del plan desde el que se avisa al proveedor. | `90` | global | admin |
 | `tenancy.usage.over_limit_grace_days` | Días para subir de plan o sumar bloques tras superar un límite; nunca se borran ni bloquean datos. | `7` | global | admin |
 | `tenancy.platform_domain` | Dominio base de los subdominios de los proveedores. | `nubeconecta.com` | global | admin |
+| `tenancy.public.usd_pen_rate` | Tipo de cambio USD→PEN que la web comercial usa para mostrar en soles los planes en dólares (lo mantiene el operador; no es un feed en vivo). | `3.75` | global | superadmin |
 | `tenancy.domains.dns_check_minutes` | Cada cuántos minutos se verifican los dominios propios pendientes. | `15` | global | admin |
 | `tenancy.domains.max_custom_domains` | Dominios propios por proveedor para el panel y el portal. | `2` | global | admin |
 | `tenancy.domains.verification_max_hours` | Horas de verificación antes de marcar un dominio propio como fallido. | `72` | global | admin |
 | `tenancy.offboarding.export_retention_days` | Días que la exportación de datos de una cuenta cancelada queda disponible antes del cierre. | `30` | global | admin |
 | `tenancy.offboarding.purge_after_days` | Días tras el cierre en que se borran los datos del proveedor (salvo los de conservación legal, exportados). | `30` | global | admin |
 | `tenancy.billing.operator_product_code` | Código del producto del operador con que se factura el plan a cada proveedor. | null (por definir) | global | admin |
+| `tenancy.billing.auto_subscribe` | Si está activo, al aprovisionar un inquilino se crea de inmediato su suscripción de facturación (cliente + servicio + factura). Por defecto desactivado: la suscripción se crea al convertir la prueba. | `false` | global | superadmin |
+| `dashboard.workspace.defaults` | Herramientas que cada rol ve primero en «Mi trabajo» del panel, por código de rol y en orden. No da ni quita permisos: solo cambia qué se muestra primero. Cada persona puede fijar las suyas. | JSON, ver detalle | global | admin |
 | `tenancy.public.cache_minutes` | Minutos de caché de los planes públicos para la web comercial. | `10` | global | admin |
 | `tenancy.support.priority_sla_targets` | SLA de primera respuesta y solución por prioridad para los tickets de proveedores cuyo plan tiene la función priority_support. Los demás proveedores usan helpdesk.sla.default_targets del operador. | JSON, ver detalle | global | admin |
 | `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
@@ -376,6 +395,9 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `web_connector.embed.cache_seconds` | Segundos de caché HTTP de las respuestas al widget embebible (Cache-Control y ETag). | `60` | global, brand | admin |
 | `web_connector.embed.max_origins` | Máximo de orígenes permitidos por sitio de tipo embed. | `5` | global | admin |
 | `web_connector.embed.requests_per_minute` | Límite de peticiones por minuto y por visitante (HMAC de la IP) con una clave publicable. | `120` | global | admin |
+| `web_connector.embed.checkout_enabled` | Permite contratar y pagar desde una web a medida con el widget. Requiere la compra en línea activa y Mercado Pago configurado. Solo se venden los productos marcados como vendibles en línea. | `false` | global | admin |
+| `web_connector.embed.checkouts_per_hour` | Máximo de compras que un visitante puede iniciar por hora desde el widget. | `10` | global | admin |
+| `web_connector.self_service.fulfillment_role` | Rol de la organización responsable de aprovisionar un servicio comprado en línea desde la web (checkout de autoservicio). El primer usuario activo con ese rol queda asignado a la tarea de activación. | `support` | global, brand | admin |
 <!-- settings-table:end -->
 
 ## 10. Validación del catálogo

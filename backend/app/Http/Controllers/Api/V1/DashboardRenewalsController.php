@@ -83,7 +83,7 @@ final class DashboardRenewalsController extends Controller
                     'kind' => 'domain',
                     'id' => $d->id,
                     'date' => Carbon::parse($d->registry_expires_at)->toDateString(),
-                    'label' => $d->tld ? $d->name.'.'.ltrim((string) $d->tld, '.') : $d->name,
+                    'label' => $d->tld && ! str_ends_with($d->name, '.'.ltrim((string) $d->tld, '.')) ? $d->name.'.'.ltrim((string) $d->tld, '.') : $d->name, // el nombre suele venir ya con su extensión
                     'mono' => true,
                     'customer' => $d->customer ? ['id' => $d->customer->id, 'name' => $d->customer->trade_name ?: $d->customer->legal_name] : null,
                     'amount_minor' => null,

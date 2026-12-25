@@ -8,6 +8,7 @@ use App\Modules\Billing\Contracts\CardGatewayConnector;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Models\PaymentCheckout;
 use App\Modules\Billing\Models\PaymentMethod;
+use App\Modules\Notifications\Services\UserNotifier;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Organization\CurrentOrganization;
@@ -35,6 +36,7 @@ final class CardPaymentService
         private readonly PaymentService $payments,
         private readonly AuditLogger $audit,
         private readonly SettingsReader $settings,
+        private readonly InvoiceService $invoices,
     ) {}
 
     /** Pasarela de la organización EN CONTEXTO (D-46): el inquilino cobra con la suya; la operadora con la suya. */
@@ -141,7 +143,12 @@ final class CardPaymentService
         $invoice = $invoices[0];
         $ids = array_map(static fn (Invoice $i): string => (string) $i->id, $invoices);
         foreach ($invoices as $i) {
-            if (! in_array($i->status, PaymentService::OPEN_STATUSES, true) || $i->balance_minor < 1) {
+            if ($i->awaitsOnlinePayment()) {
+                $this->invoices->activeSeries($i); // no se cobra lo que luego no se podría emitir
+            } elseif (! in_array($i->status, PaymentService::OPEN_STATUSES, true)) {
+                throw new ProblemException(409, 'invoice_not_payable', 'El comprobante no tiene saldo pendiente.', ['invoice_id' => $i->id]);
+            }
+            if (self::due($i) < 1) {
                 throw new ProblemException(409, 'invoice_not_payable', 'El comprobante no tiene saldo pendiente.', ['invoice_id' => $i->id]);
             }
         }
@@ -154,7 +161,7 @@ final class CardPaymentService
         if (! in_array($currency, $this->currencies(), true)) {
             throw new ProblemException(422, 'currency_not_supported', "La cuenta de Mercado Pago no cobra en {$currency}. Pague por transferencia o consulte a finanzas.", ['currency' => $currency]);
         }
-        $balance = array_sum(array_map(static fn (Invoice $i): int => (int) $i->balance_minor, $invoices));
+        $balance = array_sum(array_map(self::due(...), $invoices));
         $surcharge = $this->surcharge($balance, $currency);
         $amount = $balance + $surcharge;
         $open = PaymentCheckout::query()->where('customer_id', $customerId)->where('status', 'created')->whereNull('external_transaction_id')
@@ -192,9 +199,9 @@ final class CardPaymentService
             ? $returnOverride
             : rtrim((string) config('hub.billing.card_gateway.portal_url'), '/').'/?card_return='.$checkout->id;
         try {
-            $title = count($invoices) === 1
+            $title = $invoice->awaitsOnlinePayment() ? 'Compra en línea' : (count($invoices) === 1
                 ? 'Comprobante '.($invoice->fullNumber() ?? $invoice->id)
-                : 'Comprobantes '.implode(', ', array_map(static fn (Invoice $i): string => (string) ($i->fullNumber() ?? $i->id), $invoices));
+                : 'Comprobantes '.implode(', ', array_map(static fn (Invoice $i): string => (string) ($i->fullNumber() ?? $i->id), $invoices)));
             $session = $this->gateway()->createCheckout($checkout->id, $ids, $checkout->amount_minor, $currency, $idempotencyKey, [
                 'title' => $title, 'external_reference' => $checkout->externalReference(),
                 'return_url' => $returnUrl, 'expires_at' => $checkout->expires_at, 'payer_email' => $payerEmail,
@@ -277,6 +284,9 @@ final class CardPaymentService
                 $invoices = Invoice::query()->whereIn('id', $ref[2])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 foreach ($ref[2] as $invoiceId) {
                     $invoice = $invoices->get($invoiceId);
+                    if ($invoice?->awaitsOnlinePayment()) {
+                        $invoice = $this->issuePaid($invoice, $meta);
+                    }
                     $share = $invoice !== null && in_array($invoice->status, PaymentService::OPEN_STATUSES, true)
                         ? min($remaining, $invoice->balance_minor) : 0;
                     if ($share > 0) {
@@ -311,6 +321,48 @@ final class CardPaymentService
 
             return $checkout;
         });
+    }
+
+    /** Lo que falta cobrar: un borrador de compra en línea aún no tiene saldo, se cobra su total. */
+    private static function due(Invoice $invoice): int
+    {
+        return $invoice->awaitsOnlinePayment() ? (int) $invoice->total_minor : (int) $invoice->balance_minor;
+    }
+
+    /**
+     * Emite la compra en línea en la misma transacción que registra su pago (RN-BIL-074). Si no se
+     * puede (p. ej. desactivaron la serie), el cobro se registra igual y se avisa a Finanzas:
+     * ReviewOnlineDrafts lo vuelve a intentar.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    private function issuePaid(Invoice $invoice, array $meta): Invoice
+    {
+        try {
+            return $this->invoices->issue($invoice, null);
+        } catch (ProblemException $e) {
+            report($e);
+            $this->audit->record('invoice.issue_on_payment_failed', 'invoice', $invoice->id, null, null, $meta + ['code' => $e->problemCode], $invoice->customer_id);
+            $org = (string) $invoice->organization_id;
+            $id = (string) $invoice->id;
+            $reason = $e->getMessage();
+            DB::afterCommit(static fn () => rescue(static fn () => app(UserNotifier::class)->toPermission($org, 'billing.invoice.issue', 'invoice.issue_failed',
+                'Compra pagada sin comprobante', $reason.' Corríjalo: se emitirá solo en unos minutos.', '#facturas/'.$id)));
+
+            return $invoice;
+        }
+    }
+
+    /**
+     * Busca en la pasarela un pago de este intento cuyo aviso no llegó y lo refleja.
+     * Si la pasarela no responde, lanza: quien llama no debe dar la compra por abandonada.
+     */
+    public function recheck(PaymentCheckout $checkout): void
+    {
+        $id = $checkout->external_transaction_id ?? $this->gateway()->findTransaction($checkout->externalReference());
+        if ($id !== null) {
+            $this->confirm((string) $id, null, 'review', (string) $checkout->id);
+        }
     }
 
     /** Texto en español del motivo de rechazo de Mercado Pago (status_detail). */

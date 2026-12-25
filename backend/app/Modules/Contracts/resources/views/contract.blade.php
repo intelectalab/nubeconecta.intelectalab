@@ -1,6 +1,6 @@
 @php
     $statusMap = ['sent' => 'Enviado', 'signed_active' => 'Vigente', 'expired' => 'Vencido', 'terminated' => 'Terminado'];
-    $kindMap = ['management' => 'Gestión de servicios', 'hosting' => 'Hosting', 'maintenance' => 'Mantenimiento', 'sla' => 'Acuerdo de nivel de servicio'];
+    $kindMap = ['contract' => 'Contrato', 'terms' => 'Términos y condiciones', 'management' => 'Gestión de servicios', 'hosting' => 'Hosting', 'maintenance' => 'Mantenimiento', 'sla' => 'Acuerdo de nivel de servicio'];
     $status = $statusMap[$c->status] ?? ucfirst((string) $c->status);
     $kind = $kindMap[$c->kind] ?? ucfirst(str_replace('_', ' ', (string) $c->kind));
     $sym = $c->currency === 'USD' ? 'US$' : ($c->currency === 'PEN' ? 'S/' : (string) $c->currency);
@@ -15,7 +15,7 @@
 <title>Contrato {{ $c->number }}</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f1b2e; margin: 0; padding: 32px; background: #f4f6fb; line-height: 1.5; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f1b2e; margin: 0; padding: 32px; background: #fff; line-height: 1.5; }
   .sheet { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #d6e1ed; border-top: 4px solid #0056b2; border-radius: 10px; padding: 32px 36px; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e9eef7; padding-bottom: 16px; margin-bottom: 20px; }
   .brand { font-size: 20px; font-weight: 800; color: #0056b2; }
@@ -80,8 +80,13 @@
       @endif
     </table>
 
+    @if(trim((string) $c->currentVersion?->body) !== '')
+    <h1 style="margin-top:24px">Texto del contrato</h1>
+    <div style="font-size:14px">{!! nl2br(e($c->currentVersion->body)) !!}</div>
+    @endif
+
     <div class="foot">
-      Resumen del contrato generado el {{ now()->format('d/m/Y') }} · Documento informativo de los términos acordados.
+      Documento generado el {{ now()->format('d/m/Y') }}.
     </div>
   </div>
 </body>

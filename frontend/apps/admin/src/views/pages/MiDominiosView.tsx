@@ -22,6 +22,7 @@ const tenancy = hub.tenancy;
 const KIND_LABEL: Record<TenantDomainKind, string> = {
   platform_subdomain: 'Subdominio de plataforma',
   custom_portal: 'Portal de tus clientes',
+  custom_site: 'Tu página web',
   custom_panel: 'Tu panel de administración',
 };
 const STATUS_LABEL: Record<TenantDomainStatus, string> = {
@@ -111,7 +112,8 @@ function NewDomain({ onCreated }: { onCreated: () => void }) {
           <small className="sub">Debes ser dueño del dominio y poder editar sus registros DNS.</small>
         </label>
         <label className="field full">¿Para qué lo usarás?
-          <select className="input" value={input.kind} disabled={busy} onChange={(e) => setInput((p) => ({ ...p, kind: e.target.value as 'custom_portal' | 'custom_panel' }))}>
+          <select className="input" value={input.kind} disabled={busy} onChange={(e) => setInput((p) => ({ ...p, kind: e.target.value as TenantDomainInput['kind'] }))}>
+            <option value="custom_site">Tu página web (Mi sitio)</option>
             <option value="custom_portal">El portal de tus clientes</option>
             <option value="custom_panel">Tu panel de administración</option>
           </select>

@@ -19,6 +19,7 @@ Es el centro del sistema: cada `service` es lo que se le cobra a un cliente, per
 - Panel de renovaciones con filtros por fecha, cliente, marca, categoría y proveedor, y agrupación de renovaciones de un cliente en una sola factura.
 - Máquina de estados del servicio con historial: suspender, reactivar, cancelar, terminar (baja definitiva), entregar.
 - Suspensión automática por mora y terminación tras N días de suspendido con respaldo previo y aprobación del administrador.
+- Solicitudes del cliente desde su área (`service_requests`): cambio de plan y cancelación; renovación por adelantado.
 - Exención de suspensión por cliente y por producto (ajuste) y respeto de compromisos de pago.
 - Modalidades de servicio configurables (titular de la cuenta, forma de facturar, qué ve el cliente).
 - Interruptores de acciones del cliente a nivel general (ajuste) y por cliente (`customer_action_flags`).
@@ -65,6 +66,7 @@ Un servicio activo sin suscripción es un servicio sin facturar y aparece en la 
 - `services.status`: `pending`, `active`, `suspended`, `terminated`, `cancelled`, `handed_over`.
   - `pending → active` (pedido activado o alta manual), `active → suspended`, `suspended → active`, `active|suspended → cancelled`, `suspended → terminated` (con aprobación), `active → handed_over`.
 - `subscriptions.status`: `active`, `paused`, `cancelled`.
+- `service_requests.status`: `requested`, `pending_payment`, `scheduled`, `applying`, `needs_attention`, `completed`, `rejected`, `cancelled` (docs/03, máquina 38).
 
 ## 7. Permisos
 
@@ -130,11 +132,20 @@ Un servicio activo sin suscripción es un servicio sin facturar y aparece en la 
 - **Acciones:** Aprobar terminación → `services.service.terminate`; Rechazar y mantener suspendido → `services.service.terminate`; Solicitar respaldo → `work.task.create`.
 - **Vacío / error:** "No hay bajas pendientes"; aprobar sin respaldo registrado → 422 "Respaldo previo obligatorio".
 
+### P-SRV-07 · Solicitudes de clientes
+- **Propósito:** confirmar cancelaciones y resolver los cambios de plan que no salieron solos.
+- **Rol principal:** admin; support para los cambios de plan
+- **Columnas:** solicitud, estado, fecha pedida, fecha en que se aplica, cliente, servicio, motivo.
+- **Filtros:** por atender, abiertas, cerradas.
+- **Acciones:** Confirmar cancelación y Rechazar → `services.service.delete`; Intentar ahora y Ya lo cambié → `orders.provisioning_run.create`.
+- **Vacío / error:** "No hay solicitudes por atender"; una solicitud ya resuelta por otra persona → 409.
+
 ## 9. Eventos y jobs
 
 - **Emite:** `ServiceCreated`, `ServiceActivated`, `ServiceSuspended`, `ServiceReactivated`, `ServiceCancelled`, `ServiceTerminationProposed`, `ServiceTerminated`, `ServiceHandedOver`, `SubscriptionChanged`, `CustomerActionFlagChanged`.
 - **Escucha:** `InvoicePaid` y `PaymentValidated` (BIL) → reactivar; `DunningSuspendDue` (BIL) → suspender; `PaymentPromiseBroken` (BIL) → suspender; `OrderActivated` (ORD) → activar; `AccountHandoverCompleted` (CTR) → entregado; `ContractSigned` (CTR) → habilitar activación.
-- **Jobs:** `SuspendOverdueServices` (diario); `ProposeTerminations` (diario).
+- **Jobs:** `SuspendOverdueServices` (diario); `ProposeTerminations` (diario); `ApplyPlanChange` (al pagarse o al vencer; reintenta a los 5, 15 y 60 minutos); `RunServiceRequests` (cada hora).
+- **Escucha para solicitudes:** `InvoicePaid` → aplica el cambio de plan; `InvoiceDiscarded` → anula el que nadie pagó.
 
 ## 10. Integraciones y conectores
 
@@ -148,6 +159,7 @@ Un servicio activo sin suscripción es un servicio sin facturar y aparece en la 
 - `services.terminate_requires_approval` (true)
 - `services.reactivation.auto_on_payment` (true)
 - `services.suspension.exempt` (nivel cliente o producto)
+- `portal.actions.renewal.enabled`, `portal.actions.renewal.max_months_ahead` (12), `portal.actions.plan_change.enabled`, `portal.actions.cancellation.enabled`, `services.plan_change.quote_hours` (24)
 - `portal.show_provider_name` (nivel cliente)
 - `portal.actions.dns_change.enabled`, `portal.actions.server_reboot.enabled`, `portal.actions.cpanel_login.enabled`, `portal.actions.usage_view.enabled`
 
@@ -167,6 +179,9 @@ Un servicio activo sin suscripción es un servicio sin facturar y aparece en la 
 - Baja definitiva y eliminación segura
 - Campos propios del servicio con tipos validados
 - Entrega con tareas plantilla y contrato obligatorio
+- Cambio de plan desde el área del cliente
+- Renovación por adelantado
+- Cancelación pedida por el cliente
 
 ## 13. Criterios de terminado y pruebas obligatorias
 

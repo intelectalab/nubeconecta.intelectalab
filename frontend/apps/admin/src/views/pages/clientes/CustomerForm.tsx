@@ -7,7 +7,7 @@
  * - 409 version_conflict (edición): aviso y opción de recargar.
  */
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { isProblem, newIdempotencyKey, TAX_ID_TYPES, type Customer, type CustomerInput, type DuplicateMatch } from '@hub/api';
+import { isProblem, newIdempotencyKey, TAX_ID_TYPES, type Customer, type CustomerInput, type DuplicateMatch, type TaxIdType } from '@hub/api';
 import { Modal } from '../../../components/Modal';
 import { Note } from '../../../components/ui';
 import { href } from '../../../app/routeMeta';
@@ -78,11 +78,53 @@ export function CustomerForm({ open, onClose, customer, onSaved, onReload }: Cus
   const [dups, setDups] = useState<{ list: DuplicateMatch[]; forceable: boolean } | null>(null);
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupNote, setLookupNote] = useState<string | null>(null);
   const idem = useRef(newIdempotencyKey());
+  const lookupSeq = useRef(0);
 
   const brandId = vals.origin_brand_id || brands[0]?.id || '';
   const dirty = JSON.stringify(vals) !== JSON.stringify(initial);
   const set = (k: string) => (x: string) => setVals((p) => ({ ...p, [k]: x }));
+
+  // Consulta el documento al salir del campo: valida el formato (RUC/DNI) y, si hay
+  // conector externo (SUNAT/RENIEC), autocompleta la razón social y la dirección si
+  // están vacías. Sin conector el servicio igual valida el formato (ayuda, no bloquea).
+  const runLookup = async () => {
+    const taxId = vals.tax_id.trim();
+    const type = vals.tax_id_type;
+    if (!taxId || (type !== 'ruc' && type !== 'dni')) return;
+    const seq = ++lookupSeq.current; // ignora respuestas obsoletas si el campo cambió entretanto
+    setLookupBusy(true);
+    setLookupNote(null);
+    setErrs((p) => {
+      const n = { ...p };
+      delete n.tax_id;
+      return n;
+    });
+    try {
+      const res = await customersApi.taxIdLookup(type as TaxIdType, taxId, vals.country || undefined);
+      if (seq !== lookupSeq.current) return;
+      const name = typeof res.lookup?.legal_name === 'string' ? res.lookup.legal_name : '';
+      const addr = typeof res.lookup?.address === 'string' ? res.lookup.address : '';
+      const filledName = !!name && !vals.legal_name.trim();
+      setVals((p) => {
+        const next = { ...p };
+        if (res.tax_id) next.tax_id = res.tax_id; // documento normalizado por el backend
+        if (name && !p.legal_name.trim()) next.legal_name = name;
+        if (addr && !p.address.trim()) next.address = addr;
+        return next;
+      });
+      setLookupNote(filledName ? 'Documento válido · razón social autocompletada.' : 'Documento válido.');
+    } catch (e) {
+      if (seq !== lookupSeq.current) return;
+      const fe = fieldErrors(e);
+      if (fe.tax_id) setErrs((p) => ({ ...p, tax_id: fe.tax_id }));
+      // Otros errores (conector caído, red): el lookup es una ayuda, no bloquea el alta.
+    } finally {
+      if (seq === lookupSeq.current) setLookupBusy(false);
+    }
+  };
 
   const close = () => {
     if (dirty && !busy && !window.confirm('Hay cambios sin guardar. ¿Descartarlos?')) return;
@@ -197,7 +239,25 @@ export function CustomerForm({ open, onClose, customer, onSaved, onReload }: Cus
             {field('legal_name', 'Razón social o nombre', input('legal_name', 'text', 'Ej. Inversiones Qori S.A.C.'), { full: true, req: true })}
             {field('trade_name', 'Nombre comercial', input('trade_name'), { full: true })}
             {field('tax_id_type', 'Tipo de documento', select('tax_id_type', [['', '—'], ...TAX_ID_TYPES.map((t): [string, string] => [t, TAX_LABEL[t]])]))}
-            {field('tax_id', 'Número de documento', input('tax_id', 'text', vals.tax_id_type === 'ruc' ? '11 dígitos' : vals.tax_id_type === 'dni' ? '8 dígitos' : ''))}
+            {field(
+              'tax_id',
+              'Número de documento',
+              <input
+                className="input"
+                id="cf-tax_id"
+                type="text"
+                value={vals.tax_id}
+                placeholder={vals.tax_id_type === 'ruc' ? '11 dígitos' : vals.tax_id_type === 'dni' ? '8 dígitos' : ''}
+                aria-invalid={!!errs.tax_id}
+                aria-describedby={errs.tax_id ? 'cf-tax_id-err' : undefined}
+                onChange={(e) => {
+                  set('tax_id')(e.target.value);
+                  if (lookupNote) setLookupNote(null);
+                }}
+                onBlur={() => void runLookup()}
+              />,
+              { hint: lookupBusy ? 'Consultando el documento…' : (vals.tax_id_type === 'ruc' || vals.tax_id_type === 'dni') && lookupNote ? lookupNote : undefined },
+            )}
             {field('email', 'Correo', input('email', 'email', 'contacto@empresa.pe'))}
             {field('phone', 'Teléfono', input('phone', 'tel'))}
             {field('address', 'Dirección fiscal', input('address'), { full: true })}

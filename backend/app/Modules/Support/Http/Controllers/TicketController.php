@@ -11,6 +11,10 @@ use App\Modules\Support\Models\TicketMessage;
 use App\Modules\Support\Services\SlaService;
 use App\Modules\Support\Services\TicketAssignment;
 use App\Modules\Support\Services\TicketCriticalAlert;
+use App\Modules\Support\Services\TicketLinks;
+use App\Modules\Customers\Contracts\CustomerRecipient;
+use App\Modules\Work\Http\Resources\TaskResource;
+use App\Modules\Work\Services\TaskService;
 use App\Modules\Customers\Models\Contact;
 use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Notifications\Services\UserNotifier;
@@ -40,7 +44,7 @@ final class TicketController
     public function index(Request $request): JsonResponse
     {
         $query = Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name']);
-        foreach (['status', 'priority', 'assignee_id'] as $field) {
+        foreach (['status', 'priority', 'assignee_id', 'type', 'channel', 'department'] as $field) {
             if ($request->query($field) !== null && $request->query($field) !== '') $query->where($field, $request->query($field));
         }
         // Filtros por entidad (uuid): se validan para no reventar la consulta con un id malformado.
@@ -52,7 +56,16 @@ final class TicketController
         if ($request->query('sla') === 'breached') $query->where('sla_breached', true);
         if (filter_var($request->query('open'), FILTER_VALIDATE_BOOLEAN)) $query->whereNotIn('status', ['resolved', 'closed']);
         if (filter_var($request->query('unassigned'), FILTER_VALIDATE_BOOLEAN)) $query->whereNull('assignee_id')->whereNotIn('status', ['resolved', 'closed']);
-        return CursorPagination::respond($query, $request, ['number', 'created_at', 'updated_at'], TicketResource::class, '-created_at');
+        if (is_string($q = $request->query('q')) && trim($q) !== '') {
+            $like = '%'.addcslashes(trim($q), '%_\\').'%';
+            $query->where(fn ($w) => $w->where('number', 'ilike', $like)->orWhere('subject', 'ilike', $like)
+                ->orWhereHas('customer', fn ($c) => $c->where('legal_name', 'ilike', $like)->orWhere('trade_name', 'ilike', $like)));
+        }
+        // Bandeja (P-HLP-01): por defecto primero lo más grave y, a igual prioridad, lo que vence antes.
+        // Se ordena por columnas calculadas en una subconsulta para que el cursor sepa paginar por ellas.
+        $query->fromSub(DB::table('tickets')->selectRaw("tickets.*, case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end as priority_rank, coalesce(resolution_due_at, 'infinity'::timestamptz)::text as due_rank"), 'tickets');
+
+        return CursorPagination::respond($query, $request, ['number', 'created_at', 'updated_at', 'priority_rank', 'due_rank'], TicketResource::class, 'priority_rank,due_rank,-created_at');
     }
 
     /** Conteos para la franja de resumen del listado (org-scopeado por el modelo). */
@@ -85,7 +98,7 @@ final class TicketController
         ]]);
     }
 
-    public function show(string $id): TicketResource { return new TicketResource(Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name', 'messages.authorUser:id,name', 'messages.authorContact:id,name', 'attachments'])->findOrFail($id)); }
+    public function show(string $id): TicketResource { return new TicketResource(Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'messages.authorUser:id,name', 'messages.authorContact:id,name', 'attachments', 'contact:id,name,email', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name'])->findOrFail($id)); }
 
     public function store(Request $request): JsonResponse
     {
@@ -96,9 +109,15 @@ final class TicketController
             'priority' => ['sometimes', Rule::in(self::PRIORITIES)], 'channel' => ['required', Rule::in(self::CHANNELS)], 'subject' => ['required', 'string', 'max:500'],
             'assignee_id' => ['nullable', 'uuid', Rule::exists('users', 'id')->where('organization_id', $org)], 'department' => ['nullable', 'string', 'max:120'], 'category' => ['nullable', 'string', 'max:120'], 'level' => ['sometimes', 'integer', 'between:1,3'],
             'custom' => ['sometimes', 'array'], 'resolution_due_at' => ['nullable', 'date'],
+            // P-HLP-02: descripción (primer mensaje) y servicio afectado del mismo cliente.
+            'description' => ['nullable', 'string', 'max:20000'], 'service_id' => ['nullable', 'uuid'],
         ]);
+        $description = trim((string) ($data['description'] ?? ''));
+        $serviceId = $data['service_id'] ?? null;
+        unset($data['description'], $data['service_id']);
+        $this->assertContactOfCustomer($data['contact_id'] ?? null, $data['customer_id'] ?? null);
         try {
-            $ticket = DB::transaction(function () use ($data, $org): Ticket {
+            $ticket = DB::transaction(function () use ($data, $org, $description, $serviceId): Ticket {
                 DB::table('code_sequences')->insertOrIgnore(['organization_id' => $org, 'entity' => 'ticket', 'prefix' => 'TIC', 'padding' => 6, 'next_value' => 1]);
                 // Enruta al departamento por tipo antes de crear (RN-HLP-013): así no hay un segundo save que suba la versión.
                 if (empty($data['department'])) {
@@ -107,6 +126,8 @@ final class TicketController
                 }
                 $ticket = Ticket::query()->create($data + ['number' => DB::selectOne('select hub_next_code(?, ?) as code', [$org, 'ticket'])->code]);
                 app(SlaService::class)->applyOnCreate($ticket);
+                if ($description !== '') $this->storeDescription($ticket, $description);
+                if ($serviceId !== null) app(TicketLinks::class)->link($ticket, 'service', $serviceId);
                 if ($ticket->priority === 'critical') app(TicketCriticalAlert::class)->markTransition($ticket);
                 $this->audit->record('ticket.created', 'ticket', $ticket->id, null, $ticket->refresh()->attributesToArray());
                 return $ticket;
@@ -123,6 +144,7 @@ final class TicketController
         $ticket = Ticket::query()->whereNull('deleted_at')->findOrFail($id);
         $org = app(CurrentOrganization::class)->id();
         $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'type' => ['sometimes', Rule::in(self::TYPES)], 'status' => ['sometimes', Rule::in(self::STATUSES)], 'priority' => ['sometimes', Rule::in(self::PRIORITIES)], 'subject' => ['sometimes', 'string', 'max:500'], 'assignee_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('users', 'id')->where('organization_id', $org)], 'customer_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('customers', 'id')->where('organization_id', $org)], 'contact_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('contacts', 'id')->where('organization_id', $org)], 'brand_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)], 'department' => ['sometimes', 'nullable', 'string', 'max:120'], 'category' => ['sometimes', 'nullable', 'string', 'max:120'], 'level' => ['sometimes', 'integer', 'between:1,3'], 'custom' => ['sometimes', 'array'], 'resolution_due_at' => ['sometimes', 'nullable', 'date']]);
+        if (array_key_exists('contact_id', $data)) $this->assertContactOfCustomer($data['contact_id'], $data['customer_id'] ?? $ticket->customer_id);
         try {
             $previousAssignee = $ticket->assignee_id;
             $departmentBefore = $ticket->department;
@@ -194,43 +216,106 @@ final class TicketController
         if (($data['is_internal'] ?? false) && $data['channel'] !== 'internal') throw ProblemException::validation(['channel' => ['Las notas internas requieren el canal internal.']]);
         $message = DB::transaction(function () use ($ticket, $data): TicketMessage {
             $message = TicketMessage::query()->create($data + ['ticket_id' => $ticket->id, 'author_type' => 'staff', 'author_user_id' => auth()->id()]);
-            $ticket->first_responded_at ??= now(); $ticket->save();
+            // Una nota interna no es respuesta al cliente: no detiene el SLA de primera respuesta (createTicketInternalNote).
+            if (! $message->is_internal) $ticket->first_responded_at ??= now();
+            $ticket->version = (int) $ticket->version + 1; // actividad del ticket: sube la versión, así otro agente con la ficha abierta recibe 409
+            $ticket->save();
             $this->audit->record('ticket.message.created', 'ticket', $ticket->id, null, ['message_id' => $message->id]);
             return $message;
         });
+        $email = ['status' => 'not_applicable', 'to' => null];
         if (! $message->is_internal && in_array($message->channel, ['email', 'portal'], true)) {
-            try {
-                $contact = $ticket->contact_id ? Contact::query()->where('customer_id', $ticket->customer_id)->find($ticket->contact_id) : null;
-                if (! $contact || ! $contact->email) {
-                    $contact = Contact::query()->where('customer_id', $ticket->customer_id)->where('is_primary', true)->whereNotNull('email')->first();
-                }
-                if (! $contact || ! $contact->email) {
-                    Log::warning('notify destinatario sin email', ['event' => 'ticket.customer_reply', 'ticket_id' => $ticket->id]);
-                } else {
-                    app(NotificationService::class)->send([
-                        'event' => 'ticket.customer_reply',
-                        'template_code' => 'ticket.customer_reply',
-                        'recipient_address' => $contact->email,
-                        'customer_id' => $ticket->customer_id,
-                        'recipient_contact_id' => $ticket->contact_id,
-                        'brand_id' => $ticket->brand_id,
-                        'entity_type' => 'ticket',
-                        'entity_id' => $ticket->id,
-                        'dedupe_key' => 'ticket_message:'.$message->id,
-                        'variables' => ['numero' => $ticket->number, 'cliente' => $contact->name, 'mensaje' => $message->body, 'asunto' => $ticket->subject],
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                // Best-effort: ni el fallo de notificación ni su registro deben tumbar el mensaje (ya guardado).
-                try { Log::warning('notify falló', ['event' => 'ticket.customer_reply', 'error' => $e->getMessage()]); } catch (\Throwable) { /* logging no disponible */ }
-            }
-        }
-        if (! $message->is_internal && in_array($message->channel, ['email', 'portal'], true)) {
+            $email = $this->emailCustomerReply($ticket, $message);
             $this->notifyCustomerReplied($ticket);
         }
         $message->setRelation('authorUser', auth()->user());
-        return (new TicketMessageResource($message))->response()->setStatusCode(201);
+        return (new TicketMessageResource($message))->additional(['meta' => ['email' => $email]])->response()->setStatusCode(201);
     }
+
+    /**
+     * Correo al cliente con la respuesta. Nunca tumba el mensaje ya guardado, pero dice qué pasó para que
+     * el panel no anuncie "enviada" cuando no salió.
+     *
+     * @return array{status: 'queued'|'no_recipient'|'failed', to: ?string}
+     */
+    private function emailCustomerReply(Ticket $ticket, TicketMessage $message): array
+    {
+        try {
+            $to = app(CustomerRecipient::class)->resolve($ticket->customer_id, $ticket->contact_id);
+            if ($to === null) {
+                Log::warning('notify destinatario sin email', ['event' => 'ticket.customer_reply', 'ticket_id' => $ticket->id]);
+
+                return ['status' => 'no_recipient', 'to' => null];
+            }
+            app(NotificationService::class)->send([
+                'event' => 'ticket.customer_reply', 'template_code' => 'ticket.customer_reply', 'recipient_address' => $to['email'],
+                'customer_id' => $ticket->customer_id, 'recipient_contact_id' => $to['contact_id'], 'brand_id' => $ticket->brand_id,
+                'entity_type' => 'ticket', 'entity_id' => $ticket->id, 'dedupe_key' => 'ticket_message:'.$message->id,
+                'variables' => ['numero' => $ticket->number, 'cliente' => $to['name'], 'mensaje' => $message->body, 'asunto' => $ticket->subject],
+            ]);
+
+            return ['status' => 'queued', 'to' => $to['email']];
+        } catch (\Throwable $e) {
+            try { Log::warning('notify falló', ['event' => 'ticket.customer_reply', 'error' => $e->getMessage()]); } catch (\Throwable) { /* logging no disponible */ }
+
+            return ['status' => 'failed', 'to' => null];
+        }
+    }
+
+    /**
+     * Primer mensaje del alta rápida. Con cliente es lo que pidió el cliente (transcrito por el agente);
+     * sin cliente es una nota interna. En ningún caso cuenta como primera respuesta.
+     */
+    private function storeDescription(Ticket $ticket, string $body): void
+    {
+        $fromCustomer = $ticket->customer_id !== null && $ticket->channel !== 'internal' && $ticket->channel !== 'monitoring';
+        $message = TicketMessage::query()->create([
+            'ticket_id' => $ticket->id, 'body' => $body, 'is_internal' => ! $fromCustomer,
+            'author_type' => $fromCustomer ? 'customer' : 'staff', 'author_contact_id' => $fromCustomer ? $ticket->contact_id : null, 'author_user_id' => $fromCustomer ? null : auth()->id(),
+            'channel' => $fromCustomer && in_array($ticket->channel, ['email', 'portal', 'whatsapp', 'phone'], true) ? $ticket->channel : ($fromCustomer ? 'portal' : 'internal'),
+        ]);
+        $this->audit->record('ticket.message.created', 'ticket', $ticket->id, null, ['message_id' => $message->id, 'registered_by' => auth()->id()]);
+    }
+
+    private function assertContactOfCustomer(?string $contactId, ?string $customerId): void
+    {
+        if ($contactId !== null && ! Contact::query()->whereKey($contactId)->where('customer_id', $customerId)->exists()) {
+            throw ProblemException::validation(['contact_id' => ['El contacto no pertenece al cliente del ticket.']]);
+        }
+    }
+
+    public function links(string $id): JsonResponse
+    {
+        return response()->json(['data' => app(TicketLinks::class)->describe($this->find($id))]);
+    }
+
+    public function addLink(Request $request, string $id): JsonResponse
+    {
+        $ticket = $this->find($id);
+        $data = $request->validate(['linkable_type' => ['required', Rule::in(TicketLinks::LINKABLE)], 'linkable_id' => ['required', 'uuid']]);
+        $link = app(TicketLinks::class)->link($ticket, $data['linkable_type'], $data['linkable_id']);
+
+        return response()->json(['data' => $link->only(['id', 'ticket_id', 'linkable_type', 'linkable_id', 'version', 'created_at'])], 201);
+    }
+
+    public function removeLink(string $id, string $linkId): Response
+    {
+        app(TicketLinks::class)->unlink($this->find($id), $linkId);
+
+        return response()->noContent();
+    }
+
+    /** Tarea vinculada al ticket; sin datos hereda asunto, prioridad, cliente, servicio y responsable. */
+    public function createTask(Request $request, string $id): JsonResponse
+    {
+        $rules = app(TaskService::class)->rules();
+        $rules['title'] = ['sometimes', 'string', 'max:500'];
+        $task = app(TicketLinks::class)->createTask($this->find($id), $request->validate($rules));
+
+        return (new TaskResource($task))->response()->setStatusCode(201);
+    }
+
+    private function find(string $id): Ticket { return Ticket::query()->whereNull('deleted_at')->findOrFail($id); }
 
     private function translateDatabaseException(QueryException $exception): void
     {

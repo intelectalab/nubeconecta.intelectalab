@@ -45,6 +45,22 @@ final class UnconfiguredRegistrarConnector implements RegistrarGateway
         return $this->error();
     }
 
+    public function register(string $domain, int $years, array $registrant, array $nameservers, string $idempotencyKey): array
+    {
+        return $this->error();
+    }
+
+    /** Sin registrador configurado no hay traslado. */
+    public function transferIn(string $domain, string $authCode, string $idempotencyKey): array
+    {
+        return ['ok' => false, 'error' => 'Este registrador no admite traslados desde el sistema.'];
+    }
+
+    public function transferStatus(string $domain, string $transferId): array
+    {
+        return ['ok' => false, 'error' => 'Este registrador no admite traslados desde el sistema.'];
+    }
+
     public function renew(string $domain, int $years, string $idempotencyKey): array
     {
         return $this->error();

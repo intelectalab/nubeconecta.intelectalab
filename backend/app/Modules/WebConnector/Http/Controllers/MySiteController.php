@@ -6,6 +6,7 @@ namespace App\Modules\WebConnector\Http\Controllers;
 
 use App\Modules\WebConnector\Http\Resources\MySiteResource;
 use App\Modules\WebConnector\Services\MySiteService;
+use App\Modules\WebConnector\Services\SiteConnection;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Http\JsonResponse;
@@ -21,24 +22,26 @@ final class MySiteController
 {
     public function __construct(private readonly MySiteService $site) {}
 
+    public function templates(): JsonResponse
+    {
+        return response()->json(['data' => $this->site->templates()]);
+    }
+
+    /** Elegir la primera plantilla o cambiarla. No toca lo publicado. */
+    public function chooseTemplate(Request $request): MySiteResource
+    {
+        $data = $request->validate(['site_template_version_id' => ['required', 'uuid'], 'version' => ['sometimes', 'integer']]);
+        $install = $this->site->currentInstall();
+        if ($install !== null) {
+            VersionGuard::check($install, $data['version'] ?? 0);
+        }
+
+        return new MySiteResource($this->compose($this->site->choose($data['site_template_version_id'])));
+    }
+
     public function show(): MySiteResource
     {
         return new MySiteResource($this->resolveOrFail());
-    }
-
-    /** Plantillas publicadas que el inquilino puede elegir para crear su sitio (autoservicio). */
-    public function templates(): JsonResponse
-    {
-        return response()->json(['data' => $this->site->availableTemplates()]);
-    }
-
-    /** Crea el sitio del inquilino a partir de una plantilla elegida (un sitio por organización). */
-    public function create(Request $request): JsonResponse
-    {
-        $data = $request->validate(['site_template_version_id' => ['required', 'uuid']]);
-        $install = $this->site->createFromTemplate($data['site_template_version_id']);
-
-        return (new MySiteResource($this->compose($install)))->response()->setStatusCode(201);
     }
 
     public function saveContent(Request $request): MySiteResource
@@ -55,6 +58,16 @@ final class MySiteController
         $install = $this->site->saveContent($install, $data['content']);
 
         return new MySiteResource($this->compose($install));
+    }
+
+    /** Logotipo o foto. Devuelve el id que se guarda en el campo y la dirección para verla. */
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $install = $this->resolveOrFail()['install'];
+        $data = $request->validate(['file' => ['required', 'file'], 'use' => ['sometimes', 'in:logo,photo']], ['file.uploaded' => 'La imagen pesa demasiado. Use una más liviana.']);
+        $id = $this->site->uploadImage($install, $data['file'], ($data['use'] ?? 'photo') === 'logo');
+
+        return response()->json(['data' => ['id' => $id, 'url' => route('sitio.imagen', ['image' => $id])]], 201);
     }
 
     public function publish(Request $request): MySiteResource
@@ -86,6 +99,6 @@ final class MySiteController
     {
         $version = $this->site->version($install);
 
-        return ['install' => $install, 'version' => $version, 'schema' => $this->site->schema($version)];
+        return ['install' => $install, 'version' => $version, 'schema' => $this->site->schema($version), 'design' => $this->site->design($version), 'latest' => $this->site->latestVersionId($version), 'url' => app(SiteConnection::class)->url($install)];
     }
 }

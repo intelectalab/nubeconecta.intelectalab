@@ -694,7 +694,9 @@ Lista de verificación por candidata (todo **NO VERIFICADO**; candidatas del kit
 - Obligaciones PCI DSS que la pasarela exige al comercio según el tipo de formulario (cuestionario de autoevaluación aplicable).
 - Límites de tasa de la API.
 
-### 21. Facturación electrónica SUNAT vía OSE/PSE (proveedor por elegir)
+### 21. Facturación electrónica SUNAT: Nubefact y SaaS propio
+
+> **Decidido y construido (23-dic-2026).** Conectores `nubefact` (campos `ruc`, `route_url`, `token`) y `own_einvoice` (campos `ruc`, `base_url`, `api_key`, `webhook_secret`), uno activo por RUC (RN-BIL-070 a RN-BIL-073). El contrato del SaaS propio está en `docs/16-contrato-facturador-propio.md`. Las credenciales viven en la bóveda de la cuenta del proveedor (P-PRV, Servicios externos). La tabla siguiente es la ficha original y sirve para evaluar otro proveedor.
 
 | Campo | Detalle |
 | --- | --- |
@@ -909,7 +911,9 @@ No es un conector de proveedor: un job diario lee el certificado publicado en ca
 | Alternativa manual | Ninguna necesaria. |
 | Qué verificar antes de construir | **NO VERIFICADO:** qué integraciones activa cada marca y el plugin de cookies elegido (`docs/11`, D-30 y D-33). |
 
-### 37. WHOIS y RDAP de los registradores para `[hub_whois]`
+### 37. WHOIS propio para `[hub_whois]` y el panel
+
+> **Decidido y construido (23-dic-2026).** El motor propio `DomainLookup` consulta al registro de cada extensión (RDAP según la lista de IANA y, si no hay, WHOIS por el puerto 43); no usa la API de los registradores ni sus credenciales. El servidor necesita salida a internet por 443 y por el puerto TCP 43. Flujo completo hasta la compra: `docs/17-whois-propio-y-compra-de-dominios.md`. La tabla siguiente es la ficha original; donde dice «registrador» para consultar, vale el motor propio.
 
 | Campo | Detalle |
 | --- | --- |

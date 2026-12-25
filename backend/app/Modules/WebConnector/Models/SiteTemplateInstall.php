@@ -40,8 +40,11 @@ class SiteTemplateInstall extends Model
         'brand_id', 'site_template_version_id', 'published_url', 'brand_theme_version_id',
         'status', 'preview_url', 'steps', 'attempts', 'error_message',
         'started_at', 'finished_at', 'published_at', 'idempotency_key',
-        'content', 'published_content', 'content_published_at',
+        'content', 'published_content', 'content_published_at', 'published_version_id', 'wp_site_id',
     ];
+
+    /** Va a la vista en la página, pero no hace falta en las respuestas del panel ni en la auditoría. */
+    protected $hidden = ['embed_key'];
 
     protected $attributes = ['version' => 1, 'status' => 'queued', 'attempts' => 0, 'steps' => '[]'];
 

@@ -211,7 +211,7 @@ export interface TenantTicketInput {
 
 /* --- Dominios propios del inquilino (W6, RN-TEN-014) --- */
 
-export type TenantDomainKind = 'platform_subdomain' | 'custom_portal' | 'custom_panel';
+export type TenantDomainKind = 'platform_subdomain' | 'custom_portal' | 'custom_panel' | 'custom_site';
 export type TenantDomainStatus = 'pending_dns' | 'verifying' | 'active' | 'failed' | 'removed';
 export type TenantDomainSslStatus = 'pending' | 'issued' | 'failed';
 
@@ -239,7 +239,7 @@ export interface TenantDomain {
 
 export interface TenantDomainInput {
   hostname: string;
-  kind: 'custom_portal' | 'custom_panel';
+  kind: 'custom_portal' | 'custom_panel' | 'custom_site';
 }
 
 export function createTenancyApi(http: HttpClient) {

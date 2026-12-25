@@ -2485,3 +2485,91 @@ Criterios de aceptación:
 - Página con estilos agresivos que no altera los bloques ni es alterada por ellos
 - Prueba desde un origen no permitido y con un token read en el navegador: ambos 403
 - Lighthouse sin bloqueo de renderizado ni errores nuevos de accesibilidad",510,bloque-D WebConnector,Medium
+534,Story,Registrar un dominio nuevo en el registrador,"Como soporte, quiero que un dominio pagado se registre solo en el registrador de su extensión, para entregarlo sin trabajo manual.
+
+Criterios de aceptación:
+- RegistrarGateway gana la capacidad register; Namecheap y NameSilo la declaran solo si la cuenta tiene escritura habilitada
+- Se registra solo con la factura pagada y tras comprobar que sigue libre
+- Corte después de comprar y reintento: una sola compra
+- Sin capacidad register o con rechazo: tarea para soporte con los datos y aviso, nunca error al cliente
+- En desarrollo y pruebas solo conectores simulados",48,bloque-C Domains,High
+535,Story,Datos del titular al comprar un dominio,"Como comprador, quiero indicar a nombre de quién queda el dominio, para ser su titular.
+
+Criterios de aceptación:
+- Se piden solo los datos que exige la extensión según tld_rules
+- El titular por defecto es el cliente (domains.holder = customer)
+- Los datos se guardan en domain_contacts y no salen en el WHOIS público del sistema
+- Faltan datos obligatorios: 422 antes de pagar",345,bloque-D Orders,High
+536,Story,Comprobante de la compra en línea solo con pago confirmado,"Como finanzas, quiero que la compra en la web emita su comprobante al confirmarse el pago, para no enviar a SUNAT ventas que nadie pagó.
+
+Criterios de aceptación:
+- Compra sin pagar: borrador sin número y nada enviado a SUNAT
+- Pago aprobado: comprobante emitido y pagado una sola vez
+- Sin serie activa no se inicia el cobro
+- Borrador vencido: se consulta a la pasarela antes de descartarlo y se libera el cupón
+- Cobro que no pudo emitirse: aviso a Finanzas y reintento automático",55,bloque-E Billing,Highest
+537,Story,Contratar desde el área del cliente,"Como cliente, quiero contratar planes y dominios desde mi área, para no volver a escribir mis datos.
+
+Criterios de aceptación:
+- Precio, IGV, moneda y cliente los pone el servidor
+- Compra apagada en ajustes: la pantalla lo explica y el servidor la rechaza
+- Usa el mismo cobro que la web y no crea un cliente duplicado",345,bloque-D Orders,High
+538,Story,Cambio de plan desde el área del cliente,"Como cliente, quiero subir o bajar de plan, para pagar solo lo que uso.
+
+Criterios de aceptación:
+- Subir: paga la diferencia de los días que quedan y se aplica con el pago confirmado
+- Bajar: se aplica al vencer, sin cobro ni devolución
+- El importe cambió desde que lo vio: 409 y vuelve a mostrarlo
+- Sin conector o con error: tarea para soporte y el cliente ve que está en proceso",33,bloque-B Services,High
+539,Story,Renovación por adelantado,"Como cliente, quiero renovar antes del vencimiento, para no preocuparme después.
+
+Criterios de aceptación:
+- El vencimiento avanza solo con el pago confirmado
+- El periodo pagado no se vuelve a facturar
+- Pasado el límite de meses por delante no se ofrece",33,bloque-B Services,Medium
+540,Story,Cancelación pedida por el cliente,"Como cliente, quiero pedir la cancelación de un servicio, para no recibir otro cobro.
+
+Criterios de aceptación:
+- Elige al vencer o cuanto antes y escribe el motivo
+- La confirma o rechaza un administrador; soporte recibe 403
+- Confirmada al vencer: no se factura otro periodo y puede conservarlo hasta esa fecha",33,bloque-B Services,High
+541,Story,Traslado de un dominio desde otra empresa,"Como cliente, quiero traer mi dominio, para tener todo en un solo lugar.
+
+Criterios de aceptación:
+- Dominio bloqueado, libre o sin respuesta del registro: no se cobra
+- El código de autorización se guarda cifrado y se borra al terminar
+- Corte después de pedirlo: no se pide dos veces
+- Código inválido: el cliente envía otro sin pagar de nuevo
+- Registrador sin la capacidad: tarea para soporte",48,bloque-C Domains,Medium
+542,Story,Comprar desde una web a medida,"Como proveedor con web propia, quiero que mis botones de compra cobren en línea, para vender sin rehacer mi web.
+
+Criterios de aceptación:
+- Apagada por defecto; apagada, los enlaces de la web funcionan como siempre
+- Solo se venden productos marcados como vendibles en línea y con precio del servidor
+- Exige aceptar las condiciones y un origen permitido
+- Máximo de compras iniciadas por visitante y hora
+- Al volver del pago la web muestra el resultado",510,bloque-D WebConnector,High
+543,Story,Página web de la empresa con plantillas,"Como empresa que usa NubeConecta, quiero elegir un diseño y escribir mis textos, para tener mi web sin programar.
+
+Criterios de aceptación:
+- Elige entre las plantillas publicadas y puede cambiar sin perder sus textos
+- Ve cómo queda cada página en computadora y en celular antes de publicar
+- El público no ve cambios hasta que se publica
+- Una página sin contenido no aparece en el menú
+- Puede usar su propio dominio
+- Puede subir su logotipo y sus fotos",510,bloque-D WebConnector,High
+544,Story,Vender desde la página web de la empresa,"Como empresa que usa NubeConecta, quiero que mi web cobre en línea, para vender planes y dominios a toda hora.
+
+Criterios de aceptación:
+- Solo aparecen planes activos y vendibles en línea, con precio final con IGV
+- El pago llega a la cuenta de Mercado Pago de la empresa
+- Sin cuenta de pago o sin condiciones publicadas no se cobra
+- El mensaje de contacto llega como prospecto
+- La web incluye el Libro de Reclamaciones",510,bloque-D WebConnector,High
+545,Story,Pantalla de ventas en línea,"Como administrador, quiero ver qué me falta para cobrar y qué pueden comprar mis clientes, para activar la venta con seguridad.
+
+Criterios de aceptación:
+- Muestra cada requisito como listo o pendiente, con enlace para resolverlo
+- Cada tipo de compra tiene su interruptor
+- Activar la compra de dominios pide confirmación
+- Sin permiso los interruptores no se pueden usar",510,bloque-D WebConnector,High

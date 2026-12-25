@@ -18,7 +18,7 @@ class TenantDomain extends Model
 {
     use BelongsToOrganization, HasUuids, TracksVersionAndActor;
 
-    public const KINDS = ['platform_subdomain', 'custom_portal', 'custom_panel'];
+    public const KINDS = ['platform_subdomain', 'custom_portal', 'custom_panel', 'custom_site'];
     public const STATUSES = ['pending_dns', 'verifying', 'active', 'failed', 'removed'];
     public const SSL_STATUSES = ['pending', 'issued', 'failed'];
 

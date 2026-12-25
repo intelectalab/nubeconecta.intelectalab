@@ -42,8 +42,10 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
  * host del inquilino a su sitio publicado llega en una fase posterior (requiere wildcard).
  */
 Route::controller(SiteRenderController::class)->prefix('sitio')->name('sitio.')->group(function () {
-    Route::get('preview/{install}', 'preview')->whereUuid('install')->middleware('signed')->name('preview');
-    Route::get('ver/{install}', 'show')->whereUuid('install')->name('publico');
+    // `p` y `ciclo` eligen la página dentro de la misma vista previa: no forman parte de la firma.
+    Route::get('preview/{install}', 'preview')->whereUuid('install')->middleware('signed:p,ciclo')->name('preview');
+    Route::get('imagen/{image}', 'image')->whereUuid('image')->name('imagen');
+    Route::get('ver/{install}/{page?}', 'show')->whereUuid('install')->where('page', '[a-z0-9/_.-]*')->name('publico');
 });
 
 /*

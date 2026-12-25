@@ -6,6 +6,7 @@ namespace App\Modules\Services\Listeners;
 
 use App\Modules\Billing\Events\InvoicePaid;
 use App\Modules\Services\Models\Service;
+use App\Modules\Services\Models\Subscription;
 use App\Shared\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 
@@ -22,11 +23,16 @@ final class AdvanceCommercialDueDate
     public function handle(InvoicePaid $event): void
     {
         $lines = DB::table('invoice_items')->where('invoice_id', $event->invoiceId)->where('kind', 'service')
-            ->whereNotNull('subscription_id')->whereNotNull('service_id')->whereNotNull('period_end')->get(['service_id', 'period_end']);
+            ->whereNotNull('subscription_id')->whereNotNull('service_id')->whereNotNull('period_end')->get(['service_id', 'subscription_id', 'period_start', 'period_end']);
         foreach ($lines as $line) {
             $paidUntil = now()->parse((string) $line->period_end)->addDay()->toDateString();
             DB::transaction(function () use ($line, $paidUntil, $event): void {
                 $service = Service::query()->lockForUpdate()->find($line->service_id);
+                // Renovación adelantada (RN-SRV-035): ese periodo ya no se vuelve a facturar. En la normal la fecha ya avanzó al facturarla.
+                $sub = Subscription::query()->lockForUpdate()->find($line->subscription_id);
+                if ($sub !== null && $line->period_start !== null && $sub->next_invoice_date->toDateString() === (string) $line->period_start) {
+                    $sub->forceFill(['next_invoice_date' => $paidUntil])->save();
+                }
                 if ($service === null || ($service->commercial_due_date !== null && $service->commercial_due_date->toDateString() >= $paidUntil)) {
                     return;
                 }

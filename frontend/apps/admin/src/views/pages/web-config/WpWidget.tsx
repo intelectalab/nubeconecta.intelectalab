@@ -26,9 +26,10 @@ const BLOCKS: Record<string, BlockDef> = {
   comparador: { label: 'Comparador de planes', opts: [{ attr: 'tipo', label: 'Tipo', type: 'text', ph: 'hosting' }, { attr: 'ciclo', label: 'Ciclo', type: { sel: CYCLES } }] },
   dominios: { label: 'Precios de dominios', opts: [{ attr: 'tlds', label: 'Extensiones', type: 'text', ph: '.pe,.com' }] },
   'buscar-dominio': { label: 'Buscador de dominio', opts: [{ attr: 'tlds', label: 'Extensiones', type: 'text', ph: '.pe,.com' }] },
+  whois: { label: 'WHOIS: buscar y adquirir dominio', opts: [{ attr: 'tlds', label: 'Extensiones', type: 'text', ph: 'pe,com.pe,com' }, { attr: 'comprar', label: 'Página propia de compra o contacto (opcional)', type: 'text', ph: 'https://suweb.pe/contacto' }, { attr: 'titulo', label: 'Título', type: 'text', ph: 'Busca tu dominio' }] },
   formulario: { label: 'Formulario', opts: [{ attr: 'codigo', label: 'Código del formulario', type: 'text', ph: 'contacto' }] },
   'documento-legal': { label: 'Documento legal', opts: [{ attr: 'slug', label: 'Slug o tipo del documento', type: 'text', ph: 'terminos' }] },
-  'boton-contratar': { label: 'Botón contratar', opts: [{ attr: 'plan', label: 'ID del plan', type: 'text' }, { attr: 'texto', label: 'Texto del botón', type: 'text', ph: 'Contratar' }] },
+  'boton-contratar': { label: 'Botón contratar', opts: [{ attr: 'plan', label: 'Código del plan', type: 'text' }, { attr: 'texto', label: 'Texto del botón', type: 'text', ph: 'Contratar' }] },
   servidores: { label: 'Servidores', opts: [
     { attr: 'tipo', label: 'Tipo', type: 'text' }, { attr: 'ids', label: 'IDs (opcional)', type: 'text', ph: 'id1,id2' },
     { attr: 'ciclo', label: 'Ciclo', type: { sel: CYCLES } }, { attr: 'columnas', label: 'Columnas (1-4)', type: 'num' },
@@ -57,6 +58,7 @@ export default function WpWidget() {
   const [busy, setBusy] = useState(false);
   const [plain, setPlain] = useState<{ siteId: string; key: string } | null>(null);
   const [manual, setManual] = useState('');
+  const [terms, setTerms] = useState('');
 
   const sites = useLoad(() => (canView && LIVE ? hub.webConnector.sites.list({ size: 100, sort: 'name' }) : Promise.resolve(emptyPage<WpSite>())), [canView]);
   const embedSites = (sites.data?.data ?? []).filter((s) => s.kind === 'embed');
@@ -91,7 +93,7 @@ export default function WpWidget() {
     })
     .join('');
   const snippet =
-    `<script src="${attrEsc(origin)}/embed/v1/hub-embed.js" data-hub-key="${attrEsc(key || 'TU_TOKEN')}" data-idioma="${lang}" data-moneda="${cur}" defer></script>\n` +
+    `<script src="${attrEsc(origin)}/embed/v1/hub-embed.js" data-hub-key="${attrEsc(key || 'TU_TOKEN')}" data-idioma="${lang}" data-moneda="${cur}"${terms.trim() ? ` data-condiciones="${attrEsc(terms.trim())}"` : ''} defer></script>\n` +
     `<div data-hub-block="${block}"${divAttrs}></div>`;
 
   if (!canView) return <div className="card-b"><Note kind="warn" icon="info">No tienes permiso para ver los sitios conectados.</Note></div>;
@@ -126,6 +128,11 @@ export default function WpWidget() {
                 <option value="PEN">PEN (soles)</option>
                 <option value="USD">USD (dólares)</option>
               </select>
+            </label>
+            <label className="field full" htmlFor="wwTerms">
+              Página de condiciones de su web
+              <input id="wwTerms" className="input" type="url" placeholder="https://suweb.pe/terminos-y-condiciones" value={terms} onChange={(e) => setTerms(e.target.value)} />
+              <small className="sub">Necesaria para vender en línea. Sin ella, los planes se muestran sin botón de compra. También debe activar «Permite contratar y pagar desde una web a medida» en Ajustes.</small>
             </label>
           </div>
 
@@ -183,6 +190,7 @@ export default function WpWidget() {
           </div>
           <pre className="mono" style={{ margin: 0, padding: 12, overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12.5 }} aria-label="Fragmento del widget">{snippet}</pre>
           {!key ? <Note kind="warn" icon="info">Falta la clave: el fragmento usa <code>TU_TOKEN</code> como marcador. Crea una clave arriba y se sustituirá sola.</Note> : null}
+          <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>¿Ya tiene sus propios botones? Agregue <code>data-hub-comprar="CÓDIGO-DEL-PLAN"</code> a cada enlace: abrirá la compra sin salir de su web. Si la compra está apagada, el enlace funciona como siempre.</p>
           <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>El <code>&lt;script&gt;</code> va una sola vez por página; puedes repetir los bloques <code>&lt;div data-hub-block&gt;</code> donde los necesites. La web debe estar en los orígenes permitidos del sitio.</p>
         </div>
       </div>

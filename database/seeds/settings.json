@@ -543,6 +543,25 @@
       "notes": "Debe ser menor o igual al vencimiento de la sesión que fije la pasarela elegida."
     },
     {
+      "key": "billing.card_gateway.unpaid_draft_hours",
+      "group": "Facturación",
+      "description": "Horas que se guarda una compra en línea sin pagar antes de descartar su borrador. Nunca menos de 24.",
+      "type": "integer",
+      "default": 72,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin",
+        "finance"
+      ],
+      "edit_permission": "settings.dunning.update",
+      "origin": "§25",
+      "unit": "hours",
+      "notes": "Antes de descartarla se pregunta a la pasarela si alguien pagó."
+    },
+    {
       "key": "billing.late_fee.enabled",
       "group": "Facturación",
       "description": "Recargo por mora activo.",
@@ -853,7 +872,7 @@
     {
       "key": "billing.einvoice.provider",
       "group": "Facturación",
-      "description": "Proveedor de facturación electrónica (OSE/PSE) activo.",
+      "description": "Proveedor de facturación electrónica principal cuando un mismo RUC tiene más de uno activo: `nubefact` u `own_einvoice` (SaaS propio). Con uno solo activo no hace falta.",
       "type": "string",
       "default": null,
       "requires_definition": true,
@@ -865,6 +884,78 @@
       ],
       "edit_permission": "settings.setting.update",
       "origin": "§14, §21"
+    },
+    {
+      "key": "billing.einvoice.invoice_deadline_days",
+      "group": "Facturación",
+      "description": "Días calendario desde la emisión para enviar una factura o su nota; pasado el plazo no se envía y se avisa a Finanzas.",
+      "type": "integer",
+      "default": 3,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§21",
+      "unit": "days",
+      "notes": "Plazo publicado por fuentes especializadas; el contador debe confirmarlo con la norma vigente."
+    },
+    {
+      "key": "billing.einvoice.receipt_deadline_days",
+      "group": "Facturación",
+      "description": "Días calendario desde la emisión para enviar una boleta o su nota; pasado el plazo no se envía y se avisa a Finanzas.",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§21",
+      "unit": "days",
+      "notes": "Plazo publicado por fuentes especializadas; el contador debe confirmarlo con la norma vigente."
+    },
+    {
+      "key": "billing.einvoice.void_deadline_days",
+      "group": "Facturación",
+      "description": "Días calendario desde la emisión para pedir la baja; después se corrige con nota de crédito.",
+      "type": "integer",
+      "default": 7,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§21",
+      "unit": "days",
+      "notes": "Plazo publicado por fuentes especializadas; el contador debe confirmarlo con la norma vigente."
+    },
+    {
+      "key": "billing.dunning.auto_suspend",
+      "group": "Cobranza",
+      "description": "Ejecutar la etapa «Suspender servicio» de la secuencia: suspende el servicio y la cuenta de hosting al cumplirse el plazo. Apagado, la secuencia solo avisa.",
+      "type": "boolean",
+      "default": false,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin",
+        "finance"
+      ],
+      "edit_permission": "settings.dunning.update",
+      "origin": "§7, §23",
+      "notes": "Respeta compromisos de pago vigentes (RN-BIL-038) y exenciones (RN-BIL-040)."
     },
     {
       "key": "billing.dunning.default_sequence",
@@ -2200,6 +2291,138 @@
       "notes": "Construida, apagada. El nivel cliente se guarda en customer_action_flags."
     },
     {
+      "key": "portal.actions.purchase.enabled",
+      "group": "Panel del cliente",
+      "description": "El cliente puede contratar planes y dominios desde su área. Requiere la compra en línea activa y Mercado Pago configurado.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
+    },
+    {
+      "key": "portal.actions.renewal.enabled",
+      "group": "Panel del cliente",
+      "description": "El cliente puede renovar y pagar por adelantado.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
+    },
+    {
+      "key": "portal.actions.renewal.max_months_ahead",
+      "group": "Panel del cliente",
+      "description": "Hasta cuántos meses por delante puede tener pagado un servicio para permitir otra renovación adelantada.",
+      "type": "integer",
+      "default": 12,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31",
+      "unit": "months"
+    },
+    {
+      "key": "portal.actions.plan_change.enabled",
+      "group": "Panel del cliente",
+      "description": "El cliente puede cambiar de plan. Subir se paga y se aplica al momento; bajar se aplica al vencer.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
+    },
+    {
+      "key": "portal.actions.cancellation.enabled",
+      "group": "Panel del cliente",
+      "description": "El cliente puede pedir la cancelación de un servicio. Siempre la confirma una persona.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
+    },
+    {
+      "key": "portal.actions.domain_transfer.enabled",
+      "group": "Panel del cliente",
+      "description": "El cliente puede traer un dominio que tiene en otra empresa y pagarlo en línea.",
+      "type": "boolean",
+      "default": false,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31",
+      "notes": "Antes de activarlo, cargue el precio de traslado de cada extensión."
+    },
+    {
+      "key": "services.plan_change.quote_hours",
+      "group": "Servicios",
+      "description": "Horas que se respeta el importe calculado de un cambio de plan sin pagar.",
+      "type": "integer",
+      "default": 24,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31",
+      "unit": "hours"
+    },
+    {
+      "key": "domains.transfer_in.alert_days",
+      "group": "Dominios",
+      "description": "Días en trámite tras los que un traslado de dominio se avisa a Soporte.",
+      "type": "integer",
+      "default": 10,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31",
+      "unit": "days"
+    },
+    {
       "key": "sales.lead.followup_alert_days",
       "group": "Ventas",
       "description": "Días sin seguimiento tras los cuales un prospecto abierto genera alerta.",
@@ -2997,6 +3220,22 @@
       "origin": "§25"
     },
     {
+      "key": "orders.online.domain_purchase_enabled",
+      "group": "Compra en línea",
+      "description": "Permite comprar y pagar dominios en la web. Apagada, «Adquirir dominio» solo puede llevar a una consulta. Requiere también la compra en línea activa y Mercado Pago configurado.",
+      "type": "boolean",
+      "default": false,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25"
+    },
+    {
       "key": "orders.online.new_customer_max_open_checkouts",
       "group": "Compra en línea",
       "description": "Compras en línea en curso o pagadas que puede tener un cliente nuevo dentro de la ventana; la siguiente pasa a revisión manual.",
@@ -3522,6 +3761,38 @@
         "admin"
       ],
       "edit_permission": "settings.setting.update"
+    },
+    {
+      "key": "web_connector.embed.checkout_enabled",
+      "group": "Conector web (WordPress)",
+      "description": "Permite contratar y pagar desde una web a medida con el widget. Requiere la compra en línea activa y Mercado Pago configurado. Solo se venden los productos marcados como vendibles en línea.",
+      "type": "boolean",
+      "default": false,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
+    },
+    {
+      "key": "web_connector.embed.checkouts_per_hour",
+      "group": "Conector web (WordPress)",
+      "description": "Máximo de compras que un visitante puede iniciar por hora desde el widget.",
+      "type": "integer",
+      "default": 10,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§31"
     },
     {
       "key": "web_connector.stale_max_hours",
@@ -4750,6 +5021,81 @@
       ],
       "edit_permission": "settings.setting.update",
       "origin": "§28 (D-37)"
+    },
+    {
+      "key": "dashboard.workspace.defaults",
+      "group": "Sistema",
+      "description": "Herramientas que cada rol ve primero en «Mi trabajo» del panel, por código de rol y en orden. No da ni quita permisos: solo cambia qué se muestra primero. Cada persona puede fijar las suyas.",
+      "type": "json",
+      "default": {
+        "admin": [
+          "kpi",
+          "clientes",
+          "cobranza",
+          "tickets",
+          "reportes",
+          "tareas"
+        ],
+        "superadmin": [
+          "kpi",
+          "clientes",
+          "cobranza",
+          "tickets",
+          "reportes",
+          "tareas"
+        ],
+        "sales": [
+          "crm",
+          "solicitudes",
+          "clientes",
+          "cotizaciones",
+          "pedidos",
+          "catalogo"
+        ],
+        "finance": [
+          "cobranza",
+          "conciliacion",
+          "facturas",
+          "clientes",
+          "reportes",
+          "tickets"
+        ],
+        "support": [
+          "tickets",
+          "clientes",
+          "servicios",
+          "dominios",
+          "correo",
+          "alertas"
+        ],
+        "documentation": [
+          "contratos",
+          "reclamos",
+          "privacidad",
+          "clientes",
+          "tareas",
+          "ayuda"
+        ],
+        "external_accountant": [
+          "facturas",
+          "conciliacion",
+          "cobranza"
+        ],
+        "temp_technician": [
+          "tareas",
+          "tickets"
+        ]
+      },
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§27",
+      "notes": "Los códigos son los de las pantallas del panel."
     }
   ]
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Support\Http\Controllers;
 
+use App\Modules\Files\Models\File;
+use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Support\Http\Resources\ComplaintResource;
 use App\Modules\Support\Http\Resources\ComplaintResponseResource;
 use App\Modules\Support\Models\Complaint;
@@ -19,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 final class ComplaintController
@@ -107,7 +110,7 @@ final class ComplaintController
     {
         $complaint = Complaint::query()->findOrFail($id);
         if (in_array($complaint->status, ['answered', 'closed'], true)) throw ProblemException::validation(['status' => ['El reclamo ya tiene respuesta oficial.']]);
-        $data = $request->validate(['body' => ['required', 'string', 'min:1'], 'body_html' => ['required', 'string', 'min:1'], 'previewed_at' => ['required', 'date', 'before_or_equal:now'], 'template_id' => ['nullable', 'uuid', Rule::exists('notification_templates', 'id')], 'file_id' => ['nullable', 'uuid', Rule::exists('files', 'id')], 'is_final' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['body' => ['required', 'string', 'min:1'], 'body_html' => ['required', 'string', 'min:1'], 'previewed_at' => ['required', 'date', 'before_or_equal:now'], 'template_id' => ['nullable', 'uuid', Rule::exists('notification_templates', 'id')], 'file_id' => ['nullable', 'uuid', Rule::exists('files', 'id')->where('organization_id', $complaint->organization_id)], 'is_final' => ['sometimes', 'boolean']]);
         if (preg_match('/<\s*(script|iframe|object|embed|style)|javascript:|\son[a-z]+\s*=/i', $data['body_html'])) throw ProblemException::validation(['body_html' => ['El HTML contiene contenido no permitido.']]);
         $response = DB::transaction(function () use ($complaint, $data): ComplaintResponse {
             $html = $data['body_html'];
@@ -115,8 +118,35 @@ final class ComplaintController
             $before = $complaint->attributesToArray();
             $complaint->status = 'answered'; $complaint->answered_at = $response->sent_at; $complaint->save();
             $this->audit->record('complaint.responded', 'complaint', $complaint->id, $before, $complaint->refresh()->attributesToArray(), ['response_id' => $response->id]);
+            // Dentro de la transacción: si el correo no se puede encolar, el reclamo NO queda respondido (RN-LRC).
+            $this->emailResponse($complaint, $response, $html);
             return $response;
         });
         return (new ComplaintResponseResource($response))->response()->setStatusCode(201);
+    }
+
+    /** Correo con la respuesta oficial al consumidor y, si la hay, la evidencia adjunta. */
+    private function emailResponse(Complaint $complaint, ComplaintResponse $response, string $html): void
+    {
+        $attachments = [];
+        if ($response->file_id !== null) {
+            $file = File::query()->findOrFail($response->file_id);
+            $content = $file->scan_status === 'infected' ? null : Storage::disk($file->disk)->get($file->path);
+            if ($content === null) {
+                throw ProblemException::validation(['file_id' => ['El archivo adjunto no está disponible o no pasó el antivirus.']]);
+            }
+            $attachments[] = ['name' => $file->original_name, 'mime' => $file->mime_type, 'content' => $content];
+        }
+        app(NotificationService::class)->send([
+            'event' => 'complaint.response', 'template_code' => 'complaint.response', 'recipient_address' => $complaint->consumer_email,
+            'customer_id' => $complaint->customer_id, 'brand_id' => $complaint->brand_id, 'entity_type' => 'complaint', 'entity_id' => $complaint->id,
+            'dedupe_key' => 'complaint_response:'.$response->id,
+            'variables' => [
+                'nombre' => $complaint->consumer_name, 'codigo' => $complaint->code, 'tipo' => $complaint->complaint_type === 'claim' ? 'reclamo' : 'queja',
+                'fecha' => $complaint->received_at?->format('d/m/Y') ?? '', 'marca' => (string) DB::table('brands')->where('id', $complaint->brand_id)->value('name'),
+            ],
+            'html_variables' => ['respuesta_html' => $html],
+            'attachments' => $attachments,
+        ]);
     }
 }

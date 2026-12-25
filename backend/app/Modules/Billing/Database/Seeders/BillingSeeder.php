@@ -25,21 +25,37 @@ final class BillingSeeder extends Seeder
         'card_gateway' => 'Tarjeta de crédito o débito',
     ];
 
+    /** Medios de una empresa inquilina: los que puede usar sin más configuración que su cuenta bancaria o su pasarela. */
+    public const TENANT = ['bank_transfer', 'card_gateway'];
+
     public function run(): void
     {
+        $this->seed(array_keys(self::NAMES));
+    }
+
+    /**
+     * Crea los medios que falten en la organización actual; no toca los que ya existen.
+     *
+     * @param  list<string>  $codes
+     */
+    public function seed(array $codes): int
+    {
+        $created = 0;
         $org = app(CurrentOrganization::class)->id();
         $defaults = (array) (app(SettingsReader::class)->get('billing.payment_methods.defaults', []) ?? []);
         foreach ($defaults as $row) {
             $code = (string) ($row['code'] ?? '');
-            if (! isset(self::NAMES[$code])) {
+            if (! isset(self::NAMES[$code]) || ! in_array($code, $codes, true)) {
                 continue;
             }
-            DB::table('payment_methods')->insertOrIgnore([
+            $created += DB::table('payment_methods')->insertOrIgnore([
                 'id' => (string) Str::uuid(), 'organization_id' => $org, 'code' => $code, 'name' => self::NAMES[$code], 'kind' => $code,
                 'connector' => null, 'fee_percent' => (string) ($row['fee_percent'] ?? 0), 'fee_fixed_minor' => 0,
                 'pass_to_customer' => (bool) ($row['pass_to_customer'] ?? false), 'requires_proof' => $code !== 'card_gateway',
                 'available_in_portal' => true, 'is_active' => $code !== 'card_gateway', 'instructions' => '{}',
             ]);
         }
+
+        return $created;
     }
 }

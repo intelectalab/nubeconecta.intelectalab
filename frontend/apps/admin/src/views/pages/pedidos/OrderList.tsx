@@ -5,6 +5,7 @@
  * Tras aprobar, la ficha enlaza a los servicios (M-SRV) y al comprobante (M-BIL)
  * generados por OrderApproved. TODO(cobranza): pago del pedido.
  */
+import { useCreateIntent } from '../../../app/useCreateIntent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, ORDER_STATUS_LABELS, SERVICE_STATUS_LABELS, type Order, type OrderFilters, type OrderStatus } from '@hub/api';
 import { useApp } from '../../../app/context';
@@ -19,6 +20,7 @@ import { displayName, errorText, fDateTime, isUuid, moneyMinor, useCan, useLoad 
 import { SERVICE_CHIP, servicesApi } from '../servicios/shared';
 import { INVOICE_CHIP, invoiceNumber, invoicesApi } from '../facturas/shared';
 import { OrderForm } from './OrderForm';
+import { DomainRegistrations } from './DomainRegistrations';
 import { ORDER_CHIP, ordersApi } from './shared';
 
 const PER = 25;
@@ -34,6 +36,7 @@ export default function OrderList({ param }: { param?: string | null }) {
   const [sort, setSort] = useViewState('ped.api.sort', '-created_at');
   const [cursor, setCursor] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  useCreateIntent('orders.order.create', () => setCreating(true));
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
   // #pedidos/<uuid> abre la ficha; un token f~ aplica el filtro de un tile.
   useEffect(() => {
@@ -322,6 +325,7 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
             </p>
           ) : null}
           {o.status !== 'draft' && o.status !== 'cancelled' ? <OrderOutputs orderId={o.id} /> : null}
+          {o.status !== 'draft' && lines.some((l) => ['register_domain', 'transfer_domain'].includes(String(l.config?.kind))) ? <DomainRegistrations orderId={o.id} onChanged={onChanged} /> : null}
           {cancelling ? (
             <label className="field full" htmlFor="os-reason" style={{ marginTop: 12 }}>
               Motivo de la anulación *

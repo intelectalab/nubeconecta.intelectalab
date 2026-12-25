@@ -126,6 +126,7 @@ final class BrandPalette
             return 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
         }
 
-        return '"'.str_replace('"', '', $f).'",system-ui,sans-serif';
+        // Se imprime tal cual dentro de <style>: solo letras, números, espacios y guiones.
+        return '"'.preg_replace('/[^\p{L}\p{N} _-]/u', '', $f).'",system-ui,sans-serif';
     }
 }

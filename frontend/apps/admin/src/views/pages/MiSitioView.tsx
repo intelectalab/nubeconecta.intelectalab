@@ -1,29 +1,27 @@
 /**
- * Vista «mi-sitio» (#mi-sitio) — Fase 2 del sitio comercial del inquilino. El propio
- * revendedor ve y edita el contenido de su sitio (el que se le instaló en el alta),
- * con vista previa en vivo, y lo publica. El backend resuelve la instalación por la
- * organización de la sesión (sin fuga entre inquilinos); si la organización no tiene un
- * sitio instalado, la API responde 404 y la vista lo explica.
- *
- * Las imágenes de secciones y el logo como imagen llegan cuando haya almacenamiento (S3);
- * por ahora se editan textos y listas, y el logo se muestra como el nombre de la marca.
+ * «Mi sitio» (#mi-sitio): la empresa elige una plantilla, escribe sus textos, ve cómo queda en computadora y en
+ * celular, y publica. El público sigue viendo lo publicado hasta que vuelva a publicar. Los precios salen del catálogo.
+ * Las imágenes se suben al elegirlas y se muestran al guardar el borrador.
  */
 import { useState } from 'react';
 import {
   type MySite,
   type MySiteContent,
   type MySiteField,
-  type MySiteTemplateOption,
+  type MySitePair,
+  type MySiteTemplate,
+  type MySiteValue,
   type SiteCodeBlock,
   type SiteCodeBlockInput,
   type SiteCodeBlockKind,
   type SiteCodeBlockPlacement,
-  type SiteTemplateSegment,
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
-import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Chip, EmptyState, Note, PageHead, Skeleton, Switch } from '../../components/ui';
 import { errorText, fDate, useLoad } from './clientes/shared';
+import { useCan } from './configuracion/shared';
 import { hub } from '../../auth/client';
 
 const KIND_LABELS: Record<SiteCodeBlockKind, string> = { javascript: 'JavaScript', css: 'CSS (estilos)' };
@@ -42,86 +40,17 @@ export default function MiSitioView(_props: ViewProps) {
     <>
       <PageHead
         title="Mi sitio"
-        sub="Edita el contenido de tu página comercial y publícala. Para los colores y el logo, usa Apariencia."
-        actions={<a className="btn sm" href="#apariencia">Apariencia</a>}
+        sub="Elija un diseño, escriba sus textos y publique. Los planes y precios salen de su catálogo."
+        actions={<><a className="btn sm" href="#ventas-en-linea">Ventas en línea</a><a className="btn sm" href="#apariencia">Colores</a></>}
       />
       {res.error
         ? noSite
-          ? <SiteCreator onCreated={res.reload} />
+          ? <TemplatePicker title="Elija cómo se verá su página" onChosen={res.reload} />
           : <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></div>
         : res.loading || !res.data
           ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
-          : <Editor initial={res.data} />}
+          : <Editor key={res.data.template_version_id} initial={res.data} onTemplate={res.reload} />}
     </>
-  );
-}
-
-const SEGMENT_LABELS: Record<SiteTemplateSegment, string> = {
-  smb_b2b: 'Empresas y B2B',
-  cloud_vps: 'Nube y VPS',
-  entrepreneurs: 'Emprendedores',
-  education: 'Educación',
-  agency: 'Agencias',
-  enterprise: 'Corporativo',
-};
-
-/**
- * Creación de sitio en autoservicio para quien aún no tiene uno: elige un diseño publicado
- * y se crea su página (editable y publicable después). Pensado para público general, sin
- * conocimientos técnicos. Al crearlo, recarga la vista para mostrar el editor.
- */
-function SiteCreator({ onCreated }: { onCreated: () => void }) {
-  const { toast } = useApp();
-  const res = useLoad(() => mySite.templates(), []);
-  const templates: MySiteTemplateOption[] = res.data ?? [];
-  const [busy, setBusy] = useState<string | null>(null);
-
-  const create = async (versionId: string) => {
-    setBusy(versionId);
-    try {
-      await mySite.create(versionId);
-      toast('¡Tu página fue creada!', 'Ya puedes editar los textos y publicarla cuando quieras.');
-      onCreated();
-    } catch (e) {
-      toast('No se pudo crear la página', errorText(e), 'err');
-      setBusy(null);
-    }
-  };
-
-  return (
-    <div className="card" style={{ marginTop: 12 }}>
-      <div className="card-b">
-        <EmptyState
-          title="Crea tu página web"
-          text="Elige un diseño para empezar. Luego podrás cambiar los textos y publicarla cuando quieras; no necesitas conocimientos técnicos."
-          icon="globe"
-        />
-        {res.loading ? (
-          <Skeleton rows={3} />
-        ) : res.error ? (
-          <Note kind="warn">No se pudieron cargar los diseños: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
-        ) : templates.length === 0 ? (
-          <Note>Todavía no hay diseños disponibles. Vuelve más tarde o escríbenos y te ayudamos a crear tu página.</Note>
-        ) : (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12, marginTop: 8 }}>
-            {templates.map((t) => (
-              <div className="card" key={t.version_id} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div className="card-b" style={{ flex: 1, display: 'grid', gap: 8 }}>
-                  <div style={{ fontWeight: 700 }}>{t.name}</div>
-                  {t.segment ? <div><Chip kind="info">{SEGMENT_LABELS[t.segment] ?? t.segment}</Chip></div> : null}
-                  {t.description ? <p className="muted sm" style={{ margin: 0 }}>{t.description}</p> : null}
-                </div>
-                <div className="card-b" style={{ borderTop: '1px solid var(--border)' }}>
-                  <button className="btn primary sm" disabled={busy !== null} onClick={() => create(t.version_id)}>
-                    {busy === t.version_id ? 'Creando…' : 'Usar este diseño'}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -138,117 +67,220 @@ function initDraft(site: MySite): MySiteContent {
   return d;
 }
 
-function Editor({ initial }: { initial: MySite }) {
+/** Miniatura del diseño: dibuja su estilo y su portada, sin imágenes. */
+function Mini({ design }: { design: MySiteTemplate['design'] }) {
+  const dark = design.estilo === 'oscuro';
+  const [bg, ink, soft, main] = dark ? ['#0f172a', '#e6ebf5', '#22304d', '#4c7dff'] : ['#ffffff', '#1c2536', '#e5ebf5', '#1d4fd7'];
+  const r = { claro: 4, oscuro: 6, suave: 11, editorial: 0 }[design.estilo ?? 'claro'] ?? 4;
+  const band = design.portada === 'franja';
+  const mid = design.portada === 'centrada';
+  const x = (w: number) => (mid ? 120 - w / 2 : 18);
+  return (
+    <svg viewBox="0 0 240 150" aria-hidden="true" style={{ width: '100%', display: 'block', background: bg }}>
+      <rect x="18" y="10" width="44" height="7" rx="2" fill={ink} /><rect x="184" y="8" width="38" height="11" rx={r} fill={main} />
+      <rect x={band ? 0 : mid ? 0 : 0} y="26" width="240" height="62" rx={design.estilo === 'suave' ? 14 : 0} fill={band ? main : design.estilo === 'suave' ? soft : 'transparent'} />
+      <rect x={x(110)} y="38" width="110" height="9" rx="2" fill={band ? '#fff' : ink} /><rect x={x(80)} y="52" width="80" height="6" rx="2" fill={band ? '#fff' : ink} opacity=".45" />
+      <rect x={x(42)} y="66" width="42" height="13" rx={r} fill={band ? '#f0a32c' : main} />
+      {design.portada === 'dividida' ? [36, 53, 70].map((y) => <rect key={y} x="160" y={y} width="62" height="13" rx={r} fill={soft} />) : null}
+      {[18, 89, 160].map((px, i) => <g key={px}><rect x={px} y="98" width="62" height="42" rx={r} fill={dark ? soft : bg} stroke={i === 1 ? main : soft} strokeWidth={i === 1 ? 2 : 1.5} /><rect x={px + 8} y="106" width="28" height="5" rx="2" fill={ink} /><rect x={px + 8} y="126" width="46" height="8" rx={r / 2} fill={i === 1 ? main : soft} /></g>)}
+    </svg>
+  );
+}
+
+function TemplatePicker({ title, site, onChosen, onClose }: { title: string; site?: MySite; onChosen: () => void; onClose?: () => void }) {
   const { toast } = useApp();
+  const can = useCan();
+  const res = useLoad(() => mySite.templates(), []);
+  const [busy, setBusy] = useState('');
+  const choose = async (t: MySiteTemplate) => {
+    setBusy(t.version_id);
+    try {
+      await mySite.chooseTemplate(t.version_id, site?.version);
+      toast('Diseño elegido', site ? 'Sus textos se conservan. Revise y publique cuando quiera.' : `Ahora complete los textos de «${t.name}».`);
+      onChosen();
+    } catch (e) { toast('No se pudo cambiar el diseño', errorText(e), 'err'); setBusy(''); }
+  };
+  return (
+    <section className="card" style={{ marginTop: 12 }}>
+      <div className="card-h"><h2 className="sec">{title}</h2>{onClose ? <button className="btn sm" onClick={onClose}>Cerrar</button> : null}</div>
+      <div className="card-b">
+        {res.error ? <Note kind="warn">{errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+          : !res.data ? <Skeleton rows={4} />
+          : res.data.length === 0 ? <EmptyState title="Aún no hay diseños" text="Escriba a soporte para que los activen en su cuenta." icon="globe" />
+          : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 16 }}>{res.data.map((t) => {
+            const current = site?.template_version_id === t.version_id;
+            return (
+              <article key={t.version_id} style={{ border: `${current ? 2 : 1}px solid ${current ? 'var(--brand)' : 'var(--border)'}`, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <Mini design={t.design} />
+                <div style={{ padding: 14, display: 'grid', gap: 8, flex: 1, borderTop: '1px solid var(--border)' }}>
+                  <strong>{t.name}</strong><small className="sub">{t.description}</small>
+                  {can('web_connector.my_site.update') ? <button className="btn primary sm" style={{ marginTop: 'auto', justifySelf: 'start' }} disabled={busy !== '' || current} onClick={() => void choose(t)}>{current ? 'En uso' : busy === t.version_id ? 'Aplicando…' : 'Usar este diseño'}</button> : null}
+                </div>
+              </article>
+            );
+          })}</div>}
+      </div>
+    </section>
+  );
+}
+
+const PAGES: [string, string][] = [['', 'Inicio'], ['planes', 'Planes'], ['dominios', 'Dominios'], ['nosotros', 'Nosotros'], ['contacto', 'Contacto']];
+
+function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => void }) {
+  const { toast } = useApp();
+  const can = useCan();
+  const editable = can('web_connector.my_site.update');
   const [site, setSite] = useState<MySite>(initial);
   const [draft, setDraft] = useState<MySiteContent>(() => initDraft(initial));
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [page, setPage] = useState('');
+  const [phone, setPhone] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const multi = Object.keys(site.design ?? {}).length > 0;
 
-  const setField = (sec: string, field: string, value: string | string[]) =>
+  const setField = (sec: string, field: string, value: MySiteValue) => {
+    setDirty(true);
     setDraft((d) => ({ ...d, [sec]: { ...d[sec], [field]: value } }));
+  };
 
-  const save = async () => {
+  const save = async (): Promise<MySite | null> => {
     setBusy(true);
     try {
       const updated = await mySite.saveContent(site.version, draft);
       setSite(updated);
-      setPreviewKey((k) => k + 1); // recarga el iframe para que la vista previa refleje lo guardado
-      toast('Cambios guardados', 'Tu vista previa ya muestra los cambios.');
+      setDraft(initDraft(updated));
+      setDirty(false);
+      setPreviewKey((k) => k + 1); // recarga la vista previa para que refleje lo guardado
+      return updated;
     } catch (e) {
       toast('No se pudo guardar', errorText(e), 'err');
-    } finally {
-      setBusy(false);
-    }
+      return null;
+    } finally { setBusy(false); }
   };
 
   const publish = async () => {
+    const latest = dirty || !site.content_published_at ? await save() : site;
+    if (!latest) return;
     setBusy(true);
     try {
-      const updated = await mySite.publish(site.version);
-      setSite(updated);
-      toast('Sitio publicado', 'Tu página ya está en línea con el último contenido.');
+      setSite(await mySite.publish(latest.version));
+      toast('Página publicada', 'Sus visitantes ya ven los cambios.');
     } catch (e) {
       toast('No se pudo publicar', errorText(e), 'err');
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
 
+  const upgrade = async () => {
+    if (!site.upgrade_version_id) return;
+    setBusy(true);
+    try { await mySite.chooseTemplate(site.upgrade_version_id, site.version); toast('Plantilla actualizada', 'Revísela y publique cuando quiera.'); onTemplate(); }
+    catch (e) { toast('No se pudo actualizar', errorText(e), 'err'); setBusy(false); }
+  };
+
+  const state = !site.is_published ? <Chip kind="info">Sin publicar</Chip> : dirty || site.has_unpublished_changes ? <Chip kind="warn">Cambios sin publicar</Chip> : <Chip kind="ok">Publicada</Chip>;
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 12, alignItems: 'start' }}>
-      {/* Columna izquierda: estado + formulario por secciones */}
-      <div style={{ display: 'grid', gap: 12 }}>
-        <div className="card"><div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontWeight: 700 }}>{site.template_name ?? 'Plantilla'}</div>
-            <div className="muted sm">{site.brand?.name ?? 'Tu marca'}</div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {site.is_published
-              ? <Chip kind="ok">Publicado</Chip>
-              : <Chip kind="info">Borrador</Chip>}
-            {site.is_published
-              ? <a className="btn sm" href={site.render_public_url} target="_blank" rel="noopener noreferrer">Ver sitio</a>
-              : null}
-          </div>
-        </div></div>
+    <>
+      <div className="card" style={{ marginTop: 12, position: 'sticky', top: 0, zIndex: 5 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' }}>
+        <div style={{ marginRight: 'auto' }}><strong>{site.brand?.name ?? 'Su marca'}</strong> <span className="sub">· {site.template_name ?? 'Plantilla'}</span><div style={{ marginTop: 4 }}>{state}{site.content_published_at ? <small className="sub"> Última publicación: {fDate(site.content_published_at)}</small> : null}</div></div>
+        {site.is_published ? <a className="btn" href={site.render_public_url} target="_blank" rel="noopener noreferrer">Ver página</a> : null}
+        {editable ? <><button className="btn" onClick={() => setPicking((v) => !v)} disabled={busy}>Cambiar diseño</button>
+          <button className="btn" onClick={() => void save().then((s) => { if (s) toast('Borrador guardado', 'Solo usted lo ve hasta publicar.'); })} disabled={busy || !dirty}>Guardar borrador</button>
+          <button className="btn primary" onClick={() => void publish()} disabled={busy}>{busy ? 'Un momento…' : 'Publicar'}</button></> : null}
+      </div></div>
 
-        {site.content_published_at
-          ? <Note>Publicado por última vez el {fDate(site.content_published_at)}. Los cambios que guardes no se verán en el sitio público hasta que vuelvas a publicar.</Note>
-          : null}
+      {picking ? <TemplatePicker title="Cambiar diseño" site={site} onChosen={onTemplate} onClose={() => setPicking(false)} /> : null}
+      {site.upgrade_version_id ? <Note style={{ marginTop: 12 }}>Hay una versión nueva de su plantilla, con varias páginas y compra en línea. Sus textos se conservan. {editable ? <button className="btn sm" onClick={() => void upgrade()} disabled={busy}>Usar la versión nueva</button> : null}</Note> : null}
 
-        {site.schema.map((sec) => (
-          <div className="card" key={sec.key}>
-            <div className="card-h">{sec.titulo}</div>
-            <div className="card-b" style={{ display: 'grid', gap: 12 }}>
-              {sec.campos.map((f) => (
-                <FieldEditor key={f.key} field={f} value={draft[sec.key]?.[f.key]} onChange={(v) => setField(sec.key, f.key, v)} />
-              ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16, marginTop: 12, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {site.schema.map((sec, i) => (
+            <details className="card" key={sec.key} open={i < 2}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, padding: '14px 16px' }}>{sec.titulo}</summary>
+              <div className="card-b" style={{ display: 'grid', gap: 14 }}>
+                {sec.key === 'planes' ? <Note>Los planes y precios se editan en <a href="#catalogo">Catálogo de productos</a>. Aparecen los que tienen «Venta en línea».</Note> : null}
+                {sec.campos.map((f) => <FieldEditor key={f.key} field={f} imageBase={site.image_base_url} value={draft[sec.key]?.[f.key]} disabled={!editable} onChange={(v) => setField(sec.key, f.key, v)} />)}
+              </div>
+            </details>
+          ))}
+          <CodeBlocksCard isPublished={site.is_published} />
+        </div>
+
+        <div className="card" style={{ position: 'sticky', top: 92 }}>
+          <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <h2 className="sec">Vista previa</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {multi ? <select className="select" aria-label="Página" value={page} onChange={(e) => setPage(e.target.value)}>{PAGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : null}
+              <button className="btn sm" aria-pressed={phone} onClick={() => setPhone((v) => !v)}>{phone ? 'Ver en computadora' : 'Ver en celular'}</button>
             </div>
           </div>
-        ))}
-
-        <div style={{ display: 'flex', gap: 8, position: 'sticky', bottom: 0, background: 'var(--surface, #fff)', padding: '10px 0' }}>
-          <button className="btn primary" onClick={save} disabled={busy}>Guardar cambios</button>
-          <button className="btn" onClick={publish} disabled={busy}>Publicar</button>
-        </div>
-
-        <CodeBlocksCard isPublished={site.is_published} />
-      </div>
-
-      {/* Columna derecha: vista previa en vivo */}
-      <div className="card" style={{ position: 'sticky', top: 12 }}>
-        <div className="card-h">Vista previa</div>
-        <div className="card-b" style={{ padding: 0 }}>
-          <iframe
-            key={previewKey}
-            title="Vista previa de tu sitio"
-            src={site.render_preview_url}
-            style={{ width: '100%', height: 640, border: 0, display: 'block', background: '#fff' }}
-          />
+          <div className="card-b" style={{ padding: 0, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
+            <iframe key={`${previewKey}-${page}`} title="Vista previa de su página" src={site.render_preview_url + (page ? `&p=${page}` : '')} style={{ width: phone ? 390 : '100%', maxWidth: '100%', height: 640, border: 0, display: 'block', background: '#fff' }} />
+          </div>
+          {dirty ? <div className="card-b"><small className="sub">Guarde el borrador para ver sus últimos cambios aquí.</small></div> : null}
         </div>
       </div>
+    </>
+  );
+}
+
+function ImageField({ label, logo, value, base, disabled, onChange }: { label: string; logo: boolean; value: string; base: string; disabled?: boolean; onChange: (v: string) => void }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try { onChange((await mySite.uploadImage(file, logo ? 'logo' : 'photo')).id); toast('Imagen subida', 'Guarde el borrador para verla en la página.'); }
+    catch (e) { toast('No se pudo subir', errorText(e), 'err'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="field full">
+      <strong>{label}</strong>
+      {value ? <img src={base + value} alt="Imagen actual" style={{ maxWidth: '100%', maxHeight: logo ? 70 : 170, objectFit: 'contain', objectPosition: 'left', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: logo ? 8 : 0 }} /> : null}
+      {disabled ? null : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <label className="btn sm" style={{ cursor: 'pointer' }}>{busy ? 'Subiendo…' : value ? 'Cambiar imagen' : 'Subir imagen'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {value ? <button type="button" className="btn sm" disabled={busy} onClick={() => onChange('')}>Quitar</button> : null}
+        <span className="muted sm">JPG, PNG o WebP.</span>
+      </div>}
     </div>
   );
 }
 
-function FieldEditor({ field, value, onChange }: { field: MySiteField; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
+function FieldEditor({ field, value, disabled, imageBase, onChange }: { field: MySiteField; imageBase: string; value: MySiteValue | undefined; disabled?: boolean; onChange: (v: MySiteValue) => void }) {
+  if (field.type === 'si_no') return <div className="field full">{field.label}<Switch checked={value === true} label={field.label} disabled={disabled} onChange={onChange} /></div>;
+  if (field.type === 'imagen') return <ImageField label={field.label} logo={field.key === 'logo'} value={typeof value === 'string' ? value : ''} base={imageBase} disabled={disabled} onChange={onChange} />;
+  if (field.type === 'pares') {
+    const rows = (Array.isArray(value) ? value : []) as MySitePair[];
+    const set = (i: number, patch: Partial<MySitePair>) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+    return (
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
+        <legend style={{ fontWeight: 600, marginBottom: 6 }}>{field.label}</legend>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: 'grid', gap: 6, border: '1px solid var(--border)', borderRadius: 10, padding: 10 }}>
+            <div style={{ display: 'flex', gap: 8 }}><input className="input" style={{ flex: 1 }} aria-label={`${field.label}: título ${i + 1}`} placeholder="Título" maxLength={200} value={r.titulo} disabled={disabled} onChange={(e) => set(i, { titulo: e.target.value })} />
+              {disabled ? null : <button type="button" className="btn sm" aria-label={`Quitar «${r.titulo || i + 1}»`} onClick={() => onChange(rows.filter((_, k) => k !== i))}><Icon name="trash" size="sm" /></button>}</div>
+            <textarea className="input" rows={2} aria-label={`${field.label}: texto ${i + 1}`} placeholder="Texto" maxLength={2000} value={r.texto} disabled={disabled} onChange={(e) => set(i, { texto: e.target.value })} />
+          </div>
+        ))}
+        {disabled || rows.length >= 20 ? null : <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => onChange([...rows, { titulo: '', texto: '' }])}><Icon name="plus" size="sm" /> Agregar</button>}
+      </fieldset>
+    );
+  }
   if (field.type === 'lista') {
-    const arr = Array.isArray(value) ? value : [];
+    const arr = (Array.isArray(value) ? value : []) as string[];
     return (
       <label className="field full">
         {field.label}
-        <textarea className="input" rows={4} value={arr.join('\n')} placeholder="Uno por línea" onChange={(e) => onChange(e.target.value.split('\n'))} />
+        <textarea className="input" rows={4} value={arr.join('\n')} placeholder="Uno por línea" disabled={disabled} onChange={(e) => onChange(e.target.value.split('\n'))} />
         <span className="muted sm">Un elemento por línea.</span>
       </label>
     );
   }
   const str = typeof value === 'string' ? value : '';
-  if (field.type === 'textarea') {
-    return <label className="field full">{field.label}<textarea className="input" rows={3} value={str} onChange={(e) => onChange(e.target.value)} /></label>;
-  }
-  return <label className="field full">{field.label}<input className="input" value={str} onChange={(e) => onChange(e.target.value)} /></label>;
+  if (field.type === 'textarea') return <label className="field full">{field.label}<textarea className="input" rows={3} maxLength={2000} value={str} disabled={disabled} onChange={(e) => onChange(e.target.value)} /></label>;
+  return <label className="field full">{field.label}<input className="input" maxLength={200} value={str} disabled={disabled} onChange={(e) => onChange(e.target.value)} /></label>;
 }
 
 const EMPTY_BLOCK: SiteCodeBlockInput = { name: '', kind: 'javascript', placement: 'head', code: '', is_active: true };

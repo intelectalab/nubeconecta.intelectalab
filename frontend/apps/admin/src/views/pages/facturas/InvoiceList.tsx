@@ -6,6 +6,7 @@
  * Se usa como vista #facturas[/<uuid>] y embebida en la ficha del cliente (`customerId`).
  * Pagos: ficha con los pagos aplicados y «Registrar pago» (cobranza/PaymentForm).
  */
+import { useCreateIntent } from '../../../app/useCreateIntent';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CREDIT_NOTE_REASONS, CREDIT_NOTE_TOTAL_REASONS, DEBIT_NOTE_REASONS, FISCAL_STATUS_LABELS, INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, type Customer, type FiscalStatus, type Invoice, type InvoiceFilters, type InvoiceType, type ManualInvoiceInput, type NoteInput } from '@hub/api';
 import { useApp } from '../../../app/context';
@@ -24,6 +25,7 @@ import { paymentChip } from '../cobranza/shared';
 import { paymentStatusLabel } from '@hub/api';
 
 const PER = 25;
+const EINVOICE_PROVIDER: Record<string, string> = { nubefact: 'Nubefact', own: 'SaaS de facturación propio', own_einvoice: 'SaaS de facturación propio', fake: 'Simulador' };
 const TYPES: InvoiceType[] = ['invoice', 'receipt'];
 const FISCALS: FiscalStatus[] = ['not_applicable', 'pending', 'accepted', 'rejected', 'voided'];
 
@@ -41,6 +43,7 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
   const [cursor, setCursor] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(isUuid(param) ? param : null);
   const [creating, setCreating] = useState(false);
+  useCreateIntent('billing.invoice.create', () => setCreating(true));
   const can = useCan();
   const canCreate = can('billing.invoice.create');
 
@@ -50,6 +53,7 @@ export default function InvoiceList({ param, customerId }: { param?: string | nu
     const f = parseFilterParam(param);
     if (f) {
       setSt(f.st ?? '');
+      setFiscal(f.fiscal ?? '');
       setOpenId(null);
       setCursor(null);
       return;
@@ -263,7 +267,7 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
       idem.current[kind] = newIdempotencyKey();
       res.setData(next);
       setVoiding(false);
-      toast(kind === 'issue' ? 'Comprobante emitido' : 'Comprobante anulado', `${invoiceNumber(next)} · ${FISCAL_STATUS_LABELS[next.fiscal_status]}`, kind === 'issue' ? 'ok' : 'warn');
+      toast(kind === 'issue' ? 'Comprobante emitido' : next.status === 'void' ? 'Comprobante anulado' : 'Anulación enviada a SUNAT', `${invoiceNumber(next)} · ${FISCAL_STATUS_LABELS[next.fiscal_status]}`, kind === 'issue' ? 'ok' : 'warn');
       onChanged?.();
     } catch (e) {
       if (isProblem(e) && e.status >= 400 && e.status < 500) idem.current[kind] = newIdempotencyKey();
@@ -284,9 +288,37 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
     }
   };
 
+  const resend = async () => {
+    if (!i) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await invoicesApi.retryEInvoice(i.id);
+      toast('Envío en curso', 'La respuesta de SUNAT aparecerá aquí en unos segundos.');
+      res.reload();
+      onChanged?.();
+    } catch (e) {
+      setMsg(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const file = async (kind: 'xml' | 'cdr') => {
+    if (!i) return;
+    setMsg(null);
+    try {
+      downloadBlob(await invoicesApi.einvoiceFile(i.id, kind), kind === 'xml' ? `${i.number}.xml` : `${i.number}-cdr.zip`);
+    } catch (e) {
+      setMsg(isProblem(e) && e.status === 404 ? 'Ese archivo aún no está disponible. Vuelva a intentarlo en unos minutos.' : errorText(e));
+    }
+  };
+
+  const voidPending = !!i?.einvoice?.void_pending;
+  const canResend = !!i && i.status !== 'draft' && i.status !== 'void' && !voidPending && (i.fiscal_status === 'pending' || i.fiscal_status === 'rejected') && can('billing.invoice.issue');
   const canIssue = !!i && i.status === 'draft' && can('billing.invoice.issue');
   // Igual que InvoiceService::void: emitido, sin pagos aplicados y con respuesta de SUNAT.
-  const canVoid = !!i && i.status === 'issued' && i.balance_minor === i.total_minor && i.fiscal_status !== 'pending' && can('billing.invoice.void');
+  const canVoid = !!i && i.status === 'issued' && i.balance_minor === i.total_minor && i.fiscal_status !== 'pending' && !voidPending && can('billing.invoice.void');
   // Igual que NoteService::assertCorrectable: nota sobre factura/boleta emitida (no rechazada ni dada de baja).
   const canNote =
     !!i &&
@@ -320,6 +352,12 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
               <Icon name="download" size="sm" />
               Descargar
             </button>
+            {canResend ? (
+              <button type="button" className="btn" disabled={busy} onClick={() => void resend()}>
+                <Icon name="refresh" size="sm" />
+                {i.fiscal_status === 'rejected' ? 'Reenviar a SUNAT' : 'Consultar o reenviar'}
+              </button>
+            ) : null}
             {canNote ? (
               <>
                 <button type="button" className="btn" disabled={busy} onClick={() => setNoteKind('credit_note')}>
@@ -401,18 +439,29 @@ export function InvoiceSheet({ id, onClose, onChanged }: { id: string; onClose: 
                   SIMULACIÓN: respuesta del conector de prueba, sin validez ante SUNAT.
                 </Note>
               ) : null}
+              {voidPending ? <Note icon="clock" style={{ marginBottom: 8 }}>Anulación en espera: SUNAT aún no la confirma. El comprobante sigue vigente hasta entonces.</Note> : null}
+              {!voidPending && i.einvoice.void_message && i.status !== 'void' ? <Note kind="warn" icon="tri" style={{ marginBottom: 8 }}>SUNAT no aceptó la anulación: {i.einvoice.void_message}</Note> : null}
+              {i.einvoice.late ? <Note kind="warn" icon="tri" style={{ marginBottom: 8 }}>Se envió fuera del plazo configurado. Consúltelo con su contador.</Note> : null}
               <Kv
                 items={[
-                  ['Proveedor', i.einvoice.provider],
+                  ['Proveedor', EINVOICE_PROVIDER[i.einvoice.provider] ?? i.einvoice.provider],
                   ['Código', i.einvoice.code ?? '—'],
                   ['Mensaje', i.einvoice.message],
                   ['Referencia', i.einvoice.reference ?? '—'],
                 ]}
               />
+              {i.fiscal_status === 'accepted' && !i.einvoice.simulated ? (
+                <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                  <button type="button" className="btn sm" onClick={() => void file('xml')}><Icon name="download" size="sm" />XML</button>
+                  <button type="button" className="btn sm" onClick={() => void file('cdr')}><Icon name="download" size="sm" />Constancia (CDR)</button>
+                </div>
+              ) : null}
             </>
           ) : i.status === 'draft' ? (
             <Note icon="info" style={{ marginTop: 12 }}>
-              Borrador: al emitirlo se asigna serie y correlativo y se envía a SUNAT.
+              {['self_service_checkout', 'domain_checkout'].includes(i.origin?.type ?? '')
+                ? 'Compra en línea sin pagar. Se emite sola cuando se confirma el pago; no la emita a mano salvo que ya haya cobrado por otro medio.'
+                : 'Borrador: al emitirlo se asigna serie y correlativo y se envía a SUNAT.'}
             </Note>
           ) : null}
           {i.status === 'void' ? (

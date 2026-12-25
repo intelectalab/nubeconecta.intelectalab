@@ -21,6 +21,8 @@ use App\Modules\Support\Models\Ticket;
 use App\Modules\Vault\Models\Secret;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
 /**
@@ -102,6 +104,31 @@ final class OrganizationIsolationTest extends IdentityTestCase
         app(CurrentOrganization::class)->set($orgB->id);
         $this->assertTrue(User::query()->whereKey($userB->id)->exists());
         $this->assertNull(User::query()->find($userA->id));
+    }
+
+    /** Cadena mínima entidad legal → marca → cliente para una organización dada (como hub_owner). */
+    private function seedCustomer(string $orgId, string $suffix): string
+    {
+        $legalEntityId = (string) Str::uuid();
+        DB::table('legal_entities')->insert([
+            'id' => $legalEntityId, 'organization_id' => $orgId,
+            'legal_name' => "Emisora {$suffix}", 'tax_id' => '20'.random_int(100000000, 999999999),
+        ]);
+        $brandId = (string) Str::uuid();
+        DB::table('brands')->insert([
+            'id' => $brandId, 'organization_id' => $orgId,
+            'code' => 'brand-'.strtolower($suffix).'-'.Str::lower(Str::random(6)), 'name' => "Marca {$suffix}",
+            'default_legal_entity_id' => $legalEntityId,
+        ]);
+        $customerId = (string) Str::uuid();
+        DB::table('customers')->insert([
+            'id' => $customerId, 'organization_id' => $orgId,
+            'code' => 'CUS-'.$suffix.'-'.Str::upper(Str::random(5)), 'type' => 'company',
+            'legal_name' => "Cliente {$suffix}", 'normalized_name' => "cliente {$suffix}",
+            'country' => 'PE', 'currency' => 'PEN', 'origin_brand_id' => $brandId,
+        ]);
+
+        return $customerId;
     }
 
     public function test_platform_queries_can_opt_out_but_only_explicitly(): void

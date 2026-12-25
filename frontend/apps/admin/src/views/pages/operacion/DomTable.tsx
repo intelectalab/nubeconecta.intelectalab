@@ -147,11 +147,12 @@ function RenewDialog({ domain, onClose, onDone, onError }: { domain: ApiDomain; 
   const { toast } = useApp();
   const [years, setYears] = useState('1');
   const [busy, setBusy] = useState(false);
+  const byApi = domain.registrar?.api === true;
   const submit = async () => {
     setBusy(true);
     try {
-      const u = await domainsApi.renew(domain.id, Number(years), domain.version);
-      toast('Dominio renovado', `${u.name} · vence ${fDate(u.registry_expires_at)}`);
+      const { domain: u, mode } = await domainsApi.renew(domain.id, Number(years), domain.version);
+      toast(mode === 'registrar' ? 'Dominio renovado en el registrador' : 'Fecha registrada', `${u.name} · vence ${fDate(u.registry_expires_at)}`);
       onDone(u);
     } catch (e) {
       onError(e);
@@ -163,16 +164,19 @@ function RenewDialog({ domain, onClose, onDone, onError }: { domain: ApiDomain; 
     <Modal
       open
       onClose={onClose}
-      title="Renovar dominio"
+      title={byApi ? 'Renovar dominio' : 'Registrar renovación'}
       sub={domain.name}
       footer={
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="button" className="btn primary" disabled={busy} onClick={() => void submit()}>{busy ? 'Renovando…' : 'Renovar'}</button>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void submit()}>{busy ? 'Procesando…' : byApi ? 'Comprar renovación' : 'Ya lo renové, guardar fecha'}</button>
         </>
       }
     >
-      <p style={{ marginTop: 0 }}>Vence actualmente el <b>{fDate(domain.registry_expires_at)}</b>. La renovación extiende la fecha real del registrador.</p>
+      <p style={{ marginTop: 0 }}>Vence actualmente el <b>{fDate(domain.registry_expires_at)}</b>.</p>
+      {byApi
+        ? <p>Se comprará la renovación en <b>{domain.registrar?.name ?? 'el registrador'}</b> con el saldo de esa cuenta. No se puede deshacer.</p>
+        : <p><b>Este dominio no está conectado a un registrador.</b> Renuévelo primero en su registrador; aquí solo se guarda la nueva fecha.</p>}
       <label className="field">Años<select className="select" value={years} onChange={(e) => setYears(e.target.value)}>{['1', '2', '3', '5'].map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
     </Modal>
   );

@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\Providers\Services;
 
 use App\Modules\Billing\Connectors\MercadoPagoConnector;
+use App\Modules\Billing\Connectors\NubefactConnector;
+use App\Modules\Billing\Connectors\OwnEInvoiceConnector;
 use App\Modules\Billing\Connectors\SunatCredentialConnector;
+use App\Modules\Billing\Services\EInvoiceConnectorResolver;
 use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Modules\Inventory\Connectors\ContaboConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
 use App\Modules\Providers\Integrations\ProviderConnectorCatalog;
 use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Vault\Services\VaultService;
+use App\Shared\Http\OutboundUrlGuard;
 use App\Shared\Mail\ElasticEmailConnector;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Despacha las operaciones de "Servicios externos" al conector que corresponde al
@@ -51,11 +56,12 @@ final class ProviderIntegrationManager
     public function test(ProviderAccount $account): array
     {
         return match ((string) $account->connector) {
-            'namecheap', 'namesilo' => $this->registrarSync->testConnection($account),
+            'namecheap', 'namesilo', 'simulated_registrar' => $this->registrarSync->testConnection($account),
             'whm' => $this->whmFor($account)->testConnection(),
             'contabo' => $this->contaboFor($account)->testConnection(),
             'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
             'elastic_email' => ElasticEmailConnector::withCredentials($this->credentials($account))->testConnection(),
+            'nubefact', 'own_einvoice' => $this->testEInvoice($account),
             'sunat' => SunatCredentialConnector::withCredentials($this->credentials($account))->testConnection(),
             default => ['ok' => false, 'error' => 'La cuenta no tiene un conector por API configurado.'],
         };
@@ -70,9 +76,25 @@ final class ProviderIntegrationManager
     public function sync(ProviderAccount $account): array
     {
         return match ((string) $account->connector) {
-            'namecheap', 'namesilo' => $this->registrarSync->sync($account),
+            'namecheap', 'namesilo', 'simulated_registrar' => $this->registrarSync->sync($account),
             default => ['ok' => false, 'error' => 'La sincronización automática aún no está disponible para este tipo de proveedor.'],
         };
+    }
+
+    /** @return array{ok: bool, error?: string} */
+    private function testEInvoice(ProviderAccount $account): array
+    {
+        $creds = $this->credentials($account);
+        $ruc = preg_replace('/\D/', '', (string) ($creds['ruc'] ?? ''));
+        if (strlen($ruc) !== 11) {
+            return ['ok' => false, 'error' => 'El RUC debe tener 11 dígitos.'];
+        }
+        if (! DB::table('legal_entities')->where('organization_id', $account->organization_id)->where('tax_id', $ruc)->exists()) {
+            return ['ok' => false, 'error' => 'Ese RUC no está en Datos fiscales y de cobro. Regístrelo primero.'];
+        }
+        $connector = EInvoiceConnectorResolver::make((string) $account->connector, $creds, app(OutboundUrlGuard::class));
+
+        return $connector instanceof NubefactConnector || $connector instanceof OwnEInvoiceConnector ? $connector->testConnection() : ['ok' => false, 'error' => 'Conector desconocido.'];
     }
 
     private function credentials(ProviderAccount $account): array

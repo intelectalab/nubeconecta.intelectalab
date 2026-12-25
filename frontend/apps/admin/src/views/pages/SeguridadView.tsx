@@ -77,7 +77,7 @@ const SECTIONS = [
   { title: 'Contraseñas', icon: 'lock', desc: 'Qué tan fuertes deben ser y cada cuánto caducan.', keys: ['security.password.min_length', 'security.password.complexity', 'security.password.expiry_days', 'security.password.history_count'] },
   { title: 'Verificación en dos pasos', icon: 'shield', desc: 'A quién se le exige el segundo factor al iniciar sesión.', keys: ['security.mfa.required_for_admin', 'security.mfa.required_for_staff', 'security.mfa.required_for_customers', 'security.mfa.required_by_role'] },
   { title: 'Métodos de verificación', icon: 'key', desc: 'Con qué se verifica la identidad y por cuánto tiempo vale.', keys: ['security.mfa.app_enabled', 'security.mfa.email_enabled', 'security.mfa.email_code_ttl_minutes', 'security.mfa.email_code_max_attempts', 'security.sensitive_action_mfa_max_age_minutes'] },
-  { title: 'Acceso y sesión', icon: 'clock', desc: 'Intentos de ingreso, bloqueo temporal y duración de la sesión.', keys: ['security.login_max_attempts', 'security.login_lockout_minutes', 'security.session_duration_hours', 'security.trusted_device_days'] },
+  { title: 'Acceso y sesión', icon: 'clock', desc: 'Intentos de ingreso, bloqueo temporal y duración de la sesión.', keys: ['security.login_max_attempts', 'security.login_lockout_minutes', 'security.session_duration_hours'] },
   { title: 'Bóveda', icon: 'lock', desc: 'Cuántas veces por hora se puede revelar un secreto.', keys: ['security.vault.reveal_limit_per_hour'] },
 ];
 

@@ -110,6 +110,21 @@ interface Envelope<T> {
 
 const enc = encodeURIComponent;
 
+/** Registro de un dominio comprado en línea (GET /admin/orders/{id}/domain-registrations). */
+export interface DomainRegistration {
+  order_item_id: string;
+  /** Dominio nuevo o traído de otra empresa. */
+  kind: 'registration' | 'transfer';
+  domain: string;
+  tld: string;
+  state: 'pending' | 'in_progress' | 'retrying' | 'needs_attention' | 'registered' | 'in_transfer' | 'completed';
+  message: string | null;
+  attempts: number;
+  last_attempt_at: string | null;
+  domain_id: string | null;
+  registry_expires_at: string | null;
+}
+
 export function createOrdersApi(http: HttpClient) {
   const base = '/api/v1/admin/orders';
   const unwrap = <T>(r: Envelope<T>) => r.data;
@@ -118,6 +133,12 @@ export function createOrdersApi(http: HttpClient) {
       http.get<CursorPage<Order>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
     summary: () => http.get<Envelope<OrderSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<Order>>(`${base}/${enc(id)}`).then(unwrap),
+    domainRegistrations: (id: string) => http.get<Envelope<DomainRegistration[]>>(`${base}/${enc(id)}/domain-registrations`).then(unwrap),
+    retryDomainRegistration: (id: string, item: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainRegistration[]> & { meta: { result: 'registered' | 'submitted' | 'completed' | 'busy' | 'retry' | 'manual'; message: string } }>(`${base}/${enc(id)}/domain-registrations/${enc(item)}/retry`, {}, { idempotencyKey }),
+    /** El registro se hizo fuera del sistema (por ejemplo, .pe): solo se anota. */
+    completeDomainRegistration: (id: string, item: string, registryExpiresAt: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<DomainRegistration[]>>(`${base}/${enc(id)}/domain-registrations/${enc(item)}/complete`, { registry_expires_at: registryExpiresAt }, { idempotencyKey }).then(unwrap),
     preview: (input: OrderInput) => http.post<Envelope<OrderPreview>>(`${base}/totals-preview`, input).then(unwrap),
     create: (input: OrderInput, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<Order>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: OrderInput) => http.patch<Envelope<Order>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

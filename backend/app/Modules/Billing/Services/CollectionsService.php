@@ -9,6 +9,7 @@ use App\Modules\Billing\Events\InvoiceOverdue;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Services\Models\Service;
 use App\Modules\Services\Services\ServiceLifecycle;
+use App\Modules\Settings\Services\SettingsResolver;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
@@ -195,7 +196,7 @@ final class CollectionsService
      */
     public function runSuspensions(?string $today = null): int
     {
-        if (! (bool) config('hub.billing.dunning.auto_suspend', false)) {
+        if (! $this->autoSuspendEnabled()) {
             return 0;
         }
         $today ??= now()->toDateString();
@@ -228,11 +229,24 @@ final class CollectionsService
         return $count;
     }
 
+    /** Interruptor del panel (`billing.dunning.auto_suspend`); la variable de entorno anterior sigue valiendo. */
+    public function autoSuspendEnabled(): bool
+    {
+        return $this->settings->bool('billing.dunning.auto_suspend') || (bool) config('hub.billing.dunning.auto_suspend', false);
+    }
+
     /** Suspende los servicios activos de la factura y deja un evento `suspend_service`. */
     private function suspend(Invoice $invoice, object $stage, CarbonImmutable $due): bool
     {
-        $serviceIds = DB::table('invoice_items')->where('invoice_id', $invoice->id)
-            ->whereNotNull('service_id')->distinct()->pluck('service_id')->all();
+        // Un compromiso de pago vigente posterga la suspensión hasta su fecha (RN-BIL-038).
+        if (DB::table('payment_promises')->where('invoice_id', $invoice->id)->where('status', 'open')->where('promised_date', '>=', now()->toDateString())->exists()) {
+            return false;
+        }
+        $serviceIds = DB::table('services as s')->join('invoice_items as l', 'l.service_id', '=', 's.id')->where('l.invoice_id', $invoice->id)
+            ->distinct()->get(['s.id', 's.product_id'])
+            // Cliente o producto exento: recibe avisos, pero nunca se suspende solo (RN-BIL-040).
+            ->reject(fn ($s): bool => (bool) app(SettingsResolver::class)->get('services.suspension.exempt', ['customer' => $invoice->customer_id, 'product' => $s->product_id]))
+            ->pluck('id')->values()->all();
         if ($serviceIds === []) {
             // Factura sin servicios (p. ej. solo dominios o cargos sueltos): no hay nada que suspender.
             return false;
@@ -280,40 +294,70 @@ final class CollectionsService
     }
 
     /**
-     * Etapas activas de la secuencia general; si no existe, se materializa desde
-     * `billing.dunning.default_sequence` (timing before_due/on_due/after_due + days → offset_days).
+     * Etapas activas de la secuencia general. La fuente es `billing.dunning.default_sequence`, lo que
+     * edita el panel (timing before_due/on_due/after_due + days → offset_days): en cada corrida las
+     * filas se ponen al día con ese ajuste. Una etapa quitada se desactiva, no se borra, porque los
+     * avisos ya enviados la referencian.
      *
      * @return list<object>
      */
     public function stages(): array
     {
         $org = $this->organization->id();
-        $sequence = DB::table('dunning_sequences')->where('organization_id', $org)->where('scope_type', 'global')->value('id');
-        if ($sequence === null) {
-            $sequence = (string) Str::uuid();
-            DB::table('dunning_sequences')->insertOrIgnore(['id' => $sequence, 'organization_id' => $org, 'name' => 'Secuencia general', 'scope_type' => 'global', 'scope_id' => null]);
-            $sequence = (string) DB::table('dunning_sequences')->where('organization_id', $org)->where('scope_type', 'global')->value('id');
-            $config = (array) ($this->settings->get('billing.dunning.default_sequence', []) ?? []);
-            foreach ((array) ($config['stages'] ?? []) as $stage) {
-                $days = (int) ($stage['days'] ?? 0);
-                $offset = match ($stage['timing'] ?? 'on_due') {
-                    'before_due' => -$days,
-                    'after_due' => $days,
-                    default => 0,
-                };
-                foreach ((array) ($stage['actions'] ?? []) as $action) {
-                    DB::table('dunning_stages')->insertOrIgnore([
-                        'id' => (string) Str::uuid(), 'organization_id' => $org, 'dunning_sequence_id' => $sequence, 'offset_days' => $offset, 'action' => $action,
-                        'channels' => '{'.implode(',', array_intersect((array) ($stage['channels'] ?? ['email']), ['email', 'portal', 'whatsapp'])).'}',
-                        'notification_template_code' => $stage['template'] ?? null,
-                        'recipient_contact_role' => $stage['recipient_contact_role'] ?? 'billing', 'internal_copy' => $stage['internal_copy'] ?? 'none',
-                        'send_time' => $stage['send_time'] ?? '09:00', 'non_business_day' => $stage['non_business_day'] ?? 'send_anyway',
-                        'is_active' => (bool) ($stage['active'] ?? true),
-                    ]);
+        DB::table('dunning_sequences')->insertOrIgnore(['id' => (string) Str::uuid(), 'organization_id' => $org, 'name' => 'Secuencia general', 'scope_type' => 'global', 'scope_id' => null]);
+        $sequence = (string) DB::table('dunning_sequences')->where('organization_id', $org)->where('scope_type', 'global')->value('id');
+        $existing = DB::table('dunning_stages')->where('dunning_sequence_id', $sequence)->get()->keyBy(fn ($s): string => $s->offset_days.'|'.$s->action);
+        $config = (array) ($this->settings->get('billing.dunning.default_sequence', []) ?? []);
+        $seen = [];
+        foreach ((array) ($config['stages'] ?? []) as $stage) {
+            $days = (int) ($stage['days'] ?? 0);
+            $offset = match ($stage['timing'] ?? 'on_due') {
+                'before_due' => -$days,
+                'after_due' => $days,
+                default => 0,
+            };
+            foreach ((array) ($stage['actions'] ?? []) as $action) {
+                $key = $offset.'|'.$action;
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $values = [
+                    'channels' => '{'.implode(',', array_intersect((array) ($stage['channels'] ?? ['email']), ['email', 'portal', 'whatsapp'])).'}',
+                    'notification_template_code' => $stage['template'] ?? null,
+                    'recipient_contact_role' => $stage['recipient_contact_role'] ?? 'billing', 'internal_copy' => $stage['internal_copy'] ?? 'none',
+                    'send_time' => $stage['send_time'] ?? '09:00', 'non_business_day' => $stage['non_business_day'] ?? 'send_anyway',
+                    'is_active' => (bool) ($stage['active'] ?? true),
+                ];
+                $row = $existing->get($key);
+                if ($row === null) {
+                    DB::table('dunning_stages')->insertOrIgnore($values + ['id' => (string) Str::uuid(), 'organization_id' => $org, 'dunning_sequence_id' => $sequence, 'offset_days' => $offset, 'action' => $action]);
+                } elseif ($this->stageChanged($row, $values)) {
+                    DB::table('dunning_stages')->where('id', $row->id)->update($values + ['updated_at' => now()]);
                 }
             }
         }
+        $removed = $existing->reject(fn ($s, string $key): bool => isset($seen[$key]) || ! $s->is_active)->pluck('id')->all();
+        if ($removed !== []) {
+            DB::table('dunning_stages')->whereIn('id', $removed)->update(['is_active' => false, 'updated_at' => now()]);
+        }
 
         return DB::table('dunning_stages')->where('dunning_sequence_id', $sequence)->where('is_active', true)->orderBy('offset_days')->get()->all();
+    }
+
+    /** @param array<string, mixed> $values */
+    private function stageChanged(object $row, array $values): bool
+    {
+        foreach ($values as $column => $value) {
+            $current = $row->{$column};
+            if ($column === 'send_time') {
+                [$current, $value] = [substr((string) $current, 0, 5), substr((string) $value, 0, 5)];
+            }
+            if ($current !== $value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

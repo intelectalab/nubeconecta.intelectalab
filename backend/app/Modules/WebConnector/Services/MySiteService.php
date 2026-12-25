@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\WebConnector\Services;
 
-use App\Modules\WebConnector\Models\SiteTemplate;
+use App\Modules\Brands\Models\Brand;
+use App\Modules\Files\Contracts\PublicImageStore;
+use App\Modules\Identity\Models\Organization;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Models\SiteTemplateVersion;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
-use App\Shared\Organization\CurrentOrganization;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -23,6 +25,9 @@ use Illuminate\Support\Str;
  */
 final class MySiteService
 {
+    /** Dueño de las imágenes del sitio en `files.attachable_type`. */
+    public const IMAGE_OWNER = 'site_template_install';
+
     /** Longitudes máximas por tipo de campo. */
     private const MAX_TEXT = 200;
 
@@ -31,10 +36,71 @@ final class MySiteService
     private const MAX_LIST_ITEMS = 20;
 
     public function __construct(
+        private readonly PublicImageStore $images,
         private readonly AuditLogger $audit,
         private readonly SiteTemplateService $templates,
-        private readonly CurrentOrganization $organization,
+        private readonly SiteConnection $connection,
     ) {}
+
+    /**
+     * Plantillas que la empresa puede elegir: las publicadas por la operadora.
+     *
+     * @return list<array{code: string, name: string, segment: string, description: ?string, version_id: string, version_label: string, design: array<string, string>}>
+     */
+    public function templates(): array
+    {
+        return SiteTemplateVersion::query()->withoutGlobalScope('organization')->where('status', 'published')
+            ->whereHas('template', fn ($q) => $q->withoutGlobalScope('organization')->where('status', 'published')->whereIn('organization_id', Organization::query()->operators()->select('id')))
+            ->with(['template' => fn ($q) => $q->withoutGlobalScope('organization')])->get()->sortBy('template.sort_order')
+            ->map(fn (SiteTemplateVersion $v): array => ['code' => $v->template->code, 'name' => $v->template->name, 'segment' => $v->template->segment, 'description' => $v->template->description,
+                'version_id' => $v->id, 'version_label' => $v->version_label, 'design' => $this->design($v)])->values()->all();
+    }
+
+    /**
+     * Elige o cambia la plantilla. Solo cambia el borrador: el público sigue viendo la anterior hasta publicar.
+     * Los textos ya escritos se conservan en las secciones que ambas plantillas comparten.
+     */
+    public function choose(string $versionId): SiteTemplateInstall
+    {
+        if (! in_array($versionId, array_column($this->templates(), 'version_id'), true)) {
+            throw ProblemException::validation(['site_template_version_id' => ['Elija una de las plantillas disponibles.']]);
+        }
+        $version = SiteTemplateVersion::query()->withoutGlobalScope('organization')->findOrFail($versionId);
+        $install = $this->currentInstall();
+        if ($install === null) {
+            $brand = Brand::query()->where('status', 'active')->orderBy('created_at')->value('id') ?? throw ProblemException::validation(['brand_id' => ['Su empresa aún no tiene una marca activa.']]);
+
+            return $this->templates->createInstall((string) $brand, $version, null)->load('brand:id,name,code,domain');
+        }
+        $before = ['site_template_version_id' => $install->site_template_version_id];
+        $install->forceFill(['site_template_version_id' => $version->id])->save();
+        $this->audit->record('my_site.template_changed', 'site_template_install', $install->id, $before, ['site_template_version_id' => $version->id]);
+
+        return $install->refresh()->load('brand:id,name,code,domain');
+    }
+
+    /** Diseño del manifiesto. Vacío en las plantillas de una sola página (v1). @return array<string, string> */
+    public function design(?SiteTemplateVersion $version): array
+    {
+        $d = $version?->manifest['diseno'] ?? [];
+
+        return is_array($d) ? array_map('strval', $d) : [];
+    }
+
+    /** Versión publicada más nueva de la misma plantilla, si el borrador usa una anterior. */
+    public function latestVersionId(?SiteTemplateVersion $version): ?string
+    {
+        $id = $version === null ? null : SiteTemplateVersion::query()->withoutGlobalScope('organization')->where('site_template_id', $version->site_template_id)->where('status', 'published')->value('id');
+
+        return $id === $version?->id ? null : $id;
+    }
+
+    /** Versión con la que se dibuja lo publicado; el borrador puede usar otra. */
+    public function publishedVersion(SiteTemplateInstall $install): ?SiteTemplateVersion
+    {
+        return $install->published_version_id === null ? $this->version($install)
+            : SiteTemplateVersion::query()->withoutGlobalScope('organization')->with(['template' => fn ($q) => $q->withoutGlobalScope('organization')])->find($install->published_version_id);
+    }
 
     /** La instalación del sitio del inquilino de la sesión (la más reciente de su organización), o null. */
     public function currentInstall(): ?SiteTemplateInstall
@@ -43,57 +109,6 @@ final class MySiteService
             ->with('brand:id,name,code,domain')
             ->latest('created_at')
             ->first();
-    }
-
-    /**
-     * Catálogo de plantillas que el inquilino puede elegir para crear su sitio: solo las
-     * publicadas del operador y con una versión publicada. La plantilla vive en la
-     * organización OPERADORA, así que se lee sin el scope de organización.
-     *
-     * @return list<array{version_id:string,code:string,name:string,segment:?string,description:?string,version_label:string}>
-     */
-    public function availableTemplates(): array
-    {
-        return SiteTemplate::query()->withoutGlobalScope('organization')
-            ->where('status', 'published')
-            ->with(['versions' => fn ($q) => $q->withoutGlobalScope('organization')->where('status', 'published')->latest('created_at')])
-            ->orderBy('sort_order')->orderBy('name')
-            ->get()
-            ->map(function (SiteTemplate $t): ?array {
-                $v = $t->versions->first();
-
-                return $v === null ? null : [
-                    'version_id' => $v->id, 'code' => $t->code, 'name' => $t->name,
-                    'segment' => $t->segment, 'description' => $t->description, 'version_label' => $v->version_label,
-                ];
-            })
-            ->filter()->values()->all();
-    }
-
-    /**
-     * Autoservicio: el inquilino crea su sitio a partir de una versión publicada.
-     * Un sitio por organización (si ya tiene uno, lo edita desde «Mi sitio»). Reusa la
-     * misma creación de instalación del operador (`createInstall`); el sitio nace en
-     * borrador editable y se publica con su propio ciclo de contenido.
-     */
-    public function createFromTemplate(string $versionId): SiteTemplateInstall
-    {
-        if ($this->currentInstall() !== null) {
-            throw new ProblemException(409, 'site_already_exists', 'Tu empresa ya tiene un sitio. Edítalo desde «Mi sitio».');
-        }
-
-        $version = SiteTemplateVersion::query()->withoutGlobalScope('organization')->findOrFail($versionId);
-
-        $brandId = DB::table('brands')
-            ->where('organization_id', $this->organization->id())
-            ->whereNull('deleted_at')
-            ->orderBy('created_at')
-            ->value('id');
-        if ($brandId === null) {
-            throw ProblemException::validation(['brand' => ['Tu empresa aún no tiene una marca configurada para crear el sitio.']]);
-        }
-
-        return $this->templates->createInstall((string) $brandId, $version, null);
     }
 
     /** Versión de la plantilla (catálogo del operador): se lee sin el scope de organización. */
@@ -138,7 +153,9 @@ final class MySiteService
                     'key' => (string) $campo['key'],
                     'label' => (string) ($campo['label'] ?? Str::headline((string) $campo['key'])),
                     'type' => (string) $campo['type'],
-                    'default' => $campo['default'] ?? ($campo['type'] === 'lista' ? [] : ''),
+                    'default' => $campo['default'] ?? match ($campo['type']) {
+                        'lista', 'pares' => [], 'si_no' => false, default => ''
+                    },
                 ];
             }
             $out[] = [
@@ -174,6 +191,12 @@ final class MySiteService
         return $install->refresh();
     }
 
+    /** Sube una imagen del sitio. No cambia el contenido: el editor la guarda en su campo. */
+    public function uploadImage(SiteTemplateInstall $install, UploadedFile $file, bool $logo): string
+    {
+        return $this->images->store($file, self::IMAGE_OWNER, (string) $install->id, $logo ? 600 : 1800);
+    }
+
     /** Publica el contenido: copia el borrador a la instantánea pública. No cambia `status` (máquina del operador). */
     public function publish(SiteTemplateInstall $install): SiteTemplateInstall
     {
@@ -185,7 +208,9 @@ final class MySiteService
             $install->forceFill([
                 'published_content' => $install->content,
                 'content_published_at' => now(),
+                'published_version_id' => $install->site_template_version_id,
             ])->save();
+            $this->connection->connect($install);
             $this->audit->record('my_site.published', 'site_template_install', $install->id, null, ['at' => now()->toIso8601String()]);
 
             return $install->refresh();
@@ -387,6 +412,14 @@ final class MySiteService
      */
     private function validateValue(string $type, mixed $value): array
     {
+        // Laravel convierte en null los textos vacíos de la petición: un campo vacío es válido y borra el texto.
+        if (in_array($type, ['text', 'textarea', 'imagen'], true)) {
+            $value ??= '';
+        }
+        if (is_array($value)) {
+            $value = array_map(fn (mixed $v): mixed => $v ?? '', $value);
+        }
+
         return match ($type) {
             'text' => is_string($value) && mb_strlen($value) <= self::MAX_TEXT
                 ? [true, trim($value)]
@@ -395,8 +428,32 @@ final class MySiteService
                 ? [true, trim($value)]
                 : [false, 'Debe ser texto de hasta '.self::MAX_TEXTAREA.' caracteres.'],
             'lista' => $this->validateList($value),
+            'pares' => $this->validatePairs($value),
+            'imagen' => $value === '' || (is_string($value) && Str::isUuid($value) && $this->images->belongs($value, self::IMAGE_OWNER)) ? [true, $value] : [false, 'Suba otra vez la imagen.'],
+            'si_no' => is_bool($value) ? [true, $value] : [false, 'Debe ser sí o no.'],
             default => [false, 'Tipo de campo no soportado.'],
         };
+    }
+
+    /** Lista de {titulo, texto}: ventajas, preguntas. @return array{0:bool,1:mixed} */
+    private function validatePairs(mixed $value): array
+    {
+        if (! is_array($value) || ! array_is_list($value) || count($value) > self::MAX_LIST_ITEMS) {
+            return [false, 'Debe ser una lista de hasta '.self::MAX_LIST_ITEMS.' elementos.'];
+        }
+        $out = [];
+        foreach ($value as $item) {
+            $title = is_array($item) ? ($item['titulo'] ?? '') : null;
+            $text = is_array($item) ? ($item['texto'] ?? '') : null;
+            if (! is_string($title) || ! is_string($text) || mb_strlen($title) > self::MAX_TEXT || mb_strlen($text) > self::MAX_TEXTAREA) {
+                return [false, 'Cada elemento lleva un título de hasta '.self::MAX_TEXT.' caracteres y un texto de hasta '.self::MAX_TEXTAREA.'.'];
+            }
+            if (trim($title) !== '') {
+                $out[] = ['titulo' => trim($title), 'texto' => trim($text)];
+            }
+        }
+
+        return [true, $out];
     }
 
     /** @return array{0:bool,1:mixed} */

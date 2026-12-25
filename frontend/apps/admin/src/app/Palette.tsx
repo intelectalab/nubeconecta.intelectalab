@@ -3,15 +3,20 @@
  * Busca pantallas, clientes, dominios, comprobantes, tickets, catálogo,
  * shortcodes y reclamos, y navega con parámetro (ver contrato de rutas).
  */
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { isProblem, type SearchHit } from '@hub/api';
+import { DEMO_MODE, hub } from '../auth/client';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
 import { HPLANS, TLDS } from '../data/catalog';
 import { BR, CBY, fClients, fDom, fInv, fRecl, fTk } from '../data/db';
 import { fD, money, moneyRaw, norm } from '../data/format';
 import { SCDEF } from '../data/web';
+import { useSession } from '../auth/session';
 import { useActions } from './actions';
 import { useApp } from './context';
+import { DESKS, TOOL_HELP } from './desks';
+import { useWorkspace } from './workspace';
 import { GROUPS, ROUTE_META, ROUTE_IDS, type RouteId } from './routeMeta';
 
 interface PalItem {
@@ -21,6 +26,18 @@ interface PalItem {
   s: string;
   run: () => void;
 }
+
+/** Resultados reales: el servidor solo devuelve los tipos que la persona puede ver. */
+const HIT: Record<SearchHit['type'], { g: string; ic: string; r: RouteId; id: boolean }> = {
+  customer: { g: 'Clientes', ic: 'building', r: 'cliente', id: true },
+  domain: { g: 'Dominios', ic: 'globe', r: 'dominios', id: true },
+  service: { g: 'Servicios', ic: 'box', r: 'servicios', id: true },
+  invoice: { g: 'Comprobantes', ic: 'file', r: 'facturas', id: true },
+  ticket: { g: 'Tickets', ic: 'msg', r: 'tickets', id: true },
+  lead: { g: 'Prospectos', ic: 'funnel', r: 'crm', id: true },
+  quote: { g: 'Cotizaciones', ic: 'receipt', r: 'cotizaciones', id: true },
+  server: { g: 'Servidores', ic: 'server', r: 'infra', id: false },
+};
 
 export function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
   return open ? <PaletteInner onClose={onClose} /> : null;
@@ -32,13 +49,51 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
+  const { user } = useSession();
+  const { pins } = useWorkspace();
+  const [found, setFound] = useState<{ q: string; hits: SearchHit[]; error: string | null }>({ q: '', hits: [], error: null });
+  const term = q.trim();
+  const searching = !DEMO_MODE && term.length >= 2 && found.q !== term;
+
+  useEffect(() => {
+    if (DEMO_MODE || term.length < 2) return;
+    let alive = true;
+    // Espera a que termine de escribir y descarta respuestas de búsquedas anteriores.
+    const t = window.setTimeout(() => {
+      hub.dashboard.search(term).then(
+        (hits) => alive && setFound({ q: term, hits, error: null }),
+        (e) => alive && setFound({ q: term, hits: [], error: isProblem(e) && e.status === 429 ? 'Demasiadas búsquedas seguidas. Espere un momento.' : 'No se pudo buscar. Inténtelo otra vez.' }),
+      );
+    }, 250);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [term]);
 
   const items = useMemo<PalItem[]>(() => {
     const n = norm(q).trim();
     const go = (r: RouteId, p?: string) => () => navigate(r, p);
-    const scr = ROUTE_IDS.filter((k) => !ROUTE_META[k].hidden && allowed(k) && (!n || norm(ROUTE_META[k].t).includes(n) || norm(ROUTE_META[k].g).includes(n)))
+    const scr = ROUTE_IDS.filter((k) => !ROUTE_META[k].hidden && allowed(k) && (!n || (!DEMO_MODE && norm(TOOL_HELP[k] ?? '').includes(n)) || norm(ROUTE_META[k].t).includes(n) || norm(ROUTE_META[k].g).includes(n)))
       .sort((a, b) => GROUPS.indexOf(ROUTE_META[a].g) - GROUPS.indexOf(ROUTE_META[b].g))
-      .map((k) => ({ g: 'Pantallas', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: ROUTE_META[k].g, run: go(k) }));
+      .map((k) => ({ g: 'Pantallas', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: (DEMO_MODE ? null : TOOL_HELP[k]) ?? ROUTE_META[k].g, run: go(k) }));
+    if (!DEMO_MODE) {
+      const seen = new Set<string>();
+      const acts = DESKS.flatMap((d) => d.actions)
+        .filter((a) => {
+          if (!n || seen.has(a.t) || !allowed(a.r) || (a.perm && !user.permissions.includes(a.perm)) || !norm(`${a.t} ${a.s}`).includes(n)) return false;
+          seen.add(a.t);
+          return true;
+        })
+        .slice(0, 4)
+        .map((a) => ({ g: 'Acciones', ic: a.ic, t: a.t, s: a.s, run: go(a.r, a.p) }));
+      const hits = (term.length >= 2 ? found.hits : [])
+        .filter((h) => allowed(HIT[h.type].r))
+        .map((h) => ({ g: HIT[h.type].g, ic: HIT[h.type].ic, t: h.title, s: h.subtitle, run: go(HIT[h.type].r, HIT[h.type].id ? h.id : undefined) }))
+        .sort((x, y) => Object.values(HIT).findIndex((v) => v.g === x.g) - Object.values(HIT).findIndex((v) => v.g === y.g));
+      const mine = pins.map((k) => ({ g: 'Mi trabajo', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: TOOL_HELP[k] ?? ROUTE_META[k].g, run: go(k) }));
+      return n ? [...acts, ...hits, ...scr.slice(0, 6).map((x) => ({ ...x, g: 'Herramientas' }))] : mine;
+    }
     const groups: PalItem[][] = [scr.slice(0, n ? 6 : 10)];
     if (n) {
       groups.push(
@@ -97,7 +152,7 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
     }
     return groups.flat();
     // dataVersion invalida resultados tras cambios en los datos
-  }, [q, brand, cur, allowed, navigate, act, dataVersion]);
+  }, [q, brand, cur, allowed, navigate, act, dataVersion, found, term, pins, user.permissions]);
 
   const run = (it: PalItem | undefined) => {
     if (!it) return;
@@ -134,7 +189,7 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
           aria-controls="palRes"
           aria-autocomplete="list"
           aria-activedescendant={items.length ? `po${idx}` : undefined}
-          placeholder="Buscar clientes, dominios, facturas, tickets o pantallas…"
+          placeholder="Buscar un cliente, dominio, RUC, comprobante o tarea…"
           autoComplete="off"
           value={q}
           onChange={(e) => {
@@ -146,7 +201,9 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
         <kbd>Esc</kbd>
       </div>
       <div className="pal-res" id="palRes" role="listbox" aria-label="Resultados" ref={listRef}>
-        {!items.length ? (
+        {found.error && !searching && term.length >= 2 ? <p className="pop-empty" role="alert">{found.error}</p> : null}
+        {searching ? <p className="pop-empty">Buscando…</p> : null}
+        {!items.length && (searching || !!found.error) ? null : !items.length ? (
           <div className="empty">
             <div className="ring">
               <Icon name="search" size="lg" />

@@ -26,6 +26,7 @@ class InvoiceResource extends JsonResource
     {
         $i = $this->resource;
         $einvoice = $i->custom['einvoice'] ?? null;
+        $einvoice = is_array($einvoice) && isset($einvoice['message']) ? $einvoice : null;
         $data = [
             'id' => $i->id, 'type' => $i->type, 'status' => $i->status, 'fiscal_status' => $i->fiscal_status, 'tax_treatment' => $i->tax_treatment,
             'series' => $i->series, 'number' => $i->fullNumber(), 'correlative' => $i->number,
@@ -61,6 +62,9 @@ class InvoiceResource extends JsonResource
             $data['legal_entity_id'] = $i->legal_entity_id;
             $data['customer'] = $i->customer === null ? null : ['id' => $i->customer->id, 'code' => $i->customer->code, 'legal_name' => $i->customer->legal_name, 'trade_name' => $i->customer->trade_name];
             $data['origin'] = ['type' => $i->custom['origin'] ?? null, 'order_id' => $i->custom['order_id'] ?? null, 'subscription_id' => $i->custom['subscription_id'] ?? null];
+            if ($data['einvoice'] !== null) {
+                $data['einvoice'] += ['void_pending' => isset($einvoice['void_pending']), 'void_message' => $einvoice['void_message'] ?? null, 'late' => ($einvoice['code'] ?? null) === 'HUB-PLAZO'];
+            }
             $data['void_reason'] = $i->void_reason;
             $data['notes'] = $i->notes;
             $data['note_reason'] = $i->note_reason;

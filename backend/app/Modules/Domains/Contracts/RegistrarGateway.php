@@ -28,7 +28,7 @@ interface RegistrarGateway
 
     /**
      * Operaciones que este conector admite, de la lista cerrada:
-     * 'check', 'list', 'get', 'renew', 'nameservers', 'lock'.
+     * 'check', 'list', 'get', 'register', 'transfer_in', 'renew', 'nameservers', 'lock'.
      *
      * @return list<string>
      */
@@ -53,6 +53,28 @@ interface RegistrarGateway
      * @return array{ok: bool, name?: string, expires_at?: ?string, locked?: ?bool, nameservers?: list<string>, raw?: array<string, mixed>, error?: string}
      */
     public function getDomain(string $domain): array;
+
+    /**
+     * Registro de un dominio nuevo: es una COMPRA real. `no_reply = true` significa que no se sabe si
+     * se completó (sin red o respuesta ilegible) y hay que comprobarlo antes de repetir. `warning`:
+     * se registró, pero algo requiere revisión.
+     *
+     * @param  array{name: string, company?: ?string, email: string, phone: string, address: array{line1: string, city: string, state: string, postal_code: string, country: string}}  $registrant  teléfono como +51.999888777
+     * @param  list<string>  $nameservers  vacío: los del registrador
+     * @return array{ok: bool, expires_at?: ?string, no_reply?: bool, warning?: string, error?: string}
+     */
+    public function register(string $domain, int $years, array $registrant, array $nameservers, string $idempotencyKey): array;
+
+    /**
+     * Traslado hacia nuestra cuenta: es una COMPRA real (incluye un año). Con `no_reply = true` no se
+     * sabe si la orden entró: no se repite sin comprobarlo. El código nunca se registra ni se devuelve.
+     *
+     * @return array{ok: bool, transfer_id?: string, no_reply?: bool, error?: string}
+     */
+    public function transferIn(string $domain, string $authCode, string $idempotencyKey): array;
+
+    /** @return array{ok: bool, status?: 'pending'|'completed'|'failed', message?: string, error?: string} */
+    public function transferStatus(string $domain, string $transferId): array;
 
     /**
      * Renovación: idempotente por `idempotencyKey` (el llamador consulta la fecha

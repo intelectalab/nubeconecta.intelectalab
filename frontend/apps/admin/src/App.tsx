@@ -8,10 +8,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './styles/panel.css';
 import { AppProvider, useApp } from './app/context';
-import { navCounts, useLiveNavCounts } from './app/navCounts';
+import { navCounts } from './app/navCounts';
 import { Palette } from './app/Palette';
 import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } from './app/routeMeta';
 import { VIEWS } from './app/routes';
+import { countsFrom, TODO } from './app/desks';
+import { useWorkspace, WorkspaceProvider } from './app/workspace';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
 import { brandThemeHasSurface, brandThemePrimary, type PublicBrandTheme } from '@hub/api';
@@ -105,7 +107,9 @@ export default function App() {
   return (
     <AuthGate>
       <AppProvider>
-        <Shell />
+        <WorkspaceProvider>
+          <Shell />
+        </WorkspaceProvider>
       </AppProvider>
     </AuthGate>
   );
@@ -165,9 +169,13 @@ function Shell() {
     window.location.hash = '#inicio';
     window.location.reload();
   };
-  const subLoad = useLoad(() => (isTenant ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [isTenant]);
+  // Solo quien puede ver la suscripción recibe el aviso de mora (los demás no la consultan).
+  const canSub = isTenant && app.allowed('mi-suscripcion');
+  const subLoad = useLoad(() => (canSub ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [canSub]);
   const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null), [subLoad.data]);
-  const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
+  const ws = useWorkspace();
+  const { desks, desk, pins, tools } = ws;
+  const attentionLoad = useLoad<Attention | null>(() => (DEMO_MODE ? hub.dashboard.attention() : Promise.resolve(null)), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
   const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
@@ -318,9 +326,16 @@ function Shell() {
       return n;
     });
   };
-  const liveCounts = useLiveNavCounts([route, dataVersion]);
+  const [fullNav, setFullNav] = useState(() => lsGet('nc.fullnav') === '1');
+  const toggleFullNav = () => {
+    lsSet('nc.fullnav', fullNav ? '0' : '1');
+    setFullNav(!fullNav);
+  };
+  const liveCounts = useMemo(() => countsFrom(ws.queue), [ws.queue]);
   const counts = useMemo(() => ({ ...navCounts(brand), ...liveCounts }), [brand, dataVersion, liveCounts]);
   const bellItems = useMemo<BellItem[]>(() => {
+    // Con datos reales, la campana avisa solo de lo urgente que esta persona puede resolver.
+    if (!DEMO_MODE) return TODO.filter((t) => t.hot && allowed(t.r) && (ws.queue?.[t.k] ?? 0) > 0).map((t) => ({ key: t.k, n: ws.queue?.[t.k] ?? 0, label: ws.queue?.[t.k] === 1 ? t.one : t.many, icon: ROUTE_META[t.r].ic, route: t.r, param: t.p }));
     const d = attentionLoad.data;
     if (!d) return [];
     const items: BellItem[] = [];
@@ -333,7 +348,7 @@ function Shell() {
     add('inv', d.invoices_due_today, 'facturas que vencen hoy', 'cal', 'cobranza', LIVE ? 'antiguedad' : 'pronto');
     add('crm', d.sales_followups_today, 'seguimientos de hoy', 'activity', 'crm', filterParam({ st: 'open' }));
     return items;
-  }, [attentionLoad.data]);
+  }, [attentionLoad.data, ws.queue, allowed]);
   const feedItems: UserNotification[] = feedLoad.data?.data ?? [];
   const feedUnread = feedLoad.data?.meta.unread_count ?? 0;
   // Badge = pendientes de "Atención hoy" + no leídas del feed (ambos visibles en el popover).
@@ -347,6 +362,23 @@ function Shell() {
   };
   const activeOf = useCallback((k: RouteId) => route === k || ROUTE_META[route].parent === k, [route]);
   const View = VIEWS[route];
+  const openTool = tools.find((k) => activeOf(k) && !pins.includes(k)) ?? null;
+  const navItem = (k: RouteId) => {
+    const r = ROUTE_META[k];
+    const act = activeOf(k);
+    const c = counts[k];
+    return (
+      <a key={k} className={`nav-item${act ? ' active' : ''}`} href={href(k)} aria-current={act ? 'page' : undefined} title={r.t}>
+        <Icon name={r.ic} />
+        <span>{r.t}</span>
+        {c && c[0] ? (
+          <em className={`cnt${c[1] ? ' hot' : ''}`} aria-label={`${c[0]} pendientes`}>
+            {c[0]}
+          </em>
+        ) : null}
+      </a>
+    );
+  };
 
   return (
     <>
@@ -405,7 +437,7 @@ function Shell() {
                   </p>
                   <div className="pop-h">
                     <b>Atención hoy</b>
-                    <button type="button" className="btn ghost sm" autoFocus onClick={() => { attentionLoad.reload(); feedLoad.reload(); }}>
+                    <button type="button" className="btn ghost sm" autoFocus onClick={() => { attentionLoad.reload(); ws.reloadQueue(); feedLoad.reload(); }}>
                       Recargar
                     </button>
                   </div>
@@ -426,7 +458,7 @@ function Shell() {
                       ))
                     ) : (
                       <li>
-                        <p className="pop-empty">{attentionLoad.error ? 'No disponible' : attentionLoad.loading ? 'Cargando…' : 'Sin novedades pendientes'}</p>
+                        <p className="pop-empty">{attentionLoad.error || ws.queueError ? 'No disponible' : attentionLoad.loading || (!DEMO_MODE && !ws.queue) ? 'Cargando…' : 'Sin novedades pendientes'}</p>
                       </li>
                     )}
                   </ul>
@@ -574,41 +606,54 @@ function Shell() {
               </a>
             ) : null}
           </div>
-          {GROUPS.map((g) => {
-            // allowed() oculta por permiso real de /me + tipo de organización (operador
-            // vs. inquilino). Solo oculta: el backend aplica el permiso en cada acción.
-            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k));
-            if (!items.length) return null;
-            const hasAct = items.some(activeOf);
-            const col = navCol.has(g) && !hasAct;
-            return (
-              <div key={g} className={`nav-group${col ? ' col' : ''}`} role="group" aria-label={g}>
-                <button type="button" className="nav-title" onClick={() => toggleGroup(g)} aria-expanded={!col}>
-                  <span>{g}</span>
-                  <Icon name="cd" size="sm" />
-                </button>
-                <div className="nav-items">
-                  {items.map((k) => {
-                    const r = ROUTE_META[k];
-                    const act = activeOf(k);
-                    const c = counts[k];
-                    return (
-                      <a key={k} className={`nav-item${act ? ' active' : ''}`} href={href(k)} aria-current={act ? 'page' : undefined} title={r.t}>
-                        <Icon name={r.ic} />
-                        <span>{r.t}</span>
-                        {c && c[0] ? (
-                          <em className={`cnt${c[1] ? ' hot' : ''}`} aria-label={`${c[0]} pendientes`}>
-                            {c[0]}
-                          </em>
-                        ) : null}
-                      </a>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          {desks.length > 1 ? (
+            <label className="desk-pick">
+              Escritorio
+              <select className="select" value={desk.id} onChange={(e) => { ws.setDesk(e.target.value); navigate('inicio'); }}>
+                {desks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {fullNav ? (
+            <>
+              {GROUPS.map((g) => {
+                // allowed() oculta por permiso real de /me + tipo de organización (operador
+                // vs. inquilino). Solo oculta: el backend aplica el permiso en cada acción.
+                const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k));
+                if (!items.length) return null;
+                const hasAct = items.some(activeOf);
+                const col = navCol.has(g) && !hasAct;
+                return (
+                  <div key={g} className={`nav-group${col ? ' col' : ''}`} role="group" aria-label={g}>
+                    <button type="button" className="nav-title" onClick={() => toggleGroup(g)} aria-expanded={!col}>
+                      <span>{g}</span>
+                      <Icon name="cd" size="sm" />
+                    </button>
+                    <div className="nav-items">
+                      {items.map(navItem)}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <div className="nav-group" role="group" aria-label="Mi trabajo">
+              {navItem('inicio')}
+              <div className="nav-title" style={{ cursor: 'default' }}>Mi trabajo</div>
+              {pins.map(navItem)}
+              {/* La pantalla abierta siempre se ve en el menú, aunque no esté fijada. */}
+              {openTool ? navItem(openTool) : null}
+              <a className={`nav-item all${route === 'herramientas' ? ' active' : ''}`} href={href('herramientas')} aria-current={route === 'herramientas' ? 'page' : undefined} title="Todas las herramientas">
+                <Icon name="layers" />
+                <span>Todas las herramientas</span>
+              </a>
+            </div>
+          )}
           <div className="nav-foot">
+            <button type="button" className="collapse-btn" onClick={toggleFullNav}>
+              <Icon name="list" />
+              <span>{fullNav ? 'Ver solo mi trabajo' : 'Ver menú completo'}</span>
+            </button>
             <button type="button" className="collapse-btn" onClick={toggleNav} aria-label="Plegar o expandir barra lateral">
               <Icon name="panel" />
               <span>Plegar menú</span>

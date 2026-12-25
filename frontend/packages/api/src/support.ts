@@ -1,4 +1,4 @@
-import { newIdempotencyKey, toQuery, type HttpClient } from './http';
+import { newIdempotencyKey, toQuery, type EmailOutcome, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
 import type { FileAttachment } from './files';
 
@@ -16,6 +16,7 @@ export interface Ticket {
   id: string; number: string; customer_id: string | null; contact_id: string | null; brand_id: string | null;
   type: TicketType; status: TicketStatus; priority: TicketPriority; channel: TicketChannel; subject: string;
   assignee_id: string | null; assignee?: { id: string; name: string } | null; customer?: { id: string; name: string } | null; first_response_due_at: string | null; first_responded_at: string | null;
+  contact?: { id: string; name: string; email: string | null } | null;
   resolution_due_at: string | null; sla_breached: boolean; resolved_at: string | null; closed_at: string | null;
   department: string | null; category: string | null; level: number; version: number; created_at: string;
   /** Cuenta de inquilino de origen (solo en tickets abiertos por un proveedor hacia el operador). */
@@ -31,11 +32,15 @@ export interface TicketInput {
   customer_id?: string | null; contact_id?: string | null; brand_id?: string | null; type?: TicketType;
   status?: TicketStatus; priority?: TicketPriority; channel?: TicketChannel; subject?: string; assignee_id?: string | null;
   department?: string | null; category?: string | null; level?: number; custom?: Record<string, unknown>; resolution_due_at?: string | null;
+  /** Solo al crear: primer mensaje del ticket y servicio afectado del mismo cliente. */
+  description?: string; service_id?: string | null;
 }
+/** Vínculo del ticket con un servicio, dominio o tarea. */
+export interface TicketLink { id: string; linkable_type: 'service' | 'domain' | 'task'; linkable_id: string; label: string; status: string; created_at: string }
 export interface TicketMessageInput {
   author_type?: 'staff'; channel: TicketMessageChannel; body: string; is_internal?: boolean; in_reply_to?: string | null;
 }
-export interface TicketFilters { status?: TicketStatus | ''; priority?: TicketPriority | ''; assignee_id?: string; customer_id?: string; brand_id?: string; sla?: 'breached' | ''; unassigned?: boolean; open?: boolean; }
+export interface TicketFilters { type?: TicketType | ''; channel?: TicketChannel | ''; department?: string; status?: TicketStatus | ''; priority?: TicketPriority | ''; assignee_id?: string; customer_id?: string; brand_id?: string; sla?: 'breached' | ''; unassigned?: boolean; open?: boolean; }
 /** Conteos para la franja de resumen del listado de tickets. */
 export interface TicketSummary { total: number; open: number; sla_breached: number; unassigned: number; escalated: number; waiting_customer?: number; resolved?: number; mine?: number; }
 
@@ -247,7 +252,7 @@ function crud<T, I>(http: HttpClient) {
   return {
     list: (params: ListParams & { filter?: TicketFilters } = {}) => {
       const f = params.filter;
-      return http.get<CursorPage<T>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, priority: f?.priority || undefined, assignee_id: f?.assignee_id, customer_id: f?.customer_id || undefined, brand_id: f?.brand_id || undefined, sla: f?.sla || undefined, unassigned: f?.unassigned ? '1' : undefined, open: f?.open ? '1' : undefined })}`);
+      return http.get<CursorPage<T>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, priority: f?.priority || undefined, assignee_id: f?.assignee_id, customer_id: f?.customer_id || undefined, brand_id: f?.brand_id || undefined, type: f?.type || undefined, channel: f?.channel || undefined, department: f?.department || undefined, sla: f?.sla || undefined, unassigned: f?.unassigned ? '1' : undefined, open: f?.open ? '1' : undefined })}`);
     },
     summary: () => http.get<Envelope<TicketSummary>>(`${base}/summary`).then(unwrap),
     get: (id: string) => http.get<Envelope<T>>(`${base}/${enc(id)}`).then(unwrap),
@@ -302,7 +307,14 @@ export function createSupportApi(http: HttpClient) {
     privacyRequests,
     sla,
     macros,
-    messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage>>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => r.data) },
+    /** Devuelve también qué pasó con el correo al cliente. */
+    messages: { add: (ticketId: string, input: TicketMessageInput) => http.post<Envelope<TicketMessage> & { meta: { email: EmailOutcome } }>(`/api/v1/admin/tickets/${enc(ticketId)}/messages`, input).then((r) => ({ message: r.data, email: r.meta.email })) },
+    ticketLinks: {
+      list: (ticketId: string) => http.get<Envelope<TicketLink[]>>(`/api/v1/admin/tickets/${enc(ticketId)}/links`).then((r) => r.data),
+      add: (ticketId: string, input: { linkable_type: 'service' | 'domain'; linkable_id: string }) => http.post<unknown>(`/api/v1/admin/tickets/${enc(ticketId)}/links`, input),
+      remove: (ticketId: string, linkId: string) => http.delete<void>(`/api/v1/admin/tickets/${enc(ticketId)}/links/${enc(linkId)}`),
+    },
+    createTaskFromTicket: (ticketId: string, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<{ id: string; number: string }>>(`/api/v1/admin/tickets/${enc(ticketId)}/create-task`, {}, { idempotencyKey }).then((r) => r.data),
     portalTickets: {
       list: (params: ListParams & { status?: PortalTicketStatus | ''; state?: PortalTicketState } = {}) =>
         http.get<CursorPage<PortalTicket>>(`${portalBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: params.status || undefined, state: params.state && params.state !== 'all' ? params.state : undefined })}`),

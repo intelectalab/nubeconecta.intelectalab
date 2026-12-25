@@ -4703,6 +4703,16 @@
       "operations": 1
     },
     {
+      "code": "portal.service_request.create",
+      "module_key": "portal",
+      "module": "PRT",
+      "entity": "service_request",
+      "action": "create",
+      "description": "Cambiar de plan, cancelar un servicio o anular esa solicitud desde el portal (cliente administrador)",
+      "scope": "customer",
+      "operations": 3
+    },
+    {
       "code": "portal.service.view",
       "module_key": "portal",
       "module": "PRT",

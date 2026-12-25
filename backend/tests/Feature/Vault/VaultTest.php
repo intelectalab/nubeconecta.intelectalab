@@ -112,6 +112,23 @@ final class VaultTest extends IdentityTestCase
         $this->assertProblem($this->postJson("/api/v1/public/vault/one-time/{$rev->json('meta.token')}"), 404, 'link_unusable');
     }
 
+    public function test_customer_page_does_not_spend_the_link_until_the_button_is_pressed(): void
+    {
+        $this->loginWithMfa($this->makeUser(['admin'], self::PASSWORD, mfa: true));
+        $created = $this->postJson('/api/v1/admin/vault/one-time-links', ['purpose' => 'domain_auth_code', 'payload' => 'AUTH-CODE-123'])->assertCreated();
+        $path = $created->json('meta.consume_path');
+
+        foreach ([1, 2] as $_) { // la vista previa de un chat y luego la persona
+            $page = $this->get($path)->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8')->assertHeader('Referrer-Policy', 'no-referrer')->assertSee('Ver el acceso')->assertDontSee('AUTH-CODE-123');
+            $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+            $this->assertStringContainsString("default-src 'none'", (string) $page->headers->get('Content-Security-Policy'));
+        }
+        // En pruebas Laravel no valida CSRF: se comprueba la exención, sin la cual el botón responde 419 en el dominio del panel.
+        $this->assertContains('api/v1/public/vault/one-time/*', app(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)->getExcludedPaths());
+        $this->postJson($path)->assertOk()->assertJsonPath('data.value', 'AUTH-CODE-123');
+        $this->assertProblem($this->postJson($path), 404, 'link_unusable');
+    }
+
     private function createSecret(): string
     {
         return $this->postJson('/api/v1/admin/vault/secrets', [

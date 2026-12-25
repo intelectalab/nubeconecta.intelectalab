@@ -5,6 +5,7 @@ import {
   type ProposalClause, type QuoteClauseInput, type QuotePhaseInput, type QuoteScenarioInput, type QuoteStatus, type ScenarioPeriod, type WorkMilestone,
 } from '@hub/api';
 import { useApp } from '../../app/context';
+import { toastEmail } from '../../app/emailOutcome';
 import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
@@ -94,11 +95,11 @@ function ProjectDetail({ id, onBack }: { id: string; onBack: () => void }) {
     if (action === 'remove' && !window.confirm(`¿Eliminar el borrador ${quote.number}?`)) return;
     setBusy(true);
     try {
-      if (action === 'send') await projectsApi.send(id, quote.version);
+      if (action === 'send') toastEmail(toast, await projectsApi.send(id, quote.version), 'Propuesta enviada', 'Propuesta marcada como enviada');
       else if (action === 'accept') await projectsApi.accept(id, quote.version, scenarioId || null);
       else await projectsApi.remove(id, quote.version);
       if (action === 'remove') { toast('Borrador eliminado', quote.number); onBack(); }
-      else { toast(action === 'accept' ? 'Propuesta aceptada' : 'Propuesta enviada', quote.number); setAccepting(false); setReload((n) => n + 1); }
+      else { if (action === 'accept') toast('Propuesta aceptada', quote.number); setAccepting(false); setReload((n) => n + 1); }
     } catch (e) {
       if (isProblem(e) && e.status === 409) { setReload((n) => n + 1); toast('Propuesta recargada', errorText(e), 'warn'); }
       else toast(isProblem(e) && e.status === 422 ? 'Revise los campos' : 'No se pudo actualizar', errorText(e), 'err');
@@ -119,8 +120,8 @@ function ProjectDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const cur = quote.currency;
   const canEdit = can('sales.quote.update');
   const clauseGroups = KINDS.map((k) => [k, (version?.clauses ?? []).filter((c) => c.kind === k)] as const).filter(([, list]) => list.length);
-  // El backend aún no expone el id del proyecto creado al aceptar; si algún día llega en la propuesta, se usa para listar los hitos.
-  const workProjectId = (quote as ProjectQuote & { work_project_id?: string | null }).work_project_id ?? null;
+  // Id del proyecto de Work creado al aceptar (lo resuelve el backend en el detalle); habilita el panel de hitos.
+  const workProjectId = quote.work_project_id ?? null;
   return <>
     <PageHead crumbs={[['Comercial', 'proyectos'], ['Proyectos a medida', 'proyectos'], [quote.number]]} title={version?.project_name ?? quote.number} sub={`${quote.number} · ${party} · ${quote.brand?.name ?? ''} · v${quote.current_version} · válida hasta ${fDate(quote.valid_until)}`}
       actions={<><Chip kind={QUOTE_CHIP[quote.status]}>{QUOTE_STATUS_LABELS[quote.status]}</Chip>

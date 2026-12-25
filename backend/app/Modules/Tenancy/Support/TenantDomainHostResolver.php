@@ -45,6 +45,12 @@ final class TenantDomainHostResolver
      */
     public static function activePortalHostForOrganization(string $organizationId): ?string
     {
+        return self::activeHostForOrganization($organizationId, 'custom_portal');
+    }
+
+    /** Hostname propio activo de un tipo (`custom_portal` o `custom_site`) de la organización; el más reciente. */
+    public static function activeHostForOrganization(string $organizationId, string $kind): ?string
+    {
         $organizationId = trim($organizationId);
         if ($organizationId === '') {
             return null;
@@ -52,7 +58,7 @@ final class TenantDomainHostResolver
 
         return self::activeCustomQuery()
             ->where('d.organization_id', $organizationId)
-            ->where('d.kind', 'custom_portal')
+            ->where('d.kind', $kind)
             ->orderByDesc('d.verified_at')
             ->select('d.hostname') // la consulta compartida trae varias columnas; value() tomaría la primera
             ->value('d.hostname');
@@ -68,7 +74,7 @@ final class TenantDomainHostResolver
         return DB::table('tenant_domains as d')
             ->join('organizations as o', 'o.id', '=', 'd.organization_id')
             ->where('d.status', 'active')
-            ->whereIn('d.kind', ['custom_portal', 'custom_panel'])
+            ->whereIn('d.kind', ['custom_portal', 'custom_panel', 'custom_site'])
             ->where('o.kind', 'tenant')
             ->where('o.status', 'active')
             ->whereNull('o.deleted_at')

@@ -273,5 +273,5 @@ El editor de textos enriquecido (AUT) es la única vía para escribir HTML en el
 
 ## Widget embebible (docs/15)
 
-- La clave publicable del widget (alcance `embed`) es visible en la página por diseño: solo lee datos públicos de la marca, consulta WHOIS y envía formularios, y solo desde los orígenes declarados (RN-WCN-024). Se revoca desde P-WCN-02.
+- La clave publicable del widget (alcance `embed`) es visible en la página por diseño: solo lee datos públicos de la marca, consulta WHOIS, envía formularios y, si el proveedor lo activa, inicia compras con límite por visitante (RN-WCN-026), y solo desde los orígenes declarados (RN-WCN-024). Nunca lee datos de clientes ni de pagos. Se revoca desde P-WCN-02.
 - Las respuestas al widget son las mismas de `/public/wp/*`: sin costos, proveedor de origen ni datos de otra marca.

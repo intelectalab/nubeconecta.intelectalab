@@ -10,15 +10,12 @@ import { SlaEditor } from './configuracion/SlaEditor';
 import { ScopeOverridesSheet } from './configuracion/ScopeOverrides';
 
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-/** Etiquetas legibles para los ajustes de cobranza (evita mostrar la clave técnica cruda). */
+/**
+ * Etiquetas legibles para los ajustes de cobranza (evita mostrar la clave técnica cruda). La mora
+ * (billing.late_fee.*) y billing.collections_inbox_days no se muestran: aún no los usa ningún proceso.
+ */
 const BILLING_LABELS: Record<string, string> = {
-  'billing.collections_inbox_days': 'Días visibles en la bandeja de cobranza',
-  'billing.late_fee.enabled': 'Aplicar mora por pago tardío',
-  'billing.late_fee.type': 'Tipo de mora',
-  'billing.late_fee.value': 'Valor de la mora',
-  'billing.late_fee.grace_days': 'Días de gracia antes de la mora',
-  'billing.late_fee.max_amount': 'Mora máxima',
-  'billing.late_fee.document': 'Documento donde se cobra la mora',
+  'billing.dunning.auto_suspend': 'Suspender servicios automáticamente',
   'billing.dunning.default_sequence': 'Secuencia de avisos de cobranza',
 };
 /** Etiquetas en español para los valores enum (el cliente no ve claves crudas como «percentage»). */
@@ -53,7 +50,7 @@ export default function AjustesView() {
   const holidayList = useLoad<{ data: Holiday[] }>(() => (canHolidayView ? settingsApi.holidays.list() : Promise.resolve({ data: [] })), [canHolidayView]);
   const settings = useLoad<{ data: SettingDefinition[]; meta: { total: number } }>(() => (canSettingsView ? settingsApi.settings.list() : Promise.resolve({ data: [], meta: { total: 0 } })), [canSettingsView]);
   const holidays = holidayList.data?.data ?? [];
-  const billingSettings = useMemo(() => (settings.data?.data ?? []).filter((s) => /^(billing\.|collections\.)/.test(s.key) && (/collections_inbox_days|late_fee\.|dunning\.default_sequence/.test(s.key))), [settings.data]);
+  const billingSettings = useMemo(() => (settings.data?.data ?? []).filter((s) => /^(billing\.|collections\.)/.test(s.key) && /dunning\.(auto_suspend|default_sequence)$/.test(s.key)), [settings.data]);
   const currentHours = hoursDraft ?? hours.data ?? emptyHours;
 
   const updateIntervals = (weekday: number, transform: (rows: BusinessHourInterval[]) => BusinessHourInterval[]) => {
@@ -155,7 +152,7 @@ export default function AjustesView() {
         const editable = can(s.edit_permission);
         const busy = savingKey === s.key;
         const label = BILLING_LABELS[s.key] ?? s.key.replace(/^billing\./, '').replace(/\./g, ' · ');
-        return <div className="field" key={s.key} style={{ minWidth: 260, gridColumn: s.key === 'billing.dunning.default_sequence' ? '1 / -1' : undefined }}><strong>{label}</strong><small className="sub">{s.description}</small>{s.key === 'billing.dunning.default_sequence' ? <DunningEditor value={value} disabled={!editable || busy} saving={busy} onSave={(next) => void saveSetting(s, next as SettingValue)} /> : s.type === 'boolean' ? <Switch checked={value === true} onChange={(v) => void saveSetting(s, v)} disabled={!editable || busy}>{busy ? 'Guardando…' : 'Activado'}</Switch> : s.type === 'enum' ? <Select value={String(value ?? '')} onChange={(v) => void saveSetting(s, v === '' ? null : v)} options={[[ '', '—' ], ...(s.enum_values ?? []).map((v) => [v, ENUM_LABELS[s.key]?.[v] ?? v] as [string, string])]} disabled={!editable || busy} /> : ['integer', 'decimal', 'number'].includes(s.type) ? <input key={String(value ?? '')} className="input" type="number" step={s.type === 'integer' ? 1 : 'any'} defaultValue={value == null ? '' : String(value)} disabled={!editable || busy} aria-label={label} onBlur={(e) => { if (e.target.value !== '' && Number(e.target.value) !== Number(value)) void saveSetting(s, Number(e.target.value)); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : s.type === 'json' ? <textarea className="input" rows={5} defaultValue={JSON.stringify(value ?? {}, null, 2)} aria-label={label} disabled={!editable || busy} onBlur={(e) => { try { const parsed = JSON.parse(e.target.value) as SettingValue; if (JSON.stringify(parsed) !== JSON.stringify(value)) void saveSetting(s, parsed); } catch { toast('JSON inválido', 'Revise el contenido antes de guardar.', 'err'); } }} /> : <input key={String(value ?? '')} className="input" defaultValue={String(value ?? '')} aria-label={label} disabled={!editable || busy} onBlur={(e) => { if (e.target.value !== String(value ?? '')) void saveSetting(s, e.target.value); }} />}{!editable ? <small className="sub">Solo lectura: requiere {s.edit_permission}.</small> : null}{s.levels.some((l) => l !== 'global') ? <button type="button" className="btn sm" style={{ marginTop: 6, alignSelf: 'flex-start' }} onClick={() => setScopeSetting(s)}><Icon name="layers" size="sm" />Ámbitos (marca, cliente…)</button> : null}</div>;
+        return <div className="field" key={s.key} style={{ minWidth: 260, gridColumn: s.key === 'billing.dunning.default_sequence' ? '1 / -1' : undefined }}><strong>{label}</strong><small className="sub">{s.description}</small>{s.key === 'billing.dunning.default_sequence' ? <DunningEditor value={value} disabled={!editable || busy} saving={busy} onSave={(next) => void saveSetting(s, next as SettingValue)} /> : s.type === 'boolean' ? <Switch checked={value === true} onChange={(v) => void saveSetting(s, v)} disabled={!editable || busy}>{busy ? 'Guardando…' : value === true ? 'Activado' : 'Desactivado'}</Switch> : s.type === 'enum' ? <Select value={String(value ?? '')} onChange={(v) => void saveSetting(s, v === '' ? null : v)} options={[[ '', '—' ], ...(s.enum_values ?? []).map((v) => [v, ENUM_LABELS[s.key]?.[v] ?? v] as [string, string])]} disabled={!editable || busy} /> : ['integer', 'decimal', 'number'].includes(s.type) ? <input key={String(value ?? '')} className="input" type="number" step={s.type === 'integer' ? 1 : 'any'} defaultValue={value == null ? '' : String(value)} disabled={!editable || busy} aria-label={label} onBlur={(e) => { if (e.target.value !== '' && Number(e.target.value) !== Number(value)) void saveSetting(s, Number(e.target.value)); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /> : s.type === 'json' ? <textarea className="input" rows={5} defaultValue={JSON.stringify(value ?? {}, null, 2)} aria-label={label} disabled={!editable || busy} onBlur={(e) => { try { const parsed = JSON.parse(e.target.value) as SettingValue; if (JSON.stringify(parsed) !== JSON.stringify(value)) void saveSetting(s, parsed); } catch { toast('JSON inválido', 'Revise el contenido antes de guardar.', 'err'); } }} /> : <input key={String(value ?? '')} className="input" defaultValue={String(value ?? '')} aria-label={label} disabled={!editable || busy} onBlur={(e) => { if (e.target.value !== String(value ?? '')) void saveSetting(s, e.target.value); }} />}{!editable ? <small className="sub">Solo lectura: requiere {s.edit_permission}.</small> : null}{s.levels.some((l) => l !== 'global') ? <button type="button" className="btn sm" style={{ marginTop: 6, alignSelf: 'flex-start' }} onClick={() => setScopeSetting(s)}><Icon name="layers" size="sm" />Ámbitos (marca, cliente…)</button> : null}</div>;
       })}</div>}</div>
     </section>
 

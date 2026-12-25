@@ -1,9 +1,14 @@
 <?php
 
+use App\Modules\Billing\Jobs\CheckPendingEInvoices;
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
+use App\Modules\Billing\Jobs\ReviewOnlineDrafts;
 use App\Modules\Billing\Jobs\RunDunningSequence;
 use App\Modules\Dashboard\Jobs\ComputeKpiSnapshots;
+use App\Modules\Domains\Jobs\CheckDomainTransfers;
+use App\Modules\Domains\Jobs\PurgeWhoisLookups;
 use App\Modules\Domains\Jobs\RenewCoveredDomains;
+use App\Modules\Domains\Jobs\ResumeDomainRegistrations;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
@@ -12,6 +17,7 @@ use App\Modules\Support\Jobs\CheckComplaintDeadlines;
 use App\Modules\Tenancy\Jobs\CheckTenantDomains;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
+use App\Modules\Services\Jobs\RunServiceRequests;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -66,3 +72,21 @@ Schedule::job(new ComputeKpiSnapshots, 'default')->everyTenMinutes()->onOneServe
 
 // Verifica el DNS de los dominios propios de los inquilinos (el job respeta tenancy.domains.dns_check_minutes).
 Schedule::job(new CheckTenantDomains, 'default')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
+
+// Facturación electrónica: consulta respuestas de SUNAT pendientes, reintenta los envíos que no llegaron y avisa de los plazos.
+Schedule::job(new CheckPendingEInvoices, 'billing')->everyTenMinutes()->onOneServer()->withoutOverlapping();
+
+// Compras en línea: emite las pagadas que no pudieron emitirse y descarta los borradores que nadie pagó (RN-BIL-074, RN-BIL-075).
+Schedule::job(new ReviewOnlineDrafts, 'billing')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+
+// Solicitudes de los clientes que llegaron a su fecha: bajadas de plan y cancelaciones (RN-SRV-031, RN-SRV-036).
+Schedule::job(new RunServiceRequests, 'default')->hourlyAt(7)->onOneServer()->withoutOverlapping();
+
+// Dominios pagados que se quedaron sin registrar por una cola caída.
+Schedule::job(new ResumeDomainRegistrations, 'default')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
+
+// Traslados de dominio en trámite: pregunta al registrador si ya llegaron (RN-DOM-024).
+Schedule::job(new CheckDomainTransfers, 'default')->hourlyAt(37)->onOneServer()->withoutOverlapping();
+
+// Consultas WHOIS de las webs: se borran según la retención configurada (sin configurar, no se borra nada).
+Schedule::job(new PurgeWhoisLookups, 'default')->dailyAt('03:20')->onOneServer()->withoutOverlapping();

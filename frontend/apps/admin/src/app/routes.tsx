@@ -7,6 +7,8 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import type { RouteId } from './routeMeta';
 const InicioView = lazy(() => import('../views/pages/InicioView'));
+const HerramientasView = lazy(() => import('../views/pages/HerramientasView'));
+const WhoisView = lazy(() => import('../views/pages/WhoisView'));
 const KpiView = lazy(() => import('../views/pages/KpiView'));
 const KpiDetalleView = lazy(() => import('../views/pages/KpiDetalleView'));
 const ClientesView = lazy(() => import('../views/pages/ClientesView'));
@@ -14,6 +16,7 @@ const ClienteView = lazy(() => import('../views/pages/ClienteView'));
 const DominiosView = lazy(() => import('../views/pages/DominiosView'));
 const PedidosView = lazy(() => import('../views/pages/PedidosView'));
 const ServiciosView = lazy(() => import('../views/pages/ServiciosView'));
+const SolicitudesServicioView = lazy(() => import('../views/pages/SolicitudesServicioView'));
 const MacrosView = lazy(() => import('../views/pages/MacrosView'));
 const TareasView = lazy(() => import('../views/pages/TareasView'));
 const CrmView = lazy(() => import('../views/pages/CrmView'));
@@ -22,6 +25,7 @@ const CotizacionesView = lazy(() => import('../views/pages/CotizacionesView'));
 const ProyectosView = lazy(() => import('../views/pages/ProyectosView'));
 const BibliotecaCondicionesView = lazy(() => import('../views/pages/BibliotecaCondicionesView'));
 const ContratosView = lazy(() => import('../views/pages/ContratosView'));
+const VentasEnLineaView = lazy(() => import('../views/pages/VentasEnLineaView'));
 const CatalogoView = lazy(() => import('../views/pages/CatalogoView'));
 const CobranzaView = lazy(() => import('../views/pages/CobranzaView'));
 const FacturasView = lazy(() => import('../views/pages/FacturasView'));
@@ -78,6 +82,8 @@ export interface ViewProps {
  */
 export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>>> = {
   inicio: InicioView,
+  herramientas: HerramientasView,
+  whois: WhoisView,
   kpi: KpiView,
   kpid: KpiDetalleView,
   clientes: ClientesView,
@@ -85,6 +91,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   dominios: DominiosView,
   pedidos: PedidosView,
   servicios: ServiciosView,
+  'solicitudes-servicio': SolicitudesServicioView,
   tareas: TareasView,
   crm: CrmView,
   solicitudes: SolicitudesView,
@@ -121,6 +128,7 @@ export const VIEWS: Record<RouteId, LazyExoticComponent<ComponentType<ViewProps>
   'mi-suscripcion': MiSuscripcionView,
   'mi-soporte': MiSoporteView,
   'mi-dominios': MiDominiosView,
+  'ventas-en-linea': VentasEnLineaView,
   ajustes: AjustesView,
   identidad: IdentidadFiscalView,
   migraciones: MigracionesView,

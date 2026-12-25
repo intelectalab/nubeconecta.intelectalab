@@ -84,6 +84,70 @@ class CheckoutRelayController
         return new \WP_REST_Response(['code' => 'error', 'message' => $message], $status >= 400 && $status < 600 ? $status : 502);
     }
 
+    /** Disponibilidad y total con IGV de un dominio; no crea ni cobra nada. */
+    public function domainQuote($request)
+    {
+        if (!self::validNonce($request)) {
+            return self::expired();
+        }
+        $domain = $request->get_param('domain');
+        $response = $this->client->get(Endpoints::CHECKOUT_DOMAIN, ['domain' => is_string($domain) ? substr($domain, 0, 253) : '', 'currency' => $request->get_param('currency') === 'USD' ? 'USD' : 'PEN'], null, ['X-Hub-Visitor-Ip' => FormRelayController::visitorIp()], 20);
+        $status = (int) ($response['status'] ?? 0);
+        $out = $status === 200 && is_array($response['data'] ?? null) ? new \WP_REST_Response($response['data'], 200) : self::problem($response, $status);
+        $out->header('Cache-Control', 'no-store');
+
+        return $out;
+    }
+
+    /** Compra de un dominio: reenvía los datos del titular y devuelve la URL de pago. */
+    public function domain($request)
+    {
+        if (!self::validNonce($request)) {
+            return self::expired();
+        }
+        $raw = (string) $request->get_body();
+        $input = strlen($raw) <= 8000 ? json_decode($raw, true) : null;
+        if (!is_array($input)) {
+            return new \WP_REST_Response(['code' => 'bad_request'], 400);
+        }
+        $body = ['accept_terms' => ($input['accept_terms'] ?? false) === true];
+        foreach (['domain', 'currency', 'name', 'holder_name', 'email', 'doc_type', 'doc_number', 'phone', 'address', 'city', 'state', 'postal_code', 'country', 'idempotency_key'] as $field) {
+            if (isset($input[$field]) && is_scalar($input[$field])) {
+                $body[$field] = sanitize_text_field((string) $input[$field]);
+            }
+        }
+        $response = $this->client->post(Endpoints::CHECKOUT_DOMAIN, $body, ['X-Hub-Visitor-Ip' => FormRelayController::visitorIp()]);
+        $status = (int) ($response['status'] ?? 0);
+        $url = $response['data']['redirect_url'] ?? null;
+        if ($status === 201 && is_string($url) && preg_match('#^https://#', $url)) {
+            return new \WP_REST_Response(['ok' => true, 'redirect_url' => $url], 200);
+        }
+
+        return self::problem($response, $status);
+    }
+
+    private static function validNonce($request): bool
+    {
+        $nonce = (string) ($request->get_header('x_hub_checkout_nonce') ?? '');
+
+        return $nonce !== '' && (bool) wp_verify_nonce($nonce, 'hub_connector_checkout');
+    }
+
+    private static function expired()
+    {
+        return new \WP_REST_Response(['code' => 'invalid_nonce', 'message' => __('La página caducó. Recárgala e inténtalo de nuevo.', 'hub-connector')], 403);
+    }
+
+    /** @param array<string, mixed> $response */
+    private static function problem(array $response, int $status)
+    {
+        $errors = is_array($response['errors'] ?? null) ? self::mapFieldErrors($response['errors']) : [];
+        $message = $errors !== [] && isset($errors['domain'][0]) ? $errors['domain'][0]
+            : ($errors === [] && $status < 500 && is_string($response['detail'] ?? null) && $response['detail'] !== '' ? $response['detail'] : null);
+
+        return new \WP_REST_Response(array_filter(['code' => $errors !== [] ? 'validation' : 'error', 'errors' => $errors, 'message' => $message ?? ($errors === [] ? __('No se pudo procesar ahora. Inténtalo en unos minutos.', 'hub-connector') : null)]), $status >= 400 && $status < 600 ? $status : 502);
+    }
+
     /**
      * Previsualiza el descuento de un cupón para el plan elegido (mismo nonce que la compra):
      * reenvía plan_id/currency/coupon_code al sistema y devuelve el total con y sin descuento,

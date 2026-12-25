@@ -4,14 +4,14 @@
  * con componentes está en ./routes.tsx.
  */
 export type RouteId =
-  | 'inicio' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'tareas'
+  | 'inicio' | 'herramientas' | 'whois' | 'kpi' | 'kpid' | 'clientes' | 'cliente' | 'dominios' | 'pedidos' | 'servicios' | 'solicitudes-servicio' | 'tareas'
   | 'crm' | 'solicitudes' | 'cotizaciones' | 'proyectos' | 'biblioteca-condiciones' | 'contratos' | 'catalogo'
   | 'cobranza' | 'facturas' | 'conciliacion' | 'reportes'
   | 'tickets' | 'macros' | 'reclamos' | 'privacidad' | 'ayuda' | 'blog'
   | 'infra' | 'monitoreo' | 'alertas' | 'proveedores' | 'servicios-externos' | 'cloud' | 'correo' | 'boveda' | 'respaldos'
   | 'wp' | 'mi-sitio'
   | 'plataforma' | 'tenant' | 'mi-suscripcion' | 'mi-soporte' | 'mi-dominios'
-  | 'identidad' | 'migraciones' | 'ajustes' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
+  | 'identidad' | 'migraciones' | 'ajustes' | 'ventas-en-linea' | 'apariencia' | 'acceso-portal' | 'plantillas' | 'seguridad' | 'roles' | 'tokens-api' | 'webhooks' | 'actividad';
 
 export type GroupName = 'Operación' | 'Comercial' | 'Finanzas' | 'Soporte' | 'Infraestructura' | 'Web' | 'Plataforma' | 'Configuración';
 
@@ -32,13 +32,16 @@ export const GROUPS: GroupName[] = ['Operación', 'Comercial', 'Finanzas', 'Sopo
 
 export const ROUTE_META: Record<RouteId, RouteMeta> = {
   inicio: { t: 'Inicio', g: 'Operación', ic: 'home' },
+  herramientas: { t: 'Todas las herramientas', g: 'Operación', ic: 'layers', hidden: true },
   kpi: { t: 'Panel de indicadores', g: 'Operación', ic: 'gauge' },
   kpid: { t: 'Detalle de indicador', g: 'Operación', ic: 'gauge', parent: 'kpi', hidden: true },
   clientes: { t: 'Clientes', g: 'Operación', ic: 'users' },
   cliente: { t: 'Ficha del cliente', g: 'Operación', ic: 'user', parent: 'clientes', hidden: true },
   dominios: { t: 'Dominios', g: 'Operación', ic: 'globe' },
+  whois: { t: 'WHOIS de dominios', g: 'Operación', ic: 'search' },
   pedidos: { t: 'Pedidos', g: 'Operación', ic: 'box' },
   servicios: { t: 'Servicios', g: 'Operación', ic: 'layers' },
+  'solicitudes-servicio': { t: 'Solicitudes de clientes', g: 'Operación', ic: 'inbox' },
   tareas: { t: 'Tareas', g: 'Operación', ic: 'tasks' },
   crm: { t: 'Embudo de ventas', g: 'Comercial', ic: 'funnel' },
   solicitudes: { t: 'Solicitudes web', g: 'Comercial', ic: 'inbox' },
@@ -75,6 +78,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   'mi-dominios': { t: 'Mis dominios', g: 'Plataforma', ic: 'globe' },
   identidad: { t: 'Datos fiscales y de cobro', g: 'Configuración', ic: 'building' },
   migraciones: { t: 'Migración desde otros sistemas', g: 'Configuración', ic: 'file' },
+  'ventas-en-linea': { t: 'Ventas en línea', g: 'Configuración', ic: 'tag' },
   ajustes: { t: 'Cobranza y tiempos de respuesta', g: 'Configuración', ic: 'sliders' },
   apariencia: { t: 'Apariencia', g: 'Configuración', ic: 'palette' },
   'acceso-portal': { t: 'Acceso del portal', g: 'Configuración', ic: 'lock' },
@@ -99,7 +103,9 @@ export const isRouteId = (r: string): r is RouteId => Object.prototype.hasOwnPro
  * database/seeds/permissions.json; el seeder los expande desde los comodines del
  * rol, así que la comprobación es por igualdad exacta contra /me.permissions.
  */
-export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
+export const ROUTE_PERM: Partial<Record<RouteId, string | string[]>> = {
+  // Una lista significa «basta con uno»: Soporte consulta por dominios y Ventas por el catálogo.
+  whois: ['domains.whois_lookup.view', 'catalog.domain_extension.view'],
   kpi: 'dashboard.kpi.view',
   clientes: 'customers.customer.view',
   cliente: 'customers.customer.view',
@@ -107,6 +113,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   dominios: 'domains.domain.view',
   pedidos: 'orders.order.view',
   servicios: 'services.service.view',
+  'solicitudes-servicio': 'services.service.view',
   tareas: 'work.task.view',
   crm: 'sales.lead.view',
   solicitudes: 'web_connector.form_submission.view',
@@ -143,6 +150,7 @@ export const ROUTE_PERM: Partial<Record<RouteId, string>> = {
   'mi-dominios': 'tenancy.tenant_domain.view',
   identidad: 'brands.legal_entity.view',
   migraciones: 'automation.external_migration.view',
+  'ventas-en-linea': 'settings.setting.view',
   ajustes: 'settings.setting.view',
   apariencia: 'brands.theme.view',
   'acceso-portal': 'settings.setting.view',
@@ -186,12 +194,12 @@ export const TENANT_ONLY = new Set<RouteId>(['mi-sitio', 'mi-suscripcion', 'mi-s
  */
 export const OPERATOR_HIDDEN = new Set<RouteId>([
   'clientes', 'cliente',
-  'dominios', 'pedidos',
+  'dominios', 'whois', 'pedidos',
   // El operador vende la suscripción SaaS (sus planes viven en "Cuentas de la plataforma",
   // no en el Catálogo). Conserva el grupo Comercial (CRM, Solicitudes, Cotizaciones,
   // Contratos) para vender la suscripción; el resto del negocio de hosting —Servicios
   // aprovisionados y Catálogo de productos— se le oculta.
-  'servicios', 'catalogo',
+  'servicios', 'solicitudes-servicio', 'catalogo',
   // Proyectos a medida y su biblioteca de condiciones son para que el INQUILINO venda a sus
   // clientes (función custom_projects): el operador no las usa, se ocultan.
   'proyectos', 'biblioteca-condiciones',
@@ -201,7 +209,7 @@ export const OPERATOR_HIDDEN = new Set<RouteId>([
   // datos personales de los contactos de sus inquilinos (Ley 29733) y debe poder atender
   // sus solicitudes de derechos.
   'reclamos',
-  'wp', 'blog',
+  'wp', 'blog', 'ventas-en-linea',
   // El operador no tiene clientes de portal (eso es de cada inquilino): oculta el diseño del login del portal.
   'acceso-portal',
   // La migración desde otros sistemas trae clientes/servicios/dominios/facturas de hosting:
@@ -228,7 +236,7 @@ export function routeAllowed(
   const feat = ROUTE_FEATURE[r];
   if (feat && Array.isArray(ctx.features) && !ctx.features.includes(feat)) return false;
   const need = ROUTE_PERM[r];
-  return !need || ctx.permissions.includes(need);
+  return !need || (Array.isArray(need) ? need.some((p) => ctx.permissions.includes(p)) : ctx.permissions.includes(need));
 }
 
 /** Construye el hash de una ruta: href('cliente','CL-1001') => '#cliente/CL-1001'. */

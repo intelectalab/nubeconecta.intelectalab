@@ -15,8 +15,10 @@ import { domainsApi } from './dominios/shared';
 // Tipos de proveedor que admiten un conector (se puede probar/sincronizar la conexión).
 const CONNECTED_TYPES = ['registrar', 'hosting', 'cloud', 'server', 'payment', 'email', 'bulk_email', 'einvoice'];
 const COUNT_NOUN: Record<string, string> = { registrar: 'dominios', hosting: 'cuentas', cloud: 'instancias', server: 'instancias', payment: 'pagos', email: 'correos', bulk_email: 'correos', einvoice: 'comprobantes' };
-const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago', elastic_email: 'Elastic Email (SMTP)', sunat: 'SUNAT · emisión pendiente' };
-const FIELD_LABEL: Record<string, string> = { api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook', password: 'Contraseña SMTP', ruc: 'RUC', sol_user: 'Usuario SOL', sol_password: 'Clave SOL' };
+const CONNECTOR_LABEL: Record<string, string> = { namecheap: 'Namecheap', namesilo: 'NameSilo', whm: 'WHM / cPanel', contabo: 'Contabo', mercadopago: 'Mercado Pago', elastic_email: 'Elastic Email (SMTP)', sunat: 'SUNAT · emisión pendiente', nubefact: 'Nubefact', own_einvoice: 'SaaS de facturación propio', simulated_registrar: 'Registrador simulado (solo pruebas)' };
+const FIELD_LABEL: Record<string, string> = { route_url: 'Ruta de Nubefact (empieza con https://)', base_url: 'Dirección del SaaS (empieza con https://)', api_user: 'Usuario de API', api_key: 'Clave de API (ApiKey)', username: 'Usuario', client_ip: 'IP autorizada', key: 'Clave de API', host: 'Host del panel (WHM)', token: 'Token de API', client_id: 'Client ID', client_secret: 'Client Secret', api_password: 'Contraseña de API', access_token: 'Token de acceso', webhook_secret: 'Clave secreta del webhook', password: 'Contraseña SMTP', ruc: 'RUC del emisor', sol_user: 'Usuario SOL', sol_password: 'Clave SOL' };
+/** Datos que no son secretos: se escriben a la vista para evitar errores. */
+const PLAIN = new Set(['ruc', 'route_url', 'base_url']);
 const connLabel = (c: string) => CONNECTOR_LABEL[c] ?? c;
 // Estado de la cuenta del proveedor en español (el enum llega crudo del backend).
 const ACCOUNT_STATUS_LABEL: Record<string, string> = { active: 'Activa', suspended: 'Suspendida', closed: 'Cerrada' };
@@ -147,10 +149,12 @@ function IntegrationCard({ account, providerType }: { account: ProviderAccount; 
     </div>
     {connector ? <div className="stack">
       {hasCreds && !replacing ? <Note icon="shield">Credenciales guardadas. {canEdit ? <button className="btn sm" onClick={() => setReplacing(true)}>Reemplazar credenciales</button> : null}</Note> : null}
-      {showFields ? <div className="form-grid">{fields.map(f => <label key={f} className="field">{FIELD_LABEL[f] ?? f}<input className="input" type="password" autoComplete="new-password" value={creds[f] ?? ''} disabled={!canEdit || !!busy} onChange={e => setCreds(c => ({ ...c, [f]: e.target.value }))}/></label>)}</div> : null}
+      {showFields ? <div className="form-grid">{fields.map(f => <label key={f} className="field">{FIELD_LABEL[f] ?? f}<input className="input" type={PLAIN.has(f) ? 'text' : 'password'} autoComplete="new-password" value={creds[f] ?? ''} disabled={!canEdit || !!busy} onChange={e => setCreds(c => ({ ...c, [f]: e.target.value }))}/></label>)}</div> : null}
       {showFields && !filled && Object.values(creds).some(v => v !== '') ? <Note kind="warn">Complete todos los campos para guardar las credenciales.</Note> : null}
     </div> : null}
     <div className="kv"><div>Última prueba</div><div>{fDateTime(a.last_tested_at)}</div><div>Última sincronización</div><div>{fDateTime(a.last_synced_at)}</div></div>
+    {connector === 'own_einvoice' ? <Note icon="link">Avisos del SaaS a este sistema (webhook): <code className="mono">{`${window.location.origin}/api/v1/webhooks/einvoice?account=${a.id}`}</code></Note> : null}
+    {providerType === 'einvoice' && enabled ? <Note>Con la conexión activa, los comprobantes de ese RUC se envían de verdad a SUNAT. Deje una sola conexión activa por RUC.</Note> : null}
     {test ? <Note kind={test.ok ? undefined : 'warn'} icon={test.ok ? 'check' : 'info'}>{test.ok ? `Conexión correcta${test.count != null ? ` (${test.count} ${countNoun})` : test.version ? ` (${test.version})` : ''}` : test.error || 'No se pudo conectar.'}</Note> : null}
     {sync ? <Note kind={sync.ok ? undefined : 'warn'}>{sync.ok ? `Sincronización lista: ${sync.domains ?? 0} dominios, ${sync.updated ?? 0} actualizados, ${sync.failed ?? 0} con error.` : sync.error || 'No se pudo sincronizar.'}</Note> : null}
     {msg ? <div className="err" role="alert">{msg}</div> : null}

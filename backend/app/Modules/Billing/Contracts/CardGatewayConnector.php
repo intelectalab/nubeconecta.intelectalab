@@ -42,6 +42,9 @@ interface CardGatewayConnector
      */
     public function getTransaction(string $sessionId): array;
 
+    /** Id del pago hecho con esa referencia externa (aprobado primero, luego en proceso); null si nadie pagó. */
+    public function findTransaction(string $externalReference): ?string;
+
     /** @return array{status: 'succeeded'|'failed', external_id: ?string} */
     public function refund(string $externalId, int $amountMinor, string $idempotencyKey): array;
 }

@@ -52,6 +52,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-IDN-06 | Campos personalizados y etiquetas | IDN · Identity | admin | Crear campo; Editar; Borrar; Crear etiqueta |
 | P-IDN-07 | Tokens de la API pública | IDN · Identity | admin | Crear token (se muestra una sola vez); Revocar |
 | P-IDN-08 | Política de seguridad | IDN · Identity | admin | Guardar; Ver historial |
+| P-IDN-15 | Escritorio: inicio por rol, Mi trabajo y Todas las herramientas | IDN · Identity | todo el personal | Abrir acción frecuente; Resolver pendiente; Fijar; Quitar; Cambiar de escritorio; Ver menú completo |
 | P-CFG-01 | Centro de configuración | CFG · Settings | admin | Editar valor general; Editar ajustes de cobranza; Ver historial |
 | P-CFG-02 | Detalle de ajuste y sobrescrituras | CFG · Settings | admin | Agregar sobrescritura; Quitar sobrescritura; Vista previa |
 | P-CFG-03 | Secuencia de avisos de cobranza | CFG · Settings | finance | Agregar etapa; Editar etapa; Desactivar etapa; Enviar plantilla de prueba; Abrir simulador |
@@ -96,6 +97,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-SRV-04 | Modalidades de servicio | SRV · Services | admin | Crear modalidad; Editar |
 | P-SRV-05 | Interruptores de acciones del cliente | SRV · Services | admin | Cambiar estado general; Activar/desactivar por cliente |
 | P-SRV-06 | Bajas pendientes de aprobación | SRV · Services | admin | Aprobar terminación; Rechazar y mantener suspendido; Solicitar respaldo |
+| P-SRV-07 | Solicitudes de clientes | SRV · Services | admin, support | Confirmar cancelación; Rechazar; Intentar ahora; Ya lo cambié |
 | P-MAP-01 | Proyectos de clientes | MAP · ServiceMap | support | Crear proyecto; Exportar |
 | P-MAP-02 | Mapa del proyecto (vista de soporte) | MAP · ServiceMap | support | Agregar componente; Editar dependencias; Revelar acceso (abre VLT); Abrir ticket sobre componente; Ver como cliente |
 | P-MAP-03 | Editor de componente | MAP · ServiceMap | support | Guardar; Marcar revisado hoy; Eliminar |
@@ -126,7 +128,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-DOM-05 | Reglas por extensión | DOM · Domains | admin | Editar regla; Marcar verificada |
 | P-DOM-06 | Regularización de titularidad | DOM · Domains | documentation | Agregar dominios; Avanzar estado; Crear tarea; Exportar |
 | P-DOM-07 | Huérfanos y conciliación de renovaciones | DOM · Domains | finance | Asignar cliente/servicio; Crear tarea; Exportar |
-| P-DOM-08 | Consultas WHOIS de la web | DOM · Domains | support | Ver consultas de un visitante; Abrir ajustes del límite |
+| P-DOM-08 | WHOIS de dominios y consultas de la web | DOM · Domains | support, sales | Consultar un dominio; Cotizar si está libre; Abrir el dominio si ya es de un cliente; Ver consultas de un visitante |
 | P-MAI-01 | Servicios de correo | MAI · Mail | support | Registrar correo; Sincronizar; Exportar |
 | P-MAI-02 | Detalle de servicio de correo | MAI · Mail | support | Editar; Verificar DNS ahora; Crear ticket |
 | P-MAI-03 | Licencias asignadas vs facturadas | MAI · Mail | finance | Ajustar suscripción; Crear tarea; Exportar |
@@ -243,6 +245,8 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-WCN-14 | Plantillas de sitio | WCN · WebConnector | admin | Crear plantilla; Abrir; Retirar |
 | P-WCN-15 | Detalle de plantilla y versiones | WCN · WebConnector | admin | Subir versión; Publicar versión; Ver manifiesto |
 | P-WCN-16 | Instalar plantilla para una marca | WCN · WebConnector | sales | Instalar; Ver vista previa; Reintentar; Cancelar; Publicar (admin) |
+| P-WCN-17 | Mi sitio | WCN · WebConnector | admin | Usar este diseño; Cambiar diseño; Guardar borrador; Publicar; Ver página; Ver en celular; Usar la versión nueva |
+| P-WCN-18 | Ventas en línea | WCN · WebConnector | admin | Resolver requisito; Activar o apagar cada tipo de compra |
 | P-AIA-01 | Perfiles del asistente | AIA · Assistant | admin | Crear perfil; Activar o desactivar |
 | P-AIA-02 | Editor del perfil y prueba | AIA · Assistant | admin | Guardar; Probar en seco |
 | P-AIA-03 | Conversaciones | AIA · Assistant | sales | Abrir detalle |
@@ -271,8 +275,8 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-PRT-01 | Inicio de sesión del portal | PRT · Portal | customer_user | Ingresar; Recuperar contraseña |
 | P-PRT-02 | Resumen | PRT · Portal | customer_admin | Pagar pendiente; Nuevo ticket |
 | P-PRT-03 | Mis proyectos y servicios | PRT · Portal | customer_user | Ver detalle; Solicitar ampliación |
-| P-PRT-04 | Detalle de servicio | PRT · Portal | customer_user | Entrar a cPanel; Solicitar reinicio de servidor; Abrir ticket sobre este servicio; Solicitar cancelación |
-| P-PRT-05 | Mis dominios | PRT · Portal | customer_user | Ver detalle; Renovar (pagar factura) |
+| P-PRT-04 | Detalle de servicio | PRT · Portal | customer_user | Entrar a cPanel; Solicitar reinicio de servidor; Abrir ticket sobre este servicio; Cambiar de plan; Renovar ahora; Cancelar servicio |
+| P-PRT-05 | Mis dominios | PRT · Portal | customer_user | Ver detalle; Renovar (pagar factura); Enviar otro código de traslado |
 | P-PRT-06 | Detalle de dominio y operaciones | PRT · Portal | customer_admin | Cambiar contactos; Cambiar servidores DNS; Solicitar cambio de titular; Solicitar transferencia de salida; Cancelar solicitud |
 | P-PRT-07 | Facturas | PRT · Portal | customer_admin | Descargar PDF/XML; Pagar; Pagar seleccionadas con tarjeta (misma moneda); Descargar estado de cuenta |
 | P-PRT-08 | Detalle de factura y pago | PRT · Portal | customer_admin | Pagar con tarjeta (tras ver recargo); Pagar con PayPal (tras ver recargo); Enviar voucher; Descargar |
@@ -304,6 +308,7 @@ Rol principal según los códigos del contrato (`admin`, `sales`, `finance`, `su
 | P-LRC-10 | Hoja de reclamación (constancia pública) | LRC · Complaints | público | Descargar PDF; Imprimir |
 | P-PRT-23 | Respaldos y restauraciones | PRT · Portal | customer_admin | Solicitar restauración; Cancelar solicitud; Ver ticket |
 | P-PRT-24 | Términos por aceptar | PRT · Portal | customer_admin | Aceptar; Descargar PDF |
+| P-PRT-25 | Contratar | PRT · Portal | customer_admin | Contratar un plan; Comprar un dominio; Traer mi dominio |
 
 
 **Total: 254 pantallas** (217 del panel interno, incluidas "Mi suscripción" y "Soporte de NubeConecta" del panel de cada proveedor de NubeConecta, "Arquitecturas de referencia" y "Biblioteca de condiciones de propuestas", y 37 del portal y páginas públicas por marca, incluido el contenido del sistema que muestran las webs WordPress por shortcode —con la búsqueda de dominio y WHOIS y los servidores de docs/00 §27—, el carrito, el asistente, el Libro de Reclamaciones y su hoja pública).

@@ -6,11 +6,13 @@ namespace App\Modules\Contracts\Http\Controllers;
 
 use App\Modules\Contracts\Http\Resources\ContractResource;
 use App\Modules\Contracts\Models\Contract;
+use App\Modules\Contracts\Services\ContractMailer;
 use App\Modules\Contracts\Services\ContractService;
 use App\Shared\Pagination\CursorPagination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 final class ContractController
@@ -67,7 +69,19 @@ final class ContractController
 
     public function submit(Request $request, string $id): ContractResource { return new ContractResource($this->contracts->submit(Contract::query()->findOrFail($id), $this->version($request))); }
     public function approve(Request $request, string $id): ContractResource { return new ContractResource($this->contracts->approve(Contract::query()->findOrFail($id), $this->version($request))); }
-    public function send(Request $request, string $id): ContractResource { return new ContractResource($this->contracts->send(Contract::query()->findOrFail($id), $this->version($request))); }
+    /** Pasa a `sent` y envía el PDF por correo; `meta.email` dice si salió o si no hay a quién escribir. */
+    public function send(Request $request, string $id, ContractMailer $mailer): ContractResource
+    {
+        $version = $this->version($request);
+        [$contract, $email] = DB::transaction(function () use ($id, $version, $mailer): array {
+            $contract = $this->contracts->send(Contract::query()->findOrFail($id), $version);
+
+            return [$contract, $mailer->deliver($contract)];
+        });
+
+        return (new ContractResource($contract))->additional(['meta' => ['email' => $email]]);
+    }
+
     public function sign(Request $request, string $id): ContractResource { return new ContractResource($this->contracts->sign(Contract::query()->findOrFail($id), $this->version($request))); }
     public function expire(Request $request, string $id): ContractResource { return new ContractResource($this->contracts->expire(Contract::query()->findOrFail($id), $this->version($request))); }
 

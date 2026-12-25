@@ -19,6 +19,8 @@ use App\Modules\WebConnector\Http\Controllers\WpPrivacyRequestController;
 use App\Modules\WebConnector\Http\Controllers\WpPublicController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteTokenController;
+use App\Modules\WebConnector\Http\Controllers\PortalStoreController;
+use App\Modules\WebConnector\Services\OnlineSalesReadiness;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -97,10 +99,12 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     // «Mi sitio»: autoservicio del inquilino sobre su propio sitio comercial (fase 2).
     // La instalación se resuelve por la organización de la sesión (sin id en la URL).
     Route::get('my-site', [MySiteController::class, 'show'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.show');
-    // Autoservicio: elegir una plantilla y crear el propio sitio cuando aún no se tiene uno.
     Route::get('my-site/templates', [MySiteController::class, 'templates'])->middleware(['permission:web_connector.my_site.view', 'feature:site_templates'])->name('my-site.templates');
-    Route::post('my-site', [MySiteController::class, 'create'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.create');
+    Route::put('my-site/template', [MySiteController::class, 'chooseTemplate'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.template');
+    // Qué falta para vender en línea; sirve igual con la plantilla o con una web a medida.
+    Route::get('online-sales/readiness', fn (OnlineSalesReadiness $readiness) => response()->json(['data' => $readiness->check()]))->middleware('permission:settings.setting.view')->name('online-sales.readiness');
     Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.content');
+    Route::post('my-site/images', [MySiteController::class, 'uploadImage'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'throttle:30,1,my-site-images'])->name('my-site.images');
     Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.publish');
 
     // Bloques de código del sitio del inquilino (analítica, píxel, chat, CSS). Se inyectan
@@ -138,6 +142,10 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
     Route::get('privacy-requests/{code}', [WpPrivacyRequestController::class, 'status'])->where('code', '[A-Za-z0-9][A-Za-z0-9_-]{0,80}')->name('privacy-requests.status');
     // Checkout de autoservicio: crea cliente + factura y arranca el pago con Mercado Pago (relay server-side del plugin).
     Route::post('checkout', [PublicCheckoutController::class, 'store'])->name('checkout.store');
+    Route::get('checkout/options', [PublicCheckoutController::class, 'options'])->name('checkout.options');
+    // Compra de un dominio: cotización con IGV y pago; al pagarse se registra solo.
+    Route::get('checkout/domain', [PublicCheckoutController::class, 'domainQuote'])->name('checkout.domain.quote');
+    Route::post('checkout/domain', [PublicCheckoutController::class, 'domain'])->name('checkout.domain');
     Route::get('checkout/addons', [PublicCheckoutController::class, 'addons'])->name('checkout.addons');
     // Previsualiza el descuento de un cupón para el total mostrado (sin crear ni cobrar nada).
     Route::post('checkout/coupon', [PublicCheckoutController::class, 'coupon'])->name('checkout.coupon');
@@ -161,4 +169,17 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
 Route::prefix('portal')->name('portal.')->middleware(['hub.auth', 'user.type:customer'])->group(function (): void {
     Route::get('legal-documents', [PortalLegalController::class, 'index'])->middleware('permission:portal.legal_document.view')->name('legal-documents.index');
     Route::post('legal-acceptances', [PortalLegalController::class, 'accept'])->middleware(['permission:portal.legal_acceptance.create', 'idempotency:optional'])->name('legal-acceptances.store');
+    // Tienda del área del cliente: contratar planes, registrar dominios y traer los que tiene en otra empresa.
+    Route::middleware('permission:portal.order.create')->group(function (): void {
+        Route::get('store', [PortalStoreController::class, 'index'])->name('store.index');
+        Route::get('store/addons', [PortalStoreController::class, 'addons'])->name('store.addons');
+        Route::post('store/coupon', [PortalStoreController::class, 'coupon'])->middleware('throttle:20,1')->name('store.coupon');
+        Route::post('store/plan', [PortalStoreController::class, 'plan'])->middleware(['throttle:card-start', 'idempotency'])->name('store.plan');
+        Route::get('store/domain', [PortalStoreController::class, 'domainQuote'])->middleware('throttle:30,1')->name('store.domain.quote');
+        Route::post('store/domain', [PortalStoreController::class, 'domain'])->middleware(['throttle:card-start', 'idempotency'])->name('store.domain');
+        Route::get('store/transfer', [PortalStoreController::class, 'transferQuote'])->middleware('throttle:30,1')->name('store.transfer.quote');
+        Route::post('store/transfer', [PortalStoreController::class, 'transfer'])->middleware(['permission:portal.domain_operation.create', 'throttle:card-start', 'idempotency'])->name('store.transfer');
+    });
+    Route::get('domain-transfers', [PortalStoreController::class, 'transfers'])->middleware('permission:portal.domain.view')->name('domain-transfers.index');
+    Route::post('domain-transfers/{item}/auth-code', [PortalStoreController::class, 'authCode'])->whereUuid('item')->middleware(['permission:portal.domain_operation.create', 'throttle:20,1', 'idempotency'])->name('domain-transfers.auth-code');
 });
