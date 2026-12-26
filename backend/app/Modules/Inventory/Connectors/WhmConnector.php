@@ -102,6 +102,22 @@ final class WhmConnector implements WhmGateway
         return is_array($acct) ? $acct : null;
     }
 
+    /**
+     * Lista todas las cuentas cPanel que ve el usuario (root o revendedor), con sus
+     * campos tal como los entrega WHM (`data.acct`): user, domain, email, plan,
+     * suspended, startdate, ip, diskused, disklimit, owner… Solo lectura; usada por
+     * la migración desde WHM (importador §28). Devuelve [] si falla (nunca lanza).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listAccounts(): array
+    {
+        $result = $this->call('listaccts', []);
+        $accts = data_get($result['raw'] ?? [], 'data.acct');
+
+        return $result['ok'] && is_array($accts) ? array_values($accts) : [];
+    }
+
     public function createUserSession(string $username, string $service = 'cpaneld'): array
     {
         $result = $this->call('create_user_session', ['user' => $username, 'service' => $service]);
