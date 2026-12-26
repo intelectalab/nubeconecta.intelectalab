@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Automation;
 
 use App\Models\User;
+use App\Modules\Automation\Actions\TransitionExport;
+use App\Modules\Automation\Jobs\PurgeExpiredExports;
 use App\Modules\Automation\Jobs\RunExport;
 use App\Modules\Automation\Models\Export;
 use App\Modules\Files\Models\File;
@@ -155,6 +157,41 @@ final class TicketExportTest extends IdentityTestCase
 
         $this->getJson("/api/v1/admin/exports/{$id}")->assertOk()
             ->assertJsonPath('data.status', 'expired')->assertJsonMissingPath('data.temporary_url');
+    }
+
+    public function test_purge_expired_exports_marks_expired_and_deletes_the_file(): void
+    {
+        $this->actAs($this->makeUser(['support']));
+        $this->ticket('Uno');
+        $id = $this->postJson('/api/v1/admin/tickets/exports', ['format' => 'csv'])->assertStatus(202)->json('data.id');
+        $export = Export::query()->findOrFail($id);
+        $this->assertSame('completed', $export->status);
+        $file = File::query()->findOrFail($export->file_id);
+        $this->assertTrue(Storage::disk($this->disk)->exists($file->path));
+
+        $this->travel(2)->days();
+        (new PurgeExpiredExports)->handle(app(CurrentOrganization::class), app(TransitionExport::class));
+
+        $export->refresh();
+        $this->assertSame('expired', $export->status);
+        $this->assertNull($export->file_id);
+        $this->assertFalse(Storage::disk($this->disk)->exists($file->path));
+        $this->assertSoftDeleted('files', ['id' => $file->id]);
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'export.expired')->where('entity_id', $id)->count());
+    }
+
+    public function test_purge_leaves_vigent_exports_untouched(): void
+    {
+        $this->actAs($this->makeUser(['support']));
+        $this->ticket('Uno');
+        $id = $this->postJson('/api/v1/admin/tickets/exports', ['format' => 'csv'])->assertStatus(202)->json('data.id');
+
+        (new PurgeExpiredExports)->handle(app(CurrentOrganization::class), app(TransitionExport::class));
+
+        $export = Export::query()->findOrFail($id);
+        $this->assertSame('completed', $export->status);
+        $this->assertNotNull($export->file_id);
+        $this->assertTrue(Storage::disk($this->disk)->exists(File::query()->findOrFail($export->file_id)->path));
     }
 
     public function test_row_limit_fails_the_export_instead_of_truncating(): void

@@ -4,6 +4,7 @@ use App\Modules\Billing\Jobs\CheckPendingEInvoices;
 use App\Modules\Billing\Jobs\GenerateRenewalInvoices;
 use App\Modules\Billing\Jobs\ReviewOnlineDrafts;
 use App\Modules\Billing\Jobs\RunDunningSequence;
+use App\Modules\Automation\Jobs\PurgeExpiredExports;
 use App\Modules\Dashboard\Jobs\ComputeKpiSnapshots;
 use App\Modules\Domains\Jobs\CheckDomainTransfers;
 use App\Modules\Domains\Jobs\PurgeWhoisLookups;
@@ -90,3 +91,6 @@ Schedule::job(new CheckDomainTransfers, 'default')->hourlyAt(37)->onOneServer()-
 
 // Consultas WHOIS de las webs: se borran según la retención configurada (sin configurar, no se borra nada).
 Schedule::job(new PurgeWhoisLookups, 'default')->dailyAt('03:20')->onOneServer()->withoutOverlapping();
+
+// Exportaciones (AUT): vence las terminadas cuyo enlace caducó y borra su archivo del almacenamiento.
+Schedule::job(new PurgeExpiredExports, 'default')->hourly()->onOneServer()->withoutOverlapping();
