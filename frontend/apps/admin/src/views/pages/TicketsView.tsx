@@ -17,6 +17,7 @@ const TYPE_LABELS: [string, string][] = [['incident', 'Incidente'], ['request', 
 const CHANNEL_LABELS: Record<string, string> = { email: 'Correo', portal: 'Portal', whatsapp: 'WhatsApp', phone: 'Teléfono', internal: 'Interno', monitoring: 'Monitoreo', assistant: 'Asistente', web_form: 'Formulario web' };
 const CHANNEL: TicketChannel[] = ['email', 'portal', 'whatsapp', 'phone', 'internal', 'monitoring', 'assistant', 'web_form'];
 const TYPES: TicketType[] = ['incident', 'request', 'question', 'billing', 'complaint', 'security'];
+const DEPT_LABELS: Record<string, string> = { support: 'Soporte', billing: 'Facturación', sales: 'Ventas', documentation: 'Documentación', technical: 'Técnico' };
 const label = (values: [string, string][], value: string) => values.find(([v]) => v === value)?.[1] ?? value;
 const prioKind = (p: TicketPriority): string => (p === 'critical' ? 'danger' : p === 'high' ? 'high' : p === 'medium' ? 'info' : '');
 const prioIcon = (p: TicketPriority): string => (p === 'critical' ? 'oct' : p === 'high' ? 'tri' : p === 'medium' ? 'dot' : 'dot');
@@ -81,14 +82,26 @@ function TicketInbox({ param }: { param?: string | null }) {
   const can = useCan();
   const [preset, setPreset] = useState('abiertos');
   const [priority, setPriority] = useState<TicketPriority | ''>('');
+  const [brandId, setBrandId] = useState('');
+  const [department, setDepartment] = useState('');
   const [q, setQ] = useState('');
   const [view, setView] = useState<'list' | 'kanban'>('list');
+  const [exporting, setExporting] = useState(false);
   useEffect(() => { setPreset(presetFromParam(param)); const f = parseFilterParam(param); if (f && PRIORITY.some(([k]) => k === f.priority)) setPriority(f.priority as TicketPriority); }, [param]);
 
   const me = useLoad(() => hub.auth.me(), []);
   const meId = me.data?.id;
+  // Listas para los filtros de marca y departamento; si falta el permiso, quedan vacías y el filtro se oculta.
+  const brands = useLoad(() => hub.customers.brands().catch(() => []), []);
+  const brandList = brands.data ?? [];
+  const departments = useLoad(() => hub.settings.settings.resolve('helpdesk.departments').then((v) => {
+    // El endpoint resuelve a { key, value, ... }; aceptamos también un arreglo pelado por si cambia.
+    const val = Array.isArray(v) ? v : (v && typeof v === 'object' && Array.isArray((v as { value?: unknown }).value) ? (v as { value: string[] }).value : []);
+    return val as string[];
+  }).catch(() => ['support', 'billing', 'sales']), []);
+  const deptList = departments.data ?? [];
   const base = useMemo(() => PRESETS.find(([k]) => k === preset)?.[2] ?? {}, [preset]);
-  const filter = useMemo(() => ({ status: base.status, sla: base.sla, unassigned: base.unassigned, open: base.open, assignee_id: base.mine ? meId : undefined, priority: priority || undefined }), [base, meId, priority]);
+  const filter = useMemo(() => ({ status: base.status, sla: base.sla, unassigned: base.unassigned, open: base.open, assignee_id: base.mine ? meId : undefined, priority: priority || undefined, brand_id: brandId || undefined, department: department || undefined }), [base, meId, priority, brandId, department]);
   const list = useLoad(() => supportApi.tickets.list({ size: 50, filter }), [filter]);
   const summary = useLoad(() => supportApi.tickets.summary(), []);
   const s = (summary.data ?? {}) as TicketCount;
@@ -126,6 +139,32 @@ function TicketInbox({ param }: { param?: string | null }) {
       list.reload(); summary.reload(); navigate('tickets', ticket.id);
     } catch (err) { toast(isProblem(err) && err.status === 422 ? 'Revise los campos' : 'No se pudo crear el ticket', errorText(err), 'err'); }
     finally { setBusy(false); }
+  };
+
+  // Exporta la bandeja a CSV con los filtros activos (incluida la búsqueda). El trabajo es asíncrono:
+  // encolamos, sondeamos hasta que termine y abrimos el enlace firmado de descarga.
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const job = await supportApi.tickets.exportCsv({ ...filter, q: term || undefined });
+      let done = job;
+      for (let i = 0; i < 20 && (done.status === 'queued' || done.status === 'running'); i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        done = await hub.automation.exportJobs.get(job.id);
+      }
+      if (done.status === 'completed' && done.temporary_url) {
+        window.open(done.temporary_url, '_blank', 'noopener,noreferrer');
+        toast('Exportación lista', 'Se abrió la descarga del CSV.');
+      } else if (done.status === 'failed') {
+        toast('No se pudo exportar', done.error ?? 'La exportación falló.', 'err');
+      } else {
+        toast('Exportación en proceso', 'Está tardando más de lo normal; vuelve a intentarlo en un momento.');
+      }
+    } catch (err) {
+      toast('No se pudo exportar', isProblem(err) && err.status === 403 ? 'No tienes permiso para exportar tickets.' : errorText(err), 'err');
+    } finally {
+      setExporting(false);
+    }
   };
 
   return <>
@@ -167,7 +206,12 @@ function TicketInbox({ param }: { param?: string | null }) {
           </div>
           <input className="input" placeholder="Código, asunto o cliente…" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px', minWidth: 160 }} />
           <Select value={priority} onChange={(v) => setPriority(v as TicketPriority | '')} label="Prioridad" options={[['', 'Todas las prioridades'], ...PRIORITY]} />
-          <span className="sub" style={{ marginLeft: 'auto' }}>{rows.length}{list.data?.meta?.next_cursor ? '+' : ''} tickets</span>
+          {brandList.length > 1 ? <Select value={brandId} onChange={setBrandId} label="Marca" options={[['', 'Todas las marcas'], ...brandList.map((b) => [b.id, b.name] as [string, string])]} /> : null}
+          {deptList.length ? <Select value={department} onChange={setDepartment} label="Departamento" options={[['', 'Todos los departamentos'], ...deptList.map((d) => [d, DEPT_LABELS[d] ?? d] as [string, string])]} /> : null}
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
+            {can('helpdesk.ticket.export') ? <button type="button" className="btn sm" disabled={exporting || list.loading || !allRows.length} onClick={exportCsv} title="Exporta la bandeja con los filtros actuales"><Icon name="download" size="sm" /> {exporting ? 'Exportando…' : 'Exportar CSV'}</button> : null}
+            <span className="sub">{rows.length}{list.data?.meta?.next_cursor ? '+' : ''} tickets</span>
+          </div>
         </div>
 
         {list.error ? <div className="card-b"><Note kind="warn" role="alert">No se pudieron cargar los tickets: {errorText(list.error)} <button className="btn sm" type="button" onClick={list.reload}>Reintentar</button></Note></div>

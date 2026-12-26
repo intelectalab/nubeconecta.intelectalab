@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Automation;
 
+use App\Modules\Automation\Contracts\ExportRequester;
 use App\Modules\Automation\Contracts\MigrationTarget;
+use App\Modules\Automation\Contracts\ReportExporter;
 use App\Modules\Automation\Contracts\RichTextSanitizer;
 use App\Modules\Automation\Contracts\RichTextVersions;
+use App\Modules\Automation\Services\ExportService;
 use App\Modules\Automation\Services\HtmlRichTextSanitizer;
 use App\Modules\Automation\Services\OutboundWebhookDispatcher;
 use App\Modules\Automation\Services\Readers\CsvBundleReader;
 use App\Modules\Automation\Services\Readers\ExternalSourceReaderFactory;
+use App\Modules\Automation\Services\ReportExporterRegistry;
 use App\Modules\Automation\Services\RichTextService;
 use App\Modules\Automation\Services\StagedMigrationTarget;
 use App\Shared\Webhooks\OutboundWebhookForwarder;
@@ -23,6 +27,10 @@ final class AutomationServiceProvider extends ServiceProvider
     {
         $this->app->scoped(RichTextSanitizer::class, HtmlRichTextSanitizer::class);
         $this->app->scoped(RichTextVersions::class, RichTextService::class);
+
+        // Motor de exportaciones: cada módulo registra su generador con la etiqueta del contrato.
+        $this->app->bind(ExportRequester::class, ExportService::class);
+        $this->app->bind(ReportExporterRegistry::class, fn ($app) => new ReportExporterRegistry($app->tagged(ReportExporter::TAG)));
 
         // Reenvío real de la auditoría a los webhooks salientes (reemplaza el no-op de Shared).
         $this->app->bind(OutboundWebhookForwarder::class, OutboundWebhookDispatcher::class);

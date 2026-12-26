@@ -1,6 +1,7 @@
 import { newIdempotencyKey, toQuery, type EmailOutcome, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
 import type { FileAttachment } from './files';
+import type { ExportJob } from './automation';
 
 export type TicketType = 'incident' | 'request' | 'question' | 'billing' | 'complaint' | 'security';
 export type TicketStatus = 'new' | 'open' | 'in_progress' | 'waiting_customer' | 'waiting_provider' | 'escalated' | 'resolved' | 'closed' | 'reopened';
@@ -255,6 +256,14 @@ function crud<T, I>(http: HttpClient) {
       return http.get<CursorPage<T>>(`${base}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, status: f?.status || undefined, priority: f?.priority || undefined, assignee_id: f?.assignee_id, customer_id: f?.customer_id || undefined, brand_id: f?.brand_id || undefined, type: f?.type || undefined, channel: f?.channel || undefined, department: f?.department || undefined, sla: f?.sla || undefined, unassigned: f?.unassigned ? '1' : undefined, open: f?.open ? '1' : undefined })}`);
     },
     summary: () => http.get<Envelope<TicketSummary>>(`${base}/summary`).then(unwrap),
+    /** Encola una exportación CSV de la bandeja con los filtros dados (perm. helpdesk.ticket.export). */
+    exportCsv: (filter: TicketFilters & { q?: string } = {}) => {
+      const filters: Record<string, string | boolean> = {};
+      for (const [k, v] of Object.entries(filter)) {
+        if (v !== undefined && v !== null && v !== '') filters[k] = v as string | boolean;
+      }
+      return http.post<Envelope<ExportJob>>(`${base}/exports`, { format: 'csv', filters }).then(unwrap);
+    },
     get: (id: string) => http.get<Envelope<T>>(`${base}/${enc(id)}`).then(unwrap),
     create: (input: I, idempotencyKey = newIdempotencyKey()) => http.post<Envelope<T>>(base, input, { idempotencyKey }).then(unwrap),
     update: (id: string, version: number, input: I) => http.patch<Envelope<T>>(`${base}/${enc(id)}`, { ...input, version }).then(unwrap),

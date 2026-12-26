@@ -352,7 +352,9 @@
         "automation.rich_text.*",
         "automation.rich_text_version.view",
         "automation.external_migration.view",
-        "automation.external_migration_item.view"
+        "automation.external_migration_item.view",
+        "automation.export.view",
+        "automation.export.create"
       ],
       "deny": [
         "billing.*",

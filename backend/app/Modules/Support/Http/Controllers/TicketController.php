@@ -12,6 +12,7 @@ use App\Modules\Support\Services\SlaService;
 use App\Modules\Support\Services\TicketAssignment;
 use App\Modules\Support\Services\TicketCriticalAlert;
 use App\Modules\Support\Services\TicketLinks;
+use App\Modules\Support\Services\TicketListFilters;
 use App\Modules\Customers\Contracts\CustomerRecipient;
 use App\Modules\Work\Http\Resources\TaskResource;
 use App\Modules\Work\Services\TaskService;
@@ -44,23 +45,7 @@ final class TicketController
     public function index(Request $request): JsonResponse
     {
         $query = Ticket::query()->whereNull('deleted_at')->with(['assignee:id,name', 'customer:id,trade_name,legal_name', 'tenantAccount:id,legal_name,saas_plan_id', 'tenantAccount.plan:id,name']);
-        foreach (['status', 'priority', 'assignee_id', 'type', 'channel', 'department'] as $field) {
-            if ($request->query($field) !== null && $request->query($field) !== '') $query->where($field, $request->query($field));
-        }
-        // Filtros por entidad (uuid): se validan para no reventar la consulta con un id malformado.
-        // tenant_account_id filtra la bandeja del operador por proveedor (RN-TEN-017).
-        foreach (['customer_id', 'brand_id', 'tenant_account_id'] as $field) {
-            $value = $request->query($field);
-            if (is_string($value) && Str::isUuid($value)) $query->where($field, $value);
-        }
-        if ($request->query('sla') === 'breached') $query->where('sla_breached', true);
-        if (filter_var($request->query('open'), FILTER_VALIDATE_BOOLEAN)) $query->whereNotIn('status', ['resolved', 'closed']);
-        if (filter_var($request->query('unassigned'), FILTER_VALIDATE_BOOLEAN)) $query->whereNull('assignee_id')->whereNotIn('status', ['resolved', 'closed']);
-        if (is_string($q = $request->query('q')) && trim($q) !== '') {
-            $like = '%'.addcslashes(trim($q), '%_\\').'%';
-            $query->where(fn ($w) => $w->where('number', 'ilike', $like)->orWhere('subject', 'ilike', $like)
-                ->orWhereHas('customer', fn ($c) => $c->where('legal_name', 'ilike', $like)->orWhere('trade_name', 'ilike', $like)));
-        }
+        TicketListFilters::apply($query, $request->query());
         // Bandeja (P-HLP-01): por defecto primero lo más grave y, a igual prioridad, lo que vence antes.
         // Se ordena por columnas calculadas en una subconsulta para que el cursor sepa paginar por ellas.
         $query->fromSub(DB::table('tickets')->selectRaw("tickets.*, case priority when 'critical' then 1 when 'high' then 2 when 'medium' then 3 else 4 end as priority_rank, coalesce(resolution_due_at, 'infinity'::timestamptz)::text as due_rank"), 'tickets');

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Automation\Http\Controllers\ExportController;
 use App\Modules\Automation\Http\Controllers\ExternalMigrationController;
 use App\Modules\Automation\Http\Controllers\OutboundWebhookDeliveryController;
 use App\Modules\Automation\Http\Controllers\RichTextController;
@@ -10,6 +11,11 @@ use App\Modules\Automation\Http\Controllers\WebhookEndpointController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff'])->group(function (): void {
+    // Exportaciones en cola (P-AUT-08). El permiso `export` de la entidad lo exige ExportService.
+    Route::get('exports', [ExportController::class, 'index'])->middleware('permission:automation.export.view')->name('exports.index');
+    Route::post('exports', [ExportController::class, 'store'])->middleware(['permission:automation.export.create', 'idempotency:optional'])->name('exports.store');
+    Route::get('exports/{id}', [ExportController::class, 'show'])->whereUuid('id')->middleware('permission:automation.export.view')->name('exports.show');
+
     // Migración desde otros sistemas (AUT §28, máquina 35).
     Route::get('automation/external-migrations', [ExternalMigrationController::class, 'index'])->middleware('permission:automation.external_migration.view')->name('automation.external-migrations.index');
     Route::post('automation/external-migrations', [ExternalMigrationController::class, 'store'])->middleware(['permission:automation.external_migration.create', 'idempotency:optional'])->name('automation.external-migrations.store');

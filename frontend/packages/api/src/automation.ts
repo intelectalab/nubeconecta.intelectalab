@@ -139,6 +139,25 @@ export interface ExternalMigrationItem {
   payload_sha256: string | null;
 }
 
+export type ExportStatus = 'queued' | 'running' | 'completed' | 'failed' | 'expired';
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
+/** Trabajo de exportación asíncrona (AUT, tabla `exports`). */
+export interface ExportJob {
+  id: string;
+  report: string;
+  filters: Record<string, unknown>;
+  format: ExportFormat;
+  status: ExportStatus;
+  file_id: string | null;
+  expires_at: string | null;
+  error: string | null;
+  /** Enlace firmado y temporal; solo en el detalle de una exportación terminada y vigente. */
+  temporary_url?: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+export interface ExportFilters { status?: ExportStatus | ''; report?: string }
+
 export interface ExternalMigrationFilters { status?: ExternalMigrationStatus | '' }
 export interface ExternalMigrationItemFilters { external_migration_id?: string; status?: ExternalMigrationItemStatus | ''; entity?: ExternalMigrationEntity | '' }
 
@@ -186,5 +205,12 @@ export function createAutomationApi(http: HttpClient) {
     retry: (id: string) => http.post<{ data: { queued: boolean; attempt: number } }>(`${dbase}/${enc(id)}/retry`, {}),
   };
 
-  return { externalMigrations, webhookEndpoints, webhookDeliveries };
+  const exbase = '/api/v1/admin/exports';
+  const exportJobs = {
+    list: (params: ListParams & { filter?: ExportFilters } = {}) =>
+      http.get<CursorPage<ExportJob>>(`${exbase}${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    get: (id: string) => http.get<Envelope<ExportJob>>(`${exbase}/${enc(id)}`).then(unwrap),
+  };
+
+  return { externalMigrations, webhookEndpoints, webhookDeliveries, exportJobs };
 }
