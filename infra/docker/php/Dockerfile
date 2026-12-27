@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 FROM php:8.3-fpm-alpine AS base
-RUN apk add --no-cache libpq libzip libpng libjpeg-turbo freetype icu-libs oniguruma git unzip
+RUN apk add --no-cache libpq libzip libpng libjpeg-turbo libwebp freetype icu-libs oniguruma git unzip
 
 FROM base AS extensions
 ARG INSTALL_PHPREDIS=0
 RUN apk add --no-cache --virtual .build-deps \
-        postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev freetype-dev \
+        postgresql-dev libzip-dev libpng-dev libjpeg-turbo-dev libwebp-dev freetype-dev \
         icu-dev oniguruma-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pgsql bcmath intl pcntl zip gd opcache \
     && if [ "$INSTALL_PHPREDIS" = "1" ]; then pecl install redis && docker-php-ext-enable redis; fi \
     && apk del .build-deps \

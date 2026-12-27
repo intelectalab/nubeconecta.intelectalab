@@ -828,58 +828,6 @@
 </div>
 </div>
 </section>
-<!-- 10. TESTIMONIALS -->
-<section class="w-full bg-surface-container-low py-16 md:py-[96px]">
-<div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
-<div class="flex flex-col items-center text-center gap-2 max-w-[800px] mx-auto">
-<span class="font-eyebrow text-eyebrow uppercase text-primary-container font-semibold tracking-[0.08em]">CASOS DE ÉXITO</span>
-<h2 class="font-headline-lg text-headline-lg font-bold text-on-secondary-fixed">
-          Proveedores que ya venden con su marca
-        </h2>
-<p class="font-body-lg text-body-lg text-on-surface-variant">
-          Historias de agencias y revendedores que profesionalizaron sus operaciones.
-        </p>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-<div class="p-6 rounded-[14px] bg-surface-container-lowest shadow-md flex flex-col justify-between gap-6">
-<p class="font-body-md text-body-md text-secondary italic">
-            “Eliminamos por completo las horas perdidas emitiendo facturas en el portal de SUNAT y persiguiendo pagos atrasados. Ahora las suspensiones y reactivaciones ocurren de forma 100% desatendida.”
-          </p>
-<div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold font-headline-sm text-[14px]">MC</div>
-<div class="flex flex-col">
-<span class="font-body-md font-bold text-on-secondary-fixed">Manuel Chávez</span>
-<span class="font-body-sm text-[12px] text-on-surface-variant">Gerente de Operaciones, Empresa de Hosting PE</span>
-</div>
-</div>
-</div>
-<div class="p-6 rounded-[14px] bg-surface-container-lowest shadow-md flex flex-col justify-between gap-6">
-<p class="font-body-md text-body-md text-secondary italic">
-            “Manejamos 3 marcas independientes para diferentes nichos con un solo RUC. Ningún otro software internacional nos permitía esa flexibilidad sin triplicar el costo de licencias.”
-          </p>
-<div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-full bg-tertiary-container text-on-primary flex items-center justify-center font-bold font-headline-sm text-[14px]">JR</div>
-<div class="flex flex-col">
-<span class="font-body-md font-bold text-on-secondary-fixed">Jorge Ramos</span>
-<span class="font-body-sm text-[12px] text-on-surface-variant">Director de Tecnología, Agencia Digital</span>
-</div>
-</div>
-</div>
-<div class="p-6 rounded-[14px] bg-surface-container-lowest shadow-md flex flex-col justify-between gap-6">
-<p class="font-body-md text-body-md text-secondary italic">
-            “La integración con WordPress y el portal de autoservicio redujeron nuestros tickets de soporte en más de un 60%. Los clientes ven sus consumos y renuevan en soles sin llamarnos.”
-          </p>
-<div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-full bg-secondary text-on-primary flex items-center justify-center font-bold font-headline-sm text-[14px]">VA</div>
-<div class="flex flex-col">
-<span class="font-body-md font-bold text-on-secondary-fixed">Víctor Alarcón</span>
-<span class="font-body-sm text-[12px] text-on-surface-variant">Fundador, Proveedor Cloud</span>
-</div>
-</div>
-</div>
-</div>
-</div>
-</section>
 <!-- 11. PRICING -->
 <section class="w-full bg-surface-container-lowest py-16 md:py-[96px]" id="precios">
 <div class="max-w-[1280px] mx-auto px-margin flex flex-col gap-12">
@@ -893,13 +841,17 @@
         </p>
 <!-- Toggles: Period & Currency -->
 <div class="flex flex-wrap items-center justify-center gap-4 mt-4">
+{{-- El descuento anual sale de saas_plans.annual_free_months: sin meses gratis no se ofrece el conmutador --}}
+@php($annualFree = (int) (!empty($plans) ? $plans->max('annual_free_months') : 0))
+@if($annualFree > 0)
 <div class="flex items-center bg-surface-container-low p-1 rounded-xl">
 <button class="px-4 py-1.5 rounded-lg bg-surface-container-lowest text-primary-container font-body-sm font-semibold shadow-sm transition-all" id="toggle-mensual" type="button">Mensual</button>
 <button class="px-4 py-1.5 rounded-lg text-on-surface-variant hover:text-on-secondary-fixed font-body-sm font-semibold flex items-center gap-1.5 transition-all" id="toggle-anual" type="button">
 <span>Anual</span>
-<span class="px-1.5 py-0.5 rounded text-[11px] bg-tertiary-container/15 text-tertiary-container font-bold">-20%</span>
+<span class="px-1.5 py-0.5 rounded text-[11px] bg-tertiary-container/15 text-tertiary-container font-bold">{{ $annualFree === 1 ? '1 mes gratis' : $annualFree.' meses gratis' }}</span>
 </button>
 </div>
+@endif
 <div class="flex items-center bg-surface-container-low p-1 rounded-xl font-code-sm text-code-sm">
 <button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-primary-container font-semibold shadow-sm transition-all" id="currency-soles" type="button">S/</button>
 <span class="text-outline-variant px-1">|</span>
@@ -919,12 +871,13 @@
         <div class="flex flex-col gap-4">
             <div><h3 class="font-headline-sm text-headline-sm font-bold text-on-secondary-fixed">{{ $plan->name }}</h3></div>
             @php($pen = (int) round($plan->price_minor / 100))
+            @php($yearFactor = (12 - (int) $plan->annual_free_months) / 12)
             @php($rate = (float) config('hub.commercial.pen_usd_rate', 3.70))
             @php($usd = $rate > 0 ? (int) round($pen / $rate) : 0)
             @php($sMes = 'S/ '.number_format($pen))
-            @php($sAno = 'S/ '.number_format((int) round($pen * 0.8)))
+            @php($sAno = 'S/ '.number_format((int) round($pen * $yearFactor)))
             @php($uMes = 'US$ '.number_format($usd))
-            @php($uAno = 'US$ '.number_format((int) round($usd * 0.8)))
+            @php($uAno = 'US$ '.number_format((int) round($usd * $yearFactor)))
             <div class="flex items-baseline gap-1">
                 <span class="price-val font-display text-[36px] font-bold {{ $featured ? 'text-primary-container' : 'text-on-secondary-fixed' }}" data-s-mes="{{ $sMes }}" data-s-ano="{{ $sAno }}" data-u-mes="{{ $uMes }}" data-u-ano="{{ $uAno }}">{{ $sMes }}</span>
                 <span class="font-body-sm text-on-surface-variant">/mes</span>

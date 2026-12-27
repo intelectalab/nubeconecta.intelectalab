@@ -229,6 +229,24 @@ final class MercadoPagoConnector implements CardGatewayConnector
         ];
     }
 
+    public function findTransaction(string $externalReference): ?string
+    {
+        $response = $this->send(fn () => $this->http()->get('/v1/payments/search', ['external_reference' => $externalReference, 'sort' => 'date_created', 'criteria' => 'desc']), 'payment');
+        $results = $response->json('results');
+        if (! is_array($results)) {
+            throw new ProblemException(502, 'gateway_error', 'Mercado Pago no devolvió la lista de pagos.');
+        }
+        foreach ([['approved'], ['pending', 'in_process', 'authorized', 'in_mediation']] as $wanted) {
+            foreach ($results as $p) {
+                if (isset($p['id']) && in_array($p['status'] ?? null, $wanted, true)) {
+                    return (string) $p['id'];
+                }
+            }
+        }
+
+        return null;
+    }
+
     public function checkoutUrl(string $sessionId): ?string
     {
         $response = $this->send(fn () => $this->http()->get('/checkout/preferences/'.rawurlencode($sessionId)), 'preference', [404]);

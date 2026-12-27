@@ -1,5 +1,6 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
+import { apiLabels } from './labels';
 
 /** Sistemas de origen. `whm` y `custom_api` no figuran aún en el enum del OpenAPI (supuesto: se añadirán). */
 export type ExternalMigrationSystem = 'whmcs' | 'blesta' | 'boxbilling' | 'hostbill' | 'clientexec' | 'whm' | 'custom_api' | 'csv';
@@ -8,24 +9,11 @@ export type ExternalMigrationEntity = 'customers' | 'contacts' | 'products' | 's
 export type ExternalMigrationStatus = 'draft' | 'analyzing' | 'mapped' | 'dry_run_ready' | 'importing' | 'completed' | 'failed' | 'cancelled';
 export type ExternalMigrationItemStatus = 'pending' | 'imported' | 'skipped' | 'error';
 
-export const EXTERNAL_MIGRATION_SYSTEM_LABELS: Record<ExternalMigrationSystem, string> = {
-  whmcs: 'WHMCS', blesta: 'Blesta', boxbilling: 'BoxBilling', hostbill: 'HostBill', clientexec: 'Clientexec',
-  whm: 'WHM / cPanel', custom_api: 'API de sistema propio', csv: 'Archivos CSV',
-};
-export const EXTERNAL_MIGRATION_KIND_LABELS: Record<ExternalMigrationSourceKind, string> = {
-  database_dump: 'Volcado de base de datos', api: 'API del sistema de origen', csv_bundle: 'Paquete de archivos CSV',
-};
-export const EXTERNAL_MIGRATION_ENTITY_LABELS: Record<ExternalMigrationEntity, string> = {
-  customers: 'Clientes', contacts: 'Contactos', products: 'Productos', services: 'Servicios', domains: 'Dominios',
-  invoices: 'Facturas (historial)', payments: 'Pagos', tickets: 'Tickets',
-};
-export const EXTERNAL_MIGRATION_STATUS_LABELS: Record<ExternalMigrationStatus, string> = {
-  draft: 'Borrador', analyzing: 'Analizando', mapped: 'Mapeada', dry_run_ready: 'Simulada', importing: 'Importando',
-  completed: 'Completada', failed: 'Con error', cancelled: 'Cancelada',
-};
-export const EXTERNAL_MIGRATION_ITEM_STATUS_LABELS: Record<ExternalMigrationItemStatus, string> = {
-  pending: 'Pendiente', imported: 'Importado', skipped: 'Omitido', error: 'Con error',
-};
+export const EXTERNAL_MIGRATION_SYSTEM_LABELS = apiLabels<ExternalMigrationSystem>('externalMigrationSystem', ['whmcs', 'blesta', 'boxbilling', 'hostbill', 'clientexec', 'whm', 'custom_api', 'csv']);
+export const EXTERNAL_MIGRATION_KIND_LABELS = apiLabels<ExternalMigrationSourceKind>('externalMigrationKind', ['database_dump', 'api', 'csv_bundle']);
+export const EXTERNAL_MIGRATION_ENTITY_LABELS = apiLabels<ExternalMigrationEntity>('externalMigrationEntity', ['customers', 'contacts', 'products', 'services', 'domains', 'invoices', 'payments', 'tickets']);
+export const EXTERNAL_MIGRATION_STATUS_LABELS = apiLabels<ExternalMigrationStatus>('externalMigrationStatus', ['draft', 'analyzing', 'mapped', 'dry_run_ready', 'importing', 'completed', 'failed', 'cancelled']);
+export const EXTERNAL_MIGRATION_ITEM_STATUS_LABELS = apiLabels<ExternalMigrationItemStatus>('externalMigrationItemStatus', ['pending', 'imported', 'skipped', 'error']);
 
 /** Eventos de negocio que un webhook saliente puede suscribir (WebhookEventCatalog del backend). */
 export const WEBHOOK_EVENTS = [
@@ -41,18 +29,7 @@ export const WEBHOOK_EVENTS = [
   'complaint.created', 'complaint.responded',
 ] as const;
 export type WebhookEvent = typeof WEBHOOK_EVENTS[number];
-export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
-  'order.created': 'Pedido creado', 'order.approved': 'Pedido aprobado', 'order.cancelled': 'Pedido cancelado',
-  'invoice.issued': 'Factura emitida', 'invoice.voided': 'Factura anulada', 'invoice.credited': 'Nota de crédito',
-  'payment.validated': 'Pago validado', 'payment.refunded': 'Pago reembolsado',
-  'service.created': 'Servicio creado', 'service.renewed': 'Servicio renovado',
-  'domain.created': 'Dominio creado', 'domain.renewed': 'Dominio renovado',
-  'ticket.created': 'Ticket creado', 'ticket.updated': 'Ticket actualizado', 'ticket.assigned': 'Ticket asignado',
-  'contract.created': 'Contrato creado',
-  'lead.created': 'Prospecto creado', 'lead.won': 'Prospecto ganado', 'lead.lost': 'Prospecto perdido',
-  'customer.created': 'Cliente creado', 'customer.updated': 'Cliente actualizado',
-  'complaint.created': 'Reclamo creado', 'complaint.responded': 'Reclamo respondido',
-};
+export const WEBHOOK_EVENT_LABELS = apiLabels<WebhookEvent>('webhookEvent', WEBHOOK_EVENTS);
 
 export type OutboundDeliveryStatus = 'pending' | 'succeeded' | 'failed';
 
@@ -139,6 +116,25 @@ export interface ExternalMigrationItem {
   payload_sha256: string | null;
 }
 
+export type ExportStatus = 'queued' | 'running' | 'completed' | 'failed' | 'expired';
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
+/** Trabajo de exportación asíncrona (AUT, tabla `exports`). */
+export interface ExportJob {
+  id: string;
+  report: string;
+  filters: Record<string, unknown>;
+  format: ExportFormat;
+  status: ExportStatus;
+  file_id: string | null;
+  expires_at: string | null;
+  error: string | null;
+  /** Enlace firmado y temporal; solo en el detalle de una exportación terminada y vigente. */
+  temporary_url?: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+export interface ExportFilters { status?: ExportStatus | ''; report?: string }
+
 export interface ExternalMigrationFilters { status?: ExternalMigrationStatus | '' }
 export interface ExternalMigrationItemFilters { external_migration_id?: string; status?: ExternalMigrationItemStatus | ''; entity?: ExternalMigrationEntity | '' }
 
@@ -186,5 +182,12 @@ export function createAutomationApi(http: HttpClient) {
     retry: (id: string) => http.post<{ data: { queued: boolean; attempt: number } }>(`${dbase}/${enc(id)}/retry`, {}),
   };
 
-  return { externalMigrations, webhookEndpoints, webhookDeliveries };
+  const exbase = '/api/v1/admin/exports';
+  const exportJobs = {
+    list: (params: ListParams & { filter?: ExportFilters } = {}) =>
+      http.get<CursorPage<ExportJob>>(`${exbase}${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    get: (id: string) => http.get<Envelope<ExportJob>>(`${exbase}/${enc(id)}`).then(unwrap),
+  };
+
+  return { externalMigrations, webhookEndpoints, webhookDeliveries, exportJobs };
 }

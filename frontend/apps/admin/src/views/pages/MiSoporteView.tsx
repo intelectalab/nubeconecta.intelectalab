@@ -6,6 +6,8 @@
  * públicos, nunca las notas internas del operador. Si la organización no es un
  * inquilino (p. ej. la operadora), la API responde 404 y la vista lo explica.
  */
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useState } from 'react';
 import { type TenantSupportTicket, type TenantTicketAttachment, type TenantTicketInput, type TenantTicketPriority, type TenantTicketType } from '@hub/api';
 import { useApp } from '../../app/context';
@@ -15,20 +17,177 @@ import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui'
 import { errorText, fDate, fDateTime, useCan, useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
 
+const NS = 'mi-soporte-view';
+i18n.addResourceBundle('es', NS, {
+  type_incident: 'Incidente',
+  type_request: 'Solicitud',
+  type_question: 'Consulta',
+  type_billing: 'Facturación',
+  prio_critical: 'Crítica',
+  prio_high: 'Alta',
+  prio_medium: 'Media',
+  prio_low: 'Baja',
+  status_open: 'Abierto',
+  status_new: 'Nuevo',
+  status_in_progress: 'En curso',
+  status_waiting_support: 'En NubeConecta',
+  status_waiting_customer: 'Esperando tu respuesta',
+  status_pending: 'Pendiente',
+  status_resolved: 'Resuelto',
+  status_closed: 'Cerrado',
+  status_reopened: 'Reabierto',
+  title: 'Soporte NubeConecta',
+  sub: 'Pide ayuda a NubeConecta sin salir de tu panel. Abre un ticket y sigue la conversación con el equipo de soporte.',
+  notTenant: 'Soporte no disponible aquí',
+  notTenantText: 'Esta organización no es un inquilino de la plataforma, así que no tiene soporte de NubeConecta que mostrar.',
+  loadError: 'No se pudo cargar:',
+  retry: 'Reintentar',
+  colNumber: 'Número',
+  colSubject: 'Asunto',
+  colType: 'Tipo',
+  colPriority: 'Prioridad',
+  colStatus: 'Estado',
+  colFirstDue: 'Vence 1.ª respuesta',
+  colResolutionDue: 'Vence solución',
+  colUpdated: 'Última actualización',
+  planNote: 'Los cambios de plan se hacen en <b>Mi suscripción</b>, no por ticket.',
+  prioritySupport: 'Soporte prioritario',
+  cancel: 'Cancelar',
+  openTicket: 'Abrir ticket',
+  empty: 'Todavía no abriste tickets con NubeConecta',
+  emptyText: 'Usa “Abrir ticket” para pedir ayuda al equipo de soporte.',
+  ticketOpened: 'Ticket abierto',
+  createdWithFailures: 'Se creó {{number}}, pero {{n}} adjunto(s) no se pudieron subir.',
+  created: 'Se creó {{number}}. El equipo de soporte fue avisado.',
+  openFailed: 'No se pudo abrir el ticket',
+  accountCancelled: 'Tu cuenta está cancelada: solo puedes responder tickets ya abiertos.',
+  newTicket: 'Nuevo ticket con NubeConecta',
+  subjectLabel: 'Asunto*',
+  subjectPh: 'Resume tu solicitud en una línea',
+  description: 'Descripción',
+  descriptionPh: 'Cuéntanos con detalle qué necesitas o qué está fallando.',
+  attachmentsOptional: 'Adjuntos (opcional)',
+  attachmentsHint: 'Imágenes (JPG, PNG, WEBP) o PDF, hasta 10 MB cada uno.',
+  opening: 'Abriendo…',
+  ticket: 'Ticket',
+  back: '← Volver a tickets',
+  conversation: 'Conversación',
+  noMessages: 'Sin mensajes todavía',
+  you: 'Tú',
+  detail: 'Detalle',
+  support: 'Soporte',
+  priority: 'Prioritario',
+  opened: 'Abierto',
+  resolved: 'Resuelto',
+  closed: 'Cerrado',
+  unavailable: 'No disponible',
+  noLink: 'No se pudo generar el enlace de descarga.',
+  attachmentFailed: 'No se pudo abrir el adjunto',
+  someFailed: 'Algunos adjuntos fallaron',
+  uploaded: 'Adjuntos subidos',
+  filesFailed: '{{n}} archivo(s) no se pudieron subir.',
+  addedToTicket: 'Se agregaron al ticket.',
+  attachments: 'Adjuntos',
+  noAttachments: 'Sin adjuntos.',
+  uploading: 'Subiendo…',
+  attachFile: 'Adjuntar archivo',
+  ticketClosed: 'Este ticket está cerrado. Abre uno nuevo si necesitas más ayuda.',
+  sendFailed: 'No se pudo enviar',
+  noReplies: 'El ticket ya no admite respuestas.',
+  reply: 'Responder',
+  replyPh: 'Escribe tu respuesta para el equipo de NubeConecta.',
+  sending: 'Enviando…',
+});
+i18n.addResourceBundle('en', NS, {
+  type_incident: 'Incident',
+  type_request: 'Request',
+  type_question: 'Question',
+  type_billing: 'Billing',
+  prio_critical: 'Critical',
+  prio_high: 'High',
+  prio_medium: 'Medium',
+  prio_low: 'Low',
+  status_open: 'Open',
+  status_new: 'New',
+  status_in_progress: 'In progress',
+  status_waiting_support: 'With NubeConecta',
+  status_waiting_customer: 'Waiting for your reply',
+  status_pending: 'Pending',
+  status_resolved: 'Resolved',
+  status_closed: 'Closed',
+  status_reopened: 'Reopened',
+  title: 'NubeConecta support',
+  sub: 'Ask NubeConecta for help without leaving your panel. Open a ticket and follow the conversation with the support team.',
+  notTenant: 'Support not available here',
+  notTenantText: 'This organization is not a tenant of the platform, so there is no NubeConecta support to show.',
+  loadError: 'Could not load:',
+  retry: 'Retry',
+  colNumber: 'Number',
+  colSubject: 'Subject',
+  colType: 'Type',
+  colPriority: 'Priority',
+  colStatus: 'Status',
+  colFirstDue: '1st response due',
+  colResolutionDue: 'Resolution due',
+  colUpdated: 'Last update',
+  planNote: 'Plan changes are made in <b>My subscription</b>, not by ticket.',
+  prioritySupport: 'Priority support',
+  cancel: 'Cancel',
+  openTicket: 'Open ticket',
+  empty: 'You have not opened any tickets with NubeConecta yet',
+  emptyText: 'Use “Open ticket” to ask the support team for help.',
+  ticketOpened: 'Ticket opened',
+  createdWithFailures: '{{number}} was created, but {{n}} attachment(s) could not be uploaded.',
+  created: '{{number}} was created. The support team has been notified.',
+  openFailed: 'Could not open the ticket',
+  accountCancelled: 'Your account is cancelled: you can only reply to tickets that are already open.',
+  newTicket: 'New ticket with NubeConecta',
+  subjectLabel: 'Subject*',
+  subjectPh: 'Summarize your request in one line',
+  description: 'Description',
+  descriptionPh: 'Tell us in detail what you need or what is failing.',
+  attachmentsOptional: 'Attachments (optional)',
+  attachmentsHint: 'Images (JPG, PNG, WEBP) or PDF, up to 10 MB each.',
+  opening: 'Opening…',
+  ticket: 'Ticket',
+  back: '← Back to tickets',
+  conversation: 'Conversation',
+  noMessages: 'No messages yet',
+  you: 'You',
+  detail: 'Details',
+  support: 'Support',
+  priority: 'Priority',
+  opened: 'Opened',
+  resolved: 'Resolved',
+  closed: 'Closed',
+  unavailable: 'Not available',
+  noLink: 'The download link could not be generated.',
+  attachmentFailed: 'Could not open the attachment',
+  someFailed: 'Some attachments failed',
+  uploaded: 'Attachments uploaded',
+  filesFailed: '{{n}} file(s) could not be uploaded.',
+  addedToTicket: 'They were added to the ticket.',
+  attachments: 'Attachments',
+  noAttachments: 'No attachments.',
+  uploading: 'Uploading…',
+  attachFile: 'Attach file',
+  ticketClosed: 'This ticket is closed. Open a new one if you need more help.',
+  sendFailed: 'Could not send',
+  noReplies: 'The ticket no longer accepts replies.',
+  reply: 'Reply',
+  replyPh: 'Write your reply to the NubeConecta team.',
+  sending: 'Sending…',
+});
+
 const tenancy = hub.tenancy;
 
-const TYPE_LABEL: Record<TenantTicketType, string> = { incident: 'Incidente', request: 'Solicitud', question: 'Consulta', billing: 'Facturación' };
-const PRIO_LABEL: Record<TenantTicketPriority, string> = { critical: 'Crítica', high: 'Alta', medium: 'Media', low: 'Baja' };
 const PRIO_CHIP: Record<TenantTicketPriority, 'ok' | 'info' | 'warn' | 'danger' | ''> = { critical: 'danger', high: 'warn', medium: 'info', low: '' };
 const STATUS_CHIP: Record<string, 'ok' | 'info' | 'warn' | 'danger' | ''> = {
   open: 'info', new: 'info', in_progress: 'info', waiting_support: 'info', waiting_customer: 'warn', pending: 'warn', resolved: 'ok', closed: '', reopened: 'warn',
 };
-const STATUS_LABEL: Record<string, string> = {
-  open: 'Abierto', new: 'Nuevo', in_progress: 'En curso', waiting_support: 'En NubeConecta', waiting_customer: 'Esperando tu respuesta', pending: 'Pendiente', resolved: 'Resuelto', closed: 'Cerrado', reopened: 'Reabierto',
-};
-const statusLabel = (s: string) => STATUS_LABEL[s] ?? s;
 
 export default function MiSoporteView(_props: ViewProps) {
+  const { t: tr } = useTranslation(NS);
   const [selected, setSelected] = useState<string | null>(null);
   const list = useLoad(() => tenancy.listMyTickets({ size: 100, sort: '-created_at' }), []);
   // Estado de la cuenta: con la cuenta cancelada se oculta "Abrir ticket" (P-TEN-06).
@@ -41,11 +200,11 @@ export default function MiSoporteView(_props: ViewProps) {
 
   return (
     <>
-      <PageHead title="Soporte NubeConecta" sub="Pide ayuda a NubeConecta sin salir de tu panel. Abre un ticket y sigue la conversación con el equipo de soporte." />
+      <PageHead title={tr('title')} sub={tr('sub')} />
       {notTenant
-        ? <div className="card"><div className="card-b"><EmptyState title="Soporte no disponible aquí" text="Esta organización no es un inquilino de la plataforma, así que no tiene soporte de NubeConecta que mostrar." icon="building" /></div></div>
+        ? <div className="card"><div className="card-b"><EmptyState title={tr('notTenant')} text={tr('notTenantText')} icon="building" /></div></div>
         : list.error
-          ? <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(list.error)} <button className="btn sm" onClick={list.reload}>Reintentar</button></Note></div></div>
+          ? <div className="card"><div className="card-b"><Note kind="warn">{tr('loadError')} {errorText(list.error)} <button className="btn sm" onClick={list.reload}>{tr('retry')}</button></Note></div></div>
           : list.loading && !list.data
             ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
             : <Loaded tickets={list.data?.data ?? []} cancelled={cancelled} prioritySupport={prioritySupport} reload={list.reload} onOpen={setSelected} />}
@@ -54,29 +213,30 @@ export default function MiSoporteView(_props: ViewProps) {
 }
 
 function Loaded({ tickets, cancelled, prioritySupport, reload, onOpen }: { tickets: TenantSupportTicket[]; cancelled: boolean; prioritySupport: boolean; reload: () => void; onOpen: (id: string) => void }) {
+  const { t: tr } = useTranslation(NS);
   const can = useCan();
   const canCreate = can('tenancy.tenant_support_ticket.create');
   const [creating, setCreating] = useState(false);
 
   const columns: Column<TenantSupportTicket>[] = [
-    { key: 'number', header: 'Número', render: (t) => <span className="mono">{t.number}</span>, sort: (t) => t.number },
-    { key: 'subject', header: 'Asunto', className: 'strong', render: (t) => <button type="button" className="rowlink" onClick={() => onOpen(t.id)}>{t.subject}</button>, sort: (t) => t.subject, minWidth: 220 },
-    { key: 'type', header: 'Tipo', render: (t) => TYPE_LABEL[t.type] ?? t.type },
-    { key: 'priority', header: 'Prioridad', render: (t) => <Chip kind={PRIO_CHIP[t.priority]}>{PRIO_LABEL[t.priority] ?? t.priority}</Chip>, sort: (t) => t.priority },
-    { key: 'status', header: 'Estado', render: (t) => <Chip kind={STATUS_CHIP[t.status] ?? ''}>{statusLabel(t.status)}</Chip>, sort: (t) => t.status },
-    { key: 'fr', header: 'Vence 1.ª respuesta', render: (t) => <span className="num">{fDateTime(t.first_response_due_at)}</span>, sort: (t) => t.first_response_due_at ?? '' },
-    { key: 'res', header: 'Vence solución', render: (t) => <span className="num">{fDateTime(t.resolution_due_at)}</span>, sort: (t) => t.resolution_due_at ?? '' },
-    { key: 'upd', header: 'Última actualización', render: (t) => <span className="num">{fDate(t.updated_at)}</span>, sort: (t) => t.updated_at },
+    { key: 'number', header: tr('colNumber'), render: (t) => <span className="mono">{t.number}</span>, sort: (t) => t.number },
+    { key: 'subject', header: tr('colSubject'), className: 'strong', render: (t) => <button type="button" className="rowlink" onClick={() => onOpen(t.id)}>{t.subject}</button>, sort: (t) => t.subject, minWidth: 220 },
+    { key: 'type', header: tr('colType'), render: (t) => tr(`type_${t.type}`, { defaultValue: t.type }) },
+    { key: 'priority', header: tr('colPriority'), render: (t) => <Chip kind={PRIO_CHIP[t.priority]}>{tr(`prio_${t.priority}`, { defaultValue: t.priority })}</Chip>, sort: (t) => t.priority },
+    { key: 'status', header: tr('colStatus'), render: (t) => <Chip kind={STATUS_CHIP[t.status] ?? ''}>{tr(`status_${t.status}`, { defaultValue: t.status })}</Chip>, sort: (t) => t.status },
+    { key: 'fr', header: tr('colFirstDue'), render: (t) => <span className="num">{fDateTime(t.first_response_due_at)}</span>, sort: (t) => t.first_response_due_at ?? '' },
+    { key: 'res', header: tr('colResolutionDue'), render: (t) => <span className="num">{fDateTime(t.resolution_due_at)}</span>, sort: (t) => t.resolution_due_at ?? '' },
+    { key: 'upd', header: tr('colUpdated'), render: (t) => <span className="num">{fDate(t.updated_at)}</span>, sort: (t) => t.updated_at },
   ];
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Note kind="warn">Los cambios de plan se hacen en <strong>Mi suscripción</strong>, no por ticket.</Note>
-          {prioritySupport ? <Chip kind="ok">Soporte prioritario</Chip> : null}
+          <Note kind="warn"><Trans t={tr} i18nKey="planNote" components={{ b: <strong /> }} /></Note>
+          {prioritySupport ? <Chip kind="ok">{tr('prioritySupport')}</Chip> : null}
         </div>
-        {canCreate && !cancelled ? <button type="button" className="btn primary" onClick={() => setCreating((v) => !v)}>{creating ? 'Cancelar' : 'Abrir ticket'}</button> : null}
+        {canCreate && !cancelled ? <button type="button" className="btn primary" onClick={() => setCreating((v) => !v)}>{creating ? tr('cancel') : tr('openTicket')}</button> : null}
       </div>
 
       {creating && canCreate && !cancelled ? <NewTicket onCreated={(id) => { setCreating(false); reload(); onOpen(id); }} /> : null}
@@ -84,7 +244,7 @@ function Loaded({ tickets, cancelled, prioritySupport, reload, onOpen }: { ticke
       <div className="card">
         <div className="card-b">
           {tickets.length === 0
-            ? <EmptyState title="Todavía no abriste tickets con NubeConecta" text={canCreate && !cancelled ? 'Usa “Abrir ticket” para pedir ayuda al equipo de soporte.' : undefined} icon="msg" />
+            ? <EmptyState title={tr('empty')} text={canCreate && !cancelled ? tr('emptyText') : undefined} icon="msg" />
             : <DataTable columns={columns} rows={tickets} rowKey={(t) => t.id} defaultSort={{ key: 'upd', dir: -1 }} />}
         </div>
       </div>
@@ -93,6 +253,7 @@ function Loaded({ tickets, cancelled, prioritySupport, reload, onOpen }: { ticke
 }
 
 function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
+  const { t: tr } = useTranslation(NS);
   const { toast } = useApp();
   const [input, setInput] = useState<TenantTicketInput>({ subject: '', type: 'incident', priority: 'medium', body: '' });
   const [files, setFiles] = useState<File[]>([]);
@@ -109,11 +270,11 @@ function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
       for (const f of files) {
         try { await tenancy.uploadMyTicketAttachment(ticket.id, f); } catch { failed += 1; }
       }
-      toast('Ticket abierto', failed > 0 ? `Se creó ${ticket.number}, pero ${failed} adjunto(s) no se pudieron subir.` : `Se creó ${ticket.number}. El equipo de soporte fue avisado.`, failed > 0 ? 'warn' : 'ok');
+      toast(tr('ticketOpened'), failed > 0 ? tr('createdWithFailures', { number: ticket.number, n: failed }) : tr('created', { number: ticket.number }), failed > 0 ? 'warn' : 'ok');
       onCreated(ticket.id);
     } catch (err) {
       const status = (err as { status?: number }).status;
-      toast('No se pudo abrir el ticket', status === 423 ? 'Tu cuenta está cancelada: solo puedes responder tickets ya abiertos.' : errorText(err), 'err');
+      toast(tr('openFailed'), status === 423 ? tr('accountCancelled') : errorText(err), 'err');
     } finally {
       setBusy(false);
     }
@@ -121,41 +282,42 @@ function NewTicket({ onCreated }: { onCreated: (id: string) => void }) {
 
   return (
     <form className="card" onSubmit={(e) => void submit(e)}>
-      <div className="card-h"><strong>Nuevo ticket con NubeConecta</strong></div>
+      <div className="card-h"><strong>{tr('newTicket')}</strong></div>
       <div className="card-b" style={{ display: 'grid', gap: 12 }}>
-        <label className="field full">Asunto*<input className="input" required maxLength={500} value={input.subject} disabled={busy} onChange={(e) => set('subject', e.target.value)} placeholder="Resume tu solicitud en una línea" /></label>
+        <label className="field full">{tr('subjectLabel')}<input className="input" required maxLength={500} value={input.subject} disabled={busy} onChange={(e) => set('subject', e.target.value)} placeholder={tr('subjectPh')} /></label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
-          <label className="field">Tipo
+          <label className="field">{tr('colType')}
             <select className="input" value={input.type} disabled={busy} onChange={(e) => set('type', e.target.value as TenantTicketType)}>
-              <option value="incident">Incidente</option>
-              <option value="request">Solicitud</option>
-              <option value="question">Consulta</option>
-              <option value="billing">Facturación</option>
+              <option value="incident">{tr('type_incident')}</option>
+              <option value="request">{tr('type_request')}</option>
+              <option value="question">{tr('type_question')}</option>
+              <option value="billing">{tr('type_billing')}</option>
             </select>
           </label>
-          <label className="field">Prioridad
+          <label className="field">{tr('colPriority')}
             <select className="input" value={input.priority} disabled={busy} onChange={(e) => set('priority', e.target.value as TenantTicketPriority)}>
-              <option value="low">Baja</option>
-              <option value="medium">Media</option>
-              <option value="high">Alta</option>
-              <option value="critical">Crítica</option>
+              <option value="low">{tr('prio_low')}</option>
+              <option value="medium">{tr('prio_medium')}</option>
+              <option value="high">{tr('prio_high')}</option>
+              <option value="critical">{tr('prio_critical')}</option>
             </select>
           </label>
         </div>
-        <label className="field full">Descripción<textarea className="input" rows={5} value={input.body ?? ''} disabled={busy} onChange={(e) => set('body', e.target.value)} placeholder="Cuéntanos con detalle qué necesitas o qué está fallando." /></label>
-        <label className="field full">Adjuntos (opcional)
+        <label className="field full">{tr('description')}<textarea className="input" rows={5} value={input.body ?? ''} disabled={busy} onChange={(e) => set('body', e.target.value)} placeholder={tr('descriptionPh')} /></label>
+        <label className="field full">{tr('attachmentsOptional')}
           <input type="file" className="input" multiple disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
-          <small className="sub">Imágenes (JPG, PNG, WEBP) o PDF, hasta 10 MB cada uno.</small>
+          <small className="sub">{tr('attachmentsHint')}</small>
         </label>
       </div>
       <div className="card-f" style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="submit" className="btn primary" disabled={busy || !input.subject.trim()}>{busy ? 'Abriendo…' : 'Abrir ticket'}</button>
+        <button type="submit" className="btn primary" disabled={busy || !input.subject.trim()}>{busy ? tr('opening') : tr('openTicket')}</button>
       </div>
     </form>
   );
 }
 
 function TicketDetail({ id, prioritySupport, back }: { id: string; prioritySupport: boolean; back: () => void }) {
+  const { t: tr } = useTranslation(NS);
   const can = useCan();
   const canReply = can('tenancy.tenant_support_ticket.create');
   const res = useLoad(() => tenancy.getMyTicket(id), [id]);
@@ -165,28 +327,28 @@ function TicketDetail({ id, prioritySupport, back }: { id: string; prioritySuppo
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <PageHead
-        title={t ? t.subject : 'Ticket'}
-        sub={t ? `${t.number} · ${TYPE_LABEL[t.type] ?? t.type}` : undefined}
-        actions={<button type="button" className="btn ghost" onClick={back}>← Volver a tickets</button>}
+        title={t ? t.subject : tr('ticket')}
+        sub={t ? `${t.number} · ${tr(`type_${t.type}`, { defaultValue: t.type })}` : undefined}
+        actions={<button type="button" className="btn ghost" onClick={back}>{tr('back')}</button>}
       />
       {res.error
-        ? <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></div>
+        ? <div className="card"><div className="card-b"><Note kind="warn">{tr('loadError')} {errorText(res.error)} <button className="btn sm" onClick={res.reload}>{tr('retry')}</button></Note></div></div>
         : !t
           ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
           : (
             <div className="detail" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 16, alignItems: 'start' }}>
               <div style={{ display: 'grid', gap: 16 }}>
                 <div className="card">
-                  <div className="card-h"><strong>Conversación</strong></div>
+                  <div className="card-h"><strong>{tr('conversation')}</strong></div>
                   <div className="card-b" style={{ display: 'grid', gap: 12 }}>
                     {(t.messages ?? []).length === 0
-                      ? <EmptyState title="Sin mensajes todavía" icon="msg" />
+                      ? <EmptyState title={tr('noMessages')} icon="msg" />
                       : (t.messages ?? []).map((m) => {
                         const mine = m.author_type === 'customer';
                         return (
                           <div key={m.id} style={{ justifySelf: mine ? 'end' : 'start', maxWidth: '85%', background: mine ? 'var(--brand-soft)' : 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 12px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-                              <strong style={{ fontSize: 13 }}>{mine ? (m.author_name ?? 'Tú') : (m.author_name ?? 'NubeConecta')}</strong>
+                              <strong style={{ fontSize: 13 }}>{mine ? (m.author_name ?? tr('you')) : (m.author_name ?? 'NubeConecta')}</strong>
                               <small className="sub">{fDateTime(m.created_at)}</small>
                             </div>
                             <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
@@ -199,17 +361,17 @@ function TicketDetail({ id, prioritySupport, back }: { id: string; prioritySuppo
               </div>
 
               <div className="card">
-                <div className="card-h"><strong>Detalle</strong></div>
+                <div className="card-h"><strong>{tr('detail')}</strong></div>
                 <div className="card-b" style={{ display: 'grid', gap: 10 }}>
-                  <Row label="Estado"><Chip kind={STATUS_CHIP[t.status] ?? ''}>{statusLabel(t.status)}</Chip></Row>
-                  <Row label="Prioridad"><Chip kind={PRIO_CHIP[t.priority]}>{PRIO_LABEL[t.priority] ?? t.priority}</Chip></Row>
-                  <Row label="Tipo">{TYPE_LABEL[t.type] ?? t.type}</Row>
-                  <Row label="Vence 1.ª respuesta"><span className="num">{fDateTime(t.first_response_due_at)}</span></Row>
-                  <Row label="Vence solución"><span className="num">{fDateTime(t.resolution_due_at)}</span></Row>
-                  {prioritySupport ? <Row label="Soporte"><Chip kind="ok">Prioritario</Chip></Row> : null}
-                  <Row label="Abierto"><span className="num">{fDateTime(t.created_at)}</span></Row>
-                  {t.resolved_at ? <Row label="Resuelto"><span className="num">{fDateTime(t.resolved_at)}</span></Row> : null}
-                  {t.closed_at ? <Row label="Cerrado"><span className="num">{fDateTime(t.closed_at)}</span></Row> : null}
+                  <Row label={tr('colStatus')}><Chip kind={STATUS_CHIP[t.status] ?? ''}>{tr(`status_${t.status}`, { defaultValue: t.status })}</Chip></Row>
+                  <Row label={tr('colPriority')}><Chip kind={PRIO_CHIP[t.priority]}>{tr(`prio_${t.priority}`, { defaultValue: t.priority })}</Chip></Row>
+                  <Row label={tr('colType')}>{tr(`type_${t.type}`, { defaultValue: t.type })}</Row>
+                  <Row label={tr('colFirstDue')}><span className="num">{fDateTime(t.first_response_due_at)}</span></Row>
+                  <Row label={tr('colResolutionDue')}><span className="num">{fDateTime(t.resolution_due_at)}</span></Row>
+                  {prioritySupport ? <Row label={tr('support')}><Chip kind="ok">{tr('priority')}</Chip></Row> : null}
+                  <Row label={tr('opened')}><span className="num">{fDateTime(t.created_at)}</span></Row>
+                  {t.resolved_at ? <Row label={tr('resolved')}><span className="num">{fDateTime(t.resolved_at)}</span></Row> : null}
+                  {t.closed_at ? <Row label={tr('closed')}><span className="num">{fDateTime(t.closed_at)}</span></Row> : null}
                 </div>
                 <Attachments id={t.id} attachments={t.attachments ?? []} canUpload={canReply && !closed} onChanged={res.reload} />
               </div>
@@ -226,6 +388,7 @@ function fmtBytes(n: number): string {
 }
 
 function Attachments({ id, attachments, canUpload, onChanged }: { id: string; attachments: TenantTicketAttachment[]; canUpload: boolean; onChanged: () => void }) {
+  const { t: tr } = useTranslation(NS);
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
 
@@ -233,9 +396,9 @@ function Attachments({ id, attachments, canUpload, onChanged }: { id: string; at
     try {
       const a = await tenancy.getMyTicketAttachment(id, fileId);
       if (a.temporary_url) window.open(a.temporary_url, '_blank', 'noopener,noreferrer');
-      else toast('No disponible', 'No se pudo generar el enlace de descarga.', 'err');
+      else toast(tr('unavailable'), tr('noLink'), 'err');
     } catch (err) {
-      toast('No se pudo abrir el adjunto', errorText(err), 'err');
+      toast(tr('attachmentFailed'), errorText(err), 'err');
     }
   };
 
@@ -248,16 +411,16 @@ function Attachments({ id, attachments, canUpload, onChanged }: { id: string; at
       try { await tenancy.uploadMyTicketAttachment(id, f); } catch { failed += 1; }
     }
     setBusy(false);
-    toast(failed > 0 ? 'Algunos adjuntos fallaron' : 'Adjuntos subidos', failed > 0 ? `${failed} archivo(s) no se pudieron subir.` : 'Se agregaron al ticket.', failed > 0 ? 'warn' : 'ok');
+    toast(failed > 0 ? tr('someFailed') : tr('uploaded'), failed > 0 ? tr('filesFailed', { n: failed }) : tr('addedToTicket'), failed > 0 ? 'warn' : 'ok');
     onChanged();
   };
 
   return (
     <div className="card">
-      <div className="card-h"><strong>Adjuntos</strong></div>
+      <div className="card-h"><strong>{tr('attachments')}</strong></div>
       <div className="card-b" style={{ display: 'grid', gap: 10 }}>
         {attachments.length === 0
-          ? <small className="sub">Sin adjuntos.</small>
+          ? <small className="sub">{tr('noAttachments')}</small>
           : <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
             {attachments.map((a) => (
               <li key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
@@ -268,7 +431,7 @@ function Attachments({ id, attachments, canUpload, onChanged }: { id: string; at
           </ul>}
         {canUpload
           ? <label className="btn ghost sm" style={{ justifySelf: 'start', cursor: busy ? 'default' : 'pointer' }}>
-            {busy ? 'Subiendo…' : 'Adjuntar archivo'}
+            {busy ? tr('uploading') : tr('attachFile')}
             <input type="file" multiple hidden disabled={busy} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => { void upload(e.target.files); e.target.value = ''; }} />
           </label>
           : null}
@@ -282,11 +445,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Reply({ id, closed, onReplied }: { id: string; closed: boolean; onReplied: () => void }) {
+  const { t: tr } = useTranslation(NS);
   const { toast } = useApp();
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (closed) return <Note kind="warn">Este ticket está cerrado. Abre uno nuevo si necesitas más ayuda.</Note>;
+  if (closed) return <Note kind="warn">{tr('ticketClosed')}</Note>;
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -298,7 +462,7 @@ function Reply({ id, closed, onReplied }: { id: string; closed: boolean; onRepli
       onReplied();
     } catch (err) {
       const status = (err as { status?: number }).status;
-      toast('No se pudo enviar', status === 409 ? 'El ticket ya no admite respuestas.' : errorText(err), 'err');
+      toast(tr('sendFailed'), status === 409 ? tr('noReplies') : errorText(err), 'err');
     } finally {
       setBusy(false);
     }
@@ -307,9 +471,9 @@ function Reply({ id, closed, onReplied }: { id: string; closed: boolean; onRepli
   return (
     <form className="card" onSubmit={(e) => void send(e)}>
       <div className="card-b" style={{ display: 'grid', gap: 10 }}>
-        <label className="field full">Responder<textarea className="input" rows={3} value={body} disabled={busy} onChange={(e) => setBody(e.target.value)} placeholder="Escribe tu respuesta para el equipo de NubeConecta." /></label>
+        <label className="field full">{tr('reply')}<textarea className="input" rows={3} value={body} disabled={busy} onChange={(e) => setBody(e.target.value)} placeholder={tr('replyPh')} /></label>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="submit" className="btn primary" disabled={busy || !body.trim()}>{busy ? 'Enviando…' : 'Responder'}</button>
+          <button type="submit" className="btn primary" disabled={busy || !body.trim()}>{busy ? tr('sending') : tr('reply')}</button>
         </div>
       </div>
     </form>

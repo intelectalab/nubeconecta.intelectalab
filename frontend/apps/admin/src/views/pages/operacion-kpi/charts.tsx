@@ -5,7 +5,18 @@
  * ancho del contenedor (ResizeObserver).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { compact } from '../../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'kpi-charts';
+i18n.addResourceBundle('es', NS, {
+  chart: 'Gráfico',
+});
+i18n.addResourceBundle('en', NS, {
+  chart: 'Chart',
+});
 
 export const CC = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
 
@@ -345,13 +356,14 @@ function draw(sp: ChartSpec, W: number): { svg: ReactNode; H: number } {
 
 /** Gráfico a escala (div.kchart con su SVG y leyenda). */
 export function SpecChart({ spec, id }: { spec: ChartSpec; id?: string }) {
+  const { t } = useTranslation(NS);
   const [ref, w] = useWidth<HTMLDivElement>();
   const W = Math.max(260, w);
   const { svg, H } = draw(spec, W);
   const series = 'series' in spec ? spec.series : null;
   return (
     <div className="kchart" ref={ref} id={id}>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={spec.title || 'Gráfico'}>
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={spec.title || t('chart')}>
         {svg}
       </svg>
       {series && series.length > 1 ? (

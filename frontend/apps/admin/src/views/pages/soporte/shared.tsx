@@ -4,9 +4,61 @@
  * logo de mini web (mwLogo l.2020), vista previa de correo y carta de respuesta.
  */
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { MwLogo } from '../../../components/MwLogo';
 import { BR, CANNED, CONTACT, EMPRESA, ME, MESL, TODAY, fD, mwVars, type BrandId, type Reclamo, type TicketMsg } from '../../../data';
 import { VARS, fillVars, sanitize, txt2html } from './RichText';
+
+const NS = 'soporte-shared';
+i18n.addResourceBundle('es', NS, {
+  subject: 'Asunto: {{subject}}',
+  channelEmail: 'Correo',
+  name_rec30: 'Recordatorio 30 días',
+  event_rec30: 'Recordatorio (−30 d)',
+  name_rec7: 'Recordatorio 7 días',
+  event_rec7: 'Recordatorio (−7 d)',
+  name_venc: 'Aviso de vencimiento',
+  event_venc: 'Aviso de vencimiento (día 0)',
+  name_susp: 'Suspensión de servicio',
+  event_susp: 'Suspender servicio (+1 d)',
+  name_mora: 'Nota de débito por mora',
+  event_mora: 'Emitir nota de débito por mora',
+  name_baja: 'Baja de servicio',
+  event_baja: 'Dar de baja (+11 d)',
+  name_bienv: 'Bienvenida',
+  event_bienv: 'Alta de cliente',
+  name_vouch: 'Voucher validado',
+  event_vouch: 'Validación de voucher',
+  name_tk: 'Respuesta de ticket',
+  event_tk: 'Respuesta de agente',
+  name_2fa: 'Código de verificación',
+  event_2fa: 'Inicio de sesión (2FA)',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  subject: 'Subject: {{subject}}',
+  channelEmail: 'Email',
+  name_rec30: '30-day reminder',
+  event_rec30: 'Reminder (−30 d)',
+  name_rec7: '7-day reminder',
+  event_rec7: 'Reminder (−7 d)',
+  name_venc: 'Due date notice',
+  event_venc: 'Due date notice (day 0)',
+  name_susp: 'Service suspension',
+  event_susp: 'Suspend service (+1 d)',
+  name_mora: 'Late fee debit note',
+  event_mora: 'Issue late fee debit note',
+  name_baja: 'Service cancellation',
+  event_baja: 'Cancel service (+11 d)',
+  name_bienv: 'Welcome',
+  event_bienv: 'New customer',
+  name_vouch: 'Payment receipt validated',
+  event_vouch: 'Payment receipt validation',
+  name_tk: 'Ticket reply',
+  event_tk: 'Agent reply',
+  name_2fa: 'Verification code',
+  event_2fa: 'Sign-in (2FA)',
+}, true, true);
 
 /* ---------- Tipos extendidos (campos que el prototipo agrega en memoria) ---------- */
 export type MsgX = TicketMsg & { html?: string };
@@ -40,6 +92,22 @@ export interface MailTpl {
   html: string;
   ch: string;
 }
+// Nombre, evento y canal siguen el idioma activo (salvo que se hayan reasignado).
+// Asunto y cuerpo quedan en español: son el texto que recibe el cliente.
+function localizedTpl(tpl: MailTpl): MailTpl {
+  const keys = { n: `name_${tpl.id}`, ev: `event_${tpl.id}`, ch: 'channelEmail' } as const;
+  (Object.keys(keys) as (keyof typeof keys)[]).forEach((field) => {
+    let own: string | null = null;
+    Object.defineProperty(tpl, field, {
+      enumerable: true,
+      get: () => own ?? i18n.t(keys[field], { ns: NS }),
+      set: (v: string) => {
+        own = v;
+      },
+    });
+  });
+  return tpl;
+}
 export const MAILT: MailTpl[] = (
   [
     ['rec30', 'Recordatorio 30 días', 'Recordatorio (−30 d)', 'Tu servicio {{servicio.nombre}} vence pronto', '<p>Hola {{cliente.contacto}}:</p><p>Te recordamos que tu servicio <b>{{servicio.nombre}}</b> vence el <b>{{factura.vence}}</b>. Puedes renovarlo desde tu portal en un minuto.</p><p><a href="https://portal.nubeconecta.pe">Ir a mi portal</a></p>'],
@@ -53,7 +121,7 @@ export const MAILT: MailTpl[] = (
     ['tk', 'Respuesta de ticket', 'Respuesta de agente', '[{{ticket.numero}}] Respuesta de soporte', '<p>Hola {{cliente.contacto}}:</p><p>{{agente.nombre}} respondió tu ticket <b>{{ticket.numero}}</b>.</p>'],
     ['2fa', 'Código de verificación', 'Inicio de sesión (2FA)', 'Tu código de verificación', '<p>Tu código es <b>482 913</b>. Vence en 10 minutos. Si no fuiste tú, cambia tu contraseña.</p>'],
   ] as [string, string, string, string, string][]
-).map((r) => ({ id: r[0], n: r[1], ev: r[2], subj: r[3], html: r[4], ch: 'Correo' }));
+).map((r) => localizedTpl({ id: r[0], n: r[1], ev: r[2], subj: r[3], html: r[4], ch: 'Correo' }));
 
 /* ---------- Logo de mini web ---------- */
 export { MwLogo };
@@ -61,6 +129,7 @@ export const mwStyle = (brand: BrandId, target?: string): CSSProperties => mwVar
 
 /* ---------- Vista previa de correo (mailPreview l.3177) ---------- */
 export function MailPreview({ subj, html, brand }: { subj: string; html: string; brand: BrandId }) {
+  const { t } = useTranslation(NS);
   const subjTxt = subj.replace(/\{\{\s*([a-z.]+)\s*\}\}/g, (m, k: string) => (VARS.find((x) => x[0] === k) || [])[1] ?? m);
   return (
     <div className="mw mw-mail" style={mwStyle(brand, 'Correos')}>
@@ -68,7 +137,7 @@ export function MailPreview({ subj, html, brand }: { subj: string; html: string;
         <i />
         <i />
         <i />
-        <span>Asunto: {subjTxt}</span>
+        <span>{t('subject', { subject: subjTxt })}</span>
       </div>
       <div className="mm-head">
         <MwLogo brand={brand} target="Correos" />

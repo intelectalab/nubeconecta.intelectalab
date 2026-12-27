@@ -38,9 +38,16 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        // Los sitios de las empresas usan direcciones que también existen en la web comercial (/dominios,
+        // /libro-de-reclamaciones…): se resuelven por dominio antes de buscar la ruta.
+        $middleware->append(App\Modules\WebConnector\Http\Middleware\ServeTenantSite::class);
+
         // Sanctum: las SPA (admin y portal) se autentican con cookie de sesión
         // cuando su origen está en SANCTUM_STATEFUL_DOMAINS (docs/00 §2).
         $middleware->statefulApi();
+        // El cliente abre su enlace de un solo uso sin sesión (el token de la URL es la credencial). Si el
+        // enlace está en el dominio del panel, Sanctum lo trataría como SPA y exigiría CSRF (419).
+        $middleware->validateCsrfTokens(except: ['api/v1/public/vault/one-time/*']);
         // W6: además de SANCTUM_STATEFUL_DOMAINS, los dominios propios ACTIVOS de los
         // inquilinos también son stateful (conjunto cacheado desde la BD, cerrado por defecto).
         $middleware->replaceInGroup('api', \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class, \App\Modules\Tenancy\Http\Middleware\EnsureFrontendRequestsAreStatefulForTenants::class);

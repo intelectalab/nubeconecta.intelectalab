@@ -109,6 +109,8 @@ final class ComplaintRegistrar
                 'Vence (plazo legal): '.(optional($complaint->due_at)->format('Y-m-d') ?? '—'),
             ],
             $complaint->consumer_email,
+            $complaint->brand_id,
+            $complaint->organization_id,
         );
     }
 

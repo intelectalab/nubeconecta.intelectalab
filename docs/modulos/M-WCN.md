@@ -56,7 +56,7 @@ Este módulo es el lado del sistema de esa conexión: registra los sitios WordPr
 | `legal_acceptances` | legal_document_version_id, customer_id, user_id, context (`checkout`/`signup`/`portal`), checkout_session_id, ip_hash, user_agent_hash | Solo inserción |
 | `site_templates` | code, name, segment (`smb_b2b`/`cloud_vps`/`entrepreneurs`/`education`/`agency`/`enterprise`), description, preview_file_id, status (`draft`/`published`/`retired`), sort_order | Biblioteca de plantillas de sitio WordPress por segmento |
 | `site_template_versions` | site_template_id, version_label, manifest, package_file_id, changelog, status (`draft`/`published`/`superseded`), published_at, published_by | Versión con manifiesto y paquete del tema; una sola publicada |
-| `site_template_installs` | brand_id, site_template_version_id, wp_site_id, brand_theme_version_id, status (`queued`/`provisioning`/`preview_ready`/`published`/`failed`/`cancelled`), preview_url, steps, attempts, error_message, started_at, finished_at, published_at, idempotency_key | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación |
+| `site_template_installs` | brand_id, site_template_version_id, wp_site_id, published_version_id, embed_key (oculta), brand_theme_version_id, status (`queued`/`provisioning`/`preview_ready`/`published`/`failed`/`cancelled`), preview_url, steps, attempts, error_message, started_at, finished_at, published_at, idempotency_key | Instalación de una plantilla para una marca con vista previa, pasos, reintentos y publicación |
 
 ## 4. Casos de uso y flujos
 
@@ -320,11 +320,27 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 
 - **Propósito:** que un proveedor con web a medida (no WordPress) muestre los mismos bloques que los shortcodes con un solo script (`docs/15-widget-embebible.md`).
 - **Modelo:** `wp_sites.kind` = `embed` (sin webhook, con orígenes permitidos) y claves publicables `wp_site_tokens.scope` = `embed`.
-- **Reglas:** RN-WCN-023 y RN-WCN-024.
+- **Reglas:** RN-WCN-023, RN-WCN-024 y RN-WCN-026.
 - **Pantallas:** P-WCN-01 (Conectar web a medida), P-WCN-02 (clave publicable, fragmento y orígenes) y P-WCN-03 (pestaña Web a medida del generador).
-- **Ajustes:** `web_connector.embed.cache_seconds`, `web_connector.embed.max_origins`, `web_connector.embed.requests_per_minute`.
+- **Ajustes:** `web_connector.embed.cache_seconds`, `web_connector.embed.max_origins`, `web_connector.embed.requests_per_minute`, `web_connector.embed.checkout_enabled`, `web_connector.embed.checkouts_per_hour`.
 - **Historias del backlog:**
   - **Widget embebible para webs a medida:** Sitio de tipo web a medida y clave publicable; Validación de origen y límites de la clave publicable; Script hub-embed.js con Shadow DOM; Bloques del widget equivalentes a los shortcodes; Código para web a medida en el generador; Página de prueba y pruebas del widget.
+- Comprar desde una web a medida
+
+## 16.1 «Mi sitio» y «Ventas en línea» (docs/00 §32)
+
+- **Propósito:** que cada empresa tenga su web y venda desde ella sin programar ni instalar WordPress.
+- **Plantillas:** las publica el operador; las crea `SiteTemplateSeeder`. El manifiesto lleva `diseno` (`estilo`, `portada`) y `secciones` con campos `text`, `textarea`, `lista`, `pares`, `si_no` e `imagen` (id de archivo). Una plantilla sin `diseno` es de una sola página (`sitio/show.blade.php`).
+- **Páginas:** vistas en `resources/views/sitio/paginas/`. Colores y tipografía salen de la marca. `ServeTenantSite` las sirve en el dominio de la empresa si `HUB_SERVE_TENANT_SITES` está activo.
+- **Conexión:** `SiteConnection` crea el sitio, la clave y el formulario al publicar. `SiteCatalog` lee planes, extensiones y documentos legales.
+- **Endpoints:** `GET /admin/web-connector/my-site/templates`, `PUT /admin/web-connector/my-site/template`, `POST /admin/web-connector/my-site/images`, `GET /admin/web-connector/online-sales/readiness`.
+- **Permisos:** `web_connector.my_site.view` / `update` y función `site_templates`; «Ventas en línea» usa `settings.setting.view` y, para cambiar, el permiso de cada ajuste.
+- **Reglas:** RN-WCN-027 a RN-WCN-032.
+- **Pantallas:** P-WCN-17 Mi sitio; P-WCN-18 Ventas en línea.
+- **Imágenes:** contrato `Files\Contracts\PublicImageStore`; se guardan en `FILES_DISK` (local o S3).
+- **Pruebas obligatorias:** `SiteSellingTest` (elegir, publicar, comprar con la cuenta propia, cambiar de plantilla, aislamiento y permisos).
+- **Historias del backlog:**
+  - **Página web de cada empresa:** Página web de la empresa con plantillas; Vender desde la página web de la empresa; Pantalla de ventas en línea.
 
 ## 17. Bloques de código del sitio propio del inquilino («Mi sitio»)
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Providers\Integrations;
 
 use App\Modules\Domains\Connectors\RegistrarConnectorFactory;
+use App\Modules\Domains\Connectors\SimulatedRegistrarConnector;
 
 /**
  * Catálogo de los conectores por API que la pantalla "Servicios externos"
@@ -31,11 +32,17 @@ final class ProviderConnectorCatalog
             $registrars[$connector] = ['types' => ['registrar'], 'kind' => 'registrar', 'fields' => $fields];
         }
 
+        if (RegistrarConnectorFactory::simulationAllowed()) {
+            $registrars[SimulatedRegistrarConnector::PROVIDER] = ['types' => ['registrar'], 'kind' => 'registrar', 'fields' => []];
+        }
+
         return $registrars + [
             'whm' => ['types' => ['hosting'], 'kind' => 'whm', 'fields' => ['host', 'username', 'token']],
             'contabo' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['client_id', 'client_secret', 'api_user', 'api_password']],
             'mercadopago' => ['types' => ['payment'], 'kind' => 'api_token', 'fields' => ['access_token', 'webhook_secret']],
             'elastic_email' => ['types' => ['email', 'bulk_email'], 'kind' => 'api_token', 'fields' => ['username', 'password']],
+            'nubefact' => ['types' => ['einvoice'], 'kind' => 'api_token', 'fields' => ['ruc', 'route_url', 'token']],
+            'own_einvoice' => ['types' => ['einvoice'], 'kind' => 'api_token', 'fields' => ['ruc', 'base_url', 'api_key', 'webhook_secret']],
             'sunat' => ['types' => ['einvoice'], 'kind' => 'app_admin', 'fields' => ['ruc', 'sol_user', 'sol_password']],
         ];
     }

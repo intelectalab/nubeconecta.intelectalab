@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing;
 
-use App\Modules\Billing\Connectors\FakeEInvoiceConnector;
-use App\Modules\Billing\Connectors\UnconfiguredEInvoiceConnector;
+use App\Modules\Billing\Connectors\RoutedEInvoiceConnector;
 use App\Modules\Billing\Console\GenerateRenewalsCommand;
 use App\Modules\Billing\Console\RunDunningCommand;
 use App\Modules\Billing\Contracts\CardGatewayConnector;
@@ -27,6 +26,8 @@ use App\Modules\Billing\Services\CardGatewayResolver;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\CollectionsService;
 use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Billing\Services\EInvoiceConnectorResolver;
+use App\Modules\Billing\Services\EInvoiceService;
 use App\Modules\Billing\Services\MilestoneInvoiceService;
 use App\Modules\Billing\Services\PaymentService;
 use App\Modules\Billing\Services\ProofStorage;
@@ -68,11 +69,10 @@ final class BillingServiceProvider extends ServiceProvider
         // los cobros del sistema (su checkout corre en SU organización, no en la operadora).
         $this->app->bind(CardGatewayConnector::class, fn ($app): CardGatewayConnector => $app->make(CardGatewayResolver::class)
             ->forOrganization($app->make(CurrentOrganization::class)->idOrNull()));
-        $this->app->bind(EInvoiceConnector::class, function (): EInvoiceConnector {
-            $driver = (string) config('hub.billing.einvoice.driver', 'fake');
-
-            return $driver === 'fake' ? new FakeEInvoiceConnector : new UnconfiguredEInvoiceConnector($driver);
-        });
+        // Facturación electrónica POR EMPRESA EMISORA: Nubefact o el SaaS propio, según la cuenta cuyo RUC coincide.
+        $this->app->scoped(EInvoiceConnectorResolver::class);
+        $this->app->scoped(EInvoiceService::class);
+        $this->app->bind(EInvoiceConnector::class, RoutedEInvoiceConnector::class);
     }
 
     public function boot(): void
@@ -88,6 +88,7 @@ final class BillingServiceProvider extends ServiceProvider
         // Venta de tienda/checkout pagada → aviso en la campana al personal vendedor ("¡Nueva venta!").
         Event::listen(InvoicePaid::class, NotifyOrgOfSale::class);
         Event::listen(DunningNoticeDue::class, SendDunningNotice::class);
+        RateLimiter::for('einvoice-webhooks', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
         RateLimiter::for('card-webhooks', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
         RateLimiter::for('card-confirm', fn (Request $request) => Limit::perMinute(10)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
         // Cada intento crea una preferencia en Mercado Pago con el token del comercio: se limita por usuario.
@@ -95,7 +96,7 @@ final class BillingServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/resources/views', 'billing');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([GenerateRenewalsCommand::class, RunDunningCommand::class]);
+            $this->commands([GenerateRenewalsCommand::class, RunDunningCommand::class, \App\Modules\Billing\Console\TenantPaymentMethodsCommand::class]);
         }
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')->prefix('api/v1')->name('api.v1.')->group(__DIR__.'/routes/api.php');

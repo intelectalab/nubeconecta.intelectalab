@@ -19,15 +19,14 @@ final class LandingCookieConsentTest extends IdentityTestCase
         app(CurrentOrganization::class)->set((string) Organization::query()->operators()->orderBy('created_at')->value('id'));
     }
 
-    public function test_default_has_banner_and_no_third_party_scripts(): void
+    public function test_without_analytics_there_is_no_banner_nor_third_party_scripts(): void
     {
         config()->set('hub.commercial.analytics.ga4_id', '');
         config()->set('hub.commercial.analytics.meta_pixel_id', '');
 
         $this->get('/')->assertOk()
-            ->assertSee('id="cookie-consent"', false)
-            ->assertSee('Aceptar')
-            ->assertSee('Rechazar')
+            // Sin analítica no se fija ninguna cookie de seguimiento: no hay nada que consentir.
+            ->assertDontSee('id="cookie-consent"', false)
             ->assertDontSee('googletagmanager.com', false)
             ->assertDontSee('fbevents.js', false);
     }
@@ -41,9 +40,15 @@ final class LandingCookieConsentTest extends IdentityTestCase
 
         $this->assertStringContainsString('G-TEST12345', $html);
         $this->assertStringContainsString('1234567890', $html);
-        // El cargador solo se invoca tras aceptar (almacenado o al pulsar Aceptar)...
-        $this->assertStringContainsString("stored === 'accepted'", $html);
-        $this->assertStringContainsString("choice === 'accepted'", $html);
+        $this->assertStringContainsString('id="cookie-consent"', $html);
+        $this->assertStringContainsString('Aceptar', $html);
+        $this->assertStringContainsString('Rechazar', $html);
+        // El cargador vive en landing.js (la CSP no admite scripts en línea) y solo se invoca tras aceptar...
+        $loader = (string) file_get_contents(resource_path('js/landing.js'));
+        $this->assertStringContainsString("if (stored === 'accepted') { loadAnalytics(); return; }", $loader);
+        $this->assertStringContainsString("if (choice === 'accepted') loadAnalytics();", $loader);
+        $this->assertSame(3, substr_count($loader, 'loadAnalytics()'));
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]+src=)[^>]*>[^<]*(gtag|fbq)/i', $html);
         // ...y no hay etiquetas <script src> de terceros en el HTML inicial.
         $this->assertDoesNotMatchRegularExpression('/<script[^>]+src=["\'][^"\']*(googletagmanager|facebook)/i', $html);
     }

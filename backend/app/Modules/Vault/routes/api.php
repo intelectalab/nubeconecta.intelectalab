@@ -35,5 +35,6 @@ Route::prefix('admin/vault')->name('admin.vault.')->middleware(['hub.auth', 'use
 
 // Consumo público del enlace de un solo uso (sin sesión; el token es la credencial).
 Route::prefix('public/vault')->name('public.vault.')->group(function (): void {
+    Route::get('one-time/{token}', [PublicOneTimeLinkController::class, 'page'])->where('token', '[a-f0-9]{64}')->middleware('throttle:60,1')->name('one-time.page');
     Route::post('one-time/{token}', [PublicOneTimeLinkController::class, 'consume'])->where('token', '[a-f0-9]{64}')->name('one-time.consume');
 });

@@ -5,6 +5,8 @@
  * seguimientos del día.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useApp, useMoney } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import CrmLive from './crm/CrmLive';
@@ -13,8 +15,171 @@ import { useViewState } from '../../app/storage';
 import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { Icon } from '../../components/Icon';
 import { BrandTag, Chip, EmptyState, PageHead, SearchBox, Seg, StatLine, Toolbar } from '../../components/ui';
-import { BRANDS, CHANNELS, diffD, EJEC, fD, fDL, fDs, fLeads, fromIso, fT, iso, leads, LPROD, norm, plural, STAGES, TODAY } from '../../data';
+import { BRANDS, CHANNELS, diffD, EJEC, fD, fDL, fDs, fLeads, fromIso, fT, iso, leads, LPROD, norm, STAGES, TODAY } from '../../data';
 import type { Lead, LeadStage } from '../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'crm-view';
+i18n.addResourceBundle('es', NS, {
+  movedTo: 'Movido a «{{stage}}»',
+  movedSub: '{{company}} · desde «{{from}}» ({{how}})',
+  howMenu: 'menú',
+  howDrag: 'arrastre',
+  howKeyboard: 'teclado',
+  moveToEllipsis: 'Mover a…',
+  targetStage: 'Etapa de destino',
+  move: 'Mover',
+  pickOtherStage: 'Elija una etapa distinta de la actual.',
+  stage: 'Etapa',
+  estValue: 'Valor estimado (S/)',
+  owner: 'Ejecutivo',
+  nextFollowUp: 'Próximo seguimiento',
+  action: 'Acción',
+  save: 'Guardar',
+  leadUpdated: 'Prospecto actualizado',
+  newLead: 'Nuevo prospecto',
+  company: 'Empresa',
+  contact: 'Contacto',
+  estMonthly: 'Valor estimado mensual (S/)',
+  sourceChannel: 'Canal de origen',
+  interest: 'Interés',
+  brand: 'Marca',
+  createLead: 'Crear prospecto',
+  firstContact: 'Primer contacto',
+  leadCreated: 'Prospecto creado',
+  leadCreatedSub: '{{company}} · etapa Nuevo · seguimiento hoy 16:00',
+  bulkMoved: '{{n}} prospectos movidos',
+  bulkMovedSub: 'a «{{stage}}»',
+  bulkAssigned: '{{n}} prospectos asignados',
+  prospectCount_one: '{{count}} prospecto',
+  prospectCount_other: '{{count}} prospectos',
+  searchPh: 'Empresa, contacto o interés…',
+  search: 'Buscar prospectos',
+  allStages: 'Todas las etapas',
+  channel: 'Canal',
+  allChannels: 'Todos los canales',
+  allOwners: 'Todos los ejecutivos',
+  bulkRegion: 'Acciones sobre la selección',
+  selected: '{{n}} seleccionados',
+  moveStage: 'Mover a etapa',
+  assignTo: 'Asignar a',
+  assign: 'Asignar',
+  clearSelection: 'Quitar selección',
+  selectAll: 'Seleccionar todos',
+  selectOne: 'Seleccionar {{company}}',
+  value: 'Valor',
+  today: 'Hoy {{time}}',
+  todayLower: 'hoy {{time}}',
+  noLeads: 'Sin prospectos',
+  noMatch: 'Ningún prospecto coincide con los filtros.',
+  clearFilters: 'Limpiar filtros',
+  crumbSales: 'Comercial',
+  title: 'Embudo de ventas',
+  sub: 'Embudo comercial, origen de prospectos y seguimientos del día.',
+  openPipeline: 'Embudo abierto',
+  openLeads: 'Prospectos abiertos',
+  wonMonth: 'Ganados (mes)',
+  closeRate: 'Tasa de cierre',
+  followupsToday: 'Seguimientos hoy',
+  pipeline: 'Embudo',
+  view: 'Vista',
+  board: 'Tablero',
+  list: 'Lista',
+  byChannel: 'Origen por canal',
+  byChannelSub: 'prospectos · ganados',
+  todayFollowups: 'Seguimientos de hoy',
+  markFollowDone: 'Marcar seguimiento de {{company}} como hecho',
+  followDone: 'Seguimiento completado',
+  followReopened: 'Seguimiento reabierto',
+  noFollowups: 'Sin seguimientos',
+  noFollowupsText: 'No hay seguimientos programados para hoy.',
+  kbHelp: 'Arrastre las tarjetas entre etapas (en pantallas táctiles, desde el asa ⠿). Con teclado: enfoque una tarjeta y use <k>Alt</k>+<k>←</k>/<k>→</k>, o el botón «Mover a…».',
+  columnAria: '{{name}}: {{n}} prospectos',
+  cardRole: 'tarjeta arrastrable',
+  cardAria: '{{company}}, {{value}}, etapa {{stage}}',
+  drag: 'Arrastrar',
+  dropHere: 'Suelte aquí',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  movedTo: 'Moved to “{{stage}}”',
+  movedSub: '{{company}} · from “{{from}}” ({{how}})',
+  howMenu: 'menu',
+  howDrag: 'drag',
+  howKeyboard: 'keyboard',
+  moveToEllipsis: 'Move to…',
+  targetStage: 'Target stage',
+  move: 'Move',
+  pickOtherStage: 'Choose a stage other than the current one.',
+  stage: 'Stage',
+  estValue: 'Estimated value (S/)',
+  owner: 'Account executive',
+  nextFollowUp: 'Next follow-up',
+  action: 'Action',
+  save: 'Save',
+  leadUpdated: 'Lead updated',
+  newLead: 'New lead',
+  company: 'Company',
+  contact: 'Contact',
+  estMonthly: 'Estimated monthly value (S/)',
+  sourceChannel: 'Source channel',
+  interest: 'Interest',
+  brand: 'Brand',
+  createLead: 'Create lead',
+  firstContact: 'First contact',
+  leadCreated: 'Lead created',
+  leadCreatedSub: '{{company}} · stage Nuevo · follow-up today 16:00',
+  bulkMoved: '{{n}} leads moved',
+  bulkMovedSub: 'to “{{stage}}”',
+  bulkAssigned: '{{n}} leads assigned',
+  prospectCount_one: '{{count}} lead',
+  prospectCount_other: '{{count}} leads',
+  searchPh: 'Company, contact or interest…',
+  search: 'Search leads',
+  allStages: 'All stages',
+  channel: 'Channel',
+  allChannels: 'All channels',
+  allOwners: 'All account executives',
+  bulkRegion: 'Selection actions',
+  selected: '{{n}} selected',
+  moveStage: 'Move to stage',
+  assignTo: 'Assign to',
+  assign: 'Assign',
+  clearSelection: 'Clear selection',
+  selectAll: 'Select all',
+  selectOne: 'Select {{company}}',
+  value: 'Value',
+  today: 'Today {{time}}',
+  todayLower: 'today {{time}}',
+  noLeads: 'No leads',
+  noMatch: 'No leads match the filters.',
+  clearFilters: 'Clear filters',
+  crumbSales: 'Sales',
+  title: 'Sales pipeline',
+  sub: 'Sales pipeline, lead sources and today\'s follow-ups.',
+  openPipeline: 'Open pipeline',
+  openLeads: 'Open leads',
+  wonMonth: 'Won (month)',
+  closeRate: 'Close rate',
+  followupsToday: 'Follow-ups today',
+  pipeline: 'Pipeline',
+  view: 'View',
+  board: 'Board',
+  list: 'List',
+  byChannel: 'Source by channel',
+  byChannelSub: 'leads · won',
+  todayFollowups: 'Today\'s follow-ups',
+  markFollowDone: 'Mark follow-up for {{company}} as done',
+  followDone: 'Follow-up completed',
+  followReopened: 'Follow-up reopened',
+  noFollowups: 'No follow-ups',
+  noFollowupsText: 'No follow-ups scheduled for today.',
+  kbHelp: 'Drag cards between stages (on touch screens, from the ⠿ handle). With a keyboard: focus a card and use <k>Alt</k>+<k>←</k>/<k>→</k>, or the “Move to…” button.',
+  columnAria: '{{name}}: {{n}} leads',
+  cardRole: 'draggable card',
+  cardAria: '{{company}}, {{value}}, stage {{stage}}',
+  drag: 'Drag',
+  dropHere: 'Drop here',
+}, true, true);
 
 type CrmSort = 'co' | 'stage' | 'val' | 'next';
 const isToday = (d: Date) => diffD(d, TODAY) === 0;
@@ -25,6 +190,7 @@ export default function CrmView(props: ViewProps) {
 }
 
 function CrmDemo({ param }: { param?: string | null }) {
+  const { t } = useTranslation(NS);
   const { brand, dataVersion, toast, refresh, dialogs } = useApp();
   const m = useMoney();
   const [view, setView] = useViewState<'kanban' | 'lista'>('crm.view', 'kanban');
@@ -87,30 +253,30 @@ function CrmDemo({ param }: { param?: string | null }) {
     const from = l.stage;
     l.stage = to;
     focusAfter.current = id;
-    toast(`Movido a «${to}»`, `${l.co} · desde «${from}» (${how})`);
+    toast(t('movedTo', { stage: to }), t('movedSub', { company: l.co, from, how }));
     refresh();
   };
   const moveTo = (l: Lead) =>
     dialogs.form({
-      title: 'Mover a…',
+      title: t('moveToEllipsis'),
       sub: `${l.co} · ${l.stage}`,
-      fields: [{ id: 'to', label: 'Etapa de destino', type: 'select', options: STAGES, value: l.stage, full: true }],
-      submit: 'Mover',
-      validate: (v) => (v.to === l.stage ? 'Elija una etapa distinta de la actual.' : null),
-      onSubmit: (v) => move(l.id, v.to as LeadStage, 'menú'),
+      fields: [{ id: 'to', label: t('targetStage'), type: 'select', options: STAGES, value: l.stage, full: true }],
+      submit: t('move'),
+      validate: (v) => (v.to === l.stage ? t('pickOtherStage') : null),
+      onSubmit: (v) => move(l.id, v.to as LeadStage, t('howMenu')),
     });
   const detail = (l: Lead) =>
     dialogs.form({
       title: l.co,
       sub: `${l.contact} · ${l.ch} · ${l.prod}`,
       fields: [
-        { id: 'stage', label: 'Etapa', type: 'select', options: STAGES, value: l.stage },
-        { id: 'val', label: 'Valor estimado (S/)', type: 'number', min: 0, value: String(l.val) },
-        { id: 'owner', label: 'Ejecutivo', type: 'select', options: EJEC, value: l.owner },
-        { id: 'next', label: 'Próximo seguimiento', type: 'date', value: iso(l.next) },
-        { id: 'act', label: 'Acción', full: true, value: l.act },
+        { id: 'stage', label: t('stage'), type: 'select', options: STAGES, value: l.stage },
+        { id: 'val', label: t('estValue'), type: 'number', min: 0, value: String(l.val) },
+        { id: 'owner', label: t('owner'), type: 'select', options: EJEC, value: l.owner },
+        { id: 'next', label: t('nextFollowUp'), type: 'date', value: iso(l.next) },
+        { id: 'act', label: t('action'), full: true, value: l.act },
       ],
-      submit: 'Guardar',
+      submit: t('save'),
       onSubmit: (v) => {
         const moved = v.stage !== l.stage;
         let next = l.next;
@@ -119,26 +285,26 @@ function CrmDemo({ param }: { param?: string | null }) {
           next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), l.next.getHours(), l.next.getMinutes());
         }
         Object.assign(l, { stage: v.stage as LeadStage, val: +v.val || 0, owner: v.owner, act: v.act, next });
-        toast(moved ? `Movido a «${v.stage}»` : 'Prospecto actualizado', l.co);
+        toast(moved ? t('movedTo', { stage: v.stage }) : t('leadUpdated'), l.co);
         refresh();
       },
     });
   const newLead = () =>
     dialogs.form({
-      title: 'Nuevo prospecto',
+      title: t('newLead'),
       fields: [
-        { id: 'co', label: 'Empresa', req: true, full: true },
-        { id: 'contact', label: 'Contacto', req: true },
-        { id: 'val', label: 'Valor estimado mensual (S/)', type: 'number', min: 0, value: '500', req: true },
-        { id: 'ch', label: 'Canal de origen', type: 'select', options: CHANNELS, value: 'WhatsApp' },
-        { id: 'prod', label: 'Interés', type: 'select', options: LPROD, value: LPROD[0] },
-        { id: 'owner', label: 'Ejecutivo', type: 'select', options: EJEC, value: EJEC[0] },
-        { id: 'brand', label: 'Marca', type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'nc' : brand },
+        { id: 'co', label: t('company'), req: true, full: true },
+        { id: 'contact', label: t('contact'), req: true },
+        { id: 'val', label: t('estMonthly'), type: 'number', min: 0, value: '500', req: true },
+        { id: 'ch', label: t('sourceChannel'), type: 'select', options: CHANNELS, value: 'WhatsApp' },
+        { id: 'prod', label: t('interest'), type: 'select', options: LPROD, value: LPROD[0] },
+        { id: 'owner', label: t('owner'), type: 'select', options: EJEC, value: EJEC[0] },
+        { id: 'brand', label: t('brand'), type: 'select', options: BRANDS.map((b) => [b.id, b.n] as [string, string]), value: brand === 'all' ? 'nc' : brand },
       ],
-      submit: 'Crear prospecto',
+      submit: t('createLead'),
       onSubmit: (v) => {
-        leads.unshift({ id: 'LD-' + (880 + leads.length), co: v.co, contact: v.contact, stage: 'Nuevo', val: +v.val || 0, ch: v.ch, owner: v.owner, prod: v.prod, brand: v.brand as Lead['brand'], next: new Date(2026, 9, 8, 16, 0), done: false, act: 'Primer contacto' });
-        toast('Prospecto creado', `${v.co} · etapa Nuevo · seguimiento hoy 16:00`);
+        leads.unshift({ id: 'LD-' + (880 + leads.length), co: v.co, contact: v.contact, stage: 'Nuevo', val: +v.val || 0, ch: v.ch, owner: v.owner, prod: v.prod, brand: v.brand as Lead['brand'], next: new Date(2026, 9, 8, 16, 0), done: false, act: t('firstContact') });
+        toast(t('leadCreated'), t('leadCreatedSub', { company: v.co }));
         refresh();
       },
     });
@@ -173,7 +339,7 @@ function CrmDemo({ param }: { param?: string | null }) {
       if (l) l.stage = bulkStage as LeadStage;
     });
     setSel(new Set());
-    toast(`${ids.length} prospectos movidos`, `a «${bulkStage}»`);
+    toast(t('bulkMoved', { n: ids.length }), t('bulkMovedSub', { stage: bulkStage }));
     refresh();
   };
   const bulkAssign = () => {
@@ -183,7 +349,7 @@ function CrmDemo({ param }: { param?: string | null }) {
       if (l) l.owner = bulkOwner;
     });
     setSel(new Set());
-    toast(`${n} prospectos asignados`, bulkOwner);
+    toast(t('bulkAssigned', { n }), bulkOwner);
     refresh();
   };
   const clear = () => {
@@ -196,48 +362,48 @@ function CrmDemo({ param }: { param?: string | null }) {
 
   const listView = (
     <>
-      <Toolbar count={plural(rows.length, 'prospecto', 'prospectos')}>
-        <SearchBox value={q} onChange={setQ} placeholder="Empresa, contacto o interés…" label="Buscar prospectos" />
-        <select className="select" aria-label="Etapa" value={st} onChange={(e) => setSt(e.target.value)}>
-          <option value="">Todas las etapas</option>
+      <Toolbar count={t('prospectCount', { count: rows.length })}>
+        <SearchBox value={q} onChange={setQ} placeholder={t('searchPh')} label={t('search')} />
+        <select className="select" aria-label={t('stage')} value={st} onChange={(e) => setSt(e.target.value)}>
+          <option value="">{t('allStages')}</option>
           {STAGES.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select className="select" aria-label="Canal" value={ch} onChange={(e) => setCh(e.target.value)}>
-          <option value="">Todos los canales</option>
+        <select className="select" aria-label={t('channel')} value={ch} onChange={(e) => setCh(e.target.value)}>
+          <option value="">{t('allChannels')}</option>
           {CHANNELS.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
-        <select className="select" aria-label="Ejecutivo" value={ow} onChange={(e) => setOw(e.target.value)}>
-          <option value="">Todos los ejecutivos</option>
+        <select className="select" aria-label={t('owner')} value={ow} onChange={(e) => setOw(e.target.value)}>
+          <option value="">{t('allOwners')}</option>
           {EJEC.map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
       </Toolbar>
       {sel.size ? (
-        <div className="bulk" role="region" aria-label="Acciones sobre la selección">
-          <b>{sel.size} seleccionados</b>
-          <select className="select" aria-label="Mover a etapa" style={{ width: 'auto' }} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
+        <div className="bulk" role="region" aria-label={t('bulkRegion')}>
+          <b>{t('selected', { n: sel.size })}</b>
+          <select className="select" aria-label={t('moveStage')} style={{ width: 'auto' }} value={bulkStage} onChange={(e) => setBulkStage(e.target.value)}>
             {STAGES.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
           <button type="button" className="btn sm primary" onClick={bulkMove}>
-            Mover
+            {t('move')}
           </button>
-          <select className="select" aria-label="Asignar a" style={{ width: 'auto' }} value={bulkOwner} onChange={(e) => setBulkOwner(e.target.value)}>
+          <select className="select" aria-label={t('assignTo')} style={{ width: 'auto' }} value={bulkOwner} onChange={(e) => setBulkOwner(e.target.value)}>
             {EJEC.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
           <button type="button" className="btn sm" onClick={bulkAssign}>
-            Asignar
+            {t('assign')}
           </button>
           <button type="button" className="btn sm ghost" onClick={() => setSel(new Set())}>
-            Quitar selección
+            {t('clearSelection')}
           </button>
         </div>
       ) : null}
@@ -249,18 +415,18 @@ function CrmDemo({ param }: { param?: string | null }) {
                 <th>
                   <input
                     type="checkbox"
-                    aria-label="Seleccionar todos"
+                    aria-label={t('selectAll')}
                     checked={allSel}
                     onChange={(e) => setSel(e.target.checked ? new Set([...sel, ...rows.map((r) => r.id)]) : new Set())}
                   />
                 </th>
-                {sortTh('co', 'Empresa')}
-                <th>Interés</th>
-                {sortTh('stage', 'Etapa')}
-                <th>Canal</th>
-                {sortTh('val', 'Valor')}
-                <th>Ejecutivo</th>
-                {sortTh('next', 'Próximo seguimiento')}
+                {sortTh('co', t('company'))}
+                <th>{t('interest')}</th>
+                {sortTh('stage', t('stage'))}
+                <th>{t('channel')}</th>
+                {sortTh('val', t('value'))}
+                <th>{t('owner')}</th>
+                {sortTh('next', t('nextFollowUp'))}
                 <th className="r" />
               </tr>
             </thead>
@@ -268,7 +434,7 @@ function CrmDemo({ param }: { param?: string | null }) {
               {rows.map((l) => (
                 <tr key={l.id}>
                   <td>
-                    <input type="checkbox" aria-label={`Seleccionar ${l.co}`} checked={sel.has(l.id)} onChange={(e) => toggleSel(l.id, e.target.checked)} />
+                    <input type="checkbox" aria-label={t('selectOne', { company: l.co })} checked={sel.has(l.id)} onChange={(e) => toggleSel(l.id, e.target.checked)} />
                   </td>
                   <td style={{ minWidth: 200 }}>
                     <a
@@ -292,10 +458,10 @@ function CrmDemo({ param }: { param?: string | null }) {
                   <td>{l.ch}</td>
                   <td className="r num strong">{m.money(l.val, 'PEN', true)}</td>
                   <td className="nw">{l.owner}</td>
-                  <td className="nw num">{isToday(l.next) ? <b style={{ color: 'var(--brand-text)' }}>Hoy {fT(l.next)}</b> : fD(l.next)}</td>
+                  <td className="nw num">{isToday(l.next) ? <b style={{ color: 'var(--brand-text)' }}>{t('today', { time: fT(l.next) })}</b> : fD(l.next)}</td>
                   <td className="r">
                     <button type="button" className="btn sm" onClick={() => moveTo(l)}>
-                      Mover a…
+                      {t('moveToEllipsis')}
                     </button>
                   </td>
                 </tr>
@@ -305,11 +471,11 @@ function CrmDemo({ param }: { param?: string | null }) {
         </div>
       ) : (
         <EmptyState
-          title="Sin prospectos"
-          text="Ningún prospecto coincide con los filtros."
+          title={t('noLeads')}
+          text={t('noMatch')}
           action={
             <button type="button" className="btn sm" onClick={clear}>
-              Limpiar filtros
+              {t('clearFilters')}
             </button>
           }
         />
@@ -320,37 +486,37 @@ function CrmDemo({ param }: { param?: string | null }) {
   return (
     <>
       <PageHead
-        crumbs={[['Comercial', 'crm'], ['CRM']]}
-        title="Embudo de ventas"
-        sub="Embudo comercial, origen de prospectos y seguimientos del día."
+        crumbs={[[t('crumbSales'), 'crm'], ['CRM']]}
+        title={t('title')}
+        sub={t('sub')}
         actions={
           <button type="button" className="btn primary" onClick={newLead}>
             <Icon name="plus" size="sm" />
-            Nuevo prospecto
+            {t('newLead')}
           </button>
         }
       />
       <StatLine
         items={[
-          { label: 'Embudo abierto', value: m.money(sum(openL), 'PEN', true) },
-          { label: 'Prospectos abiertos', value: openL.length },
-          { label: 'Ganados (mes)', value: `${won.length} · ${m.money(sum(won), 'PEN', true)}`, tone: 'ok', to: 'crm', param: filterParam({ st: 'Ganado' }) },
-          { label: 'Tasa de cierre', value: `${won.length + lost.length ? Math.round((won.length / (won.length + lost.length)) * 100) : 0} %` },
-          { label: 'Seguimientos hoy', value: today.filter((l) => !l.done).length },
+          { label: t('openPipeline'), value: m.money(sum(openL), 'PEN', true) },
+          { label: t('openLeads'), value: openL.length },
+          { label: t('wonMonth'), value: `${won.length} · ${m.money(sum(won), 'PEN', true)}`, tone: 'ok', to: 'crm', param: filterParam({ st: 'Ganado' }) },
+          { label: t('closeRate'), value: `${won.length + lost.length ? Math.round((won.length / (won.length + lost.length)) * 100) : 0} %` },
+          { label: t('followupsToday'), value: today.filter((l) => !l.done).length },
         ]}
       />
       <section className="card" style={{ marginBottom: 16 }} aria-labelledby="hFun">
         <div className="card-h">
           <h2 className="sec" id="hFun">
-            Embudo
+            {t('pipeline')}
           </h2>
           <Seg<'kanban' | 'lista'>
-            label="Vista"
+            label={t('view')}
             value={view}
             onChange={setView}
             options={[
-              ['kanban', 'Tablero', 'cols'],
-              ['lista', 'Lista', 'list'],
+              ['kanban', t('board'), 'cols'],
+              ['lista', t('list'), 'list'],
             ]}
           />
         </div>
@@ -360,9 +526,9 @@ function CrmDemo({ param }: { param?: string | null }) {
         <section className="card" aria-labelledby="hCh">
           <div className="card-h">
             <h2 className="sec" id="hCh">
-              Origen por canal
+              {t('byChannel')}
             </h2>
-            <span className="sub">prospectos · ganados</span>
+            <span className="sub">{t('byChannelSub')}</span>
           </div>
           <div className="card-b">
             {byCh.map((x) => (
@@ -381,7 +547,7 @@ function CrmDemo({ param }: { param?: string | null }) {
         <section className="card" aria-labelledby="hFu">
           <div className="card-h">
             <h2 className="sec" id="hFu">
-              Seguimientos de hoy
+              {t('todayFollowups')}
             </h2>
             <span className="sub">{fDL(TODAY)}</span>
           </div>
@@ -393,10 +559,10 @@ function CrmDemo({ param }: { param?: string | null }) {
                     <input
                       type="checkbox"
                       checked={l.done}
-                      aria-label={`Marcar seguimiento de ${l.co} como hecho`}
+                      aria-label={t('markFollowDone', { company: l.co })}
                       onChange={(e) => {
                         l.done = e.target.checked;
-                        toast(l.done ? 'Seguimiento completado' : 'Seguimiento reabierto', l.co);
+                        toast(l.done ? t('followDone') : t('followReopened'), l.co);
                         refresh();
                       }}
                     />
@@ -415,7 +581,7 @@ function CrmDemo({ param }: { param?: string | null }) {
               ))}
             </ul>
           ) : (
-            <EmptyState title="Sin seguimientos" text="No hay seguimientos programados para hoy." />
+            <EmptyState title={t('noFollowups')} text={t('noFollowupsText')} />
           )}
         </section>
       </div>
@@ -425,6 +591,7 @@ function CrmDemo({ param }: { param?: string | null }) {
 
 /* =================== Tablero kanban con arrastre =================== */
 function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; money: (v: number) => string; onOpen: (l: Lead) => void; onMoveTo: (l: Lead) => void; onMove: (id: string, to: LeadStage, how: string) => void }) {
+  const { t } = useTranslation(NS);
   const board = useRef<HTMLDivElement>(null);
   const justDragged = useRef(false);
 
@@ -479,7 +646,7 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
       justDragged.current = true;
       window.setTimeout(() => (justDragged.current = false), 80);
       const to = over?.dataset.col as LeadStage | undefined;
-      if (to && to !== from) onMove(l.id, to, 'arrastre');
+      if (to && to !== from) onMove(l.id, to, t('howDrag'));
     };
     document.addEventListener('pointermove', mv, { passive: false });
     document.addEventListener('pointerup', up);
@@ -497,20 +664,20 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
       e.preventDefault();
       const i = STAGES.indexOf(l.stage) + (e.key === 'ArrowRight' ? 1 : -1);
       if (i < 0 || i >= STAGES.length) return;
-      onMove(l.id, STAGES[i], 'teclado');
+      onMove(l.id, STAGES[i], t('howKeyboard'));
     }
   };
 
   return (
     <div className="card-b" style={{ paddingTop: 14 }}>
       <p className="kb-help">
-        Arrastre las tarjetas entre etapas (en pantallas táctiles, desde el asa ⠿). Con teclado: enfoque una tarjeta y use <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>, o el botón «Mover a…».
+        <Trans t={t} i18nKey="kbHelp" components={{ k: <kbd /> }} />
       </p>
       <div className="kb" ref={board}>
         {STAGES.map((st) => {
           const l = L.filter((x) => x.stage === st);
           return (
-            <section className="kcol" data-col={st} key={st} aria-label={`${st}: ${l.length} prospectos`}>
+            <section className="kcol" data-col={st} key={st} aria-label={t('columnAria', { name: st, n: l.length })}>
               <div className="kcol-h">
                 <b>
                   {st} <small>({l.length})</small>
@@ -526,8 +693,8 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
                       tabIndex={0}
                       role="button"
                       data-drag={x.id}
-                      aria-roledescription="tarjeta arrastrable"
-                      aria-label={`${x.co}, ${money(x.val)}, etapa ${st}`}
+                      aria-roledescription={t('cardRole')}
+                      aria-label={t('cardAria', { company: x.co, value: money(x.val), stage: st })}
                       onPointerDown={(e) => onPointerDown(e, x)}
                       onKeyDown={(e) => onKey(e, x)}
                       onClick={(e) => {
@@ -540,7 +707,7 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
                         <span className="t1" style={{ color: 'var(--text)' }}>
                           {x.co}
                         </span>
-                        <button type="button" className="grip" aria-hidden="true" tabIndex={-1} title="Arrastrar">
+                        <button type="button" className="grip" aria-hidden="true" tabIndex={-1} title={t('drag')}>
                           ⠿
                         </button>
                       </span>
@@ -553,7 +720,7 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
                       </span>
                       <span className="meta">
                         <Icon name="user" size="sm" />
-                        {x.owner} · {isToday(x.next) ? <b style={{ color: 'var(--brand-text)' }}>hoy {fT(x.next)}</b> : fDs(x.next)}
+                        {x.owner} · {isToday(x.next) ? <b style={{ color: 'var(--brand-text)' }}>{t('todayLower', { time: fT(x.next) })}</b> : fDs(x.next)}
                       </span>
                       <button
                         type="button"
@@ -563,12 +730,12 @@ function Board({ leads: L, money, onOpen, onMoveTo, onMove }: { leads: Lead[]; m
                           onMoveTo(x);
                         }}
                       >
-                        Mover a…
+                        {t('moveToEllipsis')}
                       </button>
                     </article>
                   ))
                 ) : (
-                  <p className="kb-empty">Suelte aquí</p>
+                  <p className="kb-empty">{t('dropHere')}</p>
                 )}
               </div>
             </section>

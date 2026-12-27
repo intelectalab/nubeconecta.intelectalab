@@ -7,6 +7,8 @@
  *   (POST /plan-prices); el backend cierra la anterior en esa fecha.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { currentPrice, isProblem, newIdempotencyKey, PLAN_CYCLES, CYCLE_LABELS, type Currency, type HostingSpecInput, type Plan, type PlanInput, type Product, type ProductCategory, type ProductInput, type VpsSpecInput } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
@@ -15,6 +17,260 @@ import { EmptyState, Note, SearchBox, Spinner, Switch } from '../../../component
 import { errorText, fieldErrors, useCan, useLoad, useLookups } from '../clientes/shared';
 import { catalogApi } from './shared';
 import { hub } from '../../../auth/client';
+
+const NS = 'catalog-forms';
+i18n.addResourceBundle('es', NS, {
+  perHour: 'Por hora',
+  checkFields: 'Revise los campos marcados.',
+  editProduct: 'Editar {{code}}',
+  newProduct: 'Nuevo producto',
+  version: 'Versión {{n}}',
+  newProductSub: 'Después podrá añadir planes y precios.',
+  name: 'Nombre',
+  namePh: 'Ej. Hosting Pyme',
+  code: 'Código',
+  productCodePh: 'Se genera solo (ej. PRD-000001)',
+  productCodeHint: 'Déjalo vacío y se genera un código corto automáticamente.',
+  category: 'Categoría',
+  brand: 'Marca',
+  allBrands: 'Todas las marcas',
+  billingType: 'Tipo de cobro',
+  recurring: 'Recurrente',
+  oneTime: 'Pago único',
+  description: 'Descripción',
+  sellableOnline: 'Venta en línea (si no, por cotización)',
+  requiresContract: 'Requiere contrato',
+  exportEligible: 'Elegible para exportación (sin IGV)',
+  active: 'Activo',
+  cancel: 'Cancelar',
+  savingProduct: 'Guardando producto',
+  saving: 'Guardando…',
+  saveChanges: 'Guardar cambios',
+  createProduct: 'Crear producto',
+  invalidAmount: 'Importe inválido (use 0.00).',
+  priceRequiredForSetup: 'Indique el precio si hay costo de instalación.',
+  promoLower: 'La promo debe ser menor que el precio ordinario.',
+  atLeastOnePrice: 'Indique al menos un precio.',
+  planSavedPriceFailed: 'Plan guardado, pero el precio en {{currency}} no: {{error}}',
+  perHourSuffix: ' por hora',
+  editPlan: 'Editar plan {{code}}',
+  newPlan: 'Nuevo plan',
+  planName: 'Nombre del plan',
+  planNamePh: 'Ej. Anual',
+  planCodePh: 'Se genera solo (ej. PLN-000001)',
+  planCodeHint: 'Déjalo vacío y se genera automáticamente.',
+  billingCycle: 'Ciclo de cobro',
+  hoursHint: 'En el pedido, la cantidad son las horas.',
+  pricePen: 'Precio S/{{unit}}',
+  priceHint: 'Precio ordinario / de renovación.',
+  promoPen: 'Promo 1er periodo S/{{unit}}',
+  promoPenHint: 'Opcional. Precio solo del primer periodo; luego renueva al precio de arriba.',
+  setupPen: 'Instalación S/',
+  priceUsd: 'Precio US${{unit}}',
+  promoUsd: 'Promo 1er periodo US${{unit}}',
+  promoUsdHint: 'Opcional. Precio solo del primer periodo.',
+  setupUsd: 'Instalación US$',
+  effectiveFrom: 'Vigencia del nuevo precio desde',
+  effectiveFromHint: 'Solo aplica si cambia un importe; el precio anterior se cierra en esa fecha.',
+  priceNote: 'Los pedidos ya creados conservan el precio con que se registraron. Un precio que ya entró en vigencia no se puede modificar el mismo día: use una fecha posterior.',
+  close: 'Cerrar',
+  savingPlan: 'Guardando plan',
+  save: 'Guardar',
+  createPlan: 'Crear plan',
+  componentSaveError: 'No se pudo guardar el componente. Verifique que sea otro plan y que la cantidad sea mayor que cero.',
+  invalidQuantity: 'Cantidad no válida',
+  quantityGtZero: 'Ingrese una cantidad mayor que cero.',
+  componentAdded: 'Componente agregado',
+  componentAddFailed: 'No se pudo agregar el componente',
+  componentUpdated: 'Componente actualizado',
+  componentUpdateFailed: 'No se pudo actualizar el componente',
+  componentRemoved: 'Componente quitado',
+  componentRemoveFailed: 'No se pudo quitar el componente',
+  bundleTitle: 'Componentes del paquete',
+  componentsLoadError: 'No se pudieron cargar los componentes: {{error}}',
+  retry: 'Reintentar',
+  loadingComponents: 'Cargando componentes del paquete',
+  quantity: 'Cantidad',
+  quantityOf: 'Cantidad de {{name}}',
+  remove: 'Quitar',
+  noComponents: 'Sin componentes',
+  noComponentsText: 'Agregue los planes que incluye este paquete y su cantidad.',
+  searchPlanPh: 'Buscar plan…',
+  searchPlanLabel: 'Buscar planes componente',
+  componentPlan: 'Plan componente',
+  selectPlan: 'Seleccione un plan',
+  noPlansAvailable: 'Sin planes disponibles',
+  loadingComponentPlans: 'Cargando planes componente',
+  add: 'Agregar',
+  missingWhm: 'Falta el paquete WHM',
+  missingWhmText: 'Ingrese el nombre del paquete requerido.',
+  hostingSaved: 'Ficha de hosting guardada',
+  hostingSaveFailed: 'No se pudo guardar la ficha de hosting',
+  checkSpecFields: 'Revise los campos de la ficha. {{error}}',
+  hostingRemoved: 'Ficha de hosting quitada',
+  hostingRemoveFailed: 'No se pudo quitar la ficha de hosting',
+  hostingSpecTitle: 'Ficha técnica de hosting',
+  loadingHosting: 'Cargando ficha de hosting',
+  hostingLoadError: 'No se pudo cargar la ficha de hosting: {{error}}',
+  whmPackage: 'Paquete WHM',
+  diskMb: 'Disco (MB)',
+  bandwidthMb: 'Transferencia (MB)',
+  emailAccounts: 'Cuentas de correo',
+  databases: 'Bases de datos',
+  websites: 'Sitios web',
+  preferredNode: 'Nodo preferido (opcional)',
+  noNode: '— Sin nodo —',
+  saveSpec: 'Guardar ficha',
+  removeSpec: 'Quitar ficha',
+  vpsIncomplete: 'Ficha de VPS incompleta',
+  vpsIncompleteText: 'Indique vCPU, RAM, disco, Identificador del proveedor y referencia del plan válidos.',
+  vpsSaved: 'Ficha de VPS guardada',
+  vpsSaveFailed: 'No se pudo guardar la ficha de VPS',
+  vpsRemoved: 'Ficha de VPS quitada',
+  vpsRemoveFailed: 'No se pudo quitar la ficha de VPS',
+  vpsSpecTitle: 'Ficha técnica de VPS',
+  loadingVps: 'Cargando ficha de VPS',
+  vpsLoadError: 'No se pudo cargar la ficha de VPS: {{error}}',
+  diskGb: 'Disco (GB)',
+  transferGb: 'Transferencia (GB)',
+  location: 'Ubicación',
+  cpuModel: 'Modelo de CPU',
+  diskType: 'Tipo de disco',
+  unspecified: 'Sin especificar',
+  provider: 'Proveedor',
+  chooseProvider: '— Elegir proveedor —',
+  planRef: 'Referencia del plan',
+  osOptions: 'Sistemas operativos',
+  commaSeparated: 'Separados por comas',
+  managed: 'Administrado',
+  yes: 'Sí',
+});
+i18n.addResourceBundle('en', NS, {
+  perHour: 'Hourly',
+  checkFields: 'Check the highlighted fields.',
+  editProduct: 'Edit {{code}}',
+  newProduct: 'New product',
+  version: 'Version {{n}}',
+  newProductSub: 'You can add plans and prices afterwards.',
+  name: 'Name',
+  namePh: 'E.g. Business Hosting',
+  code: 'Code',
+  productCodePh: 'Generated automatically (e.g. PRD-000001)',
+  productCodeHint: 'Leave it empty and a short code is generated automatically.',
+  category: 'Category',
+  brand: 'Brand',
+  allBrands: 'All brands',
+  billingType: 'Billing type',
+  recurring: 'Recurring',
+  oneTime: 'One-time payment',
+  description: 'Description',
+  sellableOnline: 'Sold online (otherwise by quote)',
+  requiresContract: 'Requires contract',
+  exportEligible: 'Eligible for export (no IGV tax)',
+  active: 'Active',
+  cancel: 'Cancel',
+  savingProduct: 'Saving product',
+  saving: 'Saving…',
+  saveChanges: 'Save changes',
+  createProduct: 'Create product',
+  invalidAmount: 'Invalid amount (use 0.00).',
+  priceRequiredForSetup: 'Enter the price if there is a setup fee.',
+  promoLower: 'The promo price must be lower than the regular price.',
+  atLeastOnePrice: 'Enter at least one price.',
+  planSavedPriceFailed: 'Plan saved, but the {{currency}} price was not: {{error}}',
+  perHourSuffix: ' per hour',
+  editPlan: 'Edit plan {{code}}',
+  newPlan: 'New plan',
+  planName: 'Plan name',
+  planNamePh: 'E.g. Annual',
+  planCodePh: 'Generated automatically (e.g. PLN-000001)',
+  planCodeHint: 'Leave it empty and it is generated automatically.',
+  billingCycle: 'Billing cycle',
+  hoursHint: 'In the order, the quantity is the number of hours.',
+  pricePen: 'Price S/{{unit}}',
+  priceHint: 'Regular / renewal price.',
+  promoPen: 'First-period promo S/{{unit}}',
+  promoPenHint: 'Optional. Price for the first period only; it then renews at the price above.',
+  setupPen: 'Setup fee S/',
+  priceUsd: 'Price US${{unit}}',
+  promoUsd: 'First-period promo US${{unit}}',
+  promoUsdHint: 'Optional. Price for the first period only.',
+  setupUsd: 'Setup fee US$',
+  effectiveFrom: 'New price effective from',
+  effectiveFromHint: 'Only applies if an amount changes; the previous price ends on that date.',
+  priceNote: 'Existing orders keep the price they were recorded with. A price already in effect cannot be changed on the same day: use a later date.',
+  close: 'Close',
+  savingPlan: 'Saving plan',
+  save: 'Save',
+  createPlan: 'Create plan',
+  componentSaveError: 'The component could not be saved. Make sure it is a different plan and the quantity is greater than zero.',
+  invalidQuantity: 'Invalid quantity',
+  quantityGtZero: 'Enter a quantity greater than zero.',
+  componentAdded: 'Component added',
+  componentAddFailed: 'The component could not be added',
+  componentUpdated: 'Component updated',
+  componentUpdateFailed: 'The component could not be updated',
+  componentRemoved: 'Component removed',
+  componentRemoveFailed: 'The component could not be removed',
+  bundleTitle: 'Bundle components',
+  componentsLoadError: 'Could not load the components: {{error}}',
+  retry: 'Retry',
+  loadingComponents: 'Loading bundle components',
+  quantity: 'Quantity',
+  quantityOf: 'Quantity of {{name}}',
+  remove: 'Remove',
+  noComponents: 'No components',
+  noComponentsText: 'Add the plans this bundle includes and their quantity.',
+  searchPlanPh: 'Search plan…',
+  searchPlanLabel: 'Search component plans',
+  componentPlan: 'Component plan',
+  selectPlan: 'Select a plan',
+  noPlansAvailable: 'No plans available',
+  loadingComponentPlans: 'Loading component plans',
+  add: 'Add',
+  missingWhm: 'WHM package is missing',
+  missingWhmText: 'Enter the required package name.',
+  hostingSaved: 'Hosting spec saved',
+  hostingSaveFailed: 'The hosting spec could not be saved',
+  checkSpecFields: 'Check the spec fields. {{error}}',
+  hostingRemoved: 'Hosting spec removed',
+  hostingRemoveFailed: 'The hosting spec could not be removed',
+  hostingSpecTitle: 'Hosting technical specs',
+  loadingHosting: 'Loading hosting spec',
+  hostingLoadError: 'Could not load the hosting spec: {{error}}',
+  whmPackage: 'WHM package',
+  diskMb: 'Disk (MB)',
+  bandwidthMb: 'Bandwidth (MB)',
+  emailAccounts: 'Email accounts',
+  databases: 'Databases',
+  websites: 'Websites',
+  preferredNode: 'Preferred node (optional)',
+  noNode: '— No node —',
+  saveSpec: 'Save spec',
+  removeSpec: 'Remove spec',
+  vpsIncomplete: 'Incomplete VPS spec',
+  vpsIncompleteText: 'Enter valid vCPU, RAM, disk, provider identifier and plan reference.',
+  vpsSaved: 'VPS spec saved',
+  vpsSaveFailed: 'The VPS spec could not be saved',
+  vpsRemoved: 'VPS spec removed',
+  vpsRemoveFailed: 'The VPS spec could not be removed',
+  vpsSpecTitle: 'VPS technical specs',
+  loadingVps: 'Loading VPS spec',
+  vpsLoadError: 'Could not load the VPS spec: {{error}}',
+  diskGb: 'Disk (GB)',
+  transferGb: 'Bandwidth (GB)',
+  location: 'Location',
+  cpuModel: 'CPU model',
+  diskType: 'Disk type',
+  unspecified: 'Unspecified',
+  provider: 'Provider',
+  chooseProvider: '— Choose provider —',
+  planRef: 'Plan reference',
+  osOptions: 'Operating systems',
+  commaSeparated: 'Comma-separated',
+  managed: 'Managed',
+  yes: 'Yes',
+});
 
 type Vals = Record<string, string>;
 const nul = (s: string) => (s.trim() === '' ? null : s.trim());
@@ -76,6 +332,7 @@ export interface ProductFormProps {
 }
 
 export function ProductForm({ product, categories, defaultCategoryId, onClose, onSaved }: ProductFormProps) {
+  const { t } = useTranslation(NS);
   const { brands } = useLookups();
   const [vals, setVals] = useState<Vals>(() =>
     product
@@ -105,27 +362,27 @@ export function ProductForm({ product, categories, defaultCategoryId, onClose, o
     } catch (e) {
       setErrs(fieldErrors(e));
       if (isProblem(e) && e.status >= 400 && e.status < 500) idem.current = newIdempotencyKey();
-      setMsg(isProblem(e) && e.status === 422 ? 'Revise los campos marcados.' : errorText(e));
+      setMsg(isProblem(e) && e.status === 422 ? t('checkFields') : errorText(e));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Modal open onClose={onClose} title={product ? `Editar ${product.code}` : 'Nuevo producto'} sub={product ? `Versión ${product.version}` : 'Después podrá añadir planes y precios.'} wide bare>
+    <Modal open onClose={onClose} title={product ? t('editProduct', { code: product.code }) : t('newProduct')} sub={product ? t('version', { n: product.version }) : t('newProductSub')} wide bare>
       <form onSubmit={(e) => void submit(e)} noValidate style={{ display: 'contents' }}>
         <div className="modal-b">
           <div className="form-grid">
-            {f.field('name', 'Nombre', f.input('name', 'text', 'Ej. Hosting Pyme'), { full: true, req: true })}
-            {f.field('code', 'Código', f.input('code', 'text', 'Se genera solo (ej. PRD-000001)'), { hint: 'Déjalo vacío y se genera un código corto automáticamente.' })}
-            {f.field('category_id', 'Categoría', f.select('category_id', categories.map((c) => [c.id, c.name])), { req: true })}
-            {f.field('brand_id', 'Marca', f.select('brand_id', [['', 'Todas las marcas'], ...brands.map((b): [string, string] => [b.id, b.name])]))}
-            {f.field('billing_type', 'Tipo de cobro', f.select('billing_type', [['recurring', 'Recurrente'], ['one_time', 'Pago único']]), { req: true })}
-            {f.field('description', 'Descripción', f.input('description'), { full: true })}
-            {f.toggle('sellable_online', 'Venta en línea (si no, por cotización)')}
-            {f.toggle('requires_contract', 'Requiere contrato')}
-            {f.toggle('export_eligible', 'Elegible para exportación (sin IGV)')}
-            {product ? f.toggle('is_active', 'Activo') : null}
+            {f.field('name', t('name'), f.input('name', 'text', t('namePh')), { full: true, req: true })}
+            {f.field('code', t('code'), f.input('code', 'text', t('productCodePh')), { hint: t('productCodeHint') })}
+            {f.field('category_id', t('category'), f.select('category_id', categories.map((c) => [c.id, c.name])), { req: true })}
+            {f.field('brand_id', t('brand'), f.select('brand_id', [['', t('allBrands')], ...brands.map((b): [string, string] => [b.id, b.name])]))}
+            {f.field('billing_type', t('billingType'), f.select('billing_type', [['recurring', t('recurring')], ['one_time', t('oneTime')]]), { req: true })}
+            {f.field('description', t('description'), f.input('description'), { full: true })}
+            {f.toggle('sellable_online', t('sellableOnline'))}
+            {f.toggle('requires_contract', t('requiresContract'))}
+            {f.toggle('export_eligible', t('exportEligible'))}
+            {product ? f.toggle('is_active', t('active')) : null}
           </div>
           {product ? (
             <>
@@ -139,10 +396,10 @@ export function ProductForm({ product, categories, defaultCategoryId, onClose, o
         </div>
         <div className="modal-f">
           <button type="button" className="btn" onClick={onClose}>
-            Cancelar
+            {t('cancel')}
           </button>
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner size="sm" label="Guardando producto" /> Guardando…</> : product ? 'Guardar cambios' : 'Crear producto'}
+            {busy ? <><Spinner size="sm" label={t('savingProduct')} /> {t('saving')}</> : product ? t('saveChanges') : t('createProduct')}
           </button>
         </div>
       </form>
@@ -153,7 +410,7 @@ export function ProductForm({ product, categories, defaultCategoryId, onClose, o
 /* ───────────────────────── Plan + precios ───────────────────────── */
 
 const HOUR = 'hour';
-const CYCLE_OPTS: [string, string][] = [...PLAN_CYCLES.map((c): [string, string] => [c, CYCLE_LABELS[c]]), [HOUR, 'Por hora']];
+const cycleOpts = (): [string, string][] => [...PLAN_CYCLES.map((c): [string, string] => [c, CYCLE_LABELS[c]]), [HOUR, i18n.t('perHour', { ns: NS })]];
 
 export interface PlanFormProps {
   product: Product;
@@ -163,6 +420,7 @@ export interface PlanFormProps {
 }
 
 export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanFormProps) {
+  const { t } = useTranslation(NS);
   const today = new Date().toISOString().slice(0, 10);
   const cur = (p: Plan | undefined, c: Currency) => (p ? currentPrice(p, c) : undefined);
   const [plan, setPlan] = useState<Plan | undefined>(initialPlan);
@@ -192,13 +450,13 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
     // Validación local de importes (el backend vuelve a validar).
     const local: Record<string, string> = {};
     for (const c of CURS) {
-      for (const k of [`price_${c}`, `promo_${c}`, `setup_${c}`]) if (Number.isNaN(toMinor(vals[k]))) local[k] = 'Importe inválido (use 0.00).';
-      if (toMinor(vals[`price_${c}`]) === null && toMinor(vals[`setup_${c}`])) local[`price_${c}`] = 'Indique el precio si hay costo de instalación.';
+      for (const k of [`price_${c}`, `promo_${c}`, `setup_${c}`]) if (Number.isNaN(toMinor(vals[k]))) local[k] = t('invalidAmount');
+      if (toMinor(vals[`price_${c}`]) === null && toMinor(vals[`setup_${c}`])) local[`price_${c}`] = t('priceRequiredForSetup');
       const promo = toMinor(vals[`promo_${c}`]);
       const base = toMinor(vals[`price_${c}`]);
-      if (promo !== null && base !== null && promo >= base) local[`promo_${c}`] = 'La promo debe ser menor que el precio ordinario.';
+      if (promo !== null && base !== null && promo >= base) local[`promo_${c}`] = t('promoLower');
     }
-    if (!plan && CURS.every((c) => toMinor(vals[`price_${c}`]) === null)) local.price_PEN = 'Indique al menos un precio.';
+    if (!plan && CURS.every((c) => toMinor(vals[`price_${c}`]) === null)) local.price_PEN = t('atLeastOnePrice');
     if (Object.keys(local).length) {
       setErrs(local);
       return;
@@ -241,38 +499,38 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
         const out: Record<string, string> = {};
         for (const [k, v] of Object.entries(fe)) out[k === 'price_minor' ? `price_${step}` : k === 'promo_price_minor' ? `promo_${step}` : k === 'setup_fee_minor' ? `setup_${step}` : k] = v;
         setErrs(out);
-        setMsg(`Plan guardado, pero el precio en ${step} no: ${errorText(e)}`);
+        setMsg(t('planSavedPriceFailed', { currency: step, error: errorText(e) }));
       } else {
         setErrs(fe);
-        setMsg(isProblem(e) && e.status === 422 ? 'Revise los campos marcados.' : errorText(e));
+        setMsg(isProblem(e) && e.status === 422 ? t('checkFields') : errorText(e));
       }
     } finally {
       setBusy(false);
     }
   };
 
-  const unit = vals.cycle === HOUR ? ' por hora' : '';
+  const unit = vals.cycle === HOUR ? t('perHourSuffix') : '';
   return (
-    <Modal open onClose={onClose} title={plan ? `Editar plan ${plan.code}` : 'Nuevo plan'} sub={product.name} wide bare>
+    <Modal open onClose={onClose} title={plan ? t('editPlan', { code: plan.code }) : t('newPlan')} sub={product.name} wide bare>
       <form onSubmit={(e) => void submit(e)} noValidate style={{ display: 'contents' }}>
         <div className="modal-b">
           <div className="form-grid">
-            {f.field('name', 'Nombre del plan', f.input('name', 'text', 'Ej. Anual'), { req: true })}
-            {f.field('code', 'Código', f.input('code', 'text', 'Se genera solo (ej. PLN-000001)'), { hint: 'Déjalo vacío y se genera automáticamente.' })}
-            {f.field('cycle', 'Ciclo de cobro', f.select('cycle', CYCLE_OPTS), { req: true, hint: vals.cycle === HOUR ? 'En el pedido, la cantidad son las horas.' : undefined })}
-            {f.toggle('is_active', 'Activo')}
-            {f.field('price_PEN', `Precio S/${unit}`, f.input('price_PEN', 'text', '0.00'), { hint: 'Precio ordinario / de renovación.' })}
-            {f.field('promo_PEN', `Promo 1er periodo S/${unit}`, f.input('promo_PEN', 'text', '0.00'), { hint: 'Opcional. Precio solo del primer periodo; luego renueva al precio de arriba.' })}
-            {f.field('setup_PEN', 'Instalación S/', f.input('setup_PEN', 'text', '0.00'))}
-            {f.field('price_USD', `Precio US$${unit}`, f.input('price_USD', 'text', '0.00'), { hint: 'Precio ordinario / de renovación.' })}
-            {f.field('promo_USD', `Promo 1er periodo US$${unit}`, f.input('promo_USD', 'text', '0.00'), { hint: 'Opcional. Precio solo del primer periodo.' })}
-            {f.field('setup_USD', 'Instalación US$', f.input('setup_USD', 'text', '0.00'))}
-            {f.field('effective_from', 'Vigencia del nuevo precio desde', f.input('effective_from', 'date'), { hint: 'Solo aplica si cambia un importe; el precio anterior se cierra en esa fecha.' })}
+            {f.field('name', t('planName'), f.input('name', 'text', t('planNamePh')), { req: true })}
+            {f.field('code', t('code'), f.input('code', 'text', t('planCodePh')), { hint: t('planCodeHint') })}
+            {f.field('cycle', t('billingCycle'), f.select('cycle', cycleOpts()), { req: true, hint: vals.cycle === HOUR ? t('hoursHint') : undefined })}
+            {f.toggle('is_active', t('active'))}
+            {f.field('price_PEN', t('pricePen', { unit }), f.input('price_PEN', 'text', '0.00'), { hint: t('priceHint') })}
+            {f.field('promo_PEN', t('promoPen', { unit }), f.input('promo_PEN', 'text', '0.00'), { hint: t('promoPenHint') })}
+            {f.field('setup_PEN', t('setupPen'), f.input('setup_PEN', 'text', '0.00'))}
+            {f.field('price_USD', t('priceUsd', { unit }), f.input('price_USD', 'text', '0.00'), { hint: t('priceHint') })}
+            {f.field('promo_USD', t('promoUsd', { unit }), f.input('promo_USD', 'text', '0.00'), { hint: t('promoUsdHint') })}
+            {f.field('setup_USD', t('setupUsd'), f.input('setup_USD', 'text', '0.00'))}
+            {f.field('effective_from', t('effectiveFrom'), f.input('effective_from', 'date'), { hint: t('effectiveFromHint') })}
           </div>
           {plan ? (
             <>
               <Note icon="info" style={{ marginTop: 10 }}>
-                Los pedidos ya creados conservan el precio con que se registraron. Un precio que ya entró en vigencia no se puede modificar el mismo día: use una fecha posterior.
+                {t('priceNote')}
               </Note>
               <BundleItemsSection plan={plan} />
             </>
@@ -283,10 +541,10 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
         </div>
         <div className="modal-f">
           <button type="button" className="btn" onClick={onClose}>
-            {plan && !initialPlan ? 'Cerrar' : 'Cancelar'}
+            {plan && !initialPlan ? t('close') : t('cancel')}
           </button>
           <button className="btn primary" type="submit" disabled={busy}>
-            {busy ? <><Spinner size="sm" label="Guardando plan" /> Guardando…</> : plan ? 'Guardar' : 'Crear plan'}
+            {busy ? <><Spinner size="sm" label={t('savingPlan')} /> {t('saving')}</> : plan ? t('save') : t('createPlan')}
           </button>
         </div>
       </form>
@@ -296,6 +554,7 @@ export function PlanForm({ product, plan: initialPlan, onClose, onSaved }: PlanF
 
 /** Componentes de un plan paquete; solo se ofrece para planes ya persistidos. */
 function BundleItemsSection({ plan }: { plan: Plan }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const [query, setQuery] = useState('');
@@ -315,25 +574,25 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
   const options = (candidates.data ?? []).filter((candidate) => candidate.id !== plan.id && !attachedIds.has(candidate.id));
   const bundleError = (e: unknown) =>
     isProblem(e) && e.status === 422
-      ? 'No se pudo guardar el componente. Verifique que sea otro plan y que la cantidad sea mayor que cero.'
+      ? t('componentSaveError')
       : errorText(e);
 
   const attach = async () => {
     const quantity = Number(quantities.new ?? '1');
     if (!selection || !Number.isFinite(quantity) || quantity <= 0) {
-      toast('Cantidad no válida', 'Ingrese una cantidad mayor que cero.', 'err');
+      toast(t('invalidQuantity'), t('quantityGtZero'), 'err');
       return;
     }
     const selected = options.find((candidate) => candidate.id === selection);
     setBusy('new');
     try {
       await catalogApi.plans.bundleItems.attach(plan.id, { item_plan_id: selection, quantity });
-      toast('Componente agregado', selected?.name ?? '');
+      toast(t('componentAdded'), selected?.name ?? '');
       setSelection('');
       setQuery('');
       setQuantities((current) => ({ ...current, new: '1' }));
     } catch (e) {
-      toast('No se pudo agregar el componente', bundleError(e), 'err');
+      toast(t('componentAddFailed'), bundleError(e), 'err');
     } finally {
       setBusy(null);
       items.reload();
@@ -343,7 +602,7 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
     const raw = quantities[itemId] ?? '';
     const quantity = Number(raw);
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      toast('Cantidad no válida', 'Ingrese una cantidad mayor que cero.', 'err');
+      toast(t('invalidQuantity'), t('quantityGtZero'), 'err');
       setQuantities((current) => ({ ...current, [itemId]: String(items.data?.find((item) => item.id === itemId)?.quantity ?? 1) }));
       return;
     }
@@ -352,9 +611,9 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
     setBusy(itemId);
     try {
       await catalogApi.plans.bundleItems.update(plan.id, itemId, { quantity, version });
-      toast('Componente actualizado', current?.item_plan?.name ?? '');
+      toast(t('componentUpdated'), current?.item_plan?.name ?? '');
     } catch (e) {
-      toast('No se pudo actualizar el componente', bundleError(e), 'err');
+      toast(t('componentUpdateFailed'), bundleError(e), 'err');
     } finally {
       setBusy(null);
       items.reload();
@@ -364,9 +623,9 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
     setBusy(itemId);
     try {
       await catalogApi.plans.bundleItems.remove(plan.id, itemId);
-      toast('Componente quitado', name);
+      toast(t('componentRemoved'), name);
     } catch (e) {
-      toast('No se pudo quitar el componente', bundleError(e), 'err');
+      toast(t('componentRemoveFailed'), bundleError(e), 'err');
     } finally {
       setBusy(null);
       items.reload();
@@ -374,17 +633,17 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
   };
 
   return (
-    <section style={{ marginTop: 20 }} aria-label="Componentes del paquete">
+    <section style={{ marginTop: 20 }} aria-label={t('bundleTitle')}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 8px' }}>
-        <h3 style={{ margin: 0 }}>Componentes del paquete</h3>
+        <h3 style={{ margin: 0 }}>{t('bundleTitle')}</h3>
       </div>
       {items.error ? (
         <Note kind="warn" icon="tri" role="alert">
-          No se pudieron cargar los componentes: {errorText(items.error)}{' '}
-          <button type="button" className="btn sm" onClick={items.reload}>Reintentar</button>
+          {t('componentsLoadError', { error: errorText(items.error) })}{' '}
+          <button type="button" className="btn sm" onClick={items.reload}>{t('retry')}</button>
         </Note>
       ) : items.loading ? (
-        <Spinner centered label="Cargando componentes del paquete" />
+        <Spinner centered label={t('loadingComponents')} />
       ) : items.data?.length ? (
         <div style={{ display: 'grid', gap: 8 }}>
           {items.data.map((item) => {
@@ -394,35 +653,35 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
                 <div><b>{name}</b>{item.item_plan?.code ? <div className="sub mono">{item.item_plan.code}</div> : null}</div>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                   <label className="field" style={{ margin: 0 }}>
-                    Cantidad
-                    <input className="input" type="number" min="0.000001" step="any" value={quantities[item.id] ?? String(item.quantity)} disabled={!can('catalog.plan.update') || busy === item.id} aria-label={`Cantidad de ${name}`} onChange={(e) => setQuantities((current) => ({ ...current, [item.id]: e.target.value }))} onBlur={() => void update(item.id, item.version)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
+                    {t('quantity')}
+                    <input className="input" type="number" min="0.000001" step="any" value={quantities[item.id] ?? String(item.quantity)} disabled={!can('catalog.plan.update') || busy === item.id} aria-label={t('quantityOf', { name })} onChange={(e) => setQuantities((current) => ({ ...current, [item.id]: e.target.value }))} onBlur={() => void update(item.id, item.version)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
                   </label>
-                  {can('catalog.plan.update') ? <button type="button" className="btn sm" disabled={busy === item.id} onClick={() => void remove(item.id, name)}>Quitar</button> : null}
+                  {can('catalog.plan.update') ? <button type="button" className="btn sm" disabled={busy === item.id} onClick={() => void remove(item.id, name)}>{t('remove')}</button> : null}
                 </div>
               </div>
             );
           })}
         </div>
-      ) : <EmptyState title="Sin componentes" text="Agregue los planes que incluye este paquete y su cantidad." icon="tag" />}
+      ) : <EmptyState title={t('noComponents')} text={t('noComponentsText')} icon="tag" />}
       {can('catalog.plan.update') ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(110px, .5fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
-          <SearchBox value={query} onChange={(value) => { setQuery(value); setSelection(''); }} placeholder="Buscar plan…" label="Buscar planes componente" />
+          <SearchBox value={query} onChange={(value) => { setQuery(value); setSelection(''); }} placeholder={t('searchPlanPh')} label={t('searchPlanLabel')} />
           <label className="field">
-            Plan componente
+            {t('componentPlan')}
             <div className="loading-control">
               <select className="select" value={selection} disabled={candidates.loading || !options.length} aria-busy={candidates.loading} onChange={(e) => setSelection(e.target.value)}>
-                <option value="">{options.length ? 'Seleccione un plan' : 'Sin planes disponibles'}</option>
+                <option value="">{options.length ? t('selectPlan') : t('noPlansAvailable')}</option>
                 {options.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name} · {candidate.code}</option>)}
               </select>
-              {candidates.loading ? <Spinner size="sm" label="Cargando planes componente" /> : null}
+              {candidates.loading ? <Spinner size="sm" label={t('loadingComponentPlans')} /> : null}
             </div>
           </label>
           <label className="field">
-            Cantidad
+            {t('quantity')}
             <input className="input" type="number" min="0.000001" step="any" value={quantities.new ?? '1'} onChange={(e) => setQuantities((current) => ({ ...current, new: e.target.value }))} />
           </label>
           <button type="button" className="btn sm primary" disabled={!selection || busy !== null} onClick={() => void attach()}>
-            <Icon name="plus" size="sm" /> Agregar
+            <Icon name="plus" size="sm" /> {t('add')}
           </button>
         </div>
       ) : null}
@@ -432,6 +691,7 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
 
 /** Ficha técnica de hosting; los atributos JSON extra se conservan en el servidor. */
 function HostingSpecSection({ product }: { product: Product }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const editable = can('catalog.product.update');
@@ -456,7 +716,7 @@ function HostingSpecSection({ product }: { product: Product }) {
   const save = async () => {
     const whmPackage = vals.whm_package?.trim() ?? '';
     if (!whmPackage) {
-      toast('Falta el paquete WHM', 'Ingrese el nombre del paquete requerido.', 'err');
+      toast(t('missingWhm'), t('missingWhmText'), 'err');
       return;
     }
     setBusy(true);
@@ -473,11 +733,11 @@ function HostingSpecSection({ product }: { product: Product }) {
       };
       if (spec.data) Object.assign(input, { extra_resources: spec.data.extra_resources });
       await catalogApi.products.hostingSpec.upsert(product.id, input);
-      toast('Ficha de hosting guardada', product.name);
+      toast(t('hostingSaved'), product.name);
       spec.reload();
     } catch (e) {
       if (isProblem(e) && (e.status === 409 || e.status === 422)) spec.reload();
-      toast('No se pudo guardar la ficha de hosting', isProblem(e) && e.status === 422 ? `Revise los campos de la ficha. ${errorText(e)}` : errorText(e), 'err');
+      toast(t('hostingSaveFailed'), isProblem(e) && e.status === 422 ? t('checkSpecFields', { error: errorText(e) }) : errorText(e), 'err');
     } finally {
       setBusy(false);
     }
@@ -486,10 +746,10 @@ function HostingSpecSection({ product }: { product: Product }) {
     setBusy(true);
     try {
       await catalogApi.products.hostingSpec.remove(product.id);
-      toast('Ficha de hosting quitada', product.name);
+      toast(t('hostingRemoved'), product.name);
       spec.reload();
     } catch (e) {
-      toast('No se pudo quitar la ficha de hosting', errorText(e), 'err');
+      toast(t('hostingRemoveFailed'), errorText(e), 'err');
     } finally {
       setBusy(false);
     }
@@ -502,27 +762,27 @@ function HostingSpecSection({ product }: { product: Product }) {
     </label>
   );
   return (
-    <section aria-label="Ficha técnica de hosting" style={{ marginTop: 20 }}>
-      <h3>Ficha técnica de hosting</h3>
-      {spec.loading ? <Spinner centered label="Cargando ficha de hosting" /> : spec.error ? (
+    <section aria-label={t('hostingSpecTitle')} style={{ marginTop: 20 }}>
+      <h3>{t('hostingSpecTitle')}</h3>
+      {spec.loading ? <Spinner centered label={t('loadingHosting')} /> : spec.error ? (
         <Note kind="warn" icon="tri" role="alert">
-          No se pudo cargar la ficha de hosting: {errorText(spec.error)}{' '}
-          <button type="button" className="btn sm" onClick={spec.reload}>Reintentar</button>
+          {t('hostingLoadError', { error: errorText(spec.error) })}{' '}
+          <button type="button" className="btn sm" onClick={spec.reload}>{t('retry')}</button>
         </Note>
       ) : (
         <>
           <div className="form-grid">
-            {field('whm_package', 'Paquete WHM', 'text', undefined, true)}
-            {field('disk_mb', 'Disco (MB)', 'number')}
-            {field('bandwidth_mb', 'Transferencia (MB)', 'number')}
-            {field('email_accounts', 'Cuentas de correo', 'number')}
-            {field('databases', 'Bases de datos', 'number')}
-            {field('websites', 'Sitios web', 'number')}
-            <label className="field" key="preferred_node_id">Nodo preferido (opcional)<select className="input" value={String(vals.preferred_node_id ?? '')} disabled={!editable || busy} onChange={(e) => set('preferred_node_id')(e.target.value)}><option value="">— Sin nodo —</option>{(nodes.data?.data ?? []).map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}</select></label>
+            {field('whm_package', t('whmPackage'), 'text', undefined, true)}
+            {field('disk_mb', t('diskMb'), 'number')}
+            {field('bandwidth_mb', t('bandwidthMb'), 'number')}
+            {field('email_accounts', t('emailAccounts'), 'number')}
+            {field('databases', t('databases'), 'number')}
+            {field('websites', t('websites'), 'number')}
+            <label className="field" key="preferred_node_id">{t('preferredNode')}<select className="input" value={String(vals.preferred_node_id ?? '')} disabled={!editable || busy} onChange={(e) => set('preferred_node_id')(e.target.value)}><option value="">{t('noNode')}</option>{(nodes.data?.data ?? []).map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}</select></label>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>Guardar ficha</button>
-            {spec.data ? <button type="button" className="btn" disabled={!editable || busy} onClick={() => void remove()}>Quitar ficha</button> : null}
+            <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>{t('saveSpec')}</button>
+            {spec.data ? <button type="button" className="btn" disabled={!editable || busy} onClick={() => void remove()}>{t('removeSpec')}</button> : null}
           </div>
         </>
       )}
@@ -532,6 +792,7 @@ function HostingSpecSection({ product }: { product: Product }) {
 
 /** Ficha de VPS; la lista de sistemas operativos se edita como texto separado por comas. */
 function VpsSpecSection({ product }: { product: Product }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const editable = can('catalog.product.update');
@@ -556,7 +817,7 @@ function VpsSpecSection({ product }: { product: Product }) {
     const providerId = String(vals.provider_id ?? '').trim();
     const providerPlanRef = String(vals.provider_plan_ref ?? '').trim();
     if (!Number.isInteger(vcpu) || vcpu < 1 || !Number.isInteger(ramMb) || ramMb <= 0 || !Number.isInteger(diskGb) || diskGb <= 0 || !providerId || !providerPlanRef) {
-      toast('Ficha de VPS incompleta', 'Indique vCPU, RAM, disco, Identificador del proveedor y referencia del plan válidos.', 'err');
+      toast(t('vpsIncomplete'), t('vpsIncompleteText'), 'err');
       return;
     }
     setBusy(true);
@@ -575,11 +836,11 @@ function VpsSpecSection({ product }: { product: Product }) {
         ...(spec.data ? { version: spec.data.version } : {}),
       };
       await catalogApi.products.vpsSpec.upsert(product.id, input);
-      toast('Ficha de VPS guardada', product.name);
+      toast(t('vpsSaved'), product.name);
       spec.reload();
     } catch (e) {
       if (isProblem(e) && (e.status === 409 || e.status === 422)) spec.reload();
-      toast('No se pudo guardar la ficha de VPS', isProblem(e) && e.status === 422 ? `Revise los campos de la ficha. ${errorText(e)}` : errorText(e), 'err');
+      toast(t('vpsSaveFailed'), isProblem(e) && e.status === 422 ? t('checkSpecFields', { error: errorText(e) }) : errorText(e), 'err');
     } finally {
       setBusy(false);
     }
@@ -588,10 +849,10 @@ function VpsSpecSection({ product }: { product: Product }) {
     setBusy(true);
     try {
       await catalogApi.products.vpsSpec.remove(product.id);
-      toast('Ficha de VPS quitada', product.name);
+      toast(t('vpsRemoved'), product.name);
       spec.reload();
     } catch (e) {
-      toast('No se pudo quitar la ficha de VPS', errorText(e), 'err');
+      toast(t('vpsRemoveFailed'), errorText(e), 'err');
     } finally {
       setBusy(false);
     }
@@ -604,37 +865,37 @@ function VpsSpecSection({ product }: { product: Product }) {
     </label>
   );
   return (
-    <section aria-label="Ficha técnica de VPS" style={{ marginTop: 20 }}>
-      <h3>Ficha técnica de VPS</h3>
-      {spec.loading ? <Spinner centered label="Cargando ficha de VPS" /> : spec.error ? (
+    <section aria-label={t('vpsSpecTitle')} style={{ marginTop: 20 }}>
+      <h3>{t('vpsSpecTitle')}</h3>
+      {spec.loading ? <Spinner centered label={t('loadingVps')} /> : spec.error ? (
         <Note kind="warn" icon="tri" role="alert">
-          No se pudo cargar la ficha de VPS: {errorText(spec.error)}{' '}
-          <button type="button" className="btn sm" onClick={spec.reload}>Reintentar</button>
+          {t('vpsLoadError', { error: errorText(spec.error) })}{' '}
+          <button type="button" className="btn sm" onClick={spec.reload}>{t('retry')}</button>
         </Note>
       ) : (
         <>
           <div className="form-grid">
             {field('vcpu', 'vCPU', 'number', undefined, true)}
             {field('ram_mb', 'RAM (MB)', 'number', undefined, true)}
-            {field('disk_gb', 'Disco (GB)', 'number', undefined, true)}
-            {field('transfer_gb', 'Transferencia (GB)', 'number')}
-            {field('location', 'Ubicación')}
-            {field('cpu_model', 'Modelo de CPU')}
-            <label className="field">Tipo de disco
+            {field('disk_gb', t('diskGb'), 'number', undefined, true)}
+            {field('transfer_gb', t('transferGb'), 'number')}
+            {field('location', t('location'))}
+            {field('cpu_model', t('cpuModel'))}
+            <label className="field">{t('diskType')}
               <select className="select" value={String(vals.disk_type ?? '')} disabled={!editable || busy} onChange={(e) => set('disk_type')(e.target.value)}>
-                <option value="">Sin especificar</option><option value="ssd">SSD</option><option value="nvme">NVMe</option><option value="hdd">HDD</option>
+                <option value="">{t('unspecified')}</option><option value="ssd">SSD</option><option value="nvme">NVMe</option><option value="hdd">HDD</option>
               </select>
             </label>
-            <label className="field" key="provider_id">Proveedor *<select className="input" value={String(vals.provider_id ?? '')} disabled={!editable || busy} onChange={(e) => set('provider_id')(e.target.value)}><option value="">— Elegir proveedor —</option>{(vpsProviders.data?.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></label>
-            {field('provider_plan_ref', 'Referencia del plan', 'text', undefined, true)}
-            {field('os_options', 'Sistemas operativos', 'text', 'Separados por comas')}
-            <label className="field">Administrado
-              <span><input type="checkbox" checked={vals.is_managed === true} disabled={!editable || busy} onChange={(e) => set('is_managed')(e.target.checked)} /> Sí</span>
+            <label className="field" key="provider_id">{t('provider')} *<select className="input" value={String(vals.provider_id ?? '')} disabled={!editable || busy} onChange={(e) => set('provider_id')(e.target.value)}><option value="">{t('chooseProvider')}</option>{(vpsProviders.data?.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></label>
+            {field('provider_plan_ref', t('planRef'), 'text', undefined, true)}
+            {field('os_options', t('osOptions'), 'text', t('commaSeparated'))}
+            <label className="field">{t('managed')}
+              <span><input type="checkbox" checked={vals.is_managed === true} disabled={!editable || busy} onChange={(e) => set('is_managed')(e.target.checked)} /> {t('yes')}</span>
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>Guardar ficha</button>
-            {spec.data ? <button type="button" className="btn" disabled={!editable || busy} onClick={() => void remove()}>Quitar ficha</button> : null}
+            <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>{t('saveSpec')}</button>
+            {spec.data ? <button type="button" className="btn" disabled={!editable || busy} onClick={() => void remove()}>{t('removeSpec')}</button> : null}
           </div>
         </>
       )}

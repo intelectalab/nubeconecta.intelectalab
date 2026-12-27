@@ -86,6 +86,7 @@ Lista exacta de patrones y exclusiones por rol: `database/seeds/roles.json`.
 - **Compra en línea — finanzas revisa:** las compras atípicas las aprueban o rechazan `finance` y `admin` (`orders.checkout_session.approve`), igual que validan vouchers; ventas solo ve carritos y compras para el seguimiento comercial.
 - **Restauraciones — soporte ejecuta:** soporte recibe todo `monitoring.*` (incluidas `restore_request`, `backup_tool_account` y `dr_test`); la regla de no aprobar lo propio está en `restrictions` de `roles.json`.
 - **Cliente — reiniciar servidor:** `portal.server_action.create` (`POST /portal/services/{id}/reboot-requests`): crea una solicitud de cambio (`change_requests.kind = server_reboot`) que soporte aprueba (`work.change_request.approve`) y el sistema ejecuta con `inventory.server.execute` (docs/00, sección 21). Cambiar DNS es `portal.domain_operation.create` con tipo `nameserver_change`. Ambos dependen del interruptor en `customer_action_flags` (`server_reboot`, `dns_change`), apagado por defecto.
+- **Cliente — cambiar de plan o cancelar:** `portal.service_request.create`, solo `customer_admin` (`customer_user` lo tiene denegado). Contratar y renovar usan `portal.order.create`; traer un dominio exige además `portal.domain_operation.create`. En el panel, la cancelación la confirma `services.service.delete` (administrador) y el cambio de plan que no salió lo resuelve `orders.provisioning_run.create` (administrador y soporte).
 
 ### Acceso a cPanel: dos permisos, dos caminos
 

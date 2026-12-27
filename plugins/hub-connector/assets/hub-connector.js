@@ -750,3 +750,175 @@
         });
     });
 })();
+
+/* Buscador WHOIS propio ([hub_whois]): disponibilidad, precio, datos públicos del registro y
+   opciones libres. Todo se escribe como texto (nunca HTML recibido). */
+(function () {
+    'use strict';
+    if (!window.fetch) { return; }
+    var STATE = { available: 'Disponible', registered: 'Ocupado', reserved: 'Reservado', unknown: 'No pudimos verificar', unsupported: 'No vendemos esta extensión' };
+    function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) { n.className = cls; }
+        if (text !== undefined && text !== null) { n.textContent = text; }
+        return n;
+    }
+    function money(price) {
+        return price ? (price.currency === 'USD' ? 'US$ ' : 'S/ ') + (price.amount_minor / 100).toFixed(2) : '';
+    }
+    function date(iso) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+    }
+    function go(base, domain, action, text, cls) {
+        var a = el('a', cls, text);
+        a.href = base + (base.indexOf('?') < 0 ? '?' : '&') + 'plan=dominio&nombre=' + encodeURIComponent(domain) + '&accion=' + action;
+        a.setAttribute('aria-label', text + ' ' + domain);
+        return a;
+    }
+    function details(w) {
+        var box = el('details', 'hub-whois__data');
+        box.appendChild(el('summary', '', 'Ver datos públicos del dominio'));
+        var dl = el('dl');
+        [['Registrador', w.registrar], ['Registrado', date(w.created_at)], ['Vence', date(w.expires_at)], ['Servidores DNS', (w.nameservers || []).join(', ')]].forEach(function (p) {
+            if (p[1]) { dl.appendChild(el('dt', '', p[0])); dl.appendChild(el('dd', '', p[1])); }
+        });
+        box.appendChild(dl);
+        return dl.childNodes.length ? box : null;
+    }
+    function row(root, domain, status, price, transfer, whois) {
+        var li = el('li');
+        li.setAttribute('data-status', status);
+        li.appendChild(el('span', 'hub-dsearch__domain', domain));
+        li.appendChild(el('span', 'hub-dsearch__state', STATE[status] || STATE.unknown));
+        li.appendChild(el('span', 'hub-dsearch__cost', status === 'available' && price ? money({ amount_minor: price.total_minor || price.amount_minor, currency: price.currency }) + (price.total_minor ? (price.tax_included ? ' /año con IGV' : ' /año') : ' + IGV /año') : ''));
+        var action = el('span', 'hub-dsearch__action');
+        if (status === 'available') {
+            action.appendChild(go(root.getAttribute('data-buy'), domain, 'registrar', 'Adquirir dominio', 'hub-button'));
+        } else if (transfer) {
+            action.appendChild(go(root.getAttribute('data-transfer'), domain, 'transferir', 'Es mío: trasladarlo', 'hub-dsearch__link'));
+        }
+        li.appendChild(action);
+        var more = whois ? details(whois) : null;
+        if (more) { li.appendChild(more); }
+        return li;
+    }
+    function wire(root) {
+        var form = root.querySelector('form');
+        var input = form.querySelector('input[name="nombre"]');
+        var live = root.querySelector('[data-hub-live]');
+        var out = root.querySelector('[data-hub-out]');
+        var button = form.querySelector('button');
+        var turn = 0;
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            var value = input.value.trim();
+            if (!value) { input.focus(); return; }
+            var mine = ++turn;
+            out.textContent = '';
+            live.textContent = 'Consultando…';
+            button.disabled = true;
+            var endpoint = root.getAttribute('data-endpoint');
+            var url = endpoint + (endpoint.indexOf('?') < 0 ? '?' : '&') + 'domain=' + encodeURIComponent(value)
+                + (root.getAttribute('data-tlds') ? '&tlds=' + encodeURIComponent(root.getAttribute('data-tlds')) : '') 
+                + '&suggestions=' + (root.getAttribute('data-suggestions') || '1') + '&whois=' + (root.getAttribute('data-whois') || '1') + '&currency=' + root.getAttribute('data-currency');
+            fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Hub-Domain-Nonce': root.getAttribute('data-nonce') || '' } })
+                .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, json: j }; }); })
+                .then(function (res) {
+                    if (mine !== turn) { return; }
+                    button.disabled = false;
+                    if (!res.ok) { live.textContent = res.json.message || 'No pudimos consultar ahora.'; return; }
+                    var free = res.json.results.filter(function (r) { return r.status === 'available'; }).length;
+                    live.textContent = free === 1 ? '1 dominio disponible.' : free ? free + ' dominios disponibles.' : 'Ese nombre no está libre en las extensiones consultadas.';
+                    var ul = el('ul', 'hub-dsearch__list');
+                    res.json.results.forEach(function (r) { ul.appendChild(row(root, r.domain, r.status, r.prices && r.prices.register, r.transfer_allowed, r.whois)); });
+                    out.appendChild(ul);
+                    if (res.json.suggestions.length) {
+                        out.appendChild(el('h3', 'hub-dsearch__title', 'También están libres'));
+                        var more = el('ul', 'hub-dsearch__list');
+                        res.json.suggestions.forEach(function (s) { more.appendChild(row(root, s.domain, 'available', s.register_price, false, null)); });
+                        out.appendChild(more);
+                    }
+                }).catch(function () {
+                    if (mine !== turn) { return; }
+                    button.disabled = false;
+                    live.textContent = 'Error de conexión. Inténtalo de nuevo.';
+                });
+        });
+    }
+    function init() { Array.prototype.forEach.call(document.querySelectorAll('[data-hub-whois]'), wire); }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();
+
+/* Compra de un dominio ([hub_comprar_dominio]): cotiza al abrir y lleva a Mercado Pago. */
+(function () {
+    'use strict';
+    if (!window.fetch) { return; }
+    var WHY = { registered: 'Este dominio ya no está disponible.', reserved: 'Este dominio está reservado y no se puede registrar.', unknown: 'No pudimos confirmar que esté libre. Inténtalo en unos minutos.' };
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text) { n.textContent = text; } return n; }
+    function money(q, minor) { return (q.currency === 'USD' ? 'US$ ' : 'S/ ') + (minor / 100).toFixed(2); }
+    function call(form, method, query, body) {
+        var url = form.getAttribute('data-action');
+        return fetch(url + (query ? (url.indexOf('?') < 0 ? '?' : '&') + query : ''), {
+            method: method, credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Hub-Checkout-Nonce': form.getAttribute('data-nonce') || '' },
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, json: j || {} }; }); });
+    }
+    function wire(form) {
+        var get = function (name) { return form.querySelector('[name="' + name + '"]'); };
+        var box = form.parentNode.querySelector('[data-hub-quote]');
+        var button = form.querySelector('button[type="submit"]');
+        var status = form.querySelector('.hub-form__status');
+        var holder = form.querySelector('[data-field="holder_name"]');
+        var key = null;
+        function company() { holder.hidden = get('doc_type').value !== 'ruc'; }
+        function errors(list) {
+            var first = null;
+            form.querySelectorAll('[data-error]').forEach(function (e) {
+                var name = e.getAttribute('data-error'); var msg = list[name] || ''; e.textContent = msg;
+                var input = get(name); if (input) { input.setAttribute('aria-invalid', msg ? 'true' : 'false'); if (msg && !first && input.type !== 'hidden') { first = input; } }
+            });
+            if (first) { first.focus(); }
+        }
+        function show(q) {
+            box.textContent = '';
+            if (!q.purchasable) { box.appendChild(el('p', '', WHY[q.status] || 'La compra en línea no está disponible por ahora. Escríbenos y te ayudamos.')); return; }
+            var p = el('p', 'hub-checkout__price'); p.appendChild(el('strong', '', money(q, q.amount_minor))); p.appendChild(el('span', '', ' por 1 año, con IGV')); box.appendChild(p);
+            box.appendChild(el('p', 'hub-checkout__tax', money(q, q.subtotal_minor) + ' + IGV ' + money(q, q.tax_minor)));
+            if (q.renew_amount_minor) { box.appendChild(el('p', 'hub-checkout__note', 'Renovación: ' + money(q, q.renew_amount_minor) + ' al año, con IGV.')); }
+            box.appendChild(el('p', 'hub-checkout__note', 'El dominio se registra cuando se confirma el pago. Hasta entonces no queda reservado.'));
+            button.disabled = false;
+        }
+        get('doc_type').addEventListener('change', company); company();
+        call(form, 'GET', 'domain=' + encodeURIComponent(get('domain').value) + '&currency=' + get('currency').value).then(function (r) {
+            if (r.status === 200) { show(r.json); } else { box.textContent = r.json.message || 'No pudimos consultar el precio. Recarga la página.'; }
+        }).catch(function () { box.textContent = 'Error de conexión. Recarga la página.'; });
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            if (button.disabled) { return; }
+            var body = {}; var missing = {};
+            ['domain', 'currency', 'doc_type', 'doc_number', 'name', 'holder_name', 'email', 'phone', 'address', 'city', 'state', 'postal_code', 'country'].forEach(function (name) {
+                body[name] = get(name).value.trim();
+                if (!body[name] && !(name === 'holder_name' && holder.hidden)) { missing[name] = 'Completa este dato.'; }
+            });
+            if (holder.hidden) { delete body.holder_name; }
+            body.accept_terms = get('accept_terms').checked;
+            if (!body.accept_terms) { missing.accept_terms = 'Debes aceptar las condiciones.'; }
+            errors(missing);
+            if (Object.keys(missing).length) { status.textContent = 'Revisa los campos marcados.'; return; }
+            key = key || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+            body.idempotency_key = key;
+            button.disabled = true; status.textContent = 'Abriendo Mercado Pago…';
+            call(form, 'POST', '', body).then(function (r) {
+                if (r.status === 200 && /^https:\/\//.test(r.json.redirect_url || '')) { window.location.assign(r.json.redirect_url); return; }
+                key = null; button.disabled = false;
+                var list = {}; Object.keys(r.json.errors || {}).forEach(function (k) { list[k] = (r.json.errors[k] || [])[0] || ''; });
+                errors(list);
+                status.textContent = r.json.message || 'Revisa los datos e inténtalo de nuevo.';
+            }).catch(function () { button.disabled = false; status.textContent = 'Error de conexión. Inténtalo de nuevo.'; });
+        });
+    }
+    function init() { Array.prototype.forEach.call(document.querySelectorAll('form[data-hub-domain-checkout]'), wire); }
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();

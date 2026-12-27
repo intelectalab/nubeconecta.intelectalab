@@ -187,7 +187,7 @@ final class AuthController
     private function mfaMethodsFor(User $user): array
     {
         $methods = [$user->mfa_method, 'recovery'];
-        if ($user->email !== null && $user->email !== '') {
+        if ($user->email !== null && $user->email !== '' && app(MfaService::class)->emailAllowed($user)) {
             $methods[] = 'email';
         }
 

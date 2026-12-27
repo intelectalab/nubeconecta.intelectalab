@@ -67,7 +67,7 @@ Un solo motor genera todos los documentos (facturas, boletas, notas de crédito 
 
 1. **Generar renovaciones:** `GenerateRenewalInvoices` diario busca suscripciones con `next_invoice_date` dentro de `billing.invoice_generation_days`; bloqueo por suscripción (`ShouldBeUnique`) y verificación dentro de la transacción; consolida según preferencia del cliente; crea borradores.
 2. **Calcular y emitir:** aplicar prorrateo, cupones, saldo a favor, porcentaje de administración (refacturación), IGV o exportación, detracción si aplica; `POST /admin/invoices/{id}/issue` con `Idempotency-Key` asigna número con bloqueo de `document_series` y genera PDF de la marca.
-3. **Emisión electrónica:** job en cola `billing` envía al PSE/OSE; guarda XML, CDR y `fiscal_status`; rechazo → alerta, corrección por nota o reenvío.
+3. **Emisión electrónica:** job en cola `billing` envía al proveedor activo del RUC (Nubefact o SaaS propio, RN-BIL-070); guarda XML, CDR y `fiscal_status`; rechazo → alerta, corrección por nota o reenvío; una anulación espera la confirmación de SUNAT (RN-BIL-072).
 4. **Pago por voucher:** el cliente (portal) o ventas sube comprobante → pago `reported` (archivo protegido) → aparece en la cola de validación → finanzas valida contra el banco (`validated`) o rechaza con motivo; validar aplica a facturas, recalcula saldos y emite `PaymentValidated`.
 5. **Pago con tarjeta:** el cliente elige una o varias facturas de la misma moneda → se muestra el recargo → `portalCreateCardCheckout` crea el intento (`payment_checkouts`) y la sesión en la pasarela → el cliente escribe la tarjeta en el formulario alojado o tokenizado (3-D Secure) → webhook firmado `/api/v1/webhooks/card-gateway` (evento único en `webhook_events`) → si el importe coincide, pago `validated` sin finanzas, aplicado a las facturas, con comisión estimada hasta la liquidación (RN-BIL-058, RN-BIL-059, RN-BIL-063). Rechazo o vencimiento: las facturas siguen pendientes y el cliente puede reintentar con otro intento.
 5b. **Pago con PayPal:** el portal crea la orden por el saldo de la factura más el recargo mostrado → el cliente aprueba → webhook de captura completada (firma validada, evento único en `webhook_events`) → si el importe coincide, pago `validated` con `fee_minor` real; línea "Comisión por medio de pago" agregada según configuración.
@@ -292,7 +292,7 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 - `billing.exchange_rate.source`, `billing.exchange_rate.update_time`
 - `billing.collections_inbox_days` (15)
 - `billing.payment_methods.defaults`, `billing.payment_fee.show_before_payment`, `billing.payment_fee.invoice_presentation`
-- `billing.card_gateway.provider`, `billing.card_gateway.fee_percent`, `billing.card_gateway.fee_fixed`, `billing.card_gateway.pass_to_customer`, `billing.card_gateway.currencies`, `billing.card_gateway.accepted_brands`, `billing.card_gateway.settlement_days`, `billing.card_gateway.checkout_expiry_minutes`
+- `billing.card_gateway.provider`, `billing.card_gateway.fee_percent`, `billing.card_gateway.fee_fixed`, `billing.card_gateway.pass_to_customer`, `billing.card_gateway.currencies`, `billing.card_gateway.accepted_brands`, `billing.card_gateway.settlement_days`, `billing.card_gateway.checkout_expiry_minutes`, `billing.card_gateway.unpaid_draft_hours`
 - `services.suspension.days_after_due`, `services.suspension.exempt`, `services.reactivation.auto_on_payment`
 - Secuencia de cobranza (`dunning_sequences`/`dunning_stages`, editada en CFG con `settings.dunning.update`)
 
@@ -345,6 +345,7 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 - Reembolsos y contracargos con tarjeta
 - Conciliación de liquidaciones de la pasarela
 - Elegir pasarela de pago con tarjeta
+- Comprobante de la compra en línea solo con pago confirmado
 
 ## 13. Criterios de terminado y pruebas obligatorias
 

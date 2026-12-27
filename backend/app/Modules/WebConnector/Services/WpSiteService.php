@@ -58,14 +58,15 @@ final class WpSiteService
     }
 
     /** @return array{token: WpSiteToken, plain: string} */
-    public function createToken(WpSite $site, string $name, ?string $scope = null): array
+    public function createToken(WpSite $site, string $name, ?string $scope = null, ?int $expiryDays = null): array
     {
         $scope ??= $site->kind === 'embed' ? 'embed' : 'read';
         if (($site->kind === 'embed' && $scope !== 'embed') || ($site->kind !== 'embed' && $scope !== 'read')) {
             throw ProblemException::validation(['scope' => ['El alcance del token no corresponde al tipo de sitio.']]);
         }
         $plain = 'hubwp_'.Str::random(48);
-        $days = $this->settings->int('web_connector.token_expiry_days', 365);
+        // 0 = no vence: solo para el sitio que publica el propio sistema, que si no dejaría de vender al año.
+        $days = $expiryDays ?? $this->settings->int('web_connector.token_expiry_days', 365);
 
         $token = DB::transaction(function () use ($site, $name, $plain, $days, $scope): WpSiteToken {
             $token = new WpSiteToken(['name' => $name]);

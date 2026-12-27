@@ -35,7 +35,7 @@ final class CheckTenantDomains implements ShouldBeUnique, ShouldQueue
 
         TenantDomain::query()
             ->withoutGlobalScope('organization')
-            ->whereIn('kind', ['custom_portal', 'custom_panel'])
+            ->whereIn('kind', ['custom_portal', 'custom_panel', 'custom_site'])
             ->whereIn('status', ['pending_dns', 'verifying'])
             ->where(fn ($q) => $q->whereNull('last_checked_at')->orWhere('last_checked_at', '<=', $cutoff))
             ->orderBy('id')

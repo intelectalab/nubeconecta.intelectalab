@@ -19,8 +19,8 @@ use Illuminate\Support\Str;
 
 /**
  * Compra directa desde la web comercial (checkout de autoservicio, sin formulario
- * de cotización). Crea/encuentra el cliente, emite una factura por el PRIMER
- * periodo del plan (promo si existe, IGV incluido) y arranca el pago con Mercado
+ * de cotización). Crea/encuentra el cliente, prepara en borrador la factura del PRIMER
+ * periodo del plan (promo si existe, IGV incluido; se emite al pagarse, RN-BIL-074) y arranca el pago con Mercado
  * Pago (Checkout Pro). El aprovisionamiento es MANUAL: al pagarse la factura, un
  * listener crea el usuario del cliente (dispara su invitación) y avisa al admin.
  */
@@ -36,7 +36,7 @@ final class CheckoutService
      * @param  array<string, mixed>  $in  plan_id, name, email, doc_type, doc_number, domain, currency?, idempotency_key?
      * @return array{redirect_url: ?string, invoice_number: ?string, amount_minor: int, currency: string}
      */
-    public function purchase(WpSite $site, array $in): array
+    public function purchase(WpSite $site, array $in, ?Customer $customer = null): array
     {
         if (! $this->cards->enabled()) {
             throw new ProblemException(503, 'card_gateway_disabled', 'El pago con tarjeta no está disponible por ahora.');
@@ -54,7 +54,8 @@ final class CheckoutService
         $firstNet = $firstPeriod - $firstDiscount;
 
         // 3) Cliente (reusa el existente por documento/correo; si no, lo crea).
-        $customer = $this->findOrCreateCustomer($in, $currency, $brandId);
+        $buyer = $customer; // con sesión en el portal ya se sabe quién compra
+        $customer ??= $this->findOrCreateCustomer($in, $currency, $brandId);
 
         // 4) Factura del primer periodo (IGV incluido), marcada como autoservicio.
         $recurring = Cycle::isRecurring($plan->cycle);
@@ -84,7 +85,7 @@ final class CheckoutService
         $cartHash = self::cartHash($plan->id, $currency, $addonIds, $coupon?->code, $in);
         $invoice = Invoice::query()
             ->where('customer_id', $customer->id)
-            ->whereIn('status', ['issued', 'partially_paid', 'overdue'])
+            ->whereIn('status', ['draft', 'issued', 'partially_paid', 'overdue'])
             ->whereRaw("custom->>'origin' = 'self_service_checkout'")
             ->whereRaw("custom->>'cart_hash' = ?", [$cartHash])
             ->where('created_at', '>=', now()->subHours(24))
@@ -96,17 +97,16 @@ final class CheckoutService
             $invoice = $this->invoices->draftForCheckout($customer->id, $brandId, $currency, $lines, [
                 'origin' => 'self_service_checkout', 'self_service' => true,
                 'plan_id' => (string) $plan->id, 'domain' => isset($in['domain']) ? (string) $in['domain'] : null,
-                'wp_site_id' => (string) $site->id,
+                'wp_site_id' => $site->id,
                 'addons' => $addonIds,
                 'coupon_code' => $coupon?->code,
                 'coupon_discount_minor' => $firstDiscount ?: null,
                 'cart_hash' => $cartHash,
             ]);
-            $invoice = $this->invoices->issue($invoice, null);
 
-            // Cuenta el uso del cupón recién después de emitir, de forma atómica: el update
+            // Reserva el uso del cupón (si nadie paga, se libera al descartar el borrador), de forma atómica: el update
             // condicional (y el CHECK uses_count <= max_uses) evita pasarse del límite en carrera.
-            // Solo al emitir una factura NUEVA: un reenvío reusa la factura y no recuenta el cupón.
+            // Solo al crear una factura NUEVA: un reenvío reusa la factura y no recuenta el cupón.
             if ($coupon !== null && $firstDiscount > 0) {
                 DB::table('coupons')->where('id', $coupon->id)
                     ->where(fn ($q) => $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses'))
@@ -118,8 +118,8 @@ final class CheckoutService
         $session = $this->cards->start(
             $invoice, $customer->id,
             isset($in['idempotency_key']) ? (string) $in['idempotency_key'] : Str::uuid()->toString(),
-            (string) $customer->email,
-            $this->thanksUrl($site),
+            $in['payer_email'] ?? $customer->email,
+            $buyer === null ? $this->thanksUrl($site) : null,
         );
 
         return [
@@ -284,12 +284,13 @@ final class CheckoutService
      * si no hay una válida, devuelve null y el pago vuelve al portal (comportamiento por
      * defecto). La confirmación del pago no depende de esta vuelta: la hace el webhook.
      */
-    private function thanksUrl(WpSite $site): ?string
+    public function thanksUrl(WpSite $site): ?string
     {
         $url = trim((string) ($site->thank_you_url ?? ''));
         if ($url === '') {
             $base = rtrim(trim((string) ($site->base_url ?? '')), '/');
-            $url = $base !== '' ? $base.'/gracias' : '';
+            // Una web a medida puede no tener página de gracias: vuelve a su inicio y el widget muestra el resultado.
+            $url = $base === '' ? '' : ($site->kind === 'embed' ? $base.'/?hub_compra=1' : $base.'/gracias');
         }
 
         return str_starts_with($url, 'https://') ? $url : null;
@@ -416,7 +417,7 @@ final class CheckoutService
     }
 
     /** Tasa de IGV vigente de la organización (rate_percent como string), o null si no hay. */
-    private function taxRatePercent(string $organizationId): ?string
+    public function taxRatePercent(string $organizationId): ?string
     {
         $today = now()->toDateString();
         $rate = DB::table('tax_rates')->where('organization_id', $organizationId)->where('code', 'igv')
@@ -428,7 +429,7 @@ final class CheckoutService
     }
 
     /** @param  array<string, mixed>  $in */
-    private function findOrCreateCustomer(array $in, string $currency, string $brandId): Customer
+    public function findOrCreateCustomer(array $in, string $currency, string $brandId): Customer
     {
         $email = strtolower(trim((string) ($in['email'] ?? '')));
         $docType = (string) ($in['doc_type'] ?? '');

@@ -42,13 +42,18 @@ final class FakeEInvoiceConnector implements EInvoiceConnector
         ]);
     }
 
-    public function void(string $reference, string $reason, string $idempotencyKey): array
+    public function void(string $reference, string $reason, string $idempotencyKey, array $document = []): array
     {
         if (app()->isProduction()) {
             return $this->result('error', $reference, 'HUB-SIM-00', 'El conector simulado no opera en producción.');
         }
 
         return $this->result('accepted', $reference, '0', "SIMULACIÓN: comunicación de baja de {$reference} aceptada.", ['simulated' => true, 'reason' => $reason]);
+    }
+
+    public function status(array $document, string $operation = 'issue', ?string $reference = null): array
+    {
+        return $operation === 'void' ? $this->void((string) $reference, 'consulta', 'status') : $this->submit($document, 'status');
     }
 
     /** @param array<string, mixed>|null $cdr */

@@ -134,8 +134,12 @@ final class ServiceLifecycle
     private function activate(Service $service): array
     {
         if (DB::table('products')->where('id', $service->product_id)->value('requires_contract')) {
-            // CTR aún no existe: sin contrato `signed_active` no se activa (RN-SRV-002).
-            throw new ProblemException(409, 'contract_required', 'El producto requiere un contrato vigente antes de activar el servicio.');
+            // Sin contrato `signed_active` vigente no se activa (RN-SRV-002).
+            $contractId = $this->activeContractId($service);
+            if ($contractId === null) {
+                throw new ProblemException(409, 'contract_required', 'El producto requiere un contrato vigente antes de activar el servicio.');
+            }
+            $service->forceFill(['contract_id' => $contractId]);
         }
         $order = $service->custom['order'] ?? [];
         $cycle = $order['cycle'] ?? DB::table('plans')->where('id', $service->plan_id)->value('cycle');
@@ -154,7 +158,13 @@ final class ServiceLifecycle
         // Regla 11 del kit: cuando no hubo conector (alternativa manual), el servicio se activa
         // pero el recurso real todavía no existe. Se crea una TAREA ASISTIDA para que el personal
         // lo cree y registre los accesos; sin ella el servicio quedaría activo y facturable sin recurso.
-        if ($result['connector'] === null) {
+        // Excepción: los dominios los aprovisiona su propio módulo (el registrador) y tienen su
+        // propio flujo de tareas; no se abre una tarea de "crear el recurso" para un dominio ya registrado.
+        $selfProvisioned = $service->product_id !== null && DB::table('products')
+            ->join('product_categories', 'product_categories.id', '=', 'products.category_id')
+            ->where('products.id', $service->product_id)
+            ->value('product_categories.kind') === 'domain';
+        if ($result['connector'] === null && ! $selfProvisioned) {
             $this->tasks->create([
                 'title' => 'Aprovisionar manualmente el servicio '.$service->id,
                 'description' => 'El servicio se activó sin conector automático. '.$result['message']
@@ -179,6 +189,23 @@ final class ServiceLifecycle
         }
 
         return ['provisioning' => $result['message']];
+    }
+
+    /**
+     * Contrato firmado y vigente que cubre el servicio: el que ya tenga enlazado o, si no tiene,
+     * el último firmado del mismo cliente y marca. Los «términos» aceptados no reemplazan un contrato.
+     */
+    private function activeContractId(Service $service): ?string
+    {
+        $today = now()->toDateString();
+
+        return DB::table('contracts')->where('organization_id', $service->organization_id)->whereNull('deleted_at')
+            ->where('customer_id', $service->customer_id)->where('brand_id', $service->brand_id)
+            ->where('status', 'signed_active')->where('kind', 'contract')
+            ->where(fn ($q) => $q->whereNull('starts_on')->orWhere('starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', $today))
+            ->when($service->contract_id !== null, fn ($q) => $q->where('id', $service->contract_id))
+            ->orderByDesc('signed_at')->value('id');
     }
 
     private function subscriptionFollows(Service $service, string $action): void

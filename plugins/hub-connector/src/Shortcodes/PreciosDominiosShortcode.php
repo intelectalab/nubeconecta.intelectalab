@@ -67,9 +67,9 @@ class PreciosDominiosShortcode extends AbstractShortcode
                 }
                 $rows[$row['tld']] ??= ['tld' => $row['tld'], 'name' => '.' . $row['tld'], 'featured' => !empty($row['featured']), 'prices' => []];
                 $rows[$row['tld']]['prices'][$currency] = [
-                    'register' => self::money($currency, $row['register_minor'] ?? null),
-                    'renew' => self::money($currency, $row['renew_minor'] ?? null),
-                    'transfer' => self::money($currency, $row['transfer_minor'] ?? null),
+                    'register' => self::money($currency, $row['register_total_minor'] ?? $row['register_minor'] ?? null),
+                    'renew' => self::money($currency, $row['renew_total_minor'] ?? $row['renew_minor'] ?? null),
+                    'transfer' => self::money($currency, $row['transfer_total_minor'] ?? $row['transfer_minor'] ?? null),
                 ];
             }
         }

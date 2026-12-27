@@ -23,7 +23,7 @@ final class TenantDomainStoreRequest extends FormRequest
     {
         return [
             'hostname' => ['required', 'string', 'max:253', 'regex:/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/'],
-            'kind' => ['required', 'string', 'in:custom_portal,custom_panel'],
+            'kind' => ['required', 'string', 'in:custom_portal,custom_panel,custom_site'],
         ];
     }
 

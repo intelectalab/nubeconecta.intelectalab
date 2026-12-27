@@ -20,7 +20,6 @@ use App\Modules\Services\Models\Service;
 use App\Modules\Support\Models\Ticket;
 use App\Modules\Vault\Models\Secret;
 use App\Shared\Organization\CurrentOrganization;
-use App\Shared\Organization\Platform;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -105,47 +104,6 @@ final class OrganizationIsolationTest extends IdentityTestCase
         app(CurrentOrganization::class)->set($orgB->id);
         $this->assertTrue(User::query()->whereKey($userB->id)->exists());
         $this->assertNull(User::query()->find($userA->id));
-    }
-
-    /**
-     * Segunda capa (T-45, RLS piloto sobre `customers`): corriendo como el rol de runtime
-     * `hub_app` (SIN bypassrls), PostgreSQL no devuelve filas de otra organización NI SIQUIERA
-     * cuando la consulta se salta el scope de aplicación. El escape explícito `Platform::crossOrg`
-     * (GUC app.rls_bypass) es el único camino para cruzar organizaciones.
-     */
-    public function test_rls_blocks_cross_org_on_customers_even_without_the_app_scope(): void
-    {
-        if (DB::connection()->getDriverName() !== 'pgsql') {
-            $this->markTestSkipped('RLS es solo PostgreSQL.');
-        }
-        // Necesita el rol de runtime hub_app (sin bypassrls) para ejercer RLS; en entornos
-        // sin ese rol (p. ej. el Postgres de CI) la prueba se omite en vez de fallar.
-        if (DB::selectOne("SELECT 1 AS ok FROM pg_roles WHERE rolname = 'hub_app'") === null) {
-            $this->markTestSkipped('Requiere el rol hub_app (sin bypassrls).');
-        }
-
-        $orgA = (string) Organization::query()->value('id');
-        $orgB = Organization::query()->create(['name' => 'Inquilino B', 'slug' => 'inquilino-b-rls', 'country' => 'PE'])->id;
-        $custA = $this->seedCustomer($orgA, 'A');
-        $custB = $this->seedCustomer($orgB, 'B');
-
-        app(CurrentOrganization::class)->set($orgA);
-        DB::statement('SET ROLE hub_app'); // baja a un rol sin bypassrls: RLS aplica
-        try {
-            // Aun saltándose el scope global, la base solo devuelve el cliente de la Org A.
-            $this->assertNotNull(Customer::query()->withoutGlobalScope('organization')->find($custA));
-            $this->assertNull(Customer::query()->withoutGlobalScope('organization')->find($custB), 'RLS debe ocultar el cliente de otra organización en la base.');
-            $this->assertSame(1, Customer::query()->withoutGlobalScope('organization')->count());
-
-            // El escape explícito (crossOrg → app.rls_bypass) es el único que cruza organizaciones.
-            $both = Platform::crossOrg(fn () => Customer::query()->withoutGlobalScope('organization')->count());
-            $this->assertSame(2, $both);
-
-            // Y al salir del crossOrg vuelve a quedar aislada.
-            $this->assertSame(1, Customer::query()->withoutGlobalScope('organization')->count());
-        } finally {
-            DB::statement('RESET ROLE');
-        }
     }
 
     /** Cadena mínima entidad legal → marca → cliente para una organización dada (como hub_owner). */

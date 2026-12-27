@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WebConnector\Services\Domains;
 
+use App\Modules\Orders\Services\OrderTotals;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -31,6 +32,11 @@ final class DomainPriceCatalog
             ->orderByDesc('effective_from')
             ->get(['tld', 'provider_id', 'operation', 'price_minor']);
 
+        // El público ve el total: mismo redondeo que el cobro (DomainPurchaseService::quote).
+        $rate = (string) (DB::table('tax_rates')->where('organization_id', $organizationId)->where('code', 'igv')->where('effective_from', '<=', $today)
+            ->where(fn (Builder $q) => $q->whereNull('effective_to')->orWhere('effective_to', '>', $today))->orderByDesc('effective_from')->value('rate_percent') ?? '0');
+        $total = static fn (?int $net): ?int => $net === null ? null : $net + OrderTotals::tax($net, $rate);
+
         $data = [];
         foreach ($extensions as $ext) {
             $byOperation = [];
@@ -42,6 +48,7 @@ final class DomainPriceCatalog
             if (! isset($byOperation['register'])) {
                 continue;
             }
+            $transfer = $ext->allows_transfer_in ? ($byOperation['transfer'] ?? null) : null;
             $data[] = [
                 'tld' => $ext->tld,
                 'name' => '.'.$ext->tld,
@@ -50,7 +57,11 @@ final class DomainPriceCatalog
                 'currency' => $currency,
                 'register_minor' => $byOperation['register'],
                 'renew_minor' => $byOperation['renew'] ?? null,
-                'transfer_minor' => $ext->allows_transfer_in ? ($byOperation['transfer'] ?? null) : null,
+                'transfer_minor' => $transfer,
+                'tax_included' => (float) $rate > 0,
+                'register_total_minor' => $total($byOperation['register']),
+                'renew_total_minor' => $total($byOperation['renew'] ?? null),
+                'transfer_total_minor' => $total($transfer),
             ];
         }
 

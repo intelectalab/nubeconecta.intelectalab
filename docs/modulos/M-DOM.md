@@ -57,12 +57,12 @@ Controla los más de 150 dominios con dos fechas separadas (expiración real en 
 8. **Transferencia de salida:** solicitud → valida antigüedad mínima según `tld_rules`, identidad y deudas → confirmación por correo → revisión de soporte → desbloqueo y obtención del código (API o soporte) → entrega del código por enlace de un solo uso.
 9. **Regularización:** seleccionar dominios a nombre de la empresa que deben pasar al cliente → estado `pending` → `requested` → `confirmed`, respetando reglas de la extensión.
 10. **Huérfanos y conciliación:** reportes diarios de dominios sin cliente/servicio/hosting y de renovaciones sin factura pagada y viceversa.
-11. **Consulta desde la web (`[hub_whois]`):** el visitante busca → el plugin reenvía al sistema (`GET /public/wp/whois`, token del sitio, IP del visitante en `X-Hub-Visitor-Ip`) → DOM calcula el HMAC de la IP y cuenta sus consultas de la última hora (Redis, con `hub_whois_recent_count()` como respaldo) → si supera el límite responde 429 `rate_limited`; si pasó el umbral de captcha y no trae token válido, 429 `captcha_required` → si no, usa la caché o consulta al registrador por defecto de cada extensión (`domain_extensions.default_registrar_id`) → arma disponibilidad, precios, sugerencias, WHOIS público y enlaces al carrito → registra la consulta en `whois_lookups`.
+11. **Consulta desde la web (`[hub_whois]`):** el visitante busca → el plugin reenvía al sistema (`GET /public/wp/whois`, token del sitio, IP del visitante en `X-Hub-Visitor-Ip`) → DOM calcula el HMAC de la IP y cuenta sus consultas de la última hora (Redis, con `hub_whois_recent_count()` como respaldo) → si supera el límite responde 429 `rate_limited`; si pasó el umbral de captcha y no trae token válido, 429 `captcha_required` → si no, usa la caché o consulta con el motor propio al registro de cada extensión (RDAP o WHOIS, RN-DOM-015) → arma disponibilidad, precios, sugerencias, WHOIS público y enlaces al carrito → registra la consulta en `whois_lookups`.
 12. **Revisar abuso** (P-DOM-08): soporte ve las consultas por marca, sitio, resultado y visitante (hash), con las frenadas por límite o captcha.
 
 ## 5. Reglas de negocio clave
 
-Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No se suspenden dominios. Cambiar contactos, DNS, titular o pedir transferencia exige confirmación por correo al titular antes de aplicar; titular y transferencia exigen además revisión de soporte. La transferencia de salida no está disponible en los días posteriores al registro o a una transferencia que fije `tld_rules` (60 por defecto en genéricos) y se bloquea si el cliente tiene deuda vencida. Una operación que la extensión no permite no se ofrece en el portal. Las operaciones de dominio exigen `Idempotency-Key`. El código de autorización se guarda en la bóveda y se entrega por enlace de un solo uso, nunca en texto plano en correo o ticket. Sin API en el registrador, la misma solicitud crea una tarea con los pasos. Las operaciones de dominio del cliente solo se habilitan por extensión cuando sus reglas están documentadas (`tld_rules.verified_at`). Las consultas desde la web nunca dan por disponible un dominio sin respuesta del registrador, no muestran datos personales del titular, tienen límite por visitante y captcha, y no guardan la IP (RN-DOM-015 a RN-DOM-017).
+Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No se suspenden dominios. Cambiar contactos, DNS, titular o pedir transferencia exige confirmación por correo al titular antes de aplicar; titular y transferencia exigen además revisión de soporte. La transferencia de salida no está disponible en los días posteriores al registro o a una transferencia que fije `tld_rules` (60 por defecto en genéricos) y se bloquea si el cliente tiene deuda vencida. Una operación que la extensión no permite no se ofrece en el portal. Las operaciones de dominio exigen `Idempotency-Key`. El código de autorización se guarda en la bóveda y se entrega por enlace de un solo uso, nunca en texto plano en correo o ticket. Sin API en el registrador, la misma solicitud crea una tarea con los pasos. Las operaciones de dominio del cliente solo se habilitan por extensión cuando sus reglas están documentadas (`tld_rules.verified_at`). Las consultas desde la web nunca dan por disponible un dominio sin respuesta del registro, no muestran datos personales del titular, tienen límite por visitante y captcha, y no guardan la IP (RN-DOM-015 a RN-DOM-017). El traslado que paga el cliente sigue RN-DOM-023 a RN-DOM-025 y se explica en `docs/17`.
 
 ## 6. Estados
 
@@ -174,6 +174,7 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 - `domains.covered_renewal_days_before` (15): renovación interna de dominios ya cubiertos por la fecha comercial (RN-DOM-018)
 - `domains.sync_frequency` (diaria)
 - `domains.confirmation_link_ttl_hours`
+- `domains.transfer_in.alert_days` (10), `portal.actions.domain_transfer.enabled` (false)
 - `portal.actions.dns_change.enabled` (false)
 - Buscador de las webs: `web_connector.whois.limit_per_visitor_per_hour`, `web_connector.whois.captcha_after_lookups`, `web_connector.whois.cache_minutes`, `web_connector.whois.public_fields`, `web_connector.whois.suggestions_max`, `web_connector.whois.retention_days` (por definir); convive con `orders.online.domain_check_limit_per_ip_per_hour` del carrito.
 
@@ -182,6 +183,8 @@ Un dominio guarda dos fechas distintas y cada aviso usa la que corresponde. No s
 - Registro e importación masiva de dominios
 - Fecha real y fecha comercial separadas
 - Renovación interna de dominios cubiertos por la fecha comercial
+- Registrar un dominio nuevo en el registrador
+- Traslado de un dominio desde otra empresa
 - Alertas de vencimiento de dominios
 - Costo, precio y margen por dominio
 - Dominios huérfanos

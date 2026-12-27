@@ -237,6 +237,7 @@ erDiagram
 | `service_field_values` | Valores de los campos propios de un servicio personalizado, coherentes con el tipo del campo | `services`, `service_type_fields`, `files` |
 | `subscriptions` | Ciclo, precio y próxima fecha de factura; una sola activa por servicio | `services`; 1:N `invoice_items` |
 | `service_status_history` | Cambios de estado con origen y aprobador | `services` |
+| `service_requests` | Solicitudes del cliente: cambio de plan y cancelación (docs/00 §31) | `services`, `plans`, `invoices` |
 | `customer_action_flags` | Interruptores de acciones del portal, generales y por cliente | `customers` (NULL = general) |
 
 ### ServiceMap (MAP)

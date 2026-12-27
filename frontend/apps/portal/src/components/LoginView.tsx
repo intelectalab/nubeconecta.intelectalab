@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FC, FormEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Icon } from '@hub/ui';
 import { isProblem } from '@hub/api';
 import type { Me, MfaVerifyMethod, ProblemError } from '@hub/api';
@@ -42,11 +44,11 @@ function writeRemembered(email: string | null): void {
 
 const problemOf = (e: unknown): ProblemError | null => (isProblem(e) ? e : null);
 
-function generalMessage(e: unknown): string {
+function generalMessage(e: unknown, t: TFunction): string {
   const p = problemOf(e);
-  if (!p) return 'Ocurrió un error inesperado. Inténtalo de nuevo.';
-  if (p.status === 0) return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
-  if (p.status === 429) return p.detail || 'Demasiados intentos. Espera un momento antes de volver a intentarlo.';
+  if (!p) return t('login.errUnexpected');
+  if (p.status === 0) return t('login.errNoConnection');
+  if (p.status === 429) return p.detail || t('login.errTooMany');
   return p.userMessage;
 }
 
@@ -54,6 +56,7 @@ const FieldError: FC<{ msg: string | null | undefined }> = ({ msg }) =>
   msg ? <small className="err" role="alert" style={{ display: 'block', marginTop: 4 }}>{msg}</small> : null;
 
 export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor }) => {
+  const { t } = useTranslation();
   const remembered = readRemembered();
   const [authStep, setAuthStep] = useState<1 | 2 | 3>(changeFor ? 3 : 1);
   const [currentPw, setCurrentPw] = useState('');
@@ -86,7 +89,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     }
     setFieldErrors(fe);
     // Si el error ya está en un campo, no se repite en el aviso general.
-    setError(Object.keys(fe).length > 0 && p && Object.keys(p.errors).every((k) => k in fe) ? '' : generalMessage(e));
+    setError(Object.keys(fe).length > 0 && p && Object.keys(p.errors).every((k) => k in fe) ? '' : generalMessage(e, t));
   };
 
   const reset = () => {
@@ -99,8 +102,8 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     e.preventDefault();
     reset();
     const fe: Record<string, string> = {};
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) fe.email = 'Escribe un correo válido.';
-    if (password === '') fe.password = 'Escribe tu contraseña.';
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) fe.email = t('login.emailInvalid');
+    if (password === '') fe.password = t('login.passwordRequired');
     if (Object.keys(fe).length > 0) {
       setFieldErrors(fe);
       return;
@@ -128,10 +131,10 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
       // 419 (sesión) y demás muestran su motivo real para no confundir al usuario.
       if (p && (p.status === 401 || p.status === 422)) {
         setFieldErrors({});
-        setError('Credenciales incorrectas.');
+        setError(t('login.badCredentials'));
       } else {
         setFieldErrors({});
-        setError(generalMessage(err));
+        setError(generalMessage(err, t));
       }
     } finally {
       setIsLoading(false);
@@ -159,7 +162,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     e.preventDefault();
     reset();
     if (newPw !== newPw2) {
-      setFieldErrors({ password_confirmation: 'Las contraseñas nuevas no coinciden.' });
+      setFieldErrors({ password_confirmation: t('login.change.mismatch') });
       return;
     }
     setIsLoading(true);
@@ -173,7 +176,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
       const p = problemOf(err);
       if (p && p.status === 401) {
         setAuthStep(1);
-        setError('Tu sesión terminó. Vuelve a ingresar.');
+        setError(t('login.sessionEnded'));
       } else {
         fail(err, ['current_password', 'password', 'password_confirmation']);
       }
@@ -203,11 +206,11 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     const code = otpCode.trim();
     const numericCode = authMethod === 'totp' || authMethod === 'email';
     if (numericCode && code.length !== 6) {
-      setFieldErrors({ code: 'Ingresa el código completo de 6 dígitos.' });
+      setFieldErrors({ code: t('login.mfa.code6Incomplete') });
       return;
     }
     if (authMethod === 'recovery' && code === '') {
-      setFieldErrors({ code: 'Escribe el código de recuperación completo.' });
+      setFieldErrors({ code: t('login.mfa.recoveryRequired') });
       return;
     }
 
@@ -220,7 +223,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
       if (p && (p.status === 401 || p.status === 419)) {
         setAuthStep(1);
         setOtpCode('');
-        setError(p.status === 401 ? 'La verificación venció. Vuelve a ingresar tu correo y contraseña.' : generalMessage(err));
+        setError(p.status === 401 ? t('login.mfa.expired') : generalMessage(err, t));
       } else {
         fail(err, ['code', 'method']);
       }
@@ -242,9 +245,9 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
     try {
       await hub.auth.sendMfaEmail();
       setEmailSent(true);
-      setInfo('Te enviamos un código a tu correo. Revísalo (y la carpeta de no deseados).');
+      setInfo(t('login.mfa.emailSent'));
     } catch (err) {
-      setError(generalMessage(err));
+      setError(generalMessage(err, t));
     } finally {
       setSendingEmail(false);
     }
@@ -268,12 +271,12 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
           <form className="card auth-card" onSubmit={handleStep1Submit} noValidate>
             <div className="auth-top">
               <AuthLogo />
-              <span className="badge-client">Portal del Cliente</span>
+              <span className="badge-client">{t('login.badge')}</span>
             </div>
 
             <div>
-              <h1>Ingresa a tu cuenta</h1>
-              <p className="s">Escribe tu correo y contraseña.</p>
+              <h1>{t('login.title')}</h1>
+              <p className="s">{t('login.subtitle')}</p>
             </div>
 
             {info && (
@@ -284,7 +287,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
             <div style={{ display: 'grid', gap: 14 }}>
               <label className="field" htmlFor="auMail">
-                <span>Correo</span>
+                <span>{t('login.email')}</span>
                 <div className="input-ic">
                   <Icon name="mail" />
                   <input
@@ -294,7 +297,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="username"
-                    placeholder="usuario@empresa.com"
+                    placeholder={t('login.emailPlaceholder')}
                     aria-invalid={fieldErrors.email ? true : undefined}
                     autoFocus={email === ''}
                     required
@@ -304,7 +307,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               </label>
 
               <label className="field" htmlFor="auPw">
-                <span>Contraseña</span>
+                <span>{t('login.password')}</span>
                 <div className="pw">
                   <input
                     className="input"
@@ -312,7 +315,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Escribe tu contraseña"
+                    placeholder={t('login.passwordPlaceholder')}
                     autoComplete="current-password"
                     aria-invalid={fieldErrors.password ? true : undefined}
                     autoFocus={email !== ''}
@@ -321,7 +324,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                    aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   >
                     <Icon name={showPassword ? 'eyeOff' : 'eye'} className="sm" />
                   </button>
@@ -332,7 +335,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               <div className="row-b">
                 <label className="check">
                   <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-                  Recordar correo en este equipo
+                  {t('login.remember')}
                 </label>
                 <button
                   type="button"
@@ -341,7 +344,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     window.location.hash = '#/olvide';
                   }}
                 >
-                  ¿Olvidaste tu contraseña?
+                  {t('login.forgot')}
                 </button>
               </div>
 
@@ -351,7 +354,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                 {submitLabel(
                   isLoading,
                   <>
-                    Ingresar <Icon name="arrow" className="sm" />
+                    {t('login.submit')} <Icon name="arrow" className="sm" />
                   </>,
                 )}
               </button>
@@ -361,17 +364,17 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
           <form className="card auth-card" onSubmit={handleStep3Submit} noValidate>
             <div className="auth-top">
               <AuthLogo />
-              <span className="badge-client">Portal del Cliente</span>
+              <span className="badge-client">{t('login.badge')}</span>
             </div>
 
             <div>
-              <h1>Cambia tu contraseña</h1>
-              <p className="s">Por seguridad debes definir una contraseña nueva antes de continuar.</p>
+              <h1>{t('login.change.title')}</h1>
+              <p className="s">{t('login.change.subtitle')}</p>
             </div>
 
             <div style={{ display: 'grid', gap: 14 }}>
               <label className="field" htmlFor="auPwCur">
-                <span>Contraseña actual</span>
+                <span>{t('login.change.current')}</span>
                 <div className="pw">
                   <input
                     className="input"
@@ -384,7 +387,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     autoFocus
                     required
                   />
-                  <button type="button" onClick={() => setShowCur(!showCur)} aria-label={showCur ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                  <button type="button" onClick={() => setShowCur(!showCur)} aria-label={showCur ? t('login.hidePassword') : t('login.showPassword')}>
                     <Icon name={showCur ? 'eyeOff' : 'eye'} className="sm" />
                   </button>
                 </div>
@@ -392,7 +395,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               </label>
 
               <label className="field" htmlFor="auPwNew">
-                <span>Contraseña nueva</span>
+                <span>{t('login.change.new')}</span>
                 <div className="pw">
                   <input
                     className="input"
@@ -406,7 +409,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     aria-describedby="auPwHelp"
                     required
                   />
-                  <button type="button" onClick={() => setShowNew(!showNew)} aria-label={showNew ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                  <button type="button" onClick={() => setShowNew(!showNew)} aria-label={showNew ? t('login.hidePassword') : t('login.showPassword')}>
                     <Icon name={showNew ? 'eyeOff' : 'eye'} className="sm" />
                   </button>
                 </div>
@@ -414,13 +417,13 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                   <FieldError msg={fieldErrors.password} />
                 ) : (
                   <small id="auPwHelp" style={{ display: 'block', marginTop: 4, color: 'var(--muted)' }}>
-                    {minLength ? `Mínimo ${minLength} caracteres. No puede repetir contraseñas recientes.` : 'No puede repetir contraseñas recientes.'}
+                    {minLength ? t('login.change.helpMin', { min: minLength }) : t('login.change.helpNoRepeat')}
                   </small>
                 )}
               </label>
 
               <label className="field" htmlFor="auPwNew2">
-                <span>Repite la contraseña nueva</span>
+                <span>{t('login.change.repeat')}</span>
                 <div className="pw">
                   <input
                     className="input"
@@ -432,7 +435,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                     aria-invalid={fieldErrors.password_confirmation ? true : undefined}
                     required
                   />
-                  <button type="button" onClick={() => setShowNew2(!showNew2)} aria-label={showNew2 ? 'Ocultar contraseña' : 'Ver contraseña'}>
+                  <button type="button" onClick={() => setShowNew2(!showNew2)} aria-label={showNew2 ? t('login.hidePassword') : t('login.showPassword')}>
                     <Icon name={showNew2 ? 'eyeOff' : 'eye'} className="sm" />
                   </button>
                 </div>
@@ -445,7 +448,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                 {submitLabel(
                   isLoading,
                   <>
-                    <Icon name="check" className="sm" /> Guardar y continuar
+                    <Icon name="check" className="sm" /> {t('login.change.save')}
                   </>,
                 )}
               </button>
@@ -453,7 +456,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
             <div className="row-b" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
               <button type="button" className="linkbtn" onClick={() => void cancelChange()} disabled={isLoading}>
-                Cerrar sesión
+                {t('login.change.logout')}
               </button>
             </div>
           </form>
@@ -462,36 +465,36 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
             <div className="auth-top">
               <AuthLogo />
               <span className="chip ok" style={{ gap: 4 }}>
-                <Icon name="shield" className="sm" /> Verificación en dos pasos activa
+                <Icon name="shield" className="sm" /> {t('login.mfa.active')}
               </span>
             </div>
 
             <div>
-              <h1>Verificación de identidad</h1>
+              <h1>{t('login.mfa.title')}</h1>
               <p className="s">
                 {authMethod === 'totp'
-                  ? 'Confirma que eres tú con el código de 6 dígitos de tu aplicación autenticadora.'
+                  ? t('login.mfa.descTotp')
                   : authMethod === 'email'
-                    ? 'Te enviamos un código de 6 dígitos a tu correo. Vence a los pocos minutos y sirve una sola vez.'
-                    : 'Escribe uno de tus códigos de recuperación. Cada código se usa una sola vez.'}
+                    ? t('login.mfa.descEmail')
+                    : t('login.mfa.descRecovery')}
               </p>
             </div>
 
             {methods.length > 1 && (
-              <div className="seg" role="group" aria-label="Método de verificación" style={{ alignSelf: 'start', flexWrap: 'wrap' }}>
+              <div className="seg" role="group" aria-label={t('login.mfa.methodGroup')} style={{ alignSelf: 'start', flexWrap: 'wrap' }}>
                 {methods.includes('totp') && (
                   <button type="button" aria-pressed={authMethod === 'totp'} onClick={() => switchMethod('totp')}>
-                    <Icon name="phonem" className="sm" /> App autenticadora
+                    <Icon name="phonem" className="sm" /> {t('login.mfa.methodTotp')}
                   </button>
                 )}
                 {methods.includes('email') && (
                   <button type="button" aria-pressed={authMethod === 'email'} onClick={() => switchMethod('email')}>
-                    <Icon name="mail" className="sm" /> Código por correo
+                    <Icon name="mail" className="sm" /> {t('login.mfa.methodEmail')}
                   </button>
                 )}
                 {methods.includes('recovery') && (
                   <button type="button" aria-pressed={authMethod === 'recovery'} onClick={() => switchMethod('recovery')}>
-                    <Icon name="shield" className="sm" /> Código de recuperación
+                    <Icon name="shield" className="sm" /> {t('login.mfa.methodRecovery')}
                   </button>
                 )}
               </div>
@@ -501,7 +504,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
               <div className="note" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                 <Icon name="shield" className="sm" />
                 <div style={{ fontSize: 13, lineHeight: 1.4 }}>
-                  Abre tu aplicación (Google Authenticator, Microsoft Authenticator o 1Password) y copia el código de <b>NubeConecta</b>.
+                  {t('login.mfa.totpNote')}
                 </div>
               </div>
             )}
@@ -513,7 +516,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                   {submitLabel(
                     sendingEmail,
                     <>
-                      <Icon name="mail" className="sm" /> Enviar código a mi correo
+                      <Icon name="mail" className="sm" /> {t('login.mfa.sendEmail')}
                     </>,
                   )}
                 </button>
@@ -523,7 +526,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                 <div className="otp-box">
                   <label className="field" htmlFor="auCode" style={{ textAlign: 'center' }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                      {authMethod === 'recovery' ? 'Código de recuperación' : 'Código de 6 dígitos'}
+                      {authMethod === 'recovery' ? t('login.mfa.codeRecoveryLabel') : t('login.mfa.code6Label')}
                     </span>
                     {authMethod === 'recovery' ? (
                       <input
@@ -535,7 +538,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                         maxLength={64}
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="Código de recuperación"
+                        placeholder={t('login.mfa.recoveryPlaceholder')}
                         aria-invalid={fieldErrors.code ? true : undefined}
                         style={{ textAlign: 'center', fontFamily: 'monospace' }}
                         autoFocus
@@ -567,14 +570,14 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
                   {submitLabel(
                     isLoading,
                     <>
-                      <Icon name="check" className="sm" /> Verificar e iniciar sesión
+                      <Icon name="check" className="sm" /> {t('login.mfa.verify')}
                     </>,
                   )}
                 </button>
 
                 {authMethod === 'email' && (
                   <button type="button" className="linkbtn" onClick={() => void sendEmailCode()} disabled={sendingEmail} style={{ justifySelf: 'center' }}>
-                    {sendingEmail ? 'Enviando…' : 'Reenviar código'}
+                    {sendingEmail ? t('login.mfa.sending') : t('login.mfa.resend')}
                   </button>
                 )}
               </>
@@ -582,7 +585,7 @@ export const LoginView: FC<LoginViewProps> = ({ onLoggedIn, notice, changeFor })
 
             <div className="row-b" style={{ borderTop: '1px solid var(--border)', paddingTop: 14 }}>
               <button type="button" className="linkbtn" onClick={backToStep1}>
-                ← Usar otra cuenta
+                {t('login.mfa.useAnother')}
               </button>
             </div>
           </form>

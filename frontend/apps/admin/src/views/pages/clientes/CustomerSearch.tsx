@@ -10,10 +10,29 @@
  * - `activeOnly`: limita la búsqueda a clientes activos.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import type { Customer } from '@hub/api';
 import { customersApi, displayName, docOf, useLoad } from './shared';
 
-export function CustomerSearch({ value, onChange, onSelect, error, label = 'Cliente', disabled = false, activeOnly = false }: {
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'customer-search';
+i18n.addResourceBundle('es', NS, {
+  label: 'Cliente',
+  change: 'Cambiar',
+  searchPh: 'Buscar por documento (DNI/RUC), nombre o código…',
+  searchLabel: 'Buscar cliente',
+  noResults: 'Sin clientes que coincidan.',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  label: 'Customer',
+  change: 'Change',
+  searchPh: 'Search by ID document (DNI/RUC), name or code…',
+  searchLabel: 'Search customer',
+  noResults: 'No matching customers.',
+}, true, true);
+
+export function CustomerSearch({ value, onChange, onSelect, error, label, disabled = false, activeOnly = false }: {
   value: string;
   onChange: (id: string | null) => void;
   onSelect?: (customer: Customer | null) => void;
@@ -22,6 +41,7 @@ export function CustomerSearch({ value, onChange, onSelect, error, label = 'Clie
   disabled?: boolean;
   activeOnly?: boolean;
 }) {
+  const { t } = useTranslation(NS);
   const [selected, setSelected] = useState<Customer | null>(null);
   const [cq, setCq] = useState('');
   const [cqDeb, setCqDeb] = useState('');
@@ -38,8 +58,8 @@ export function CustomerSearch({ value, onChange, onSelect, error, label = 'Clie
   }, [value, selected]);
 
   useEffect(() => {
-    const t = setTimeout(() => setCqDeb(cq.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setCqDeb(cq.trim()), 300);
+    return () => clearTimeout(timer);
   }, [cq]);
 
   const found = useLoad(
@@ -52,18 +72,18 @@ export function CustomerSearch({ value, onChange, onSelect, error, label = 'Clie
 
   return (
     <div className="field full">
-      {label}
+      {label ?? t('label')}
       {selected ? (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <b>{displayName(selected)}</b>
           <span className="sub"><span className="mono">{selected.code}</span> · {docOf(selected)}</span>
-          {!disabled ? <button type="button" className="btn sm" onClick={clear}>Cambiar</button> : null}
+          {!disabled ? <button type="button" className="btn sm" onClick={clear}>{t('change')}</button> : null}
         </div>
       ) : disabled ? (
         <span className="sub">—</span>
       ) : (
         <>
-          <input className="input" type="search" value={cq} placeholder="Buscar por documento (DNI/RUC), nombre o código…" aria-label="Buscar cliente" onChange={(e) => setCq(e.target.value)} />
+          <input className="input" type="search" value={cq} placeholder={t('searchPh')} aria-label={t('searchLabel')} onChange={(e) => setCq(e.target.value)} />
           {found.data?.length ? (
             <ul style={{ listStyle: 'none', margin: '6px 0 0', padding: 0, display: 'grid', gap: 4 }}>
               {found.data.map((c) => (
@@ -75,7 +95,7 @@ export function CustomerSearch({ value, onChange, onSelect, error, label = 'Clie
               ))}
             </ul>
           ) : cqDeb && !found.loading ? (
-            <small className="hint">Sin clientes que coincidan.</small>
+            <small className="hint">{t('noResults')}</small>
           ) : null}
         </>
       )}

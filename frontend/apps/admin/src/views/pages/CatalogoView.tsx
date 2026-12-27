@@ -19,6 +19,91 @@ import { WizardModal } from './comercial/catWizard';
 import { PriceChangeModal, ScBox, type PriceAsk } from './comercial/shared';
 import CatalogList from './catalogo/CatalogList';
 import { LIVE } from './clientes/shared';
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'catalogo-view';
+i18n.addResourceBundle('es', NS, {
+  newPackage: 'Nuevo paquete',
+  newVps: 'Nuevo plan VPS',
+  newCombo: 'Nuevo combo',
+  addProduct: 'Agregar producto',
+  crumbSales: 'Comercial',
+  title: 'Catálogo de productos',
+  sub: 'Todo lo que se vende: se muestra en las webs WordPress mediante shortcodes y se usa en cotizaciones y pedidos.',
+  newCustomService: 'Nuevo servicio personalizado',
+  navLabel: 'Categorías del catálogo',
+  category: 'Categoría',
+  productOne: 'producto',
+  productMany: 'productos',
+  createdToast: 'Servicio personalizado creado',
+  scTitle: 'Shortcode del producto',
+  close: 'Cerrar',
+  scHelp: 'Péguelo en cualquier página de WordPress con el plugin del sistema.',
+  scQuote: 'Como es «solo cotización», el botón abre el formulario de cotización.',
+  scBuy: 'El botón «Contratar» lleva al carrito del portal.',
+  createdTitle: 'Servicio creado',
+  done: 'Listo',
+  createdNote: 'Se agregó a <b>{{cat}}</b> con {{fields}} campos propios y {{tasks}} tareas de entrega.',
+  scWp: 'Shortcode para WordPress',
+  featDisk: '{{n}} GB SSD NVMe',
+  featBw: '{{n}} GB de transferencia',
+  featBwUnlimited: 'Transferencia ilimitada',
+  featMails: '{{n}} cuentas de correo',
+  featNoMail: 'Correo no incluido',
+  featDbs: '{{n}} bases de datos',
+  featSiteOne: '{{n}} sitio',
+  featSiteMany: '{{n}} sitios',
+  popular: 'Más elegido',
+  perMonth: '/mes',
+  perYear: 'S/ {{amount}} al año',
+  order: 'Contratar',
+  previewTitle: 'Vista previa del shortcode',
+  previewSub: '[hub_plan id="{{id}}"] en {{host}} · así se verá la tarjeta en WordPress',
+  hiddenInactive: 'Este paquete no se muestra en la web porque está inactivo.',
+  hiddenOffline: 'Este paquete no se muestra en la web porque está sin venta en línea.',
+});
+i18n.addResourceBundle('en', NS, {
+  newPackage: 'New package',
+  newVps: 'New VPS plan',
+  newCombo: 'New bundle',
+  addProduct: 'Add product',
+  crumbSales: 'Sales',
+  title: 'Product catalog',
+  sub: 'Everything you sell: it is shown on WordPress sites through shortcodes and used in quotes and orders.',
+  newCustomService: 'New custom service',
+  navLabel: 'Catalog categories',
+  category: 'Category',
+  productOne: 'product',
+  productMany: 'products',
+  createdToast: 'Custom service created',
+  scTitle: 'Product shortcode',
+  close: 'Close',
+  scHelp: 'Paste it into any WordPress page that has the system plugin.',
+  scQuote: 'Since it is “quote only”, the button opens the quote form.',
+  scBuy: 'The “Order” button takes the visitor to the portal cart.',
+  createdTitle: 'Service created',
+  done: 'Done',
+  createdNote: 'Added to <b>{{cat}}</b> with {{fields}} custom fields and {{tasks}} delivery tasks.',
+  scWp: 'WordPress shortcode',
+  featDisk: '{{n}} GB NVMe SSD',
+  featBw: '{{n}} GB of bandwidth',
+  featBwUnlimited: 'Unlimited bandwidth',
+  featMails: '{{n}} email accounts',
+  featNoMail: 'Email not included',
+  featDbs: '{{n}} databases',
+  featSiteOne: '{{n}} website',
+  featSiteMany: '{{n}} websites',
+  popular: 'Most popular',
+  perMonth: '/mo',
+  perYear: 'S/ {{amount}} per year',
+  order: 'Order',
+  previewTitle: 'Shortcode preview',
+  previewSub: '[hub_plan id="{{id}}"] on {{host}} · this is how the card will look in WordPress',
+  hiddenInactive: 'This package is not shown on the website because it is inactive.',
+  hiddenOffline: 'This package is not shown on the website because online sales are disabled.',
+});
 
 type SheetState = { kind: 'hp' | 'vp' | 'bd' | 'gp'; id: string; cat: string } | null;
 type ModalState = { kind: 'sc'; id: string } | { kind: 'prev'; id: string } | { kind: 'wiz'; cat: string } | { kind: 'created'; id: string } | null;
@@ -38,6 +123,7 @@ export default function CatalogoView(props: ViewProps) {
 }
 
 function CatalogoDemoView({ param }: ViewProps) {
+  const { t } = useTranslation(NS);
   const { brand, dataVersion, navSeq, toast, refresh } = useApp();
   const [tab, setTab] = useViewState<string>('cat.tab', 'hosting');
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -71,21 +157,21 @@ function CatalogoDemoView({ param }: ViewProps) {
     </button>
   );
   if (T === 'hosting' || T === 'reseller') {
-    act = addBtn('Nuevo paquete', () => h.edit('hp', '', T));
+    act = addBtn(t('newPackage'), () => h.edit('hp', '', T));
     body = <HostingTable brand={brand} cat={T} h={h} />;
   } else if (T === 'vps') {
-    act = addBtn('Nuevo plan VPS', () => h.edit('vp', ''));
+    act = addBtn(t('newVps'), () => h.edit('vp', ''));
     body = <VpsTable h={h} />;
   } else if (T === 'dominios') {
     body = <TldTable h={h} />;
   } else if (T === 'combos') {
-    act = addBtn('Nuevo combo', () => h.edit('bd', ''));
+    act = addBtn(t('newCombo'), () => h.edit('bd', ''));
     body = <Combos brand={brand} h={h} />;
   } else {
     act = (
       <button type="button" className="btn" onClick={() => h.edit('gp', '', T)}>
         <Icon name="plus" size="sm" />
-        Agregar producto
+        {t('addProduct')}
       </button>
     );
     body = <GenTable cat={T} h={h} />;
@@ -99,24 +185,24 @@ function CatalogoDemoView({ param }: ViewProps) {
   return (
     <>
       <PageHead
-        crumbs={[['Comercial', 'catalogo'], ['Catálogo de productos']]}
-        title="Catálogo de productos"
-        sub="Todo lo que se vende: se muestra en las webs WordPress mediante shortcodes y se usa en cotizaciones y pedidos."
+        crumbs={[[t('crumbSales'), 'catalogo'], [t('title')]]}
+        title={t('title')}
+        sub={t('sub')}
         actions={
           <>
             {act}
             <button type="button" className="btn primary" onClick={() => h.wizard('')}>
               <Icon name="plus" size="sm" />
-              Nuevo servicio personalizado
+              {t('newCustomService')}
             </button>
           </>
         }
       />
       <div className="cat-layout">
-        <nav className="card cat-nav" aria-label="Categorías del catálogo">
+        <nav className="card cat-nav" aria-label={t('navLabel')}>
           <div className="cat-sel">
             <label className="field">
-              Categoría
+              {t('category')}
               <select className="select" value={T} onChange={(e) => setTab(e.target.value)}>
                 {cats.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -140,7 +226,7 @@ function CatalogoDemoView({ param }: ViewProps) {
         <section className="card" aria-label={catName(T)}>
           <div className="card-h">
             <h2 className="sec">{catName(T)}</h2>
-            <span className="sub">{plural(counts[T] ?? 0, 'producto', 'productos')}</span>
+            <span className="sub">{plural(counts[T] ?? 0, t('productOne'), t('productMany'))}</span>
           </div>
           {body}
         </section>
@@ -161,7 +247,7 @@ function CatalogoDemoView({ param }: ViewProps) {
             setTab(n.cat);
             setModal({ kind: 'created', id: n.id });
             refresh();
-            toast('Servicio personalizado creado', `${n.name} · ${n.id}`);
+            toast(t('createdToast'), `${n.name} · ${n.id}`);
           }}
         />
       ) : null}
@@ -172,17 +258,17 @@ function CatalogoDemoView({ param }: ViewProps) {
         <Modal
           open
           onClose={closeModal}
-          title="Shortcode del producto"
+          title={t('scTitle')}
           sub={gp.name}
           footer={
             <button type="button" className="btn" onClick={closeModal}>
-              Cerrar
+              {t('close')}
             </button>
           }
         >
           <ScBox code={scCode(gp)} />
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-            Péguelo en cualquier página de WordPress con el plugin del sistema. {gp.sale === 'cotizacion' ? 'Como es «solo cotización», el botón abre el formulario de cotización.' : 'El botón «Contratar» lleva al carrito del portal.'}
+            {t('scHelp')} {gp.sale === 'cotizacion' ? t('scQuote') : t('scBuy')}
           </p>
         </Modal>
       ) : null}
@@ -194,26 +280,27 @@ function CatalogoDemoView({ param }: ViewProps) {
 
 /* =================== Servicio creado =================== */
 function CreatedModal({ g, onClose }: { g: GenProduct; onClose: () => void }) {
+  const { t } = useTranslation(NS);
   return (
     <Modal
       open
       onClose={onClose}
-      title="Servicio creado"
+      title={t('createdTitle')}
       sub={g.name}
       footer={
         <button type="button" className="btn primary" onClick={onClose}>
-          Listo
+          {t('done')}
         </button>
       }
     >
       <div className="note">
         <Icon name="check" size="sm" />
         <span>
-          Se agregó a <b>{catName(g.cat)}</b> con {g.fields.length} campos propios y {g.tasks.length} tareas de entrega.
+          <Trans t={t} i18nKey="createdNote" values={{ cat: catName(g.cat), fields: g.fields.length, tasks: g.tasks.length }} components={{ b: <b /> }} />
         </span>
       </div>
       <div className="field">
-        Shortcode para WordPress
+        {t('scWp')}
         <ScBox code={scCode(g)} />
       </div>
     </Modal>
@@ -222,27 +309,29 @@ function CreatedModal({ g, onClose }: { g: GenProduct; onClose: () => void }) {
 
 /* =================== Vista previa del plan en WordPress =================== */
 function PlanCard({ p, hl }: { p: HostingPlan; hl: boolean }) {
-  const fs = [`${p.disk} GB SSD NVMe`, p.bw ? `${p.bw} GB de transferencia` : 'Transferencia ilimitada', p.mails ? `${p.mails} cuentas de correo` : 'Correo no incluido', `${p.dbs} bases de datos`, `${p.sites} ${p.sites === 1 ? 'sitio' : 'sitios'}`];
+  const { t } = useTranslation(NS);
+  const fs = [t('featDisk', { n: p.disk }), p.bw ? t('featBw', { n: p.bw }) : t('featBwUnlimited'), p.mails ? t('featMails', { n: p.mails }) : t('featNoMail'), t('featDbs', { n: p.dbs }), p.sites === 1 ? t('featSiteOne', { n: p.sites }) : t('featSiteMany', { n: p.sites })];
   return (
     <div className={`mw-plan${p.feat ? ' destacado' : ''}${hl ? ' hl' : ''}`}>
-      {p.feat ? <span className="mw-tag">Más elegido</span> : null}
+      {p.feat ? <span className="mw-tag">{t('popular')}</span> : null}
       <b className="mw-h">{p.name}</b>
       <div className="mw-price">
         <span>S/</span>
         {NF2.format(p.p.PEN.m)}
-        <small>/mes</small>
+        <small>{t('perMonth')}</small>
       </div>
-      <small className="mw-mut">S/ {NF2.format(p.p.PEN.a)} al año</small>
+      <small className="mw-mut">{t('perYear', { amount: NF2.format(p.p.PEN.a) })}</small>
       <ul>
         {fs.map((x) => (
           <li key={x}>{x}</li>
         ))}
       </ul>
-      <span className={mwBtnCls(p.brand)}>Contratar</span>
+      <span className={mwBtnCls(p.brand)}>{t('order')}</span>
     </div>
   );
 }
 function PreviewModal({ p, onClose }: { p: HostingPlan; onClose: () => void }) {
+  const { t } = useTranslation(NS);
   const s = SITES.find((x) => x.brand === p.brand) || SITES[0];
   const others = HPLANS.filter((x) => x.brand === p.brand && x.active && x !== p).slice(0, 2);
   const list = [...others.slice(0, 1), p, ...others.slice(1)];
@@ -251,11 +340,11 @@ function PreviewModal({ p, onClose }: { p: HostingPlan; onClose: () => void }) {
       open
       wide
       onClose={onClose}
-      title="Vista previa del shortcode"
-      sub={`[hub_plan id="${p.id}"] en ${s.host} · así se verá la tarjeta en WordPress`}
+      title={t('previewTitle')}
+      sub={t('previewSub', { id: p.id, host: s.host })}
       footer={
         <button type="button" className="btn" onClick={onClose}>
-          Cerrar
+          {t('close')}
         </button>
       }
     >
@@ -277,7 +366,7 @@ function PreviewModal({ p, onClose }: { p: HostingPlan; onClose: () => void }) {
       {!p.online || !p.active ? (
         <div className="note warn">
           <Icon name="tri" size="sm" />
-          <span>Este paquete no se muestra en la web porque está {!p.active ? 'inactivo' : 'sin venta en línea'}.</span>
+          <span>{!p.active ? t('hiddenInactive') : t('hiddenOffline')}</span>
         </div>
       ) : null}
     </Modal>

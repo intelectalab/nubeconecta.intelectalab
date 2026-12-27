@@ -2,13 +2,26 @@
  * Utilidades compartidas por las vistas de Infraestructura
  * (infra, monitoreo, proveedores, cloud, correo, bóveda).
  */
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon';
 import { Chip, EmptyState } from '../../../components/ui';
 
+const NS = 'infra-shared';
+i18n.addResourceBundle('es', NS, {
+  noRecords: 'Sin registros',
+  noData: 'No hay datos para los filtros elegidos.',
+});
+i18n.addResourceBundle('en', NS, {
+  noRecords: 'No records',
+  noData: 'No data for the selected filters.',
+});
+
 /** Estado vacío estándar de las tablas (tbl() del prototipo). */
 export function NoRows({ text }: { text?: string }) {
-  return <EmptyState title="Sin registros" text={text || 'No hay datos para los filtros elegidos.'} />;
+  const { t } = useTranslation(NS);
+  return <EmptyState title={t('noRecords')} text={text || t('noData')} />;
 }
 
 /**

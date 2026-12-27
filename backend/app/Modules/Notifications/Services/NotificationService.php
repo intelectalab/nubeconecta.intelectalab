@@ -20,6 +20,10 @@ final class NotificationService
 {
     public function __construct(private readonly AuditLogger $audit, private readonly CurrentOrganization $organization) {}
 
+    /**
+     * Además de la plantilla y el destinatario acepta `html_variables` (fragmentos HTML que se sanean,
+     * p. ej. la respuesta escrita en el editor) y `attachments` (list<{name, mime, content}>).
+     */
     public function send(array $params): NotificationDelivery
     {
         $orgId = $this->organization->id();
@@ -34,10 +38,11 @@ final class NotificationService
 
         $variables = is_array($params['variables'] ?? null) ? $params['variables'] : [];
         $subject = $this->render((string) ($template->subject ?? ''), $variables, false);
-        $body = $this->render($template->body, $variables, $template->content_format === 'html');
+        $body = $this->render($template->body, $variables, $template->content_format === 'html', (array) ($params['html_variables'] ?? []));
+        $attachments = array_map(static fn (array $a): array => ['name' => $a['name'], 'mime' => $a['mime'], 'content' => base64_encode($a['content'])], array_values((array) ($params['attachments'] ?? [])));
 
         try {
-            return DB::transaction(function () use ($params, $orgId, $template, $recipient, $dedupeKey, $resendOfId, $subject, $body): NotificationDelivery {
+            return DB::transaction(function () use ($params, $orgId, $template, $recipient, $dedupeKey, $resendOfId, $subject, $body, $attachments): NotificationDelivery {
             $existing = NotificationDelivery::query()->where('dedupe_key', $dedupeKey)->first();
             if ($existing) return $existing;
 
@@ -63,7 +68,7 @@ final class NotificationService
             $delivery = NotificationDelivery::query()->where('dedupe_key', $dedupeKey)->firstOrFail();
             $this->recordEvent($delivery, 'queued');
             [$fromAddress, $fromName] = $this->brandFrom($params['brand_id'] ?? null, $orgId);
-            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId, $fromAddress, $fromName));
+            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId, $fromAddress, $fromName, $attachments));
             return $delivery;
             });
         } catch (QueryException $exception) {
@@ -113,12 +118,32 @@ final class NotificationService
             if ($brandId) $query->where('brand_id', $brandId)->orWhereNull('brand_id'); else $query->whereNull('brand_id');
         })->whereIn('locale', array_values(array_unique([$locale, 'es'])))->get();
         $template = $templates->sortBy(fn (NotificationTemplate $candidate): int => ($candidate->brand_id === $brandId && $candidate->locale === $locale ? 0 : ($candidate->brand_id === null && $candidate->locale === $locale ? 1 : ($candidate->brand_id === $brandId && $candidate->locale === 'es' ? 2 : 3))))->first();
+        $template ??= $this->materializeDefault($code);
         return $template ?? throw ProblemException::validation(['template_code' => ["No existe una plantilla email activa para [{$code}]."]]);
     }
 
-    private function render(string $text, array $variables, bool $html): string
+    /** Copia a la organización la plantilla de fábrica que aún no tiene (NotificationTemplateCatalog). */
+    private function materializeDefault(string $code): ?NotificationTemplate
     {
-        $rendered = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', static function (array $match) use ($variables, $html): string {
+        $default = NotificationTemplateCatalog::find($code);
+        if ($default === null || NotificationTemplate::query()->where('code', $code)->where('channel', 'email')->exists()) {
+            return null;
+        }
+        [, $subject, $body, $variables, $category] = $default;
+        DB::table('notification_templates')->insertOrIgnore([
+            'id' => (string) Str::uuid(), 'organization_id' => $this->organization->id(), 'code' => $code, 'channel' => 'email', 'brand_id' => null,
+            'locale' => 'es', 'subject' => $subject, 'body' => $body, 'variables' => json_encode($variables, JSON_THROW_ON_ERROR),
+            'is_active' => true, 'category' => $category, 'content_format' => 'html', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return NotificationTemplate::query()->where('code', $code)->where('channel', 'email')->whereNull('brand_id')->where('locale', 'es')->first();
+    }
+
+    /** @param array<string, string> $htmlVariables fragmentos que no se escapan; los limpia sanitizeHtml */
+    private function render(string $text, array $variables, bool $html, array $htmlVariables = []): string
+    {
+        $rendered = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/', static function (array $match) use ($variables, $html, $htmlVariables): string {
+            if (isset($htmlVariables[$match[1]])) return $html ? (string) $htmlVariables[$match[1]] : strip_tags((string) $htmlVariables[$match[1]]);
             $value = data_get($variables, $match[1], '');
             if (! is_scalar($value) && $value !== null) return '';
             $value = (string) ($value ?? '');

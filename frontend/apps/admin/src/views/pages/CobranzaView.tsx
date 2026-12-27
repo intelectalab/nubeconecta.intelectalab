@@ -4,6 +4,8 @@
  * remind, commit, commitDone, validate, reject, bulkRemind, clearCob (l.3423-3439).
  */
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useActions } from '../../app/actions';
 import { useApp, useMoney } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -17,15 +19,278 @@ import { LIVE } from './clientes/shared';
 import CollectionsView from './cobranza/CollectionsView';
 import { activeCommit, cobData, InvLink, pageOf, PER, seqFor, SeqTimeline } from './finanzas/shared';
 
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'cobranza-view';
+i18n.addResourceBundle('es', NS, {
+  tab_pronto: 'Vence pronto',
+  tab_vencidas: 'Vencidas',
+  tab_vouchers: 'Vouchers por validar',
+  tab_compromisos: 'Compromisos',
+  tab_suspensiones: 'Suspensiones programadas',
+  finalSent: 'Aviso final enviado',
+  reminderSent: 'Recordatorio enviado',
+  emailWhatsapp: 'correo y WhatsApp',
+  promiseTitle: 'Registrar compromiso de pago',
+  promisedDate: 'Fecha comprometida',
+  amountIn: 'Monto ({{symbol}})',
+  recordedBy: 'Registrado por',
+  confirmedBy: 'Confirmado por',
+  chCall: 'Llamada',
+  chEmail: 'Correo',
+  note: 'Nota',
+  promisePause: 'Mientras el compromiso esté vigente se pausan la suspensión y el recargo por mora de este comprobante.',
+  savePromise: 'Registrar compromiso',
+  errDate: 'Indique la fecha comprometida.',
+  errPast: 'La fecha no puede ser anterior a hoy.',
+  errMax: 'El plazo máximo de un compromiso es 30 días.',
+  errAmount: 'Ingrese un monto válido.',
+  confirmedVia: 'Confirmado por {{channel}}',
+  promiseSaved: 'Compromiso registrado',
+  pausedUntil: 'Suspensión en pausa hasta el {{date}}',
+  keptTitle: 'Marcar compromiso como cumplido',
+  keptBodyStart: 'Se registrará el pago de {{amount}} del comprobante',
+  keptBodyEnd: 'y se cerrará el compromiso.',
+  confirm: 'Confirmar',
+  promiseKept: 'Compromiso cumplido',
+  reconciled: '{{number}} conciliado',
+  validateTitle: 'Validar voucher',
+  operation: 'Operación',
+  amountLabel: 'Monto:',
+  receivedAt: 'recibido {{date}}',
+  applyTo: 'Aplicar a:',
+  balanceWord: 'saldo {{amount}}',
+  validateHint: 'Confirme que la operación aparece en el estado de cuenta bancario. Al validar se concilia el comprobante.',
+  validateHintReactivate: 'Confirme que la operación aparece en el estado de cuenta bancario. Al validar se concilia el comprobante y se reactiva el servicio.',
+  validatePayment: 'Validar pago',
+  voucherValidated: 'Voucher validado',
+  paidFull: 'pagada',
+  paidPartial: 'con pago parcial',
+  rejectTitle: 'Rechazar voucher',
+  reason: 'Motivo',
+  reasonNotFound: 'Operación no encontrada en el banco',
+  reasonMismatch: 'Monto no coincide',
+  reasonUnreadable: 'Imagen ilegible',
+  reasonDuplicate: 'Voucher duplicado',
+  customerMessage: 'Mensaje al cliente',
+  rejectMessage: 'Hola, no pudimos validar su voucher. ¿Podría enviarnos nuevamente la constancia?',
+  rejectSubmit: 'Rechazar y notificar',
+  voucherRejected: 'Voucher rechazado',
+  customerNotified: 'Se notificó al cliente por correo y WhatsApp.',
+  bulkTitle: 'Enviar avisos del día',
+  bulkBodyStart: 'Se enviarán',
+  bulkBodyEnd: 'avisos programados para hoy ({{date}}) según la secuencia configurada.',
+  sendNow: 'Enviar ahora',
+  noticesSent: 'Avisos enviados',
+  noticesSentText: '{{n}} avisos por correo y WhatsApp',
+  colInvoice: 'Comprobante',
+  colCustomer: 'Cliente',
+  colDue: 'Vence',
+  colWasDue: 'Venció',
+  colBalance: 'Saldo',
+  colLastNotice: 'Último aviso',
+  colService: 'Servicio',
+  colActions: 'Acciones',
+  manual: 'Manual',
+  promiseOn: 'Compromiso {{date}}',
+  toTerminate: 'Por dar de baja',
+  suspended: 'Suspendido',
+  active: 'Activo',
+  sendReminderOf: 'Enviar recordatorio de {{number}}',
+  sendReminder: 'Enviar recordatorio',
+  promise: 'Compromiso',
+  viewSequenceOf: 'Ver secuencia de avisos de {{number}}',
+  viewSequence: 'Ver secuencia de avisos',
+  colBankOp: 'Banco · operación',
+  colAmount: 'Monto',
+  colReceived: 'Recibido',
+  colStatusActions: 'Estado / acciones',
+  validate: 'Validar',
+  reject: 'Rechazar',
+  voucherValid: 'Validado',
+  voucherNotValid: 'Rechazado',
+  colPromisedDate: 'Fecha comprometida',
+  colStatus: 'Estado',
+  today: 'hoy',
+  inDays: 'en {{n}} d',
+  daysAgo: 'hace {{n}} d',
+  st_open: 'Vigente',
+  st_kept: 'Cumplido',
+  st_broken: 'Incumplido',
+  markKept: 'Marcar cumplido',
+  reminder: 'Recordatorio',
+  colScheduledAction: 'Acción programada',
+  colDate: 'Fecha',
+  colAffected: 'Servicios afectados',
+  paused: 'En pausa',
+  kindSuspension: 'Suspensión',
+  kindTermination: 'Baja',
+  tomorrow: '(mañana)',
+  finalNotice: 'Aviso final',
+  sequenceTitle: 'Secuencia de avisos',
+  edit: 'Editar',
+  dueInline: 'vence {{date}}',
+  pickInvoice: 'Seleccione un comprobante',
+  pickInvoiceText: 'Use el ícono del ojo en la tabla para ver su secuencia.',
+  currentRules: 'Reglas vigentes',
+  rulesSequence: 'Avisos a 30, 15, 7 y 3 días, y el día del vencimiento. Suspensión al día siguiente; baja a los 10 días de suspendido. El recargo por mora se emite como nota de débito.',
+  rulesVouchers: 'Los vouchers de transferencia los valida Finanzas; al validar se concilia el comprobante y se reactiva el servicio si estaba suspendido.',
+  configureSequence: 'Configurar secuencia',
+  crumbFinance: 'Finanzas',
+  title: 'Bandeja de cobranza',
+  sub: 'Seguimiento de vencimientos, vouchers, compromisos y suspensiones.',
+  statReceivable: 'Por cobrar',
+  statOverdue: 'Vencido',
+  statOpenPromises: 'Compromisos vigentes',
+  statSuspTomorrow: 'Suspensiones mañana',
+  trays: 'Bandejas de cobranza',
+  searchPh: 'Buscar cliente o comprobante…',
+  searchLabel: 'Buscar en la bandeja',
+  record: 'registro',
+  records: 'registros',
+  noMatches: 'Sin coincidencias',
+  emptyTray: 'Bandeja vacía',
+  noMatchesText: 'Ningún registro coincide con la búsqueda.',
+  emptyTrayText: 'No hay registros en esta bandeja para la marca seleccionada.',
+  clearSearch: 'Limpiar búsqueda',
+});
+i18n.addResourceBundle('en', NS, {
+  tab_pronto: 'Due soon',
+  tab_vencidas: 'Overdue',
+  tab_vouchers: 'Vouchers to validate',
+  tab_compromisos: 'Payment promises',
+  tab_suspensiones: 'Scheduled suspensions',
+  finalSent: 'Final notice sent',
+  reminderSent: 'Reminder sent',
+  emailWhatsapp: 'email and WhatsApp',
+  promiseTitle: 'Record payment promise',
+  promisedDate: 'Promised date',
+  amountIn: 'Amount ({{symbol}})',
+  recordedBy: 'Recorded by',
+  confirmedBy: 'Confirmed via',
+  chCall: 'Phone call',
+  chEmail: 'Email',
+  note: 'Note',
+  promisePause: 'While the promise is open, suspension and late fees are paused for this invoice.',
+  savePromise: 'Record promise',
+  errDate: 'Enter the promised date.',
+  errPast: 'The date cannot be earlier than today.',
+  errMax: 'The maximum term for a promise is 30 days.',
+  errAmount: 'Enter a valid amount.',
+  confirmedVia: 'Confirmed via {{channel}}',
+  promiseSaved: 'Payment promise recorded',
+  pausedUntil: 'Suspension paused until {{date}}',
+  keptTitle: 'Mark promise as kept',
+  keptBodyStart: 'A payment of {{amount}} will be recorded for invoice',
+  keptBodyEnd: 'and the promise will be closed.',
+  confirm: 'Confirm',
+  promiseKept: 'Payment promise kept',
+  reconciled: '{{number}} reconciled',
+  validateTitle: 'Validate voucher',
+  operation: 'Transaction',
+  amountLabel: 'Amount:',
+  receivedAt: 'received {{date}}',
+  applyTo: 'Apply to:',
+  balanceWord: 'balance {{amount}}',
+  validateHint: 'Confirm that the transaction appears on the bank statement. Validating reconciles the invoice.',
+  validateHintReactivate: 'Confirm that the transaction appears on the bank statement. Validating reconciles the invoice and reactivates the service.',
+  validatePayment: 'Validate payment',
+  voucherValidated: 'Voucher validated',
+  paidFull: 'paid',
+  paidPartial: 'partially paid',
+  rejectTitle: 'Reject voucher',
+  reason: 'Reason',
+  reasonNotFound: 'Transaction not found at the bank',
+  reasonMismatch: 'Amount does not match',
+  reasonUnreadable: 'Unreadable image',
+  reasonDuplicate: 'Duplicate voucher',
+  customerMessage: 'Message to the customer',
+  rejectMessage: 'Hello, we could not validate your voucher. Could you send us the proof of payment again?',
+  rejectSubmit: 'Reject and notify',
+  voucherRejected: 'Voucher rejected',
+  customerNotified: 'The customer was notified by email and WhatsApp.',
+  bulkTitle: 'Send today\'s notices',
+  bulkBodyStart: 'This will send',
+  bulkBodyEnd: 'notices scheduled for today ({{date}}) according to the configured sequence.',
+  sendNow: 'Send now',
+  noticesSent: 'Notices sent',
+  noticesSentText: '{{n}} notices by email and WhatsApp',
+  colInvoice: 'Invoice',
+  colCustomer: 'Customer',
+  colDue: 'Due',
+  colWasDue: 'Was due',
+  colBalance: 'Balance',
+  colLastNotice: 'Last notice',
+  colService: 'Service',
+  colActions: 'Actions',
+  manual: 'Manual',
+  promiseOn: 'Promise {{date}}',
+  toTerminate: 'Pending termination',
+  suspended: 'Suspended',
+  active: 'Active',
+  sendReminderOf: 'Send reminder for {{number}}',
+  sendReminder: 'Send reminder',
+  promise: 'Promise',
+  viewSequenceOf: 'View notice sequence for {{number}}',
+  viewSequence: 'View notice sequence',
+  colBankOp: 'Bank · transaction',
+  colAmount: 'Amount',
+  colReceived: 'Received',
+  colStatusActions: 'Status / actions',
+  validate: 'Validate',
+  reject: 'Reject',
+  voucherValid: 'Validated',
+  voucherNotValid: 'Rejected',
+  colPromisedDate: 'Promised date',
+  colStatus: 'Status',
+  today: 'today',
+  inDays: 'in {{n}} d',
+  daysAgo: '{{n}} d ago',
+  st_open: 'Open',
+  st_kept: 'Kept',
+  st_broken: 'Broken',
+  markKept: 'Mark as kept',
+  reminder: 'Reminder',
+  colScheduledAction: 'Scheduled action',
+  colDate: 'Date',
+  colAffected: 'Affected services',
+  paused: 'Paused',
+  kindSuspension: 'Suspension',
+  kindTermination: 'Termination',
+  tomorrow: '(tomorrow)',
+  finalNotice: 'Final notice',
+  sequenceTitle: 'Notice sequence',
+  edit: 'Edit',
+  dueInline: 'due {{date}}',
+  pickInvoice: 'Select an invoice',
+  pickInvoiceText: 'Use the eye icon in the table to see its sequence.',
+  currentRules: 'Current rules',
+  rulesSequence: 'Notices at 30, 15, 7 and 3 days, and on the due date. Suspension the next day; termination 10 days after suspension. Late fees are issued as a debit note.',
+  rulesVouchers: 'Finance validates transfer vouchers; validating reconciles the invoice and reactivates the service if it was suspended.',
+  configureSequence: 'Configure sequence',
+  crumbFinance: 'Finance',
+  title: 'Collections inbox',
+  sub: 'Track due dates, vouchers, payment promises and suspensions.',
+  statReceivable: 'Receivable',
+  statOverdue: 'Overdue',
+  statOpenPromises: 'Open promises',
+  statSuspTomorrow: 'Suspensions tomorrow',
+  trays: 'Collection trays',
+  searchPh: 'Search customer or invoice…',
+  searchLabel: 'Search the tray',
+  record: 'record',
+  records: 'records',
+  noMatches: 'No matches',
+  emptyTray: 'Empty tray',
+  noMatchesText: 'No records match your search.',
+  emptyTrayText: 'There are no records in this tray for the selected brand.',
+  clearSearch: 'Clear search',
+});
+
 type CobTab = 'pronto' | 'vencidas' | 'vouchers' | 'compromisos' | 'suspensiones';
-const TABS: [CobTab, string][] = [
-  ['pronto', 'Vence pronto'],
-  ['vencidas', 'Vencidas'],
-  ['vouchers', 'Vouchers por validar'],
-  ['compromisos', 'Compromisos'],
-  ['suspensiones', 'Suspensiones programadas'],
-];
-const isTab = (x: string | null): x is CobTab => !!x && TABS.some(([k]) => k === x);
+const TABS: CobTab[] = ['pronto', 'vencidas', 'vouchers', 'compromisos', 'suspensiones'];
+const isTab = (x: string | null): x is CobTab => !!x && TABS.some((k) => k === x);
+/** Estados del prototipo (dato en español) → clave de texto. */
+const PROMISE_ST_KEY: Record<string, string> = { Vigente: 'st_open', Cumplido: 'st_kept', Incumplido: 'st_broken' };
 
 function CliCell({ cid }: { cid: string }) {
   return CBY[cid] ? <ClientLink cid={cid} sub /> : <span className="sub">—</span>;
@@ -37,6 +302,7 @@ export default function CobranzaView({ param }: ViewProps) {
 }
 
 function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
+  const { t } = useTranslation(NS);
   const { brand, dataVersion, dialogs, toast, refresh } = useApp();
   const m = useMoney();
   const act = useActions();
@@ -73,35 +339,35 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
   /* ---------- Acciones ---------- */
   const remind = (v: Invoice, final?: boolean) => {
     v.remind.push(new Date(NOW));
-    toast(final ? 'Aviso final enviado' : 'Recordatorio enviado', `${v.num} · ${CBY[v.cid].name} · correo y WhatsApp`);
+    toast(final ? t('finalSent') : t('reminderSent'), `${v.num} · ${CBY[v.cid].name} · ${t('emailWhatsapp')}`);
     refresh();
   };
 
   const commitDlg = (v: Invoice) => {
     dialogs.form({
-      title: 'Registrar compromiso de pago',
+      title: t('promiseTitle'),
       sub: `${v.num} · ${CBY[v.cid].name}`,
       fields: [
-        { id: 'd', label: 'Fecha comprometida', type: 'date', value: iso(addD(TODAY, 3)), req: true },
-        { id: 'amt', label: `Monto (${v.cur === 'PEN' ? 'S/' : 'US$'})`, type: 'number', step: '0.01', min: 0, value: saldo(v).toFixed(2), req: true },
-        { id: 'by', label: 'Registrado por', type: 'select', options: ['Rosa Mendoza', 'Lucía Paredes', 'Renzo Vargas'], value: 'Rosa Mendoza' },
-        { id: 'ch', label: 'Confirmado por', type: 'select', options: ['WhatsApp', 'Llamada', 'Correo'], value: 'WhatsApp' },
-        { id: 'note', label: 'Nota', type: 'textarea', full: true, value: '' },
+        { id: 'd', label: t('promisedDate'), type: 'date', value: iso(addD(TODAY, 3)), req: true },
+        { id: 'amt', label: t('amountIn', { symbol: v.cur === 'PEN' ? 'S/' : 'US$' }), type: 'number', step: '0.01', min: 0, value: saldo(v).toFixed(2), req: true },
+        { id: 'by', label: t('recordedBy'), type: 'select', options: ['Rosa Mendoza', 'Lucía Paredes', 'Renzo Vargas'], value: 'Rosa Mendoza' },
+        { id: 'ch', label: t('confirmedBy'), type: 'select', options: ['WhatsApp', t('chCall'), t('chEmail')], value: 'WhatsApp' },
+        { id: 'note', label: t('note'), type: 'textarea', full: true, value: '' },
       ],
-      pre: <Note icon="handshake">Mientras el compromiso esté vigente se pausan la suspensión y el recargo por mora de este comprobante.</Note>,
-      submit: 'Registrar compromiso',
+      pre: <Note icon="handshake">{t('promisePause')}</Note>,
+      submit: t('savePromise'),
       validate: (x) => {
-        if (!x.d) return 'Indique la fecha comprometida.';
+        if (!x.d) return t('errDate');
         const d = fromIso(x.d);
-        if (diffD(d, TODAY) < 0) return 'La fecha no puede ser anterior a hoy.';
-        if (diffD(d, TODAY) > 30) return 'El plazo máximo de un compromiso es 30 días.';
-        if (!(+x.amt > 0)) return 'Ingrese un monto válido.';
+        if (diffD(d, TODAY) < 0) return t('errPast');
+        if (diffD(d, TODAY) > 30) return t('errMax');
+        if (!(+x.amt > 0)) return t('errAmount');
         return null;
       },
       onSubmit: (x) => {
         const d = fromIso(x.d);
-        commits.unshift({ id: 'CP-' + (401 + commits.length), inv: v.id, cid: v.cid, date: d, amt: +x.amt, cur: v.cur, note: x.note || `Confirmado por ${x.ch}`, by: x.by, st: 'Vigente' });
-        toast('Compromiso registrado', `Suspensión en pausa hasta el ${fD(d)}`);
+        commits.unshift({ id: 'CP-' + (401 + commits.length), inv: v.id, cid: v.cid, date: d, amt: +x.amt, cur: v.cur, note: x.note || t('confirmedVia', { channel: x.ch }), by: x.by, st: 'Vigente' });
+        toast(t('promiseSaved'), t('pausedUntil', { date: fD(d) }));
         refresh();
       },
     });
@@ -112,19 +378,19 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
     if (!c) return;
     const v = IBY[c.inv];
     dialogs.confirm({
-      title: 'Marcar compromiso como cumplido',
+      title: t('keptTitle'),
       body: (
         <p style={{ margin: 0 }}>
-          Se registrará el pago de {m.money(c.amt, c.cur)} del comprobante <b className="mono">{v.num}</b> y se cerrará el compromiso.
+          {t('keptBodyStart', { amount: m.money(c.amt, c.cur) })} <b className="mono">{v.num}</b> {t('keptBodyEnd')}
         </p>
       ),
-      okLabel: 'Confirmar',
+      okLabel: t('confirm'),
       onOk: () => {
         c.st = 'Cumplido';
         v.paid = Math.min(v.total, v.paid + c.amt);
         v.payments.push({ d: TODAY, m: 'Transferencia', amt: c.amt });
         if (saldo(v) <= 0) v.status = 'Pagada';
-        toast('Compromiso cumplido', `${v.num} conciliado`);
+        toast(t('promiseKept'), t('reconciled', { number: v.num }));
         refresh();
       },
     });
@@ -136,32 +402,32 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
     const v = IBY[x.inv];
     const c = CBY[x.cid];
     dialogs.confirm({
-      title: 'Validar voucher',
+      title: t('validateTitle'),
       body: (
         <>
           <div className="voucher">
             <b>
-              {x.bank} · Operación <span className="mono">{x.op}</span>
+              {x.bank} · {t('operation')} <span className="mono">{x.op}</span>
             </b>
             <span>
-              Monto: <b className="num">{m.money(x.amt, x.cur)}</b> · recibido {fD(x.at)} {fT(x.at)}
+              {t('amountLabel')} <b className="num">{m.money(x.amt, x.cur)}</b> · {t('receivedAt', { date: `${fD(x.at)} ${fT(x.at)}` })}
             </span>
             <span>
-              Aplicar a: <b className="mono">{v.num}</b> ({c.name}) · saldo {m.money(saldo(v), v.cur)}
+              {t('applyTo')} <b className="mono">{v.num}</b> ({c.name}) · {t('balanceWord', { amount: m.money(saldo(v), v.cur) })}
             </span>
           </div>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--muted)' }}>
-            Confirme que la operación aparece en el estado de cuenta bancario. Al validar se concilia el comprobante{c.status === 'Suspendido' ? ' y se reactiva el servicio' : ''}.
+            {c.status === 'Suspendido' ? t('validateHintReactivate') : t('validateHint')}
           </p>
         </>
       ),
-      okLabel: 'Validar pago',
+      okLabel: t('validatePayment'),
       onOk: () => {
         x.st = 'Validado';
         v.paid = Math.min(v.total, v.paid + x.amt);
         v.payments.push({ d: TODAY, m: 'Transferencia ' + x.bank, amt: x.amt });
         if (saldo(v) <= 0) v.status = 'Pagada';
-        toast('Voucher validado', `${x.id} · ${v.num} ${v.status === 'Pagada' ? 'pagada' : 'con pago parcial'}`);
+        toast(t('voucherValidated'), `${x.id} · ${v.num} ${v.status === 'Pagada' ? t('paidFull') : t('paidPartial')}`);
         refresh();
       },
     });
@@ -171,16 +437,16 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
     const x = vouchers.find((v) => v.id === id);
     if (!x) return;
     dialogs.form({
-      title: 'Rechazar voucher',
+      title: t('rejectTitle'),
       sub: `${x.id} · ${x.bank} · ${x.op}`,
       fields: [
-        { id: 'r', label: 'Motivo', type: 'select', full: true, options: ['Operación no encontrada en el banco', 'Monto no coincide', 'Imagen ilegible', 'Voucher duplicado'], value: 'Operación no encontrada en el banco' },
-        { id: 'n', label: 'Mensaje al cliente', type: 'textarea', full: true, value: 'Hola, no pudimos validar su voucher. ¿Podría enviarnos nuevamente la constancia?' },
+        { id: 'r', label: t('reason'), type: 'select', full: true, options: [t('reasonNotFound'), t('reasonMismatch'), t('reasonUnreadable'), t('reasonDuplicate')], value: t('reasonNotFound') },
+        { id: 'n', label: t('customerMessage'), type: 'textarea', full: true, value: t('rejectMessage') },
       ],
-      submit: 'Rechazar y notificar',
+      submit: t('rejectSubmit'),
       onSubmit: () => {
         x.st = 'Rechazado';
-        toast('Voucher rechazado', 'Se notificó al cliente por correo y WhatsApp.', 'warn');
+        toast(t('voucherRejected'), t('customerNotified'), 'warn');
         refresh();
       },
     });
@@ -189,16 +455,16 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
   const bulkRemind = () => {
     const due = fInv(brand).filter((v) => (v.status === 'Pendiente' || v.status === 'Vencida') && SEQ.some((s) => diffD(addD(v.due, s.off), TODAY) === 0));
     dialogs.confirm({
-      title: 'Enviar avisos del día',
+      title: t('bulkTitle'),
       body: (
         <p style={{ margin: 0 }}>
-          Se enviarán <b>{due.length}</b> avisos programados para hoy ({fD(TODAY)}) según la secuencia configurada.
+          {t('bulkBodyStart')} <b>{due.length}</b> {t('bulkBodyEnd', { date: fD(TODAY) })}
         </p>
       ),
-      okLabel: 'Enviar ahora',
+      okLabel: t('sendNow'),
       onOk: () => {
         due.forEach((v) => v.remind.push(new Date(NOW)));
-        toast('Avisos enviados', `${due.length} avisos por correo y WhatsApp`);
+        toast(t('noticesSent'), t('noticesSentText', { n: due.length }));
         refresh();
       },
     });
@@ -232,19 +498,19 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
       <table className="t">
         <thead>
           <tr>
-            <th>Comprobante</th>
-            <th>Cliente</th>
-            <th>{tab === 'pronto' ? 'Vence' : 'Venció'}</th>
-            <th className="r">Saldo</th>
-            <th>{tab === 'pronto' ? 'Último aviso' : 'Servicio'}</th>
-            <th className="r">Acciones</th>
+            <th>{t('colInvoice')}</th>
+            <th>{t('colCustomer')}</th>
+            <th>{tab === 'pronto' ? t('colDue') : t('colWasDue')}</th>
+            <th className="r">{t('colBalance')}</th>
+            <th>{tab === 'pronto' ? t('colLastNotice') : t('colService')}</th>
+            <th className="r">{t('colActions')}</th>
           </tr>
         </thead>
         <tbody>
           {pg.slice.map((v) => {
             const n = diffD(v.due, TODAY);
             const lastAuto = seqFor(v).filter((x) => x.s === 'done').pop();
-            const sent = v.remind.length ? `Manual · ${fT(v.remind[v.remind.length - 1])}` : lastAuto ? `${lastAuto.act} · ${fDs(lastAuto.d)}` : '—';
+            const sent = v.remind.length ? `${t('manual')} · ${fT(v.remind[v.remind.length - 1])}` : lastAuto ? `${lastAuto.act} · ${fDs(lastAuto.d)}` : '—';
             const cm = activeCommit(v.id);
             const isSel = selV?.id === v.id;
             return (
@@ -267,25 +533,25 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                     <span className="sub">{sent}</span>
                   ) : cm ? (
                     <Chip kind="info" icon="handshake">
-                      Compromiso {fDs(cm.date)}
+                      {t('promiseOn', { date: fDs(cm.date) })}
                     </Chip>
                   ) : -n >= 1 ? (
                     <Chip kind="danger" icon="pause">
-                      {-n > 10 ? 'Por dar de baja' : 'Suspendido'}
+                      {-n > 10 ? t('toTerminate') : t('suspended')}
                     </Chip>
                   ) : (
-                    <Chip kind="ok">Activo</Chip>
+                    <Chip kind="ok">{t('active')}</Chip>
                   )}
                 </td>
                 <td className="r nw">
-                  <button type="button" className="btn sm icon" onClick={() => remind(v)} aria-label={`Enviar recordatorio de ${v.num}`} title="Enviar recordatorio">
+                  <button type="button" className="btn sm icon" onClick={() => remind(v)} aria-label={t('sendReminderOf', { number: v.num })} title={t('sendReminder')}>
                     <Icon name="send" size="sm" />
                   </button>{' '}
                   {tab === 'vencidas' ? (
                     <>
                       <button type="button" className="btn sm" onClick={() => commitDlg(v)}>
                         <Icon name="handshake" size="sm" />
-                        Compromiso
+                        {t('promise')}
                       </button>{' '}
                     </>
                   ) : null}
@@ -293,8 +559,8 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                     type="button"
                     className="btn sm icon"
                     onClick={() => pickSel(v.id)}
-                    aria-label={`Ver secuencia de avisos de ${v.num}`}
-                    title="Ver secuencia de avisos"
+                    aria-label={t('viewSequenceOf', { number: v.num })}
+                    title={t('viewSequence')}
                     aria-pressed={isSel}
                     style={isSel ? { borderColor: 'var(--brand)', color: 'var(--brand-text)' } : undefined}
                   >
@@ -317,12 +583,12 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
         <thead>
           <tr>
             <th>Voucher</th>
-            <th>Cliente</th>
-            <th>Comprobante</th>
-            <th>Banco · operación</th>
-            <th className="r">Monto</th>
-            <th>Recibido</th>
-            <th className="r">Estado / acciones</th>
+            <th>{t('colCustomer')}</th>
+            <th>{t('colInvoice')}</th>
+            <th>{t('colBankOp')}</th>
+            <th className="r">{t('colAmount')}</th>
+            <th>{t('colReceived')}</th>
+            <th className="r">{t('colStatusActions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -347,15 +613,15 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                   <>
                     <button type="button" className="btn sm success" onClick={() => validate(x.id)}>
                       <Icon name="check" size="sm" />
-                      Validar
+                      {t('validate')}
                     </button>{' '}
                     <button type="button" className="btn sm" onClick={() => reject(x.id)}>
-                      Rechazar
+                      {t('reject')}
                     </button>
                   </>
                 ) : (
                   <Chip kind={x.st === 'Validado' ? 'ok' : 'danger'} icon={x.st === 'Validado' ? 'check' : 'x'}>
-                    {x.st}
+                    {x.st === 'Validado' ? t('voucherValid') : t('voucherNotValid')}
                   </Chip>
                 )}
               </td>
@@ -373,14 +639,14 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
       <table className="t">
         <thead>
           <tr>
-            <th>Compromiso</th>
-            <th>Cliente</th>
-            <th>Comprobante</th>
-            <th>Fecha comprometida</th>
-            <th className="r">Monto</th>
-            <th>Nota</th>
-            <th>Estado</th>
-            <th className="r">Acciones</th>
+            <th>{t('promise')}</th>
+            <th>{t('colCustomer')}</th>
+            <th>{t('colInvoice')}</th>
+            <th>{t('colPromisedDate')}</th>
+            <th className="r">{t('colAmount')}</th>
+            <th>{t('note')}</th>
+            <th>{t('colStatus')}</th>
+            <th className="r">{t('colActions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -395,7 +661,7 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                 </td>
                 <td>{v ? <InvLink v={v} onOpen={act.openInvoice} /> : '—'}</td>
                 <td className="nw num">
-                  {fD(c.date)} {c.st === 'Vigente' ? <span className="sub">({n === 0 ? 'hoy' : n > 0 ? `en ${n} d` : `hace ${-n} d`})</span> : null}
+                  {fD(c.date)} {c.st === 'Vigente' ? <span className="sub">({n === 0 ? t('today') : n > 0 ? t('inDays', { n }) : t('daysAgo', { n: -n })})</span> : null}
                 </td>
                 <td className="r strong">{m.money(c.amt, c.cur)}</td>
                 <td style={{ minWidth: 200 }}>
@@ -404,18 +670,18 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                   </span>
                 </td>
                 <td>
-                  <Chip kind={c.st === 'Cumplido' ? 'ok' : c.st === 'Incumplido' ? 'danger' : 'info'}>{c.st}</Chip>
+                  <Chip kind={c.st === 'Cumplido' ? 'ok' : c.st === 'Incumplido' ? 'danger' : 'info'}>{PROMISE_ST_KEY[c.st] ? t(PROMISE_ST_KEY[c.st]) : c.st}</Chip>
                 </td>
                 <td className="r nw">
                   {c.st === 'Vigente' ? (
                     <button type="button" className="btn sm" onClick={() => commitDone(c.id)}>
                       <Icon name="check" size="sm" />
-                      Marcar cumplido
+                      {t('markKept')}
                     </button>
                   ) : c.st === 'Incumplido' && v ? (
                     <button type="button" className="btn sm" onClick={() => remind(v)}>
                       <Icon name="send" size="sm" />
-                      Recordatorio
+                      {t('reminder')}
                     </button>
                   ) : null}
                 </td>
@@ -434,13 +700,13 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
       <table className="t">
         <thead>
           <tr>
-            <th>Acción programada</th>
-            <th>Fecha</th>
-            <th>Cliente</th>
-            <th>Servicios afectados</th>
-            <th>Comprobante</th>
-            <th className="r">Saldo</th>
-            <th className="r">Acciones</th>
+            <th>{t('colScheduledAction')}</th>
+            <th>{t('colDate')}</th>
+            <th>{t('colCustomer')}</th>
+            <th>{t('colAffected')}</th>
+            <th>{t('colInvoice')}</th>
+            <th className="r">{t('colBalance')}</th>
+            <th className="r">{t('colActions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -452,17 +718,17 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                 <td>
                   {cm ? (
                     <Chip kind="info" icon="handshake">
-                      En pausa
+                      {t('paused')}
                     </Chip>
                   ) : (
                     <Chip kind={x.kind === 'Baja' ? 'danger' : 'high'} icon={x.kind === 'Baja' ? 'trash' : 'pause'}>
-                      {x.kind}
+                      {x.kind === 'Baja' ? t('kindTermination') : t('kindSuspension')}
                     </Chip>
                   )}
                 </td>
                 <td className="num nw">
                   {fD(x.d)}
-                  {diffD(x.d, TODAY) === 1 ? <span className="sub"> (mañana)</span> : null}
+                  {diffD(x.d, TODAY) === 1 ? <span className="sub"> {t('tomorrow')}</span> : null}
                 </td>
                 <td>
                   <CliCell cid={x.v.cid} />
@@ -482,16 +748,16 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                 <td className="r strong">{m.money(saldo(x.v), x.v.cur)}</td>
                 <td className="r nw">
                   {cm ? (
-                    <span className="sub">Compromiso {fD(cm.date)}</span>
+                    <span className="sub">{t('promiseOn', { date: fD(cm.date) })}</span>
                   ) : (
                     <>
                       <button type="button" className="btn sm" onClick={() => commitDlg(x.v)}>
                         <Icon name="handshake" size="sm" />
-                        Registrar compromiso
+                        {t('savePromise')}
                       </button>{' '}
                       <button type="button" className="btn sm" onClick={() => remind(x.v, true)}>
                         <Icon name="send" size="sm" />
-                        Aviso final
+                        {t('finalNotice')}
                       </button>
                     </>
                   )}
@@ -509,11 +775,11 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
       <aside className="card" aria-labelledby="hSeq">
         <div className="card-h">
           <h2 className="sec" id="hSeq" ref={seqRef}>
-            Secuencia de avisos
+            {t('sequenceTitle')}
           </h2>
           <Link to="ajustes" className="btn ghost sm">
             <Icon name="edit" size="sm" />
-            Editar
+            {t('edit')}
           </Link>
         </div>
         <div className="card-b">
@@ -522,27 +788,27 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
               <div style={{ marginBottom: 12 }}>
                 <b className="mono">{effSel.num}</b>
                 <div className="sub" style={{ color: 'var(--muted)', fontSize: 12.5 }}>
-                  {CBY[effSel.cid]?.name} · vence {fD(effSel.due)} · {m.money(saldo(effSel), effSel.cur)}
+                  {CBY[effSel.cid]?.name} · {t('dueInline', { date: fD(effSel.due) })} · {m.money(saldo(effSel), effSel.cur)}
                 </div>
               </div>
               <SeqTimeline inv={effSel} />
             </>
           ) : (
-            <EmptyState title="Seleccione un comprobante" text="Use el ícono del ojo en la tabla para ver su secuencia." icon="eye" />
+            <EmptyState title={t('pickInvoice')} text={t('pickInvoiceText')} icon="eye" />
           )}
         </div>
       </aside>
     ) : (
-      <aside className="card" aria-label="Reglas vigentes">
+      <aside className="card" aria-label={t('currentRules')}>
         <div className="card-h">
-          <h2 className="sec">Reglas vigentes</h2>
+          <h2 className="sec">{t('currentRules')}</h2>
         </div>
         <div className="card-b" style={{ display: 'grid', gap: 10, fontSize: 13 }}>
-          <Note>Avisos a 30, 15, 7 y 3 días, y el día del vencimiento. Suspensión al día siguiente; baja a los 10 días de suspendido. El recargo por mora se emite como nota de débito.</Note>
-          <Note icon="upload">Los vouchers de transferencia los valida Finanzas; al validar se concilia el comprobante y se reactiva el servicio si estaba suspendido.</Note>
+          <Note>{t('rulesSequence')}</Note>
+          <Note icon="upload">{t('rulesVouchers')}</Note>
           <Link to="ajustes" className="btn sm">
             <Icon name="sliders" size="sm" />
-            Configurar secuencia
+            {t('configureSequence')}
           </Link>
         </div>
       </aside>
@@ -551,28 +817,28 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
   return (
     <>
       <PageHead
-        crumbs={[['Finanzas', 'cobranza'], ['Bandeja de cobranza']]}
-        title="Bandeja de cobranza"
-        sub="Seguimiento de vencimientos, vouchers, compromisos y suspensiones."
+        crumbs={[[t('crumbFinance'), 'cobranza'], [t('title')]]}
+        title={t('title')}
+        sub={t('sub')}
         actions={
           <button type="button" className="btn primary" onClick={bulkRemind}>
             <Icon name="send" size="sm" />
-            Enviar avisos del día
+            {t('bulkTitle')}
           </button>
         }
       />
       <StatLine
         items={[
-          { label: 'Por cobrar', to: 'cobranza', param: 'pronto', value: <DualMoney r={sumBy(open, (v) => [saldo(v), v.cur])} int /> },
-          { label: 'Vencido', to: 'cobranza', param: 'vencidas', value: <DualMoney r={sumBy(open.filter((v) => v.status === 'Vencida'), (v) => [saldo(v), v.cur])} int />, tone: 'danger' },
-          { label: 'Vouchers por validar', value: cnt('vouchers'), to: 'cobranza', param: 'vouchers' },
-          { label: 'Compromisos vigentes', value: cnt('compromisos'), to: 'cobranza', param: 'compromisos' },
-          { label: 'Suspensiones mañana', value: suspManana, to: 'cobranza', param: 'suspensiones' },
+          { label: t('statReceivable'), to: 'cobranza', param: 'pronto', value: <DualMoney r={sumBy(open, (v) => [saldo(v), v.cur])} int /> },
+          { label: t('statOverdue'), to: 'cobranza', param: 'vencidas', value: <DualMoney r={sumBy(open.filter((v) => v.status === 'Vencida'), (v) => [saldo(v), v.cur])} int />, tone: 'danger' },
+          { label: t('tab_vouchers'), value: cnt('vouchers'), to: 'cobranza', param: 'vouchers' },
+          { label: t('statOpenPromises'), value: cnt('compromisos'), to: 'cobranza', param: 'compromisos' },
+          { label: t('statSuspTomorrow'), value: suspManana, to: 'cobranza', param: 'suspensiones' },
         ]}
       />
       <div className="split">
-        <section className="card" aria-label="Bandejas de cobranza">
-          <Tabs label="Bandejas de cobranza" value={tab} onChange={setTab} tabs={TABS.map(([id, label]) => ({ id, label, count: cnt(id) }))} />
+        <section className="card" aria-label={t('trays')}>
+          <Tabs label={t('trays')} value={tab} onChange={setTab} tabs={TABS.map((id) => ({ id, label: t(`tab_${id}`), count: cnt(id) }))} />
           <div className="toolbar">
             <SearchBox
               value={q}
@@ -580,10 +846,10 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                 setQ(v);
                 setPage(0);
               }}
-              placeholder="Buscar cliente o comprobante…"
-              label="Buscar en la bandeja"
+              placeholder={t('searchPh')}
+              label={t('searchLabel')}
             />
-            <span className="count">{plural(count, 'registro', 'registros')}</span>
+            <span className="count">{plural(count, t('record'), t('records'))}</span>
           </div>
           {count ? (
             <>
@@ -592,13 +858,13 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
             </>
           ) : (
             <EmptyState
-              title={qn ? 'Sin coincidencias' : 'Bandeja vacía'}
-              text={qn ? 'Ningún registro coincide con la búsqueda.' : 'No hay registros en esta bandeja para la marca seleccionada.'}
+              title={qn ? t('noMatches') : t('emptyTray')}
+              text={qn ? t('noMatchesText') : t('emptyTrayText')}
               icon={qn ? 'search' : 'check'}
               action={
                 qn ? (
                   <button type="button" className="btn sm" onClick={() => setQ('')}>
-                    Limpiar búsqueda
+                    {t('clearSearch')}
                   </button>
                 ) : undefined
               }

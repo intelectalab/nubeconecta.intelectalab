@@ -1,34 +1,17 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { Currency, CursorPage, ListParams } from './customers';
+import { apiLabels, tApi } from './labels';
 
 /** M-BIL (franja MVP): /api/v1/admin/invoices y /api/v1/portal/invoices. */
 export type InvoiceType = 'invoice' | 'receipt' | 'credit_note' | 'debit_note';
 export type InvoiceStatus = 'draft' | 'issued' | 'partially_paid' | 'paid' | 'overdue' | 'void';
 export type FiscalStatus = 'not_applicable' | 'pending' | 'accepted' | 'rejected' | 'voided';
 
-export const INVOICE_TYPE_LABELS: Record<InvoiceType, string> = {
-  invoice: 'Factura',
-  receipt: 'Boleta',
-  credit_note: 'Nota de crédito',
-  debit_note: 'Nota de débito',
-};
+export const INVOICE_TYPE_LABELS = apiLabels<InvoiceType>('invoiceType', ['invoice', 'receipt', 'credit_note', 'debit_note']);
 
-export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
-  draft: 'Borrador',
-  issued: 'Emitido',
-  partially_paid: 'Pagado parcialmente',
-  paid: 'Pagado',
-  overdue: 'Vencido',
-  void: 'Anulado',
-};
+export const INVOICE_STATUS_LABELS = apiLabels<InvoiceStatus>('invoiceStatus', ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'void']);
 
-export const FISCAL_STATUS_LABELS: Record<FiscalStatus, string> = {
-  not_applicable: 'Sin envío',
-  pending: 'Pendiente de envío',
-  accepted: 'Aceptado por SUNAT',
-  rejected: 'Rechazado',
-  voided: 'Dado de baja',
-};
+export const FISCAL_STATUS_LABELS = apiLabels<FiscalStatus>('fiscalStatus', ['not_applicable', 'pending', 'accepted', 'rejected', 'voided']);
 
 export interface InvoiceItem {
   id: string;
@@ -69,7 +52,7 @@ export interface Invoice {
   balance_minor: number;
   tax_rate_percent: string | null;
   /** simulated = true: CDR ficticio del conector de prueba (sin validez ante SUNAT). */
-  einvoice: { provider: string; reference: string | null; code: string | null; message: string; simulated: boolean; cdr: Record<string, unknown> | null } | null;
+  einvoice: { provider: string; reference: string | null; code: string | null; message: string; simulated: boolean; cdr: Record<string, unknown> | null; void_pending?: boolean; void_message?: string | null; late?: boolean } | null;
   items: InvoiceItem[] | null;
   issued_at: string | null;
   voided_at: string | null;
@@ -106,6 +89,24 @@ export interface ManualInvoiceInput {
   /** true: emite en el acto (exige billing.invoice.issue); false/omitido: queda en borrador. */
   issue?: boolean;
   items: ManualInvoiceItemInput[];
+}
+
+/** Motivos SUNAT de nota de crédito (catálogo 09). */
+export const CREDIT_NOTE_REASONS = apiLabels<string>('creditNoteReason', ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13']);
+/** Motivos SUNAT de nota de débito (catálogo 10). */
+export const DEBIT_NOTE_REASONS = apiLabels<string>('debitNoteReason', ['01', '02', '03']);
+/** Motivos de crédito que acreditan el total del comprobante (no admiten líneas parciales). */
+export const CREDIT_NOTE_TOTAL_REASONS = ['01', '06'];
+
+/** Línea libre de una nota (importes en céntimos; moneda e IGV son los del comprobante corregido). */
+export interface NoteItemInput { description: string; quantity?: number; unit_price_minor: number }
+
+/** Alta de nota de crédito/débito enlazada a un comprobante emitido (RN-BIL-017). */
+export interface NoteInput {
+  reason_code: string;
+  reason: string;
+  /** Líneas; se omiten en los motivos "total" (acreditan el comprobante completo). */
+  items?: NoteItemInput[];
 }
 
 export type CardCheckoutStatus = 'created' | 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled';
@@ -192,11 +193,7 @@ export interface BillingAlignment {
   total: Money;
 }
 
-export const BILLING_ALIGNMENT_EXCLUDED_LABELS: Record<BillingAlignmentExcludedReason, string> = {
-  service_not_active: 'Servicio sin suscripción activa',
-  cycle_not_eligible: 'Ciclo no elegible para fecha única',
-  already_aligned: 'Ya está en la fecha única',
-};
+export const BILLING_ALIGNMENT_EXCLUDED_LABELS = apiLabels<BillingAlignmentExcludedReason>('billingAlignmentExcluded', ['service_not_active', 'cycle_not_eligible', 'already_aligned']);
 
 export interface InvoicePaymentLine {
   payment_id: string;
@@ -212,16 +209,10 @@ export interface InvoicePaymentLine {
 
 export type PaymentStatus = 'reported' | 'validated' | 'rejected' | 'refunded' | 'charged_back';
 
-export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  reported: 'En revisión',
-  validated: 'Validado',
-  rejected: 'Rechazado',
-  refunded: 'Reembolsado',
-  charged_back: 'Contracargo',
-};
+export const PAYMENT_STATUS_LABELS = apiLabels<PaymentStatus>('paymentStatus', ['reported', 'validated', 'rejected', 'refunded', 'charged_back']);
 
 /** Etiqueta del pago considerando la anulación (validado y luego anulado). */
-export const paymentStatusLabel = (p: { status: PaymentStatus; voided: boolean }) => (p.voided ? 'Anulado' : PAYMENT_STATUS_LABELS[p.status]);
+export const paymentStatusLabel = (p: { status: PaymentStatus; voided: boolean }) => (p.voided ? tApi('api:paymentStatus.voided') : PAYMENT_STATUS_LABELS[p.status]);
 
 export interface PaymentMethodOption {
   id: string;
@@ -306,13 +297,7 @@ export interface VoucherInput {
 
 export type AgingBucket = 'current' | 'd1_30' | 'd31_60' | 'd61_90' | 'd90_plus';
 
-export const AGING_LABELS: Record<AgingBucket, string> = {
-  current: 'Al día',
-  d1_30: '1-30 días',
-  d31_60: '31-60 días',
-  d61_90: '61-90 días',
-  d90_plus: 'Más de 90',
-};
+export const AGING_LABELS = apiLabels<AgingBucket>('aging', ['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus']);
 
 export interface DebtAgingRow {
   customer_id: string;
@@ -400,10 +385,7 @@ export interface Cashflow {
 
 export type DiscountType = 'percent' | 'fixed';
 
-export const DISCOUNT_TYPE_LABELS: Record<DiscountType, string> = {
-  percent: 'Porcentaje',
-  fixed: 'Monto fijo',
-};
+export const DISCOUNT_TYPE_LABELS = apiLabels<DiscountType>('discountType', ['percent', 'fixed']);
 
 export interface Coupon {
   id: string;
@@ -459,18 +441,9 @@ export interface CouponFilters {
 export type SettlementStatus = 'matched' | 'difference' | 'unmatched';
 export type SettlementTxType = 'charge' | 'refund' | 'chargeback' | 'adjustment';
 
-export const SETTLEMENT_STATUS_LABELS: Record<SettlementStatus, string> = {
-  matched: 'Cuadrada',
-  difference: 'Con diferencia',
-  unmatched: 'Sin pago',
-};
+export const SETTLEMENT_STATUS_LABELS = apiLabels<SettlementStatus>('settlementStatus', ['matched', 'difference', 'unmatched']);
 
-export const SETTLEMENT_TYPE_LABELS: Record<SettlementTxType, string> = {
-  charge: 'Cobro',
-  refund: 'Reembolso',
-  chargeback: 'Contracargo',
-  adjustment: 'Ajuste',
-};
+export const SETTLEMENT_TYPE_LABELS = apiLabels<SettlementTxType>('settlementType', ['charge', 'refund', 'chargeback', 'adjustment']);
 
 /** Una fila del reporte de liquidación importado (payment_settlement_lines). */
 export interface SettlementLine {
@@ -542,9 +515,20 @@ export function createBillingApi(http: HttpClient) {
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/issue`, version === undefined ? {} : { version }, { idempotencyKey }).then(unwrap),
     void: (id: string, reason: string, version?: number, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(`${admin}/${enc(id)}/void`, { reason, version }, { idempotencyKey }).then(unwrap),
+    /** Reenvía a SUNAT con el mismo número (pendiente o rechazado). */
+    retryEInvoice: (id: string, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<{ invoice_id: string; fiscal_status: FiscalStatus }>>(`${admin}/${enc(id)}/einvoice/retry`, {}, { idempotencyKey }).then(unwrap),
+    /** Copia propia del XML o del CDR; 404 si aún no está. */
+    einvoiceFile: (id: string, kind: 'xml' | 'cdr' | 'pdf') => http.getBlob(`${admin}/${enc(id)}/einvoice/${kind}`),
     /** Crea una factura o boleta manual con líneas libres; issue=true la emite en el acto. */
     create: (input: ManualInvoiceInput, idempotencyKey = newIdempotencyKey()) =>
       http.post<Envelope<Invoice>>(admin, input, { idempotencyKey }).then(unwrap),
+    /** Nota de crédito enlazada a un comprobante emitido (RN-BIL-017): el emitido no se edita. */
+    creditNote: (invoiceId: string, input: NoteInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<Invoice>>(`${admin}/${enc(invoiceId)}/credit-notes`, input, { idempotencyKey }).then(unwrap),
+    /** Nota de débito enlazada a un comprobante emitido. */
+    debitNote: (invoiceId: string, input: NoteInput, idempotencyKey = newIdempotencyKey()) =>
+      http.post<Envelope<Invoice>>(`${admin}/${enc(invoiceId)}/debit-notes`, input, { idempotencyKey }).then(unwrap),
     /** Ruta de la representación impresa (HTML); download = adjunto. */
     documentPath: (id: string, download = false) => `${admin}/${enc(id)}/document${download ? '?download=1' : ''}`,
     /** Representación impresa (HTML) como archivo, con la sesión actual. */

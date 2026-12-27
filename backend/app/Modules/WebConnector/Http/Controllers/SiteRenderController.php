@@ -6,11 +6,17 @@ namespace App\Modules\WebConnector\Http\Controllers;
 
 use App\Modules\Brands\Models\Brand;
 use App\Modules\Brands\Services\BrandPalette;
+use App\Modules\Files\Contracts\PublicImageStore;
 use App\Modules\Identity\Models\Organization;
+use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\WebConnector\Models\SiteTemplateInstall;
 use App\Modules\WebConnector\Services\MySiteService;
+use App\Modules\WebConnector\Services\SiteCatalog;
 use App\Modules\WebConnector\Services\SiteCodeBlockService;
+use App\Modules\WebConnector\Services\SiteConnection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Renderiza el sitio comercial del inquilino con Blade (fase 2), el mismo motor que la
@@ -18,24 +24,26 @@ use Illuminate\Http\Response;
  *  - preview({install}): borrador (`content`), tras una URL FIRMADA (la firma es la
  *    credencial; se abre en el iframe del editor sin sesión, por eso se lee sin scope).
  *  - show({install}): el sitio PUBLICADO (`published_content`); 404 si aún no se publicó.
- * Las imágenes de secciones quedan para cuando haya S3; aquí se usa el nombre de marca
- * como logotipo de texto y los colores del tema publicado de la marca.
+ * Colores del tema publicado de la marca; sin logotipo subido se muestra el nombre de la marca.
  */
 final class SiteRenderController
 {
     public function __construct(
         private readonly MySiteService $site,
         private readonly SiteCodeBlockService $codeBlocks,
+        private readonly SiteCatalog $catalog,
+        private readonly SiteConnection $connection,
+        private readonly PublicImageStore $images,
     ) {}
 
     public function preview(string $install): Response
     {
         $model = SiteTemplateInstall::query()->withoutGlobalScope('organization')->findOrFail($install);
 
-        return $this->render($model, (array) ($model->content ?: []), preview: true);
+        return $this->render($model, (array) ($model->content ?: []), preview: true, page: trim((string) request()->query('p', ''), '/'));
     }
 
-    public function show(string $install): Response
+    public function show(string $install, string $page = ''): Response
     {
         $model = SiteTemplateInstall::query()->withoutGlobalScope('organization')->findOrFail($install);
         $published = (array) ($model->published_content ?: []);
@@ -43,7 +51,18 @@ final class SiteRenderController
             abort(404);
         }
 
-        return $this->render($model, $published, preview: false);
+        return $this->render($model, $published, preview: false, page: trim($page, '/'), base: route('sitio.publico', ['install' => $install], false));
+    }
+
+    /** Logotipo o foto de un sitio. Solo entrega imágenes subidas desde «Mi sitio»; el id no se adivina y no cambia. */
+    public function image(string $image): StreamedResponse
+    {
+        $file = $this->images->open($image, MySiteService::IMAGE_OWNER) ?? abort(404);
+
+        return response()->stream(function () use ($file): void {
+            fpassthru($file['stream']);
+            fclose($file['stream']);
+        }, 200, ['Content-Type' => $file['mime'], 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'"]);
     }
 
     /**
@@ -52,13 +71,13 @@ final class SiteRenderController
      * decide: landing comercial o redirección al panel). No sirve nada en el host `panel.*`.
      * Gobernado por la bandera `hub.tenancy.serve_tenant_sites` (apagada hasta tener wildcard).
      */
-    public function renderForHost(string $host): ?Response
+    public function renderForHost(string $host, string $page = ''): ?Response
     {
         $install = $this->publishedInstallForHost(strtolower($host));
 
         return $install === null
             ? null
-            : $this->render($install, (array) ($install->published_content ?: []), preview: false);
+            : $this->render($install, (array) ($install->published_content ?: []), preview: false, page: $page);
     }
 
     /**
@@ -85,6 +104,12 @@ final class SiteRenderController
             }
         }
 
+        // Dominio propio verificado para la web (Mis dominios).
+        $custom = TenantDomainHostResolver::activeCustom($host);
+        if ($orgId === null && $custom?->kind === 'custom_site') {
+            $orgId = $custom->organization_id;
+        }
+
         // Marcas candidatas: la(s) del inquilino del subdominio, o una marca de inquilino
         // cuyo dominio propio coincida exactamente con el host (nunca una marca del operador).
         $brandIds = Brand::query()->withoutGlobalScope('organization')
@@ -107,10 +132,15 @@ final class SiteRenderController
     }
 
     /** @param array<string,mixed> $content */
-    private function render(SiteTemplateInstall $model, array $content, bool $preview): Response
+    private function render(SiteTemplateInstall $model, array $content, bool $preview, string $page = '', string $base = ''): Response
     {
-        $version = $this->site->version($model);
+        $version = $preview ? $this->site->version($model) : $this->site->publishedVersion($model);
         $schema = $this->site->schema($version);
+        $design = $this->site->design($version);
+        if ($design !== []) {
+            return $this->renderPage($model, $this->site->withDefaults($content, $schema), $design, $preview, $page, $base);
+        }
+        abort_if($page !== '', 404); // plantilla de una sola página (v1)
         $brand = Brand::query()->withoutGlobalScope('organization')->find($model->brand_id);
 
         $data = $this->site->withDefaults($content, $schema);
@@ -158,5 +188,65 @@ final class SiteRenderController
         }
 
         return response($html, 200, $headers);
+    }
+
+    /**
+     * Plantillas con varias páginas (docs/00 §32). La compra, el buscador de dominios, el contacto y el Libro de
+     * Reclamaciones los pone el widget (docs/15), con la clave publicable del sitio. En la vista previa no se carga.
+     *
+     * @param  array<string, array<string, mixed>>  $data
+     * @param  array<string, string>  $design
+     */
+    private function renderPage(SiteTemplateInstall $model, array $data, array $design, bool $preview, string $page, string $base): Response
+    {
+        $brand = Brand::query()->withoutGlobalScope('organization')->find($model->brand_id);
+        $categories = $this->catalog->categories($model);
+        $extensions = $this->catalog->extensions($model);
+        if ($preview) {
+            $data = $this->site->withPreviewExamples($data);
+            if ($categories === []) {
+                $categories = [['code' => 'ejemplo', 'name' => 'Planes de ejemplo', 'cycles' => ['monthly' => 'Mensual'], 'plans' => array_map(
+                    static fn (array $p): array => ['code' => '', 'cycle' => 'monthly', 'name' => $p['name'], 'tagline' => $p['tagline'], 'highlights' => ['Así se verá su plan'], 'featured' => $p['featured'], 'price' => $p['price'], 'period' => 'mes', 'renewal' => null, 'tax_included' => true], $this->site->examplePlans())]];
+            }
+        }
+        $legal = $this->catalog->legalPages($model);
+        $showDomains = $extensions !== [] && ($data['dominios']['mostrar'] ?? true) !== false;
+        $link = $preview
+            ? static fn (string $p = '', array $q = []): string => url()->current().'?'.http_build_query(array_diff_key(request()->query(), ['p' => 1, 'ciclo' => 1]) + array_filter(['p' => $p]) + $q)
+            : static fn (string $p = '', array $q = []): string => ($p === '' ? ($base === '' ? '/' : $base) : $base.'/'.$p).($q === [] ? '' : '?'.http_build_query($q));
+
+        $category = str_starts_with($page, 'planes/') ? collect($categories)->firstWhere('code', substr($page, 7)) : null;
+        $document = isset($legal[$page]) ? $this->catalog->legal($model, $page) : null;
+        $view = match (true) {
+            $page === '' => 'inicio', $page === 'planes' => 'planes', $category !== null => 'planes',
+            $page === 'dominios' && $showDomains => 'dominios', $page === 'nosotros' && trim((string) ($data['nosotros']['texto'] ?? '')) !== '' => 'nosotros',
+            $page === 'contacto' => 'contacto', $page === 'libro-de-reclamaciones' => 'libro', $document !== null => 'legal', default => 'no-encontrada',
+        };
+        // Se vende solo con sitio conectado y condiciones publicadas; la compra en sí la autoriza el servidor (RN-WCN-026).
+        $widget = $preview || $model->embed_key === null ? null : ['src' => rtrim((string) config('app.url'), '/').'/embed/v1/hub-embed.js', 'key' => $model->embed_key, 'terms' => isset($legal['terminos-y-condiciones']) ? $link('terminos-y-condiciones') : null];
+        $code = $preview ? ['head' => '', 'body_end' => '', 'has_blocks' => false] : $this->codeBlocks->renderedFor($model);
+        $dark = ($design['estilo'] ?? '') === 'oscuro';
+        $portal = TenantDomainHostResolver::activePortalHostForOrganization((string) $model->organization_id);
+
+        $html = view('sitio.paginas.'.$view, [
+            'brand' => $brand?->name ?? 'Mi sitio', 'c' => BrandPalette::forBrand($brand ?? new Brand, $dark ? 'dark' : 'light'), 'dark' => $dark, 'design' => $design, 'd' => $data, 'preview' => $preview, 'page' => $page, 'link' => $link,
+            't' => static fn (string $s, string $k): string => is_string($data[$s][$k] ?? null) ? trim($data[$s][$k]) : '',
+            'img' => static fn (string $s, string $k): ?string => is_string($data[$s][$k] ?? null) && Str::isUuid($data[$s][$k]) ? '/sitio/imagen/'.$data[$s][$k] : null,
+            'pairs' => static fn (string $s): array => array_values(array_filter((array) ($data[$s]['items'] ?? []), static fn ($i): bool => is_array($i) && trim((string) ($i['titulo'] ?? '')) !== '')),
+            'categories' => $categories, 'category' => $category, 'extensions' => $extensions, 'showDomains' => $showDomains, 'legal' => $legal, 'document' => $document, 'widget' => $widget,
+            'portalUrl' => $portal !== null ? "https://{$portal}/portal/" : rtrim((string) config('hub.billing.card_gateway.portal_url'), '/').'/',
+            'canonical' => $preview ? null : rtrim($this->connection->url($model), '/').($page === '' ? '/' : '/'.$page), 'codeHead' => $code['head'], 'codeBodyEnd' => $code['body_end'],
+        ])->render();
+
+        $api = (string) preg_replace('#^(https?://[^/]+).*#', '$1', (string) config('app.url'));
+        $headers = ['Content-Type' => 'text/html; charset=utf-8', 'X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'Content-Security-Policy' => $code['has_blocks']
+                ? "default-src 'self' https:; script-src 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src https: data:; connect-src https:; frame-src https:; font-src https: data:"
+                : "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'".($widget === null ? '' : "; script-src {$api}; connect-src {$api}")];
+        if ($preview) {
+            $headers += ['X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'no-store'];
+        }
+
+        return response($html, $view === 'no-encontrada' ? 404 : 200, $headers);
     }
 }

@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 433 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 445 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -808,6 +808,34 @@ Criterios de aceptación:
 - Suspender y cancelar piden confirmación y permiso
 - Cada cambio queda en el historial
 
+### 538 · Cambio de plan desde el área del cliente (High)
+
+Como cliente, quiero subir o bajar de plan, para pagar solo lo que uso.
+
+Criterios de aceptación:
+- Subir: paga la diferencia de los días que quedan y se aplica con el pago confirmado
+- Bajar: se aplica al vencer, sin cobro ni devolución
+- El importe cambió desde que lo vio: 409 y vuelve a mostrarlo
+- Sin conector o con error: tarea para soporte y el cliente ve que está en proceso
+
+### 539 · Renovación por adelantado (Medium)
+
+Como cliente, quiero renovar antes del vencimiento, para no preocuparme después.
+
+Criterios de aceptación:
+- El vencimiento avanza solo con el pago confirmado
+- El periodo pagado no se vuelve a facturar
+- Pasado el límite de meses por delante no se ofrece
+
+### 540 · Cancelación pedida por el cliente (High)
+
+Como cliente, quiero pedir la cancelación de un servicio, para no recibir otro cobro.
+
+Criterios de aceptación:
+- Elige al vencer o cuanto antes y escribe el motivo
+- La confirma o rechaza un administrador; soporte recibe 403
+- Confirmada al vencer: no se factura otro periodo y puede conservarlo hasta esa fecha
+
 ## Servicios personalizados · `bloque-B Catalog`
 
 ### 407 · Tipos de servicio personalizados sin programar (Highest)
@@ -1070,6 +1098,28 @@ Criterios de aceptación:
 - No emite factura al cliente y registra el costo del registrador en el servicio
 - Servicio suspendido o cancelado: no renueva y avisa a soporte según domains.internal_notice_days
 - Un reintento no crea una segunda operación
+
+### 534 · Registrar un dominio nuevo en el registrador (High)
+
+Como soporte, quiero que un dominio pagado se registre solo en el registrador de su extensión, para entregarlo sin trabajo manual.
+
+Criterios de aceptación:
+- RegistrarGateway gana la capacidad register; Namecheap y NameSilo la declaran solo si la cuenta tiene escritura habilitada
+- Se registra solo con la factura pagada y tras comprobar que sigue libre
+- Corte después de comprar y reintento: una sola compra
+- Sin capacidad register o con rechazo: tarea para soporte con los datos y aviso, nunca error al cliente
+- En desarrollo y pruebas solo conectores simulados
+
+### 541 · Traslado de un dominio desde otra empresa (Medium)
+
+Como cliente, quiero traer mi dominio, para tener todo en un solo lugar.
+
+Criterios de aceptación:
+- Dominio bloqueado, libre o sin respuesta del registro: no se cobra
+- El código de autorización se guarda cifrado y se borra al terminar
+- Corte después de pedirlo: no se pide dos veces
+- Código inválido: el cliente envía otro sin pagar de nuevo
+- Registrador sin la capacidad: tarea para soporte
 
 ## Inventario de infraestructura · `bloque-C Inventory`
 
@@ -1702,6 +1752,25 @@ Criterios de aceptación:
 - Entra al CRM con producto, página y marca de origen
 - Respeta el consentimiento del formulario
 - Asignación con las reglas de la marca
+
+### 535 · Datos del titular al comprar un dominio (High)
+
+Como comprador, quiero indicar a nombre de quién queda el dominio, para ser su titular.
+
+Criterios de aceptación:
+- Se piden solo los datos que exige la extensión según tld_rules
+- El titular por defecto es el cliente (domains.holder = customer)
+- Los datos se guardan en domain_contacts y no salen en el WHOIS público del sistema
+- Faltan datos obligatorios: 422 antes de pagar
+
+### 537 · Contratar desde el área del cliente (High)
+
+Como cliente, quiero contratar planes y dominios desde mi área, para no volver a escribir mis datos.
+
+Criterios de aceptación:
+- Precio, IGV, moneda y cliente los pone el servidor
+- Compra apagada en ajustes: la pantalla lo explica y el servidor la rechaza
+- Usa el mismo cobro que la web y no crea un cliente duplicado
 
 ## Conexión de sitios WordPress y shortcodes · `bloque-D WebConnector`
 
@@ -2446,6 +2515,50 @@ Criterios de aceptación:
 - Prueba desde un origen no permitido y con un token read en el navegador: ambos 403
 - Lighthouse sin bloqueo de renderizado ni errores nuevos de accesibilidad
 
+### 542 · Comprar desde una web a medida (High)
+
+Como proveedor con web propia, quiero que mis botones de compra cobren en línea, para vender sin rehacer mi web.
+
+Criterios de aceptación:
+- Apagada por defecto; apagada, los enlaces de la web funcionan como siempre
+- Solo se venden productos marcados como vendibles en línea y con precio del servidor
+- Exige aceptar las condiciones y un origen permitido
+- Máximo de compras iniciadas por visitante y hora
+- Al volver del pago la web muestra el resultado
+
+### 543 · Página web de la empresa con plantillas (High)
+
+Como empresa que usa NubeConecta, quiero elegir un diseño y escribir mis textos, para tener mi web sin programar.
+
+Criterios de aceptación:
+- Elige entre las plantillas publicadas y puede cambiar sin perder sus textos
+- Ve cómo queda cada página en computadora y en celular antes de publicar
+- El público no ve cambios hasta que se publica
+- Una página sin contenido no aparece en el menú
+- Puede usar su propio dominio
+- Puede subir su logotipo y sus fotos
+
+### 544 · Vender desde la página web de la empresa (High)
+
+Como empresa que usa NubeConecta, quiero que mi web cobre en línea, para vender planes y dominios a toda hora.
+
+Criterios de aceptación:
+- Solo aparecen planes activos y vendibles en línea, con precio final con IGV
+- El pago llega a la cuenta de Mercado Pago de la empresa
+- Sin cuenta de pago o sin condiciones publicadas no se cobra
+- El mensaje de contacto llega como prospecto
+- La web incluye el Libro de Reclamaciones
+
+### 545 · Pantalla de ventas en línea (High)
+
+Como administrador, quiero ver qué me falta para cobrar y qué pueden comprar mis clientes, para activar la venta con seguridad.
+
+Criterios de aceptación:
+- Muestra cada requisito como listo o pendiente, con enlace para resolverlo
+- Cada tipo de compra tiene su interruptor
+- Activar la compra de dominios pide confirmación
+- Sin permiso los interruptores no se pueden usar
+
 ## Dashboard ejecutivo · `bloque-E Dashboard`
 
 ### 80 · Indicadores comerciales (High)
@@ -2621,6 +2734,17 @@ Criterios de aceptación:
 - Desde la alineación GenerateRenewalInvoices emite una sola factura anual por cliente y una sola secuencia de avisos
 - Un servicio nuevo se prorratea hasta la fecha única, o hasta la del año siguiente si faltan menos de billing.unified_date.min_prorated_days días
 - Volver a otro modo no mueve fechas
+
+### 536 · Comprobante de la compra en línea solo con pago confirmado (Highest)
+
+Como finanzas, quiero que la compra en la web emita su comprobante al confirmarse el pago, para no enviar a SUNAT ventas que nadie pagó.
+
+Criterios de aceptación:
+- Compra sin pagar: borrador sin número y nada enviado a SUNAT
+- Pago aprobado: comprobante emitido y pagado una sola vez
+- Sin serie activa no se inicia el cobro
+- Borrador vencido: se consulta a la pasarela antes de descartarlo y se libera el cupón
+- Cobro que no pudo emitirse: aviso a Finanzas y reintento automático
 
 ## Finanzas y rentabilidad · `bloque-E Finance`
 

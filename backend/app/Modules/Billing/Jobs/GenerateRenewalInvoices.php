@@ -7,6 +7,7 @@ namespace App\Modules\Billing\Jobs;
 use App\Modules\Billing\Services\InvoiceService;
 use App\Modules\Services\Support\Cycle;
 use App\Modules\Settings\Services\SettingsResolver;
+use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -20,6 +21,10 @@ use Illuminate\Support\Facades\DB;
  * de `billing.invoice_generation_days` (o el valor por ciclo de
  * `billing.invoice_generation_days_by_cycle`). Único mientras corre; cada
  * suscripción se bloquea y verifica dentro de su transacción.
+ *
+ * Recorre TODAS las organizaciones (SaaS multi-inquilino): fija cada una con
+ * `runAs` (scope + GUC de RLS) y filtra las suscripciones por `organization_id`,
+ * para que la renovación automática corra por inquilino y no solo para la operadora.
  */
 final class GenerateRenewalInvoices implements ShouldBeUnique, ShouldQueue
 {
@@ -28,7 +33,22 @@ final class GenerateRenewalInvoices implements ShouldBeUnique, ShouldQueue
     public int $uniqueFor = 3600;
 
     /** @return int borradores creados */
-    public function handle(InvoiceService $invoices, SettingsReader $settings, SettingsResolver $resolver): int
+    public function handle(InvoiceService $invoices, SettingsResolver $resolver, CurrentOrganization $organization): int
+    {
+        $created = 0;
+
+        foreach (DB::table('organizations')->whereNull('deleted_at')->pluck('id') as $orgId) {
+            $created += $organization->runAs(
+                (string) $orgId,
+                fn (): int => $this->generateForOrg((string) $orgId, $invoices, $resolver, new SettingsReader($organization)),
+            );
+        }
+
+        return $created;
+    }
+
+    /** @return int borradores creados para una organización */
+    private function generateForOrg(string $orgId, InvoiceService $invoices, SettingsResolver $resolver, SettingsReader $settings): int
     {
         $default = $settings->int('billing.invoice_generation_days', 30);
         $byCycle = (array) ($settings->get('billing.invoice_generation_days_by_cycle', []) ?? []);
@@ -45,6 +65,7 @@ final class GenerateRenewalInvoices implements ShouldBeUnique, ShouldQueue
         // las demás (otros modos o ciclo no elegible) mantienen una factura por suscripción.
         DB::table('subscriptions')->join('services', 'services.id', '=', 'subscriptions.service_id')
             ->join('customers', 'customers.id', '=', 'services.customer_id')
+            ->where('subscriptions.organization_id', $orgId)
             ->where('subscriptions.status', 'active')->where('services.status', 'active')->whereNull('services.deleted_at')
             ->whereIn('subscriptions.cycle', array_keys(Cycle::MONTHS))
             ->where('subscriptions.next_invoice_date', '<=', $today->copy()->addDays($max)->toDateString())

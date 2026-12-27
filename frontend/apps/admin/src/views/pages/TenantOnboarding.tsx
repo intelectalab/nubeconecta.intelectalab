@@ -3,15 +3,46 @@
  * la configuración mínima para facturar y cobrar esté incompleta. Al completarse,
  * desaparece (no molesta). Enlaza a «Datos fiscales y de cobro» y «Mi suscripción».
  */
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useApp } from '../../app/context';
 import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/ui';
 import { useCan, useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
 
+const NS = 'tenant-onboarding';
+i18n.addResourceBundle('es', NS, {
+  fiscalTitle: 'Completa tus datos fiscales',
+  fiscalText: 'Registra tu RUC y la razón social con la que emitirás comprobantes.',
+  bankTitle: 'Agrega una cuenta bancaria',
+  bankText: 'Para que tus clientes sepan dónde pagarte.',
+  seriesTitle: 'Crea una serie de comprobante',
+  seriesText: 'Por ejemplo F001 para facturas o B001 para boletas.',
+  heading: 'Primeros pasos para empezar a facturar',
+  pending_one: '{{count}} pendiente',
+  pending_other: '{{count}} pendientes',
+  doIt: 'Hacerlo',
+  footer: 'Cuando completes estos pasos, este aviso desaparecerá.',
+});
+i18n.addResourceBundle('en', NS, {
+  fiscalTitle: 'Complete your tax details',
+  fiscalText: 'Register your RUC (tax ID) and the legal name you will issue documents with.',
+  bankTitle: 'Add a bank account',
+  bankText: 'So your customers know where to pay you.',
+  seriesTitle: 'Create a document series',
+  seriesText: 'For example F001 for invoices or B001 for receipts.',
+  heading: 'First steps to start invoicing',
+  pending_one: '{{count}} pending',
+  pending_other: '{{count}} pending',
+  doIt: 'Do it',
+  footer: 'Once you complete these steps, this notice will disappear.',
+});
+
 const PLACEHOLDER_TAX_IDS = new Set(['', 'POR-COMPLETAR', 'POR COMPLETAR']);
 
 export default function TenantOnboarding() {
+  const { t } = useTranslation(NS);
   const { navigate } = useApp();
   const can = useCan();
   const canFiscal = can('brands.legal_entity.view');
@@ -32,9 +63,9 @@ export default function TenantOnboarding() {
   const hasSeries = (series.data?.data ?? []).some((s) => s.is_active);
 
   const steps = [
-    { done: hasFiscal, title: 'Completa tus datos fiscales', text: 'Registra tu RUC y la razón social con la que emitirás comprobantes.', route: 'identidad' as const },
-    { done: hasBank, title: 'Agrega una cuenta bancaria', text: 'Para que tus clientes sepan dónde pagarte.', route: 'identidad' as const },
-    { done: hasSeries, title: 'Crea una serie de comprobante', text: 'Por ejemplo F001 para facturas o B001 para boletas.', route: 'identidad' as const },
+    { done: hasFiscal, title: t('fiscalTitle'), text: t('fiscalText'), route: 'identidad' as const },
+    { done: hasBank, title: t('bankTitle'), text: t('bankText'), route: 'identidad' as const },
+    { done: hasSeries, title: t('seriesTitle'), text: t('seriesText'), route: 'identidad' as const },
   ];
   const pending = steps.filter((s) => !s.done).length;
   if (pending === 0) return null; // todo listo: no estorbar
@@ -42,8 +73,8 @@ export default function TenantOnboarding() {
   return (
     <section className="card" style={{ marginBottom: 16, borderLeft: '4px solid var(--primary, #2563eb)' }}>
       <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span><Icon name="rocket" size="sm" /> Primeros pasos para empezar a facturar</span>
-        <span className="muted sm">{pending} {pending === 1 ? 'pendiente' : 'pendientes'}</span>
+        <span><Icon name="rocket" size="sm" /> {t('heading')}</span>
+        <span className="muted sm">{t('pending', { count: pending })}</span>
       </div>
       <div className="card-b" style={{ display: 'grid', gap: 10 }}>
         {steps.map((s, i) => (
@@ -53,10 +84,10 @@ export default function TenantOnboarding() {
               <div style={{ fontWeight: 600, textDecoration: s.done ? 'line-through' : 'none', opacity: s.done ? 0.6 : 1 }}>{s.title}</div>
               {!s.done ? <div className="muted sm">{s.text}</div> : null}
             </div>
-            {!s.done ? <button className="btn sm primary" type="button" onClick={() => navigate(s.route)}>Hacerlo</button> : null}
+            {!s.done ? <button className="btn sm primary" type="button" onClick={() => navigate(s.route)}>{t('doIt')}</button> : null}
           </div>
         ))}
-        <div className="muted sm" style={{ marginTop: 4 }}>Cuando completes estos pasos, este aviso desaparecerá.</div>
+        <div className="muted sm" style={{ marginTop: 4 }}>{t('footer')}</div>
       </div>
     </section>
   );

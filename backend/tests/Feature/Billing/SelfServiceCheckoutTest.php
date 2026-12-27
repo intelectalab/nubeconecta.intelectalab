@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Modules\Billing\Events\InvoicePaid;
+use App\Modules\Billing\Jobs\ReviewOnlineDrafts;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -21,6 +22,8 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
     private array $mp = [];
 
     private int $prefs = 0;
+
+    private bool $mpDown = false;
 
     private string $site;
 
@@ -47,6 +50,12 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
             }
             if (str_ends_with($r->url(), '/checkout/preferences')) {
                 return Http::response(['id' => 'pref-'.(++$this->prefs), 'init_point' => 'https://www.mercadopago.com.pe/x', 'sandbox_init_point' => 'https://sandbox.mercadopago.com.pe/x'], 201);
+            }
+            if (str_contains($r->url(), '/v1/payments/search')) {
+                $ref = $r->data()['external_reference'];
+
+                return $this->mpDown ? Http::response([], 500)
+                    : Http::response(['results' => array_values(array_filter($this->mp, fn (array $p): bool => $p['external_reference'] === $ref))]);
             }
             if (preg_match('#/v1/payments/(\d+)$#', $r->url(), $m) === 1) {
                 return isset($this->mp[$m[1]]) ? Http::response($this->mp[$m[1]]) : Http::response(['message' => 'nf'], 404);
@@ -106,8 +115,12 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $embedKey = 'hubpk_'.Str::random(40);
         DB::table('wp_site_tokens')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'wp_site_id' => $embedSite, 'name' => 'Widget', 'token_hash' => hash('sha256', $embedKey), 'token_last_four' => substr($embedKey, -4), 'scope' => 'embed', 'expires_at' => now()->addYear()]);
 
+        // Apagada por defecto (RN-WCN-026): se activa en «Ventas en línea» y exige aceptar las condiciones.
+        $this->setSetting('web_connector.embed.checkout_enabled', true);
         $this->flushHeaders();
-        $ok = $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(),
+        $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(), ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://www.marca-a.test'])->assertStatus(422);
+        $this->flushHeaders();
+        $ok = $this->postJson('/api/v1/public/wp/checkout', $this->validBuyer(['accept_terms' => true]),
             ['Authorization' => "Bearer {$embedKey}", 'Origin' => 'https://www.marca-a.test']);
         $ok->assertCreated()->assertJsonPath('data.redirect_url', fn ($u) => is_string($u) && $u !== '');
 
@@ -133,9 +146,10 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertSame(['individual', 'dni', '45678000'], [$customer->type, $customer->tax_id_type, $customer->tax_id]);
 
         $invoice = DB::table('invoices')->where('customer_id', $customer->id)->first();
-        $this->assertSame('issued', $invoice->status);
+        // Sin pago no hay comprobante: borrador sin número y nada enviado a SUNAT (RN-BIL-074).
+        $this->assertSame(['draft', null, 'not_applicable', null], [$invoice->status, $invoice->number, $invoice->fiscal_status, $res['invoice_number']]);
+        $this->assertSame(0, DB::table('einvoice_submissions')->count());
         $this->assertSame(2348, (int) $invoice->total_minor);
-        $this->assertSame(2348, (int) $invoice->balance_minor);
         $this->assertTrue((bool) (json_decode((string) $invoice->custom, true)['self_service'] ?? false));
         $this->assertSame('miempresa.pe', json_decode((string) $invoice->custom, true)['domain'] ?? null);
         $this->assertSame(1, DB::table('payment_checkouts')->count());
@@ -348,8 +362,12 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
             'transaction_amount' => 23.48, 'currency_id' => 'PEN', 'fee_details' => [['type' => 'mercadopago_fee', 'amount' => 1.0, 'fee_payer' => 'collector']]];
         $this->webhook('5001')->assertOk()->assertJsonPath('status', 'processed');
 
-        // Factura pagada.
-        $this->assertSame(0, (int) DB::table('invoices')->where('id', $invoice->id)->value('balance_minor'));
+        // El comprobante se emite con el pago, una sola vez, y queda pagado.
+        $paid = DB::table('invoices')->where('id', $invoice->id)->first();
+        $this->assertSame(['paid', 0, 2348], [$paid->status, (int) $paid->balance_minor, (int) $paid->total_minor]);
+        $this->assertNotNull($paid->number);
+        $this->assertNotSame('not_applicable', $paid->fiscal_status);
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'invoice.issued')->where('entity_id', $invoice->id)->count());
 
         // El comprador quedó con acceso al portal (contacto + usuario cliente → invitación disparada).
         $contact = DB::table('contacts')->where('customer_id', $customer)->whereRaw('lower(email) = ?', ['bryan@cliente.test'])->first();
@@ -364,6 +382,16 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $this->assertNotNull($task);
         $this->assertStringContainsString('Activar servicio', (string) $task->title);
 
+        // La compra queda como pedido aprobado y servicio pendiente, enlazados a la MISMA factura (RN-ORD-006/007).
+        $order = DB::table('orders')->where('customer_id', $customer)->sole();
+        $service = DB::table('services')->where('customer_id', $customer)->sole();
+        $this->assertSame(['approved', $invoice->id], [$order->status, $order->invoice_id]);
+        $this->assertSame('pending', $service->status);
+        $this->assertSame($service->id, $task->service_id);
+        $this->assertStringContainsString($service->code, (string) $task->description);
+        $this->assertSame(1, DB::table('invoice_items')->where('invoice_id', $invoice->id)->where('service_id', $service->id)->count());
+        $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
+
         // Correo de confirmación de compra (independiente de la invitación al portal):
         // detalle y total, dirigido al correo del comprador y ligado a la factura.
         $confirm = DB::table('notification_deliveries')
@@ -376,8 +404,87 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         // Idempotencia: el mismo webhook no duplica tareas, usuarios ni correos de confirmación.
         $this->webhook('5001')->assertOk();
         $this->assertSame(1, DB::table('tasks')->where('customer_id', $customer)->count());
+        $this->assertSame([1, 1], [DB::table('orders')->where('customer_id', $customer)->count(), DB::table('services')->where('customer_id', $customer)->count()]);
         $this->assertSame(1, DB::table('users')->where('email', 'bryan@cliente.test')->count());
         $this->assertSame(1, DB::table('notification_deliveries')->where('event', 'checkout.purchase_confirmation')->where('entity_id', $invoice->id)->count());
+    }
+
+    private function mpPayment(int $id, string $status = 'approved'): void
+    {
+        $c = DB::table('payment_checkouts')->orderByDesc('created_at')->first();
+        $this->mp[(string) $id] = ['id' => $id, 'status' => $status, 'status_detail' => 'x', 'external_reference' => 'inv:'.trim((string) $c->invoice_ids, '{}').':chk:'.$c->id,
+            'transaction_amount' => (int) $c->amount_minor / 100, 'currency_id' => 'PEN', 'fee_details' => []];
+    }
+
+    private function review(): void
+    {
+        ReviewOnlineDrafts::dispatchSync();
+    }
+
+    public function test_rejected_payment_issues_nothing(): void
+    {
+        $this->checkout($this->validBuyer())->assertCreated();
+        $this->mpPayment(6001, 'rejected');
+        $this->webhook('6001')->assertOk();
+        $this->assertSame(['draft', null], array_values((array) DB::table('invoices')->first(['status', 'number'])));
+        $this->assertSame([0, 0], [DB::table('payments')->count(), DB::table('orders')->count()]);
+    }
+
+    public function test_abandoned_purchase_is_discarded_and_returns_the_coupon(): void
+    {
+        $coupon = $this->coupon('UNICO', ['max_uses' => 1]);
+        $this->checkout($this->validBuyer(['coupon_code' => 'UNICO']))->assertCreated();
+        $this->travel(71)->hours();
+        $this->review();
+        $this->assertSame(1, DB::table('invoices')->count(), 'antes del plazo se conserva');
+
+        $this->travel(2)->hours();
+        $this->mpDown = true;
+        $this->review();
+        $this->assertSame(1, DB::table('invoices')->count(), 'si Mercado Pago no responde, no se descarta');
+
+        $this->mpDown = false;
+        $this->review();
+        $this->assertSame([0, 0], [DB::table('invoices')->count(), DB::table('invoice_items')->count()]);
+        $this->assertSame(0, (int) DB::table('coupons')->where('id', $coupon)->value('uses_count'));
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'invoice.discarded')->count());
+    }
+
+    public function test_pending_payment_is_kept_and_a_lost_webhook_is_recovered(): void
+    {
+        $this->checkout($this->validBuyer())->assertCreated();
+        $this->mpPayment(6002, 'pending');
+        $this->webhook('6002')->assertOk();
+        $this->travel(80)->hours();
+        $this->review();
+        $this->assertSame('draft', DB::table('invoices')->value('status'), 'un pago en proceso no se descarta');
+
+        $this->mp['6002']['status'] = 'approved'; // el aviso de aprobación nunca llegó
+        $this->review();
+        $this->assertSame('paid', DB::table('invoices')->value('status'));
+        $this->assertSame(1, DB::table('orders')->count());
+    }
+
+    public function test_paid_purchase_that_could_not_be_issued_is_issued_later(): void
+    {
+        $this->checkout($this->validBuyer())->assertCreated();
+        DB::table('document_series')->update(['is_active' => false]);
+        $this->mpPayment(6003);
+        $this->webhook('6003')->assertOk();
+        $this->assertSame(['draft', 1, 0], [DB::table('invoices')->value('status'), DB::table('payments')->where('status', 'validated')->count(), DB::table('payment_allocations')->count()]);
+        $this->travel(80)->hours();
+        $this->review();
+        $this->assertSame('draft', DB::table('invoices')->value('status'), 'lo cobrado nunca se descarta');
+
+        // Tampoco se cobra una compra nueva que no se podría emitir.
+        $this->assertProblem($this->checkout($this->validBuyer(['domain' => 'otra.pe'])), 409, 'series_missing');
+
+        DB::table('document_series')->update(['is_active' => true]);
+        $this->review();
+        $this->review();
+        $paid = DB::table('invoices')->whereNotNull('number')->sole();
+        $this->assertSame(['paid', 0], [$paid->status, (int) $paid->balance_minor]);
+        $this->assertSame([1, 1, 1], [DB::table('payments')->count(), DB::table('payment_allocations')->count(), DB::table('orders')->count()]);
     }
 
     public function test_fulfillment_task_is_delegated_to_the_support_role(): void
@@ -411,7 +518,6 @@ final class SelfServiceCheckoutTest extends SalesFlowTestCase
         $customer = DB::table('customers')->where('email', 'bryan@cliente.test')->value('id');
         // Un reenvío del MISMO carrito reusa la factura impaga: no crea una segunda.
         $this->assertSame(1, DB::table('invoices')->where('customer_id', $customer)->count());
-        $this->assertSame($first['invoice_number'], $second['invoice_number']);
         $this->assertSame((int) $first['amount_minor'], (int) $second['amount_minor']);
     }
 

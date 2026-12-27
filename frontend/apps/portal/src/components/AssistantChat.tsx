@@ -5,6 +5,8 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@hub/ui';
 
 interface Msg {
@@ -13,14 +15,14 @@ interface Msg {
   at: string;
 }
 
-const now = () => new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /** Sugerencias rápidas: lo que el portal ya permite hacer. */
-const SUGGESTIONS: { label: string; icon: string; text: string }[] = [
-  { label: 'Ver mis servicios', icon: 'server', text: '¿Cómo veo mis servicios y entro a cPanel?' },
-  { label: 'Facturas y pagos', icon: 'receipt', text: '¿Qué facturas tengo pendientes de pago?' },
-  { label: 'Subir voucher', icon: 'card', text: 'Quiero pagar por transferencia y subir mi voucher.' },
-  { label: 'Abrir ticket de soporte', icon: 'msg', text: 'Necesito abrir un ticket de soporte.' },
+const suggestions = (t: TFunction): { label: string; icon: string; text: string }[] => [
+  { label: t('assistant.sug.servicesLabel'), icon: 'server', text: t('assistant.sug.servicesText') },
+  { label: t('assistant.sug.invoicesLabel'), icon: 'receipt', text: t('assistant.sug.invoicesText') },
+  { label: t('assistant.sug.voucherLabel'), icon: 'card', text: t('assistant.sug.voucherText') },
+  { label: t('assistant.sug.ticketLabel'), icon: 'msg', text: t('assistant.sug.ticketText') },
 ];
 
 /**
@@ -28,20 +30,23 @@ const SUGGESTIONS: { label: string; icon: string; text: string }[] = [
  * (facturas, montos, fechas): solo indica en qué sección hacer cada cosa y, para lo
  * que no resuelve, deriva a un ticket. Mientras no exista el asistente de IA real
  * (módulo AIA), este ayudante no debe afirmar nada sobre la cuenta del cliente.
+ * El emparejamiento reconoce palabras clave en español y en inglés.
  */
-function replyFor(userMsg: string): string {
+function replyFor(userMsg: string, t: TFunction): string {
   const m = userMsg.toLowerCase();
-  let reply = 'Gracias por tu consulta. Si necesitas asistencia directa, abre un ticket de soporte y nuestro equipo te responderá.';
-  if (m.includes('pagar') || m.includes('pago') || m.includes('factura')) {
-    reply = 'En la sección «Facturas y pagos» puedes ver tus facturas y su estado, pagarlas con tarjeta o subir el voucher de una transferencia.';
-  } else if (m.includes('cpanel') || m.includes('correo')) {
-    reply = 'Para entrar a cPanel, ve a «Mis servicios», abre tu servicio y pulsa «Ingresar a cPanel»: se inicia sesión automáticamente, sin contraseña.';
-  } else if (m.includes('respaldo') || m.includes('backup')) {
-    reply = 'En la sección «Respaldos» puedes ver tus copias disponibles y solicitar la restauración de archivos o bases de datos.';
-  } else if (m.includes('dominio')) {
-    reply = 'En la sección «Dominios» puedes ver tus dominios y sus servidores DNS. Para renovar o transferir un dominio, abre un ticket de soporte.';
+  if (m.includes('pagar') || m.includes('pago') || m.includes('factura') || m.includes('pay') || m.includes('invoice') || m.includes('bill')) {
+    return t('assistant.reply.billing');
   }
-  return reply;
+  if (m.includes('cpanel') || m.includes('correo') || m.includes('mail') || m.includes('email')) {
+    return t('assistant.reply.cpanel');
+  }
+  if (m.includes('respaldo') || m.includes('backup') || m.includes('restore')) {
+    return t('assistant.reply.backups');
+  }
+  if (m.includes('dominio') || m.includes('domain')) {
+    return t('assistant.reply.domains');
+  }
+  return t('assistant.reply.default');
 }
 
 function ChatIcon() {
@@ -80,10 +85,11 @@ export interface AssistantChatProps {
 }
 
 export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onOpenTicket }) => {
-  const brand = brandName?.trim() || 'tu proveedor';
+  const { t } = useTranslation();
+  const brand = brandName?.trim() || t('assistant.defaultBrand');
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(() => [
-    { from: 'bot', text: `¡Hola${userName ? `, ${userName}` : ''}! Soy el asistente de ${brand}. ¿En qué puedo ayudarte hoy?`, at: now() },
+    { from: 'bot', text: t('assistant.greeting', { name: userName ? `, ${userName}` : '', brand }), at: now() },
   ]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
@@ -145,7 +151,7 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
     inputRef.current?.focus();
     timers.current.push(
       window.setTimeout(() => {
-        setMsgs((prev) => [...prev, { from: 'bot', text: replyFor(userMsg), at: now() }]);
+        setMsgs((prev) => [...prev, { from: 'bot', text: replyFor(userMsg, t), at: now() }]);
         setTyping(false);
       }, 600),
     );
@@ -167,10 +173,10 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
         type="button"
         className={`chat-launcher${open ? ' is-open' : ''}`}
         onClick={() => (open ? close() : setOpen(true))}
-        aria-label={open ? 'Cerrar asistente' : `Abrir asistente de ${brand}`}
+        aria-label={open ? t('assistant.closeLabel') : t('assistant.openLabel', { brand })}
         aria-expanded={open}
         aria-controls={panelId}
-        title={`Asistente de ${brand}`}
+        title={t('assistant.title', { brand })}
       >
         {open ? <CloseIcon /> : <ChatIcon />}
       </button>
@@ -180,7 +186,7 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
         className={`chat${open ? ' open' : ''}`}
         role="dialog"
         aria-modal="false"
-        aria-label={`Asistente de ${brand}`}
+        aria-label={t('assistant.title', { brand })}
         hidden={!open}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
@@ -194,17 +200,17 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
             <ChatIcon />
           </span>
           <div className="ttl">
-            <b id={titleId}>Asistente de {brand}</b>
+            <b id={titleId}>{t('assistant.title', { brand })}</b>
             <small>
-              <i className="online" aria-hidden="true" /> {typing ? 'Escribiendo…' : 'En línea · responde al instante'}
+              <i className="online" aria-hidden="true" /> {typing ? t('assistant.typing') : t('assistant.online')}
             </small>
           </div>
-          <button type="button" className="x" onClick={close} aria-label="Cerrar asistente">
+          <button type="button" className="x" onClick={close} aria-label={t('assistant.closeLabel')}>
             <CloseIcon />
           </button>
         </header>
 
-        <div ref={listRef} className="chat-b" role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensajes del asistente">
+        <div ref={listRef} className="chat-b" role="log" aria-live="polite" aria-relevant="additions" aria-label={t('assistant.messagesLabel')}>
           {msgs.map((m, idx) => (
             <div key={idx} className={`cmsg ${m.from === 'bot' ? 'bot' : 'me'}`}>
               {m.from === 'bot' ? (
@@ -213,14 +219,14 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
                 </span>
               ) : null}
               <div className="cmsg-c">
-                <span className="sr-only">{m.from === 'bot' ? 'Asistente dice:' : 'Tú:'}</span>
+                <span className="sr-only">{m.from === 'bot' ? t('assistant.botSays') : t('assistant.youSays')}</span>
                 <div className={`bub ${m.from === 'bot' ? 'bot' : 'me'}`}>{m.text}</div>
                 <time className="at">{m.at}</time>
               </div>
             </div>
           ))}
           {typing ? (
-            <div className="cmsg bot" aria-label="El asistente está escribiendo">
+            <div className="cmsg bot" aria-label={t('assistant.isTyping')}>
               <span className="av" aria-hidden="true">
                 <ChatIcon />
               </span>
@@ -230,14 +236,14 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
                   <i />
                   <i />
                 </span>
-                <span className="sr-only">Escribiendo…</span>
+                <span className="sr-only">{t('assistant.typing')}</span>
               </div>
             </div>
           ) : null}
           {empty && !typing ? (
-            <div className="sugs" role="group" aria-label="Sugerencias">
-              <span className="sugs-t">Puedo ayudarte con:</span>
-              {SUGGESTIONS.map((s) => (
+            <div className="sugs" role="group" aria-label={t('assistant.suggestionsLabel')}>
+              <span className="sugs-t">{t('assistant.canHelp')}</span>
+              {suggestions(t).map((s) => (
                 <button key={s.label} type="button" onClick={() => send(s.text)}>
                   <Icon name={s.icon} className="sm" />
                   {s.label}
@@ -256,7 +262,7 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
                 onOpenTicket();
               }}
             >
-              <Icon name="user" className="sm" /> ¿Prefieres a una persona? Abre un ticket
+              <Icon name="user" className="sm" /> {t('assistant.human')}
             </button>
           </div>
         ) : null}
@@ -269,24 +275,24 @@ export const AssistantChat: FC<AssistantChatProps> = ({ userName, brandName, onO
           }}
         >
           <label className="sr-only" htmlFor={`${panelId}-in`}>
-            Escribe tu consulta
+            {t('assistant.inputLabel')}
           </label>
           <textarea
             id={`${panelId}-in`}
             ref={inputRef}
             rows={1}
-            placeholder="Escribe tu consulta…"
+            placeholder={t('assistant.placeholder')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
             aria-describedby={`${panelId}-hint`}
           />
-          <button type="submit" className="send" disabled={!input.trim() || typing} aria-label="Enviar mensaje">
+          <button type="submit" className="send" disabled={!input.trim() || typing} aria-label={t('assistant.send')}>
             <SendIcon />
           </button>
         </form>
         <p className="chat-hint" id={`${panelId}-hint`}>
-          Enter para enviar · Shift+Enter para nueva línea
+          {t('assistant.hint')}
         </p>
       </section>
     </>

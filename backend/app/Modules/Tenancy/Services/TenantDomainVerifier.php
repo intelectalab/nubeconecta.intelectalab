@@ -24,7 +24,7 @@ use Carbon\CarbonImmutable;
  */
 final class TenantDomainVerifier
 {
-    private const CUSTOM_KINDS = ['custom_portal', 'custom_panel'];
+    private const CUSTOM_KINDS = ['custom_portal', 'custom_panel', 'custom_site'];
 
     public function __construct(
         private readonly DnsResolver $dns,

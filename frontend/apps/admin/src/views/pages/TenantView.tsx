@@ -6,6 +6,8 @@
  * lectura)» el panel del inquilino; la gestión (plan, funciones, renovación,
  * suspensión) reutiliza los mismos modales que la lista.
  */
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useState } from 'react';
 import type { Tenant } from '@hub/api';
 import { useApp } from '../../app/context';
@@ -16,17 +18,117 @@ import { errorText, fDate, isUuid, useCan, useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
 import { FEATURE_LABEL, FeaturesModal, PlanChangeModal, RenewalCell, RenewModal, SAAS_CHIP, SAAS_LABEL, limit } from './PlataformaView';
 
+const NS = 'tenant-view';
+i18n.addResourceBundle('es', NS, {
+  tabSummary: 'Resumen',
+  tabFeatures: 'Funciones',
+  accounts: 'Cuentas de la plataforma',
+  account: 'Cuenta',
+  notFound: 'Cuenta no encontrada',
+  notFoundText: 'Busca la empresa en la lista de cuentas de la plataforma.',
+  loadError: 'No se pudo cargar:',
+  retry: 'Reintentar',
+  enterFailed: 'No se pudo entrar',
+  suspendTitle: 'Suspender empresa',
+  reactivateTitle: 'Reactivar empresa',
+  suspendBody: 'Se suspenderá <b>{{name}}</b> y se cerrarán las sesiones de sus usuarios.',
+  reactivateBody: 'Se reactivará <b>{{name}}</b>.',
+  suspend: 'Suspender',
+  reactivate: 'Reactivar',
+  suspendedToast: 'Empresa suspendida',
+  reactivatedToast: 'Empresa reactivada',
+  failed: 'No se pudo',
+  headerLabel: 'Cabecera de la cuenta',
+  noSubscription: 'Sin suscripción',
+  suspended: 'Suspendido',
+  planLine: 'Plan: {{name}}',
+  noPlan: 'Sin plan',
+  signedUp: 'Alta {{date}}',
+  renewal: 'Renovación',
+  entering: 'Entrando…',
+  enter: 'Entrar a ver (solo lectura)',
+  plan: 'Plan',
+  features: 'Funciones',
+  renew: 'Renovar',
+  sections: 'Secciones de la ficha',
+  companyData: 'Datos de la empresa',
+  identifier: 'Identificador',
+  subdomain: 'Subdominio',
+  country: 'País',
+  status: 'Estado',
+  active: 'Activa',
+  suspendedF: 'Suspendida',
+  signup: 'Alta',
+  subscription: 'Suscripción',
+  planUsage: 'Uso del plan',
+  staffUsers: 'Usuarios de equipo',
+  customers: 'Clientes',
+  services: 'Servicios',
+  noUsage: 'Sin datos de uso.',
+  activeFeatures: 'Funciones activas',
+  noFeatures: 'Sin funciones activas. Concédelas desde «Funciones».',
+});
+i18n.addResourceBundle('en', NS, {
+  tabSummary: 'Summary',
+  tabFeatures: 'Features',
+  accounts: 'Platform accounts',
+  account: 'Account',
+  notFound: 'Account not found',
+  notFoundText: 'Look for the company in the list of platform accounts.',
+  loadError: 'Could not load:',
+  retry: 'Retry',
+  enterFailed: 'Could not enter',
+  suspendTitle: 'Suspend company',
+  reactivateTitle: 'Reactivate company',
+  suspendBody: '<b>{{name}}</b> will be suspended and its users will be signed out.',
+  reactivateBody: '<b>{{name}}</b> will be reactivated.',
+  suspend: 'Suspend',
+  reactivate: 'Reactivate',
+  suspendedToast: 'Company suspended',
+  reactivatedToast: 'Company reactivated',
+  failed: 'Could not complete',
+  headerLabel: 'Account header',
+  noSubscription: 'No subscription',
+  suspended: 'Suspended',
+  planLine: 'Plan: {{name}}',
+  noPlan: 'No plan',
+  signedUp: 'Signed up {{date}}',
+  renewal: 'Renewal',
+  entering: 'Entering…',
+  enter: 'Enter to view (read only)',
+  plan: 'Plan',
+  features: 'Features',
+  renew: 'Renew',
+  sections: 'Record sections',
+  companyData: 'Company details',
+  identifier: 'Identifier',
+  subdomain: 'Subdomain',
+  country: 'Country',
+  status: 'Status',
+  active: 'Active',
+  suspendedF: 'Suspended',
+  signup: 'Signed up',
+  subscription: 'Subscription',
+  planUsage: 'Plan usage',
+  staffUsers: 'Team users',
+  customers: 'Customers',
+  services: 'Services',
+  noUsage: 'No usage data.',
+  activeFeatures: 'Active features',
+  noFeatures: 'No active features. Grant them from “Features”.',
+});
+
 const tenancy = hub.tenancy;
 
 type Tab = 'resumen' | 'funciones';
-const TABS: TabDef<Tab>[] = [{ id: 'resumen', label: 'Resumen' }, { id: 'funciones', label: 'Funciones' }];
 
 export default function TenantView({ param }: ViewProps) {
+  const { t: tr } = useTranslation(NS);
   if (!isUuid(param)) {
     return (
       <>
-        <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], ['Cuenta']]} />
-        <section className="card"><EmptyState title="Cuenta no encontrada" text="Busca la empresa en la lista de cuentas de la plataforma." icon="building" /></section>
+        <Crumbs items={[[tr('accounts'), 'plataforma'], [tr('account')]]} />
+        <section className="card"><EmptyState title={tr('notFound')} text={tr('notFoundText')} icon="building" /></section>
       </>
     );
   }
@@ -34,6 +136,8 @@ export default function TenantView({ param }: ViewProps) {
 }
 
 function TenantFicha({ id }: { id: string }) {
+  const { t: tr } = useTranslation(NS);
+  const tabs: TabDef<Tab>[] = [{ id: 'resumen', label: tr('tabSummary') }, { id: 'funciones', label: tr('tabFeatures') }];
   const { toast, dialogs } = useApp();
   const can = useCan();
   const canUpdate = can('tenancy.tenant.update');
@@ -54,8 +158,8 @@ function TenantFicha({ id }: { id: string }) {
   if (res.error || !t) {
     return (
       <>
-        <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], ['Cuenta']]} />
-        <section className="card"><div className="card-b"><Note kind="warn" icon="tri" role="alert">No se pudo cargar: {errorText(res.error)}{' '}<button type="button" className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></section>
+        <Crumbs items={[[tr('accounts'), 'plataforma'], [tr('account')]]} />
+        <section className="card"><div className="card-b"><Note kind="warn" icon="tri" role="alert">{tr('loadError')} {errorText(res.error)}{' '}<button type="button" className="btn sm" onClick={res.reload}>{tr('retry')}</button></Note></div></section>
       </>
     );
   }
@@ -68,7 +172,7 @@ function TenantFicha({ id }: { id: string }) {
       window.location.hash = '#inicio';
       window.location.reload();
     } catch (e) {
-      toast('No se pudo entrar', errorText(e), 'err');
+      toast(tr('enterFailed'), errorText(e), 'err');
       setEntering(false);
     }
   };
@@ -76,16 +180,16 @@ function TenantFicha({ id }: { id: string }) {
   const toggleStatus = () => {
     const suspend = t.status === 'active';
     dialogs.confirm({
-      title: suspend ? 'Suspender empresa' : 'Reactivar empresa',
-      body: <p>{suspend ? <>Se suspenderá <strong>{t.name}</strong> y se cerrarán las sesiones de sus usuarios.</> : <>Se reactivará <strong>{t.name}</strong>.</>}</p>,
-      okLabel: suspend ? 'Suspender' : 'Reactivar',
+      title: suspend ? tr('suspendTitle') : tr('reactivateTitle'),
+      body: <p><Trans t={tr} i18nKey={suspend ? 'suspendBody' : 'reactivateBody'} values={{ name: t.name }} components={{ b: <strong /> }} /></p>,
+      okLabel: suspend ? tr('suspend') : tr('reactivate'),
       onOk: async () => {
         try {
           await (suspend ? tenancy.suspendTenant(t.id) : tenancy.reactivateTenant(t.id));
-          toast(suspend ? 'Empresa suspendida' : 'Empresa reactivada');
+          toast(suspend ? tr('suspendedToast') : tr('reactivatedToast'));
           res.reload();
         } catch (e) {
-          toast('No se pudo', errorText(e), 'err');
+          toast(tr('failed'), errorText(e), 'err');
         }
       },
     });
@@ -94,44 +198,44 @@ function TenantFicha({ id }: { id: string }) {
   return (
     <>
       <Crumbs items={[['Cuentas de la plataforma', 'plataforma'], [t.name]]} />
-      <section className="card c360" aria-label="Cabecera de la cuenta" style={{ marginBottom: 14 }}>
+      <section className="card c360" aria-label={tr('headerLabel')} style={{ marginBottom: 14 }}>
         <div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
-            <Chip kind={t.saas_status ? SAAS_CHIP[t.saas_status] : ''}>{t.saas_status ? SAAS_LABEL[t.saas_status] : 'Sin suscripción'}</Chip>
-            {t.status !== 'active' ? <Chip kind="danger">Suspendido</Chip> : null}
+            <Chip kind={t.saas_status ? SAAS_CHIP[t.saas_status] : ''}>{t.saas_status ? SAAS_LABEL[t.saas_status] : tr('noSubscription')}</Chip>
+            {t.status !== 'active' ? <Chip kind="danger">{tr('suspended')}</Chip> : null}
             <span className="mono" style={{ color: 'var(--muted)', fontSize: 12 }}>{t.slug}</span>
           </div>
           <h1 tabIndex={-1} id="ph1">{t.name}</h1>
           <div className="meta">
-            <span><Icon name="tag" size="sm" /> Plan: {t.plan?.name ?? 'Sin plan'}</span>
+            <span><Icon name="tag" size="sm" /> {tr('planLine', { name: t.plan?.name ?? tr('noPlan') })}</span>
             <span><Icon name="globe" size="sm" /> {t.country || '—'}</span>
             {t.subdomain ? <span><Icon name="link" size="sm" /> {t.subdomain}</span> : null}
-            <span><Icon name="cal" size="sm" /> Alta {fDate(t.created_at)}</span>
+            <span><Icon name="cal" size="sm" /> {tr('signedUp', { date: fDate(t.created_at) })}</span>
           </div>
         </div>
         <div style={{ display: 'grid', gap: 12, justifyItems: 'end' }}>
           <div className="money">
-            <div><small>Renovación</small><b><RenewalCell t={t} /></b></div>
+            <div><small>{tr('renewal')}</small><b><RenewalCell t={t} /></b></div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {canEnter ? (
               <button type="button" className="btn primary" disabled={entering} onClick={() => void enter()}>
-                <Icon name="external" size="sm" /> {entering ? 'Entrando…' : 'Entrar a ver (solo lectura)'}
+                <Icon name="external" size="sm" /> {entering ? tr('entering') : tr('enter')}
               </button>
             ) : null}
             {canUpdate ? (
               <>
-                <button type="button" className="btn" onClick={() => setPlanFor(true)} disabled={activePlans.length === 0}>Plan</button>
-                <button type="button" className="btn" onClick={() => setFeaturesFor(true)}>Funciones</button>
-                <button type="button" className="btn" onClick={() => setRenewFor(true)}>Renovar</button>
-                <button type="button" className={`btn${t.status === 'active' ? ' danger' : ''}`} onClick={toggleStatus}>{t.status === 'active' ? 'Suspender' : 'Reactivar'}</button>
+                <button type="button" className="btn" onClick={() => setPlanFor(true)} disabled={activePlans.length === 0}>{tr('plan')}</button>
+                <button type="button" className="btn" onClick={() => setFeaturesFor(true)}>{tr('features')}</button>
+                <button type="button" className="btn" onClick={() => setRenewFor(true)}>{tr('renew')}</button>
+                <button type="button" className={`btn${t.status === 'active' ? ' danger' : ''}`} onClick={toggleStatus}>{t.status === 'active' ? tr('suspend') : tr('reactivate')}</button>
               </>
             ) : null}
           </div>
         </div>
       </section>
 
-      <Tabs tabs={TABS} value={tab} onChange={setTab} label="Secciones de la ficha" style={{ marginBottom: 14 }} />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} label={tr('sections')} style={{ marginBottom: 14 }} />
       <div role="tabpanel">{tab === 'resumen' ? <Resumen t={t} /> : <Funciones t={t} />}</div>
 
       {planFor ? <PlanChangeModal tenant={t} plans={activePlans} onClose={() => setPlanFor(false)} onSaved={() => { setPlanFor(false); res.reload(); }} /> : null}
@@ -143,6 +247,7 @@ function TenantFicha({ id }: { id: string }) {
 
 /* ---------- Resumen ---------- */
 function Resumen({ t }: { t: Tenant }) {
+  const { t: tr } = useTranslation(NS);
   const metric = (label: string, used: number, lim: number | null) => {
     const over = lim !== null && used >= lim;
     return (
@@ -157,36 +262,36 @@ function Resumen({ t }: { t: Tenant }) {
   return (
     <div className="grid g-3">
       <section className="card">
-        <div className="card-h"><h2 className="sec">Datos de la empresa</h2></div>
+        <div className="card-h"><h2 className="sec">{tr('companyData')}</h2></div>
         <div className="card-b">
           <Kv items={[
-            ['Identificador', <span className="mono">{t.slug}</span>],
-            ['Subdominio', t.subdomain || '—'],
-            ['País', t.country || '—'],
-            ['Estado', t.status === 'active' ? 'Activa' : 'Suspendida'],
-            ['Alta', fDate(t.created_at)],
+            [tr('identifier'), <span className="mono">{t.slug}</span>],
+            [tr('subdomain'), t.subdomain || '—'],
+            [tr('country'), t.country || '—'],
+            [tr('status'), t.status === 'active' ? tr('active') : tr('suspendedF')],
+            [tr('signup'), fDate(t.created_at)],
           ]} />
         </div>
       </section>
       <section className="card">
-        <div className="card-h"><h2 className="sec">Suscripción</h2></div>
+        <div className="card-h"><h2 className="sec">{tr('subscription')}</h2></div>
         <div className="card-b">
           <Kv items={[
-            ['Plan', t.plan?.name ?? 'Sin plan'],
-            ['Estado', t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—'],
-            ['Renovación', <RenewalCell t={t} />],
+            [tr('plan'), t.plan?.name ?? tr('noPlan')],
+            [tr('status'), t.saas_status ? <Chip kind={SAAS_CHIP[t.saas_status]}>{SAAS_LABEL[t.saas_status]}</Chip> : '—'],
+            [tr('renewal'), <RenewalCell t={t} />],
           ]} />
         </div>
       </section>
       <section className="card">
-        <div className="card-h"><h2 className="sec">Uso del plan</h2></div>
+        <div className="card-h"><h2 className="sec">{tr('planUsage')}</h2></div>
         {t.usage ? (
-          <div className="statline" aria-label="Uso del plan">
-            {metric('Usuarios de equipo', t.usage.staff_users, t.limits.staff_users)}
-            {metric('Clientes', t.usage.customers, t.limits.customers)}
-            {metric('Servicios', t.usage.services, t.limits.services)}
+          <div className="statline" aria-label={tr('planUsage')}>
+            {metric(tr('staffUsers'), t.usage.staff_users, t.limits.staff_users)}
+            {metric(tr('customers'), t.usage.customers, t.limits.customers)}
+            {metric(tr('services'), t.usage.services, t.limits.services)}
           </div>
-        ) : <div className="card-b"><span className="muted sm">Sin datos de uso.</span></div>}
+        ) : <div className="card-b"><span className="muted sm">{tr('noUsage')}</span></div>}
       </section>
     </div>
   );
@@ -194,16 +299,17 @@ function Resumen({ t }: { t: Tenant }) {
 
 /* ---------- Funciones ---------- */
 function Funciones({ t }: { t: Tenant }) {
+  const { t: tr } = useTranslation(NS);
   const feats = t.features ?? [];
   return (
     <section className="card">
-      <div className="card-h"><h2 className="sec">Funciones activas</h2></div>
+      <div className="card-h"><h2 className="sec">{tr('activeFeatures')}</h2></div>
       <div className="card-b">
         {feats.length ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {feats.map((c) => <Chip key={c} kind="info">{FEATURE_LABEL[c] ?? c}</Chip>)}
           </div>
-        ) : <span className="muted sm">Sin funciones activas. Concédelas desde «Funciones».</span>}
+        ) : <span className="muted sm">{tr('noFeatures')}</span>}
       </div>
     </section>
   );

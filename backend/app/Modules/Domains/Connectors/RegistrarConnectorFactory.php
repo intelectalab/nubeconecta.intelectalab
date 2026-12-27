@@ -44,6 +44,7 @@ final class RegistrarConnectorFactory
         return match (strtolower(trim($provider))) {
             'namecheap' => NamecheapConnector::make($credentials),
             'namesilo' => NameSiloConnector::make($credentials),
+            SimulatedRegistrarConnector::PROVIDER => self::simulationAllowed() ? new SimulatedRegistrarConnector : new UnconfiguredRegistrarConnector($provider),
             default => new UnconfiguredRegistrarConnector($provider !== '' ? $provider : 'manual'),
         };
     }
@@ -51,6 +52,14 @@ final class RegistrarConnectorFactory
     /** True si el proveedor tiene conector por API (aunque falten credenciales). */
     public function supports(string $provider): bool
     {
-        return in_array(strtolower(trim($provider)), self::SUPPORTED, true);
+        $provider = strtolower(trim($provider));
+
+        return in_array($provider, self::SUPPORTED, true) || ($provider === SimulatedRegistrarConnector::PROVIDER && self::simulationAllowed());
+    }
+
+    /** El registrador simulado nunca existe en producción: daría por registrado un dominio que no se compró. */
+    public static function simulationAllowed(): bool
+    {
+        return ! app()->environment('production');
     }
 }

@@ -8,6 +8,7 @@ use App\Modules\Billing\Support\AmountInWords;
 use App\Modules\Sales\Http\Resources\ProjectQuoteResource;
 use App\Modules\Sales\Http\Resources\QuoteResource;
 use App\Modules\Sales\Models\Quote;
+use App\Modules\Sales\Services\QuoteMailer;
 use App\Modules\Sales\Services\QuoteService;
 use App\Shared\Organization\TenantFeatures;
 use App\Shared\Pagination\CursorPagination;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 final class QuoteController
@@ -80,7 +82,20 @@ final class QuoteController
         return new QuoteResource($quote);
     }
 
-    public function send(Request $request, string $id): QuoteResource { $data = $request->validate(['version' => ['required', 'integer']]); return new QuoteResource($this->quotes->send(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version'])); }
+    /** Pasa a `sent` y envía el PDF por correo; `meta.email` dice si salió o si no hay a quién escribir. */
+    public function send(Request $request, string $id, QuoteMailer $mailer): QuoteResource
+    {
+        $data = $request->validate(['version' => ['required', 'integer']]);
+        [$quote, $email] = DB::transaction(function () use ($id, $data, $mailer): array {
+            $quote = $this->quotes->send(Quote::query()->ofKind('standard')->findOrFail($id), (int) $data['version']);
+            $view = $this->documentData($quote);
+
+            return [$quote, $mailer->deliver($quote, 'sales::quote', $view, $this->baseName($view['doc']).'.pdf', 'Cotización')];
+        });
+
+        return (new QuoteResource($quote))->additional(['meta' => ['email' => $email]]);
+    }
+
     /** `acceptQuote`: en una cotización `kind = project` acepta con escenario y crea el proyecto de Work (RN-SAL-014). */
     public function accept(Request $request, string $id): QuoteResource|ProjectQuoteResource
     {

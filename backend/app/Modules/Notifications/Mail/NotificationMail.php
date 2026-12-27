@@ -10,6 +10,7 @@ use App\Shared\Audit\AuditLogger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -27,6 +28,8 @@ final class NotificationMail extends Mailable implements ShouldQueue
         public readonly string $organizationId,
         public readonly ?string $fromAddress = null,
         public readonly ?string $fromName = null,
+        /** @var list<array{name: string, mime: string, content: string}> contenido en base64 (viaja en la cola) */
+        public readonly array $files = [],
     ) {
         $this->onQueue('notifications');
         $this->afterCommit();
@@ -37,6 +40,12 @@ final class NotificationMail extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return $this->isHtml ? new Content(htmlString: $this->body) : new Content(text: 'mail.notifications-plain', with: ['body' => $this->body]);
+    }
+
+    /** @return list<Attachment> */
+    public function attachments(): array
+    {
+        return array_map(static fn (array $file): Attachment => Attachment::fromData(static fn (): string => (string) base64_decode($file['content'], true), $file['name'])->withMime($file['mime']), $this->files);
     }
 
     public function failed(Throwable $exception): void

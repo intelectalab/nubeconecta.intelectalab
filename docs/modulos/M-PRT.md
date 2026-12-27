@@ -79,6 +79,7 @@ Cada consulta se filtra por la organización del cliente; un identificador ajeno
 | Ver dominios | `portal.domain.view` | customer_admin, customer_user |
 | Operaciones de dominio | `portal.domain_operation.create` | customer_admin |
 | Acceso a cPanel | `portal.cpanel_session.create` + interruptor `cpanel_login` (soporte usa `inventory.hosting_account.login` desde el panel; ver `docs/05-permisos-y-roles.md`) | customer_admin, customer_user |
+| Cambiar de plan, cancelar y anular la solicitud | `portal.service_request.create` | customer_admin |
 | Solicitar reinicio | `portal.server_action.create` + interruptor `server_reboot` | customer_admin |
 | Ver facturas y descargar | `portal.invoice.view` | customer_admin; customer_user según permiso |
 | Pagar (tarjeta o PayPal) o enviar voucher | `portal.payment.create`; ver el resultado del pago con tarjeta: `portal.payment.view` | customer_admin; customer_user según permiso |
@@ -124,7 +125,7 @@ Cada consulta se filtra por la organización del cliente; un identificador ajeno
 - **Rol principal:** customer_user
 - **Campos:** etiqueta pública, plan, características básicas, consumo (espacio usado y disponible, tráfico, buzones, usuarios), estado, vencimiento, facturas relacionadas, licencias (correo), certificado (vigente hasta), proveedor solo si el ajuste lo permite.
 - **Filtros:** no aplica.
-- **Acciones:** Entrar a cPanel → `portal.cpanel_session.create`; Solicitar reinicio de servidor → `portal.server_action.create`; Abrir ticket sobre este servicio → `portal.ticket.create`; Solicitar cancelación → `portal.ticket.create`.
+- **Acciones:** Entrar a cPanel → `portal.cpanel_session.create`; Solicitar reinicio de servidor → `portal.server_action.create`; Abrir ticket sobre este servicio → `portal.ticket.create`; Cambiar de plan y Cancelar servicio → `portal.service_request.create`; Renovar ahora → `portal.order.create`.
 - **Vacío / error:** botones de interruptor ocultos si están apagados; error de sesión de cPanel con mensaje y opción de abrir ticket.
 
 ### P-PRT-05 · Mis dominios
@@ -287,6 +288,14 @@ Cada consulta se filtra por la organización del cliente; un identificador ajeno
 - **Acciones:** Aceptar → `portal.legal_acceptance.create`; Descargar PDF → `portal.legal_document.view`.
 - **Vacío / error:** sin pendientes no aparece; versión reemplazada mientras se leía → 422 y se muestra la nueva; se muestra al iniciar sesión hasta aceptar (las demás pantallas siguen disponibles en consulta).
 
+### P-PRT-25 · Contratar
+- **Propósito:** contratar un plan, comprar un dominio o traer uno de otra empresa.
+- **Rol principal:** customer_admin
+- **Campos:** plan, dominio, cupón y complementos; titular del dominio con los datos del cliente; código de autorización.
+- **Filtros:** planes, dominio nuevo, traer mi dominio.
+- **Acciones:** Pagar → `portal.order.create`; traer un dominio exige además `portal.domain_operation.create`.
+- **Vacío / error:** con la compra apagada, explica que escriba a soporte; dominio ocupado o bloqueado con el motivo y qué hacer.
+
 ## 9. Eventos y jobs
 
 - No emite eventos propios: las acciones del portal llaman a la API y los módulos emiten (`PaymentReported`, `PaymentCheckoutCreated`, `TicketCreated`, `DomainOperationRequested`, etc.).
@@ -304,7 +313,7 @@ Cada consulta se filtra por la organización del cliente; un identificador ajeno
 
 - `portal.show_provider_name` (false; nivel cliente; columna por servicio)
 - `billing.payment_fee.show_before_payment`, `billing.card_gateway.currencies`, `billing.card_gateway.accepted_brands`, `billing.card_gateway.checkout_expiry_minutes`
-- `portal.actions.cpanel_login.enabled` (true), `portal.actions.usage_view.enabled` (true), `portal.actions.dns_change.enabled` (false), `portal.actions.server_reboot.enabled` (false)
+- `portal.actions.cpanel_login.enabled` (true), `portal.actions.usage_view.enabled` (true), `portal.actions.dns_change.enabled` (false), `portal.actions.server_reboot.enabled` (false), `portal.actions.purchase.enabled` (true), `portal.actions.renewal.enabled` (true), `portal.actions.plan_change.enabled` (true), `portal.actions.cancellation.enabled` (true), `portal.actions.domain_transfer.enabled` (false)
 - `security.mfa.required_for_customers`, `security.session_duration_hours`
 - `helpdesk.auto_close.waiting_customer_days` (texto del aviso de cierre)
 - `portal.central_identity` (por marca), `system.central_domains`, `monitoring.backup_report.visible` (nivel cliente), `monitoring.restore.customer_target_kinds`, `assistant.enabled` (por marca)
@@ -316,6 +325,11 @@ Cada consulta se filtra por la organización del cliente; un identificador ajeno
 - Facturas y registro de pagos
 - Tickets desde el portal
 - Solicitudes de alta, ampliación y cancelación
+- Contratar desde el área del cliente
+- Cambio de plan desde el área del cliente
+- Renovación por adelantado
+- Cancelación pedida por el cliente
+- Traslado de un dominio desde otra empresa
 - Datos de facturación y contactos
 - Acceso directo a cPanel
 - Interruptores de acciones del cliente

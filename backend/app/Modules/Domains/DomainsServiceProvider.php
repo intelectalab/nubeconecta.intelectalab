@@ -6,7 +6,9 @@ namespace App\Modules\Domains;
 
 use App\Modules\Domains\Connectors\RegistrarConnectorFactory;
 use App\Modules\Domains\Console\SyncDomainsCommand;
+use App\Modules\Domains\Contracts\DomainLookup;
 use App\Modules\Domains\Services\DomainService;
+use App\Modules\Domains\Services\Whois\RegistryLookup;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +18,8 @@ final class DomainsServiceProvider extends ServiceProvider
     {
         $this->app->scoped(DomainService::class);
         $this->app->singleton(RegistrarConnectorFactory::class);
+        // Motor WHOIS propio (RDAP y WHOIS de cada registro).
+        $this->app->bind(DomainLookup::class, RegistryLookup::class);
     }
 
     public function boot(): void

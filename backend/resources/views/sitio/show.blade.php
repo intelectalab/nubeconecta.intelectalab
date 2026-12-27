@@ -20,7 +20,7 @@
             --primary:{{ $palette['primary'] }}; --pfg:{{ $palette['pfg'] }};
             --accent:{{ $palette['accent'] }}; --bg:{{ $palette['bg'] }}; --fg:{{ $palette['fg'] }};
             --soft:{{ $palette['soft'] }}; --line:{{ $palette['line'] }}; --mut:{{ $palette['mut'] }};
-            --font:{{ $palette['font'] }};
+            --font:{!! $palette['font'] !!};
         }
         *{box-sizing:border-box;margin:0;padding:0}
         body{font-family:var(--font);color:var(--fg);background:var(--bg);line-height:1.55}

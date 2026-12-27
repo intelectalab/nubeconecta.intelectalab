@@ -227,6 +227,30 @@ final class AuthLoginTest extends IdentityTestCase
         Mail::assertQueued(MfaCodeMail::class, 1);
     }
 
+    public function test_email_mfa_obeys_the_panel_settings(): void
+    {
+        Mail::fake();
+        $user = $this->makeUser(['admin'], self::PASSWORD, mfa: true);
+        $login = fn () => $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => self::PASSWORD])->assertOk();
+
+        // Vigencia e intentos por código salen de los ajustes, no de la configuración fija.
+        $this->setSetting('security.mfa.email_code_ttl_minutes', 3);
+        $this->setSetting('security.mfa.email_code_max_attempts', 1);
+        $login();
+        $this->postJson('/api/v1/auth/mfa/email')->assertJsonPath('data.sent', true);
+        $mail = Mail::queued(MfaCodeMail::class)->first();
+        $this->assertSame(3, $mail->minutes);
+        $wrong = $mail->code === '000000' ? '000001' : '000000';
+        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'email', 'code' => $wrong])->assertStatus(422);
+        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'email', 'code' => $mail->code])->assertStatus(422); // agotó los intentos
+
+        // Apagado: ni se ofrece ni se envía.
+        $this->setSetting('security.mfa.email_enabled', false);
+        \Illuminate\Support\Facades\Cache::flush();
+        $login()->assertJsonPath('data.methods', ['totp', 'recovery']);
+        $this->postJson('/api/v1/auth/mfa/email')->assertJsonPath('data.sent', false);
+    }
+
     public function test_logout_and_remote_revocation_end_the_session(): void
     {
         $user = $this->makeUser(['support'], self::PASSWORD);

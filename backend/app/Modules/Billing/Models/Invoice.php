@@ -25,6 +25,12 @@ class Invoice extends Model
 
     public const TYPES = ['invoice', 'receipt', 'credit_note', 'debit_note'];
 
+    /** Compra en línea aún sin pagar: borrador que se emite solo al confirmarse el pago (RN-BIL-074). */
+    public function awaitsOnlinePayment(): bool
+    {
+        return $this->status === 'draft' && ! empty($this->custom['issue_on_payment']);
+    }
+
     public const STATUSES = ['draft', 'issued', 'partially_paid', 'paid', 'overdue', 'void'];
 
     public const FISCAL_STATUSES = ['not_applicable', 'pending', 'accepted', 'rejected', 'voided'];

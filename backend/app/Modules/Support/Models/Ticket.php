@@ -32,6 +32,8 @@ class Ticket extends Model
 
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assignee_id'); }
 
+    public function contact(): BelongsTo { return $this->belongsTo(\App\Modules\Customers\Models\Contact::class); }
+
     public function customer(): BelongsTo { return $this->belongsTo(Customer::class); }
 
     /** Cuenta del inquilino que abrió el ticket a NubeConecta (RN-TEN-017); null en tickets normales. */

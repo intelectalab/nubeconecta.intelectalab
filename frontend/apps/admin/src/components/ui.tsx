@@ -4,6 +4,7 @@
  * tabsBar, swBtn, brandTag…). Todos usan las clases de styles/panel.css.
  */
 import { Fragment, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useApp } from '../app/context';
 import { href, type RouteId } from '../app/routeMeta';
 import { BR, CBY, SEV, SLA, slaLeft } from '../data/db';
@@ -47,9 +48,10 @@ export function ClientLink({ cid, sub, light }: { cid: string; sub?: boolean; li
 export type Crumb = [string, RouteId?, string?];
 /** Migas de pan: siempre empiezan en «Inicio». items: [etiqueta, ruta?, param?] */
 export function Crumbs({ items }: { items: Crumb[] }) {
+  const { t } = useTranslation();
   return (
-    <nav className="crumbs" aria-label="Migas de pan">
-      <a href="#inicio">Inicio</a>
+    <nav className="crumbs" aria-label={t('ui.breadcrumbs')}>
+      <a href="#inicio">{t('ui.home')}</a>
       {items.map(([l, r, p], i) => (
         <span key={i} style={{ display: 'contents' }}>
           <Icon name="cr" />
@@ -133,6 +135,7 @@ export interface KpiCardProps {
 }
 /** Tarjeta KPI (prototipo kpi() de Inicio). */
 export function KpiCard({ label, icon, value, meta, to, param }: KpiCardProps) {
+  const { t } = useTranslation();
   return (
     <div className="card kpi">
       <span className="lbl">
@@ -141,7 +144,7 @@ export function KpiCard({ label, icon, value, meta, to, param }: KpiCardProps) {
       </span>
       <div className="val">{value}</div>
       {meta ? <div className="meta">{meta}</div> : null}
-      {to ? <a className="cover" href={href(to, param)} aria-label={`${label}: ver detalle`} /> : null}
+      {to ? <a className="cover" href={href(to, param)} aria-label={t('ui.coverDetail', { label })} /> : null}
     </div>
   );
 }
@@ -157,6 +160,7 @@ export interface StatItem {
 }
 /** Franja de estadísticas en tarjeta (kpis()/statline del prototipo). Los tiles con `to` son enlaces a su lista ya filtrada. */
 export function StatLine({ items, style }: { items: StatItem[]; style?: CSSProperties }) {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{ marginBottom: 16, ...style }}>
       <div className="statline">
@@ -164,7 +168,7 @@ export function StatLine({ items, style }: { items: StatItem[]; style?: CSSPrope
           <div key={i} style={x.to ? { position: 'relative' } : undefined}>
             <small>{x.label}</small>
             <b style={x.tone ? { color: `var(--${x.tone}-text)` } : undefined}>{x.value}</b>
-            {x.to ? <a className="cover" href={href(x.to, x.param)} aria-label={`${x.label}: ver lista`} /> : null}
+            {x.to ? <a className="cover" href={href(x.to, x.param)} aria-label={t('ui.coverList', { label: x.label })} /> : null}
           </div>
         ))}
       </div>
@@ -186,9 +190,10 @@ export function Chip({ kind, icon, children, title, style, className }: { kind?:
 export const ST_CHIP: Record<string, ChipKind> = { Activo: 'ok', Moroso: 'warn', Suspendido: 'danger', Inactivo: '', Cancelado: '', Pagada: 'ok', Pendiente: 'info', Vencida: 'danger', Parcial: 'warn', Aplicada: '', Anulada: '' };
 export const StatusChip = ({ status }: { status: string }) => <Chip kind={ST_CHIP[status] ?? ''}>{status}</Chip>;
 export function SunatChip({ s }: { s: string }) {
+  const { t } = useTranslation();
   return (
     <Chip kind={s === 'Aceptada' ? 'ok' : s === 'Pendiente' ? 'warn' : s === 'Rechazada' ? 'danger' : 'high'} icon={s === 'Aceptada' ? 'check' : s === 'Rechazada' ? 'x' : 'clock'}>
-      {s === 'Aceptada' ? 'Aceptada SUNAT' : s}
+      {s === 'Aceptada' ? t('ui.sunatAccepted') : s}
     </Chip>
   );
 }
@@ -202,11 +207,12 @@ export function PrioChip({ p }: { p: Sev }) {
 }
 /** Chip de días restantes: vencido, hoy, ≤7, ≤30, resto. */
 export function DayChip({ n }: { n: number }) {
-  if (n < 0) return <Chip kind="danger" icon="oct" className="daychip">Vencido {-n} d</Chip>;
-  if (n === 0) return <Chip kind="danger" icon="tri" className="daychip">Hoy</Chip>;
-  if (n <= 7) return <Chip kind="high" icon="tri" className="daychip">{n} d</Chip>;
-  if (n <= 30) return <Chip kind="warn" icon="clock" className="daychip">{n} d</Chip>;
-  return <Chip className="daychip">{n} d</Chip>;
+  const { t } = useTranslation();
+  if (n < 0) return <Chip kind="danger" icon="oct" className="daychip">{t('ui.day.overdue', { count: -n })}</Chip>;
+  if (n === 0) return <Chip kind="danger" icon="tri" className="daychip">{t('ui.day.today')}</Chip>;
+  if (n <= 7) return <Chip kind="high" icon="tri" className="daychip">{t('ui.day.days', { count: n })}</Chip>;
+  if (n <= 30) return <Chip kind="warn" icon="clock" className="daychip">{t('ui.day.days', { count: n })}</Chip>;
+  return <Chip className="daychip">{t('ui.day.days', { count: n })}</Chip>;
 }
 export function BrandTag({ brand }: { brand: BrandId }) {
   return (
@@ -255,13 +261,14 @@ export function PctBar({ p, label, level, thin = true }: { p: number; label?: st
   );
 }
 /** SLA restante de un ticket (slaBar). */
-export function SlaBar({ t }: { t: Ticket }) {
-  if (t.status === 'Resuelto') return <Chip kind="ok" icon="check">Cumplido</Chip>;
-  const left = slaLeft(t);
-  const tot = SLA[t.prio].res * 60;
+export function SlaBar({ t: ticket }: { t: Ticket }) {
+  const { t } = useTranslation();
+  if (ticket.status === 'Resuelto') return <Chip kind="ok" icon="check">{t('ui.sla.met')}</Chip>;
+  const left = slaLeft(ticket);
+  const tot = SLA[ticket.prio].res * 60;
   const used = Math.min(100, Math.max(0, (1 - left / tot) * 100));
   const l = left < 0 ? 'l4' : left < tot * 0.25 ? 'l3' : left < tot * 0.5 ? 'l2' : 'l1';
-  const txt = left < 0 ? `Fuera de SLA hace ${fmtMin(-left)}` : `Quedan ${fmtMin(left)}`;
+  const txt = left < 0 ? t('ui.sla.over', { time: fmtMin(-left) }) : t('ui.sla.left', { time: fmtMin(left) });
   return (
     <div className="sla">
       <div className="bar thin">
@@ -299,6 +306,7 @@ export interface SkeletonProps {
 
 /** Indicador de carga para listas, tablas y bloques de ficha. */
 export function Skeleton({ variant = 'table', rows = 5, className, style }: SkeletonProps) {
+  const { t } = useTranslation();
   const count = Math.max(1, Math.floor(rows));
   const tableWidths = [
     ['42%', '18%', '24%', '16%', '62%'],
@@ -309,8 +317,8 @@ export function Skeleton({ variant = 'table', rows = 5, className, style }: Skel
   const detailWidths = ['34%', '58%', '44%', '68%', '50%'];
 
   return (
-    <div className={['loading-skeleton', `loading-skeleton--${variant}`, className].filter(Boolean).join(' ')} aria-busy="true" role="status" aria-label="Cargando" style={style}>
-      <span className="sr-only">Cargando</span>
+    <div className={['loading-skeleton', `loading-skeleton--${variant}`, className].filter(Boolean).join(' ')} aria-busy="true" role="status" aria-label={t('ui.loading')} style={style}>
+      <span className="sr-only">{t('ui.loading')}</span>
       {variant === 'table'
         ? Array.from({ length: count }, (_, i) => (
             <div key={i} className="loading-skeleton__table-row" aria-hidden="true">
@@ -336,8 +344,10 @@ export interface SpinnerProps {
 }
 
 /** Indicador de carga para acciones puntuales o fichas individuales. */
-export function Spinner({ size = 'md', centered = false, label = 'Cargando', className }: SpinnerProps) {
-  return <span className={['spinner', `spinner--${size}`, centered ? 'spinner--centered' : '', className].filter(Boolean).join(' ')} role="status" aria-label={label}><span className="sr-only">{label}</span></span>;
+export function Spinner({ size = 'md', centered = false, label, className }: SpinnerProps) {
+  const { t } = useTranslation();
+  const lbl = label ?? t('ui.loading');
+  return <span className={['spinner', `spinner--${size}`, centered ? 'spinner--centered' : '', className].filter(Boolean).join(' ')} role="status" aria-label={lbl}><span className="sr-only">{lbl}</span></span>;
 }
 
 export function EmptyState({ title, text, action, icon = 'search' }: { title: string; text?: ReactNode; action?: ReactNode; icon?: string }) {
@@ -376,9 +386,10 @@ export function Kv({ items, style }: { items: [ReactNode, ReactNode][]; style?: 
 }
 /** Esqueleto de carga de página (se muestra al cambiar de ruta). */
 export function PageSkeleton() {
+  const { t } = useTranslation();
   const b = (w: string, h: number) => <div className="skel" style={{ width: w, height: h }} />;
   return (
-    <div aria-busy="true" aria-label="Cargando">
+    <div aria-busy="true" aria-label={t('ui.loading')}>
       {b('180px', 12)}
       <div style={{ height: 10 }} />
       {b('280px', 26)}
@@ -415,19 +426,20 @@ export function PageSkeleton() {
 /* =================== Controles =================== */
 /** Paginador (pager): page base 0. */
 export function Pager({ page, total, per, onPage }: { page: number; total: number; per: number; onPage: (p: number) => void }) {
+  const { t } = useTranslation();
   const pages = Math.max(1, Math.ceil(total / per));
   return (
     <div className="pager">
       <span>
-        Mostrando {total ? page * per + 1 : 0}–{Math.min(total, (page + 1) * per)} de {NF0.format(total)}
+        {t('ui.pager.showing', { from: total ? page * per + 1 : 0, to: Math.min(total, (page + 1) * per), total: NF0.format(total) })}
       </span>
       <div className="btns">
-        <button type="button" className="btn sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label="Página anterior">
+        <button type="button" className="btn sm" disabled={page <= 0} onClick={() => onPage(page - 1)} aria-label={t('ui.pager.prevAria')}>
           <Icon name="cl" size="sm" />
-          Anterior
+          {t('ui.pager.prev')}
         </button>
-        <button type="button" className="btn sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Página siguiente">
-          Siguiente
+        <button type="button" className="btn sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label={t('ui.pager.nextAria')}>
+          {t('ui.pager.next')}
           <Icon name="cr" size="sm" />
         </button>
       </div>
@@ -478,10 +490,11 @@ export function Seg<K extends string>({ options, value, onChange, label }: { opt
 }
 /** Interruptor (role=switch). Muestra «Sí/No» salvo que se pase children. */
 export function Switch({ checked, onChange, label, children, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: string; children?: ReactNode; disabled?: boolean }) {
+  const { t } = useTranslation();
   return (
     <button type="button" className="switch" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}>
       <span className="trk" />
-      {children ?? (checked ? 'Sí' : 'No')}
+      {children ?? (checked ? t('ui.yes') : t('ui.no'))}
     </button>
   );
 }
@@ -533,9 +546,10 @@ export function Toolbar({ children, count, style }: { children?: ReactNode; coun
 /** Selector de marca reutilizable (incluye «Todas las marcas»), enlazado al contexto. */
 export function BrandSelect({ className = 'select', style }: { className?: string; style?: CSSProperties }) {
   const { brand, setBrand } = useApp();
+  const { t } = useTranslation();
   return (
-    <select className={className} style={style} aria-label="Marca" value={brand} onChange={(e) => setBrand(e.target.value as typeof brand)}>
-      <option value="all">Todas las marcas</option>
+    <select className={className} style={style} aria-label={t('ui.brand')} value={brand} onChange={(e) => setBrand(e.target.value as typeof brand)}>
+      <option value="all">{t('ui.allBrands')}</option>
       {Object.values(BR).map((b) => (
         <option key={b.id} value={b.id}>
           {b.n}
@@ -547,13 +561,14 @@ export function BrandSelect({ className = 'select', style }: { className?: strin
 
 /* =================== Vista en construcción =================== */
 export function UnderConstruction({ what }: { what?: string }) {
+  const { t } = useTranslation();
   return (
     <div className="card uc">
       <div className="ring">
         <Icon name="tasks" size="lg" />
       </div>
-      <b>En construcción</b>
-      <span>{what ? `La pantalla «${what}» se está implementando.` : 'Esta pantalla se está implementando.'}</span>
+      <b>{t('ui.underConstruction')}</b>
+      <span>{what ? t('ui.underConstructionNamed', { what }) : t('ui.underConstructionGeneric')}</span>
     </div>
   );
 }

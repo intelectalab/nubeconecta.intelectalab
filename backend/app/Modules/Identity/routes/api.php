@@ -12,6 +12,7 @@ use App\Modules\Identity\Http\Controllers\MfaController;
 use App\Modules\Identity\Http\Controllers\Portal\PortalSessionController;
 use App\Modules\Identity\Http\Controllers\PortalCredentialController;
 use App\Modules\Identity\Http\Controllers\PublicBrandingController;
+use App\Modules\Identity\Http\Controllers\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +28,8 @@ Route::prefix('auth')->name('auth.')->group(function (): void {
     Route::middleware('hub.auth')->group(function (): void {
         Route::post('logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('me', [AuthController::class, 'me'])->name('me');
+        Route::get('me/workspace', [WorkspaceController::class, 'show'])->middleware('user.type:staff')->name('me.workspace.show');
+        Route::put('me/workspace', [WorkspaceController::class, 'update'])->middleware(['user.type:staff', 'throttle:60,1,workspace'])->name('me.workspace.update');
         Route::get('password-policy', [AuthController::class, 'passwordPolicy'])->name('password-policy');
         Route::post('password/change', [AuthController::class, 'changePassword'])->middleware('throttle:identity-mfa')->name('password.change');
         Route::post('mfa/totp', [MfaController::class, 'startTotp'])->name('mfa.totp.start');

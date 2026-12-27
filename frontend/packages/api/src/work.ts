@@ -1,5 +1,6 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
+import { apiLabels } from './labels';
 
 export type TaskStatus = 'todo' | 'in_progress' | 'blocked' | 'in_review' | 'done' | 'cancelled';
 export type TaskPriority = 'critical' | 'high' | 'medium' | 'low';
@@ -60,9 +61,7 @@ export interface TaskSummary { total: number; todo: number; in_progress: number;
 /** §30 Proyectos a medida: hitos de un proyecto de Work (uno por fase de la propuesta aceptada). */
 export type MilestoneStatus = 'pending' | 'active' | 'delivered' | 'accepted' | 'skipped';
 export type MilestoneActivation = 'always' | 'on_trigger' | 'optional';
-export const MILESTONE_STATUS_LABELS: Record<MilestoneStatus, string> = {
-  pending: 'Pendiente', active: 'En curso', delivered: 'Entregado', accepted: 'Aceptado', skipped: 'Descartado',
-};
+export const MILESTONE_STATUS_LABELS = apiLabels<MilestoneStatus>('milestoneStatus', ['pending', 'active', 'delivered', 'accepted', 'skipped']);
 export interface WorkMilestone {
   id: string;
   organization_id: string;

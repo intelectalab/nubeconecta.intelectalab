@@ -8,10 +8,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './styles/panel.css';
 import { AppProvider, useApp } from './app/context';
-import { navCounts, useLiveNavCounts } from './app/navCounts';
+import { navCounts } from './app/navCounts';
 import { Palette } from './app/Palette';
 import { GROUPS, ROUTE_META, ROUTE_IDS, href, type GroupName, type RouteId } from './app/routeMeta';
 import { VIEWS } from './app/routes';
+import { countsFrom, TODO } from './app/desks';
+import { useWorkspace, WorkspaceProvider } from './app/workspace';
 import { lsGet, lsSet } from './app/storage';
 import { applyPanelColor, PORTAL_URL, storedPanelColor } from './app/theme';
 import { brandThemeHasSurface, brandThemePrimary, type PublicBrandTheme } from '@hub/api';
@@ -29,6 +31,10 @@ import type { Attention, UserNotification } from '@hub/api';
 import { filterParam } from './app/filterParam';
 import { fDate, LIVE, useCan, useLoad } from './views/pages/clientes/shared';
 import type { BrandFilter, CurView } from './data/types';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import i18n, { adoptUserLocale, setLang, type Lang } from './i18n';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
 
 interface BellItem {
   key: string;
@@ -39,19 +45,19 @@ interface BellItem {
   param?: string;
 }
 
-/** Tiempo relativo corto en español para el feed de notificaciones. */
-function relTime(iso: string): string {
-  const t = new Date(iso).getTime();
-  if (!Number.isFinite(t)) return '';
-  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-  if (s < 60) return 'ahora';
+/** Tiempo relativo corto para el feed de notificaciones (traducido). */
+function relTime(iso: string, t: TFunction): string {
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return '';
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return t('time.now');
   const m = Math.round(s / 60);
-  if (m < 60) return `hace ${m} min`;
+  if (m < 60) return t('time.min', { count: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `hace ${h} h`;
+  if (h < 24) return t('time.hour', { count: h });
   const d = Math.round(h / 24);
-  if (d < 7) return `hace ${d} d`;
-  return new Date(t).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
+  if (d < 7) return t('time.day', { count: d });
+  return new Date(ts).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'es-PE', { day: '2-digit', month: 'short' });
 }
 
 /**
@@ -59,30 +65,20 @@ function relTime(iso: string): string {
  * reales de la suscripción (no es decorativo): pendiente de pago → aviso; vencida
  * (pasó due_date) o cuenta suspendida → crítico. Sin facturas por pagar → null.
  */
-function subscriptionNotice(sub: import('@hub/api').MySubscription | null): { severity: 'warn' | 'crit'; text: string } | null {
+function subscriptionNotice(sub: import('@hub/api').MySubscription | null, t: TFunction): { severity: 'warn' | 'crit'; text: string } | null {
   if (!sub) return null;
   const open = sub.invoices.filter((i) => i.payable);
-  if (sub.status === 'closed') {
-    return { severity: 'crit', text: 'Tu cuenta está cerrada. Si necesitas tus datos, escríbele a NubeConecta.' };
-  }
-  if (sub.status === 'cancelled') {
-    return { severity: 'crit', text: 'Tu suscripción fue cancelada. Descarga tus datos desde «Mi suscripción» antes del cierre definitivo.' };
-  }
-  if (sub.status === 'suspended') {
-    return { severity: 'crit', text: 'Tu suscripción está suspendida por falta de pago. Regulariza para reactivar el servicio.' };
-  }
+  if (sub.status === 'closed') return { severity: 'crit', text: t('sub.closed') };
+  if (sub.status === 'cancelled') return { severity: 'crit', text: t('sub.cancelled') };
+  if (sub.status === 'suspended') return { severity: 'crit', text: t('sub.suspended') };
   if (sub.status === 'trial' && sub.trial_ends_at) {
-    return { severity: 'warn', text: `Tu periodo de prueba termina el ${fDate(sub.trial_ends_at)}. Activa tu suscripción desde «Mi suscripción» para no perder el servicio.` };
+    return { severity: 'warn', text: t('sub.trial', { date: fDate(sub.trial_ends_at) }) };
   }
   if (open.length === 0) return null;
   const today = new Date().toISOString().slice(0, 10);
   const overdue = open.filter((i) => i.due_date !== null && i.due_date < today);
-  if (overdue.length > 0) {
-    const n = overdue.length;
-    return { severity: 'crit', text: `Tienes ${n} factura${n > 1 ? 's' : ''} de tu suscripción vencida${n > 1 ? 's' : ''}. Regulariza el pago para no perder el servicio.` };
-  }
-  const n = open.length;
-  return { severity: 'warn', text: `Tienes ${n} factura${n > 1 ? 's' : ''} de tu suscripción pendiente${n > 1 ? 's' : ''} de pago.` };
+  if (overdue.length > 0) return { severity: 'crit', text: t('sub.overdue', { count: overdue.length }) };
+  return { severity: 'warn', text: t('sub.pending', { count: open.length }) };
 }
 
 const isMobile = () => {
@@ -99,22 +95,24 @@ const reducedMotion = () => {
     return false;
   }
 };
-const CUR_OPTS: [CurView, string][] = [['orig', 'Original (S/ y US$)'], ['PEN', 'Todo en S/'], ['USD', 'Todo en US$']];
+const CUR_OPTS: [CurView, string][] = [['orig', 'topbar.cur.orig'], ['PEN', 'topbar.cur.pen'], ['USD', 'topbar.cur.usd']];
 
 export default function App() {
   return (
     <AuthGate>
       <AppProvider>
-        <Shell />
+        <WorkspaceProvider>
+          <Shell />
+        </WorkspaceProvider>
       </AppProvider>
     </AuthGate>
   );
 }
 
-function BrandOptions({ brands }: { brands: { id: string; name: string }[] }) {
+function BrandOptions({ brands, allLabel }: { brands: { id: string; name: string }[]; allLabel: string }) {
   return (
     <>
-      <option value="all">Todas las marcas</option>
+      <option value="all">{allLabel}</option>
       {brands.map((b) => (
         <option key={b.id} value={b.id}>
           {b.name}
@@ -124,11 +122,12 @@ function BrandOptions({ brands }: { brands: { id: string; name: string }[] }) {
   );
 }
 function CurOptions() {
+  const { t } = useTranslation();
   return (
     <>
-      {CUR_OPTS.map(([v, l]) => (
+      {CUR_OPTS.map(([v, k]) => (
         <option key={v} value={v}>
-          {l}
+          {t(k)}
         </option>
       ))}
     </>
@@ -137,9 +136,14 @@ function CurOptions() {
 
 function Shell() {
   const app = useApp();
+  const { t } = useTranslation();
   const session = useSession();
   const me = session.user;
   const can = useCan();
+  // Si el usuario no eligió idioma a mano, el panel adopta el de su perfil (users.locale).
+  useEffect(() => {
+    if (!session.demo) adoptUserLocale(me.locale);
+  }, [me.locale, session.demo]);
   const canBrands = can('brands.brand.view');
   const brandsLoad = useLoad(
     () => (canBrands ? hub.brands.list({ size: 100, sort: 'code' }).then((r) => r.data.map((b) => ({ id: b.id, name: b.name, theme: b.theme ?? null }))) : Promise.resolve([])),
@@ -165,9 +169,13 @@ function Shell() {
     window.location.hash = '#inicio';
     window.location.reload();
   };
-  const subLoad = useLoad(() => (isTenant ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [isTenant]);
-  const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null), [subLoad.data]);
-  const attentionLoad = useLoad<Attention>(() => hub.dashboard.attention(), []);
+  // Solo quien puede ver la suscripción recibe el aviso de mora (los demás no la consultan).
+  const canSub = isTenant && app.allowed('mi-suscripcion');
+  const subLoad = useLoad(() => (canSub ? hub.tenancy.getMySubscription() : Promise.resolve(null)), [canSub]);
+  const billingNotice = useMemo(() => subscriptionNotice(subLoad.data ?? null, t), [subLoad.data, t]);
+  const ws = useWorkspace();
+  const { desks, desk, pins, tools } = ws;
+  const attentionLoad = useLoad<Attention | null>(() => (DEMO_MODE ? hub.dashboard.attention() : Promise.resolve(null)), []);
   // Feed persistente por usuario; si falla (401/403/red) la campana sigue con "Atención hoy".
   const feedLoad = useLoad(() => hub.notifications.feed.list(), []);
   const { route, param, navSeq, brand, setBrand, setBrandNames, cur, setCur, allowed, theme, toggleTheme, navigate, toasts, dismissToast, dialogs, toast, dataVersion } = app;
@@ -219,16 +227,19 @@ function Shell() {
     }
   }, [brands]);
 
-  /* Cambio de ruta: esqueleto breve, scroll arriba, foco en h1, título */
+  /* Cambio de ruta: esqueleto breve, scroll arriba, foco en h1 */
   useEffect(() => {
     setLoading(true);
     setPop(null);
     if (isMobile()) setDrawer(false);
     if (mainRef.current) mainRef.current.scrollTop = 0;
-    document.title = `${ROUTE_META[route].t} · Panel NubeConecta`;
-    const t = window.setTimeout(() => setLoading(false), reducedMotion() ? 60 : 240);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setLoading(false), reducedMotion() ? 60 : 240);
+    return () => window.clearTimeout(timer);
   }, [route, param, navSeq]);
+  /* Título del documento (reacciona al cambio de idioma). */
+  useEffect(() => {
+    document.title = `${t(`nav.routes.${route}`)} · ${t('app.titleSuffix')}`;
+  }, [route, t]);
   useEffect(() => {
     if (loading) return;
     const h = document.getElementById('ph1');
@@ -318,9 +329,16 @@ function Shell() {
       return n;
     });
   };
-  const liveCounts = useLiveNavCounts([route, dataVersion]);
+  const [fullNav, setFullNav] = useState(() => lsGet('nc.fullnav') === '1');
+  const toggleFullNav = () => {
+    lsSet('nc.fullnav', fullNav ? '0' : '1');
+    setFullNav(!fullNav);
+  };
+  const liveCounts = useMemo(() => countsFrom(ws.queue), [ws.queue]);
   const counts = useMemo(() => ({ ...navCounts(brand), ...liveCounts }), [brand, dataVersion, liveCounts]);
   const bellItems = useMemo<BellItem[]>(() => {
+    // Con datos reales, la campana avisa solo de lo urgente que esta persona puede resolver.
+    if (!DEMO_MODE) return TODO.filter((t) => t.hot && allowed(t.r) && (ws.queue?.[t.k] ?? 0) > 0).map((t) => ({ key: t.k, n: ws.queue?.[t.k] ?? 0, label: i18n.t(ws.queue?.[t.k] === 1 ? t.one : t.many), icon: ROUTE_META[t.r].ic, route: t.r, param: t.p }));
     const d = attentionLoad.data;
     if (!d) return [];
     const items: BellItem[] = [];
@@ -333,7 +351,7 @@ function Shell() {
     add('inv', d.invoices_due_today, 'facturas que vencen hoy', 'cal', 'cobranza', LIVE ? 'antiguedad' : 'pronto');
     add('crm', d.sales_followups_today, 'seguimientos de hoy', 'activity', 'crm', filterParam({ st: 'open' }));
     return items;
-  }, [attentionLoad.data]);
+  }, [attentionLoad.data, ws.queue, allowed, i18n.language]);
   const feedItems: UserNotification[] = feedLoad.data?.data ?? [];
   const feedUnread = feedLoad.data?.meta.unread_count ?? 0;
   // Badge = pendientes de "Atención hoy" + no leídas del feed (ambos visibles en el popover).
@@ -347,52 +365,70 @@ function Shell() {
   };
   const activeOf = useCallback((k: RouteId) => route === k || ROUTE_META[route].parent === k, [route]);
   const View = VIEWS[route];
+  const openTool = tools.find((k) => activeOf(k) && !pins.includes(k)) ?? null;
+  const navItem = (k: RouteId) => {
+    const r = ROUTE_META[k];
+    const act = activeOf(k);
+    const c = counts[k];
+    return (
+      <a key={k} className={`nav-item${act ? ' active' : ''}`} href={href(k)} aria-current={act ? 'page' : undefined} title={t(`nav.routes.${k}`)}>
+        <Icon name={r.ic} />
+        <span>{t(`nav.routes.${k}`)}</span>
+        {c && c[0] ? (
+          <em className={`cnt${c[1] ? ' hot' : ''}`} aria-label={t('nav.pending', { count: c[0] })}>
+            {c[0]}
+          </em>
+        ) : null}
+      </a>
+    );
+  };
 
   return (
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>
-        Saltar al contenido
+        {t('topbar.skip')}
       </a>
       <div className={['app', collapsed && 'collapsed', drawer && 'drawer'].filter(Boolean).join(' ')} id="app">
         <header className="topbar" role="banner">
-          <button ref={btnMenu} type="button" className="tb-btn" onClick={toggleNav} aria-label="Abrir o plegar menú" aria-controls="sidebar" aria-expanded={isMobile() ? drawer : !collapsed}>
+          <button ref={btnMenu} type="button" className="tb-btn" onClick={toggleNav} aria-label={t('topbar.toggleMenu')} aria-controls="sidebar" aria-expanded={isMobile() ? drawer : !collapsed}>
             <Icon name="menu" />
           </button>
-          <a className="logo" href="#inicio" aria-label="NubeConecta, ir al inicio">
+          <a className="logo" href="#inicio" aria-label={t('topbar.goHome')}>
             <LogoMark full />
             <LogoMark />
           </a>
           {DEMO_MODE ? (
-            <span className="demo-badge" title="Toda la información mostrada es ficticia">
-              Datos de ejemplo
+            <span className="demo-badge" title={t('topbar.sampleDataTitle')}>
+              {t('topbar.sampleData')}
             </span>
           ) : null}
-          <button type="button" className="tb-search" onClick={() => { setPop(null); setPalOpen(true); }} aria-label="Buscar (Ctrl+K)">
+          <button type="button" className="tb-search" onClick={() => { setPop(null); setPalOpen(true); }} aria-label={t('topbar.searchAria')}>
             <Icon name="search" size="sm" />
-            <span>Buscar clientes, dominios, facturas…</span>
+            <span>{t('topbar.searchPlaceholder')}</span>
             <kbd>Ctrl K</kbd>
           </button>
           <div className="tb-spacer" />
           <div className="tb-select">
-            <label htmlFor="selBrand">Marca</label>
-            <select id="selBrand" aria-label="Filtrar por marca" value={brand} onChange={(e) => setBrand(e.target.value as BrandFilter)}>
-              <BrandOptions brands={brands} />
+            <label htmlFor="selBrand">{t('topbar.brand')}</label>
+            <select id="selBrand" aria-label={t('topbar.brandAria')} value={brand} onChange={(e) => setBrand(e.target.value as BrandFilter)}>
+              <BrandOptions brands={brands} allLabel={t('topbar.allBrands')} />
             </select>
           </div>
           <div className="tb-select">
-            <label htmlFor="selCur">Moneda</label>
-            <select id="selCur" aria-label="Moneda de visualización" value={cur} onChange={(e) => setCur(e.target.value as CurView)}>
+            <label htmlFor="selCur">{t('topbar.currency')}</label>
+            <select id="selCur" aria-label={t('topbar.currencyAria')} value={cur} onChange={(e) => setCur(e.target.value as CurView)}>
               <CurOptions />
             </select>
           </div>
+          <LanguageSwitcher />
           {!isOperator ? (
-            <a className="tb-portal" href={PORTAL_URL} target="_blank" rel="noopener" aria-label="Ver portal del cliente (se abre en una pestaña nueva)" title="Ver portal del cliente (pestaña nueva)">
+            <a className="tb-portal" href={PORTAL_URL} target="_blank" rel="noopener" aria-label={t('topbar.viewPortalAria')} title={t('topbar.viewPortalTitle')}>
               <Icon name="external" size="sm" />
-              <span>Ver portal del cliente</span>
+              <span>{t('topbar.viewPortal')}</span>
             </a>
           ) : null}
           <div className="anchor">
-            <button ref={btnNotif} type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={bellTotal ? `Notificaciones: ${attentionCount} para atender hoy y ${feedUnread} sin leer` : 'Notificaciones: sin novedades'} aria-haspopup="true" aria-expanded={pop === 'notif'}>
+            <button ref={btnNotif} type="button" className="tb-btn" onClick={() => setPop((p) => (p === 'notif' ? null : 'notif'))} aria-label={bellTotal ? t('notif.bellSome', { attention: attentionCount, unread: feedUnread }) : t('notif.bellNone')} aria-haspopup="true" aria-expanded={pop === 'notif'}>
               <Icon name="bell" />
               {bellTotal ? <span className="dot">{bellTotal}</span> : null}
             </button>
@@ -400,13 +436,13 @@ function Shell() {
               {pop === 'notif' ? (
                 <>
                   <p className="pop-legend">
-                    <span>{attentionCount} para atender hoy</span>
-                    <span>{feedUnread} sin leer</span>
+                    <span>{t('notif.forToday', { count: attentionCount })}</span>
+                    <span>{t('notif.unread', { count: feedUnread })}</span>
                   </p>
                   <div className="pop-h">
-                    <b>Atención hoy</b>
-                    <button type="button" className="btn ghost sm" autoFocus onClick={() => { attentionLoad.reload(); feedLoad.reload(); }}>
-                      Recargar
+                    <b>{t('notif.attentionToday')}</b>
+                    <button type="button" className="btn ghost sm" autoFocus onClick={() => { attentionLoad.reload(); ws.reloadQueue(); feedLoad.reload(); }}>
+                      {t('common.reload')}
                     </button>
                   </div>
                   <ul className="pop-list">
@@ -426,17 +462,17 @@ function Shell() {
                       ))
                     ) : (
                       <li>
-                        <p className="pop-empty">{attentionLoad.error ? 'No disponible' : attentionLoad.loading ? 'Cargando…' : 'Sin novedades pendientes'}</p>
+                        <p className="pop-empty">{attentionLoad.error || ws.queueError ? t('common.notAvailable') : attentionLoad.loading || (!DEMO_MODE && !ws.queue) ? t('common.loading') : t('notif.noNews')}</p>
                       </li>
                     )}
                   </ul>
                   {feedItems.length ? (
                     <>
                       <div className="pop-h">
-                        <b>Mis notificaciones</b>
+                        <b>{t('notif.myNotifications')}</b>
                         {feedUnread ? (
                           <button type="button" className="btn ghost sm" onClick={markFeedAllRead}>
-                            Marcar todo como leído
+                            {t('notif.markAllRead')}
                           </button>
                         ) : null}
                       </div>
@@ -448,11 +484,11 @@ function Shell() {
                           };
                           const content = (
                             <>
-                              {n.read_at ? <span className="read" /> : <span className="unread" aria-label="No leída" />}
+                              {n.read_at ? <span className="read" /> : <span className="unread" aria-label={t('notif.unreadMark')} />}
                               <span className="pn">
                                 <span className="pn-top">
                                   <b>{n.title}</b>
-                                  <span className="pn-when">{relTime(n.created_at)}</span>
+                                  <span className="pn-when">{relTime(n.created_at, t)}</span>
                                 </span>
                                 {n.body ? <small>{n.body}</small> : null}
                               </span>
@@ -472,21 +508,21 @@ function Shell() {
                     </>
                   ) : null}
                   <div className="pop-foot">
-                    <a href="#inicio" onClick={() => setPop(null)}>Ver todo en el inicio</a>
+                    <a href="#inicio" onClick={() => setPop(null)}>{t('notif.viewAllHome')}</a>
                   </div>
                 </>
               ) : null}
             </div>
           </div>
-          <button type="button" className="tb-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>
+          <button type="button" className="tb-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? t('topbar.themeToLight') : t('topbar.themeToDark')}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
           <div className="anchor">
-            <button ref={btnUser} type="button" className="tb-user" onClick={() => setPop((p) => (p === 'user' ? null : 'user'))} aria-haspopup="true" aria-expanded={pop === 'user'} aria-label="Menú de usuario">
+            <button ref={btnUser} type="button" className="tb-user" onClick={() => setPop((p) => (p === 'user' ? null : 'user'))} aria-haspopup="true" aria-expanded={pop === 'user'} aria-label={t('topbar.userMenu')}>
               <span className="avatar">{initials(me.name)}</span>
               <span className="who">
                 <b>{me.name}</b>
-                <small>{me.roles[0]?.name ?? (session.demo ? 'Administrador' : 'Personal')}</small>
+                <small>{me.roles[0]?.name ?? (session.demo ? t('user.admin') : t('user.staff'))}</small>
               </span>
             </button>
             <div className={`pop umenu${pop === 'user' ? ' open' : ''}`} style={{ width: 'min(270px,calc(100vw - 24px))' }}>
@@ -495,30 +531,30 @@ function Shell() {
                   <div className="who">
                     <b>{me.name}</b>
                     <small>{me.email}</small>
-                    {session.demo ? <small>Modo demo (sin backend)</small> : null}
+                    {session.demo ? <small>{t('user.demoMode')}</small> : null}
                   </div>
-                  <div className="ttl">{me.roles.length > 1 ? 'Tus roles' : 'Tu rol'}</div>
+                  <div className="ttl">{me.roles.length > 1 ? t('user.yourRoles') : t('user.yourRole')}</div>
                   <div className="who" style={{ padding: '0 10px 6px' }}>
-                    <b>{me.roles.length ? me.roles.map((r) => r.name).join(', ') : session.demo ? 'Administrador (demo)' : 'Personal'}</b>
-                    <small>Tu menú muestra solo las pantallas que tu rol permite.</small>
+                    <b>{me.roles.length ? me.roles.map((r) => r.name).join(', ') : session.demo ? t('user.adminDemo') : t('user.staff')}</b>
+                    <small>{t('user.menuNote')}</small>
                   </div>
                   <div style={{ borderTop: '1px solid var(--border)', marginTop: 6, paddingTop: 6 }}>
                     {!isOperator ? (
                       <a className="mi" href={PORTAL_URL} target="_blank" rel="noopener">
                         <Icon name="external" />
-                        Ver portal del cliente
+                        {t('topbar.viewPortal')}
                       </a>
                     ) : null}
                     {allowed('ajustes') ? (
                       <button type="button" className="mi" onClick={() => { setPop(null); navigate('ajustes'); }}>
                         <Icon name="sliders" />
-                        Cobranza y SLA
+                        {t('user.dunningSla')}
                       </button>
                     ) : null}
                     {session.demo ? null : (
                       <button type="button" className="mi" onClick={() => { setPop(null); setMfaOpen(true); }}>
                         <Icon name="shield" />
-                        Verificación en dos pasos
+                        {t('user.twoStep')}
                       </button>
                     )}
                     <button
@@ -527,18 +563,18 @@ function Shell() {
                       onClick={() => {
                         setPop(null);
                         dialogs.confirm({
-                          title: '¿Cerrar sesión?',
-                          body: session.demo ? 'Modo demo: no hay sesión real que cerrar.' : 'Se cerrará la sesión en este navegador.',
-                          okLabel: 'Cerrar sesión',
+                          title: t('user.logoutQ'),
+                          body: session.demo ? t('user.logoutBodyDemo') : t('user.logoutBody'),
+                          okLabel: t('user.logout'),
                           onOk: () => {
-                            if (session.demo) toast('Modo demo: sesión simulada', '', 'info');
+                            if (session.demo) toast(t('user.demoSessionSim'), '', 'info');
                             else void session.logout();
                           },
                         });
                       }}
                     >
                       <Icon name="logout" />
-                      Cerrar sesión
+                      {t('user.logout')}
                     </button>
                   </div>
                 </>
@@ -547,71 +583,91 @@ function Shell() {
           </div>
         </header>
 
-        <nav ref={sideRef} className="sidebar" id="sidebar" aria-label="Navegación principal">
+        <nav ref={sideRef} className="sidebar" id="sidebar" aria-label={t('nav.mainNav')}>
           <div className="drawer-ctx">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <b style={{ fontFamily: 'var(--f-head)', fontSize: 15, color: 'var(--text)' }}>Menú</b>
-              <button type="button" className="btn icon sm ghost" onClick={() => setDrawer(false)} aria-label="Cerrar menú">
+              <b style={{ fontFamily: 'var(--f-head)', fontSize: 15, color: 'var(--text)' }}>{t('nav.menu')}</b>
+              <button type="button" className="btn icon sm ghost" onClick={() => setDrawer(false)} aria-label={t('nav.closeMenu')}>
                 <Icon name="x" />
               </button>
             </div>
             <label>
-              Marca
+              {t('topbar.brand')}
               <select className="select" value={brand} onChange={(e) => setBrand(e.target.value as BrandFilter)}>
-                <BrandOptions brands={brands} />
+                <BrandOptions brands={brands} allLabel={t('topbar.allBrands')} />
               </select>
             </label>
             <label>
-              Moneda
+              {t('topbar.currency')}
               <select className="select" value={cur} onChange={(e) => setCur(e.target.value as CurView)}>
                 <CurOptions />
+              </select>
+            </label>
+            <label>
+              {t('common.language')}
+              <select className="select" value={i18n.language === 'en' ? 'en' : 'es'} onChange={(e) => setLang(e.target.value as Lang)}>
+                <option value="es">{t('common.spanish')}</option>
+                <option value="en">{t('common.english')}</option>
               </select>
             </label>
             {!isOperator ? (
               <a className="btn sm" href={PORTAL_URL} target="_blank" rel="noopener">
                 <Icon name="external" size="sm" />
-                Ver portal del cliente
+                {t('topbar.viewPortal')}
               </a>
             ) : null}
           </div>
-          {GROUPS.map((g) => {
-            // allowed() oculta por permiso real de /me + tipo de organización (operador
-            // vs. inquilino). Solo oculta: el backend aplica el permiso en cada acción.
-            const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k));
-            if (!items.length) return null;
-            const hasAct = items.some(activeOf);
-            const col = navCol.has(g) && !hasAct;
-            return (
-              <div key={g} className={`nav-group${col ? ' col' : ''}`} role="group" aria-label={g}>
-                <button type="button" className="nav-title" onClick={() => toggleGroup(g)} aria-expanded={!col}>
-                  <span>{g}</span>
-                  <Icon name="cd" size="sm" />
-                </button>
-                <div className="nav-items">
-                  {items.map((k) => {
-                    const r = ROUTE_META[k];
-                    const act = activeOf(k);
-                    const c = counts[k];
-                    return (
-                      <a key={k} className={`nav-item${act ? ' active' : ''}`} href={href(k)} aria-current={act ? 'page' : undefined} title={r.t}>
-                        <Icon name={r.ic} />
-                        <span>{r.t}</span>
-                        {c && c[0] ? (
-                          <em className={`cnt${c[1] ? ' hot' : ''}`} aria-label={`${c[0]} pendientes`}>
-                            {c[0]}
-                          </em>
-                        ) : null}
-                      </a>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          {desks.length > 1 ? (
+            <label className="desk-pick">
+              {t('nav.desk')}
+              <select className="select" value={desk.id} onChange={(e) => { ws.setDesk(e.target.value); navigate('inicio'); }}>
+                {desks.map((d) => <option key={d.id} value={d.id}>{t(d.name)}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {fullNav ? (
+            <>
+              {GROUPS.map((g) => {
+                // allowed() oculta por permiso real de /me + tipo de organización (operador
+                // vs. inquilino). Solo oculta: el backend aplica el permiso en cada acción.
+                const items = ROUTE_IDS.filter((k) => ROUTE_META[k].g === g && !ROUTE_META[k].hidden && allowed(k));
+                if (!items.length) return null;
+                const hasAct = items.some(activeOf);
+                const col = navCol.has(g) && !hasAct;
+                return (
+                  <div key={g} className={`nav-group${col ? ' col' : ''}`} role="group" aria-label={t(`nav.groups.${g}`)}>
+                    <button type="button" className="nav-title" onClick={() => toggleGroup(g)} aria-expanded={!col}>
+                      <span>{t(`nav.groups.${g}`)}</span>
+                      <Icon name="cd" size="sm" />
+                    </button>
+                    <div className="nav-items">
+                      {items.map(navItem)}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <div className="nav-group" role="group" aria-label={t('nav.myWork')}>
+              {navItem('inicio')}
+              <div className="nav-title" style={{ cursor: 'default' }}>{t('nav.myWork')}</div>
+              {pins.map(navItem)}
+              {/* La pantalla abierta siempre se ve en el menú, aunque no esté fijada. */}
+              {openTool ? navItem(openTool) : null}
+              <a className={`nav-item all${route === 'herramientas' ? ' active' : ''}`} href={href('herramientas')} aria-current={route === 'herramientas' ? 'page' : undefined} title={t('nav.allTools')}>
+                <Icon name="layers" />
+                <span>{t('nav.allTools')}</span>
+              </a>
+            </div>
+          )}
           <div className="nav-foot">
-            <button type="button" className="collapse-btn" onClick={toggleNav} aria-label="Plegar o expandir barra lateral">
+            <button type="button" className="collapse-btn" onClick={toggleFullNav}>
+              <Icon name="list" />
+              <span>{fullNav ? t('nav.seeOnlyMyWork') : t('nav.seeFullMenu')}</span>
+            </button>
+            <button type="button" className="collapse-btn" onClick={toggleNav} aria-label={t('nav.collapseAria')}>
               <Icon name="panel" />
-              <span>Plegar menú</span>
+              <span>{t('nav.collapseMenu')}</span>
             </button>
           </div>
         </nav>
@@ -620,9 +676,9 @@ function Shell() {
           {tenantImp ? (
             <div className="sub-banner crit" role="alert">
               <Icon name="external" />
-              <span>Estás viendo a <strong>{tenantImp.name}</strong> en modo solo lectura (vista de inquilino). No puedes hacer cambios.</span>
+              <span>{t('banner.tenantView', { name: tenantImp.name })}</span>
               <button type="button" disabled={exitingTenant} onClick={() => void exitTenantView()}>
-                {exitingTenant ? 'Saliendo…' : 'Salir de la vista'}
+                {exitingTenant ? t('banner.exiting') : t('banner.exitView')}
               </button>
             </div>
           ) : null}
@@ -632,7 +688,7 @@ function Shell() {
               <span>{billingNotice.text}</span>
               {route === 'mi-suscripcion' ? null : (
                 <button type="button" onClick={() => navigate('mi-suscripcion')}>
-                  Ver mi suscripción
+                  {t('banner.viewMySub')}
                 </button>
               )}
             </div>
@@ -641,7 +697,7 @@ function Shell() {
             {loading ? (
               <PageSkeleton />
             ) : (
-              <ViewBoundary title={ROUTE_META[route].t}>
+              <ViewBoundary title={t(`nav.routes.${route}`)}>
                 <Suspense fallback={<PageSkeleton />}>
                   <div className="page-enter">
                     <View route={route} param={param} />
@@ -654,14 +710,14 @@ function Shell() {
       </div>
 
       <div className="toasts" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.kind}`}>
-            <Icon name={t.kind === 'ok' ? 'check' : t.kind === 'err' ? 'oct' : t.kind === 'warn' ? 'tri' : 'info'} />
+        {toasts.map((ts) => (
+          <div key={ts.id} className={`toast ${ts.kind}`}>
+            <Icon name={ts.kind === 'ok' ? 'check' : ts.kind === 'err' ? 'oct' : ts.kind === 'warn' ? 'tri' : 'info'} />
             <div>
-              <b>{t.t}</b>
-              {t.s ? <small>{t.s}</small> : null}
+              <b>{ts.t}</b>
+              {ts.s ? <small>{ts.s}</small> : null}
             </div>
-            <button type="button" aria-label="Cerrar aviso" onClick={() => dismissToast(t.id)}>
+            <button type="button" aria-label={t('common.dismiss')} onClick={() => dismissToast(ts.id)}>
               <Icon name="x" size="sm" />
             </button>
           </div>
@@ -669,7 +725,7 @@ function Shell() {
       </div>
       <DialogHost />
       <Palette open={palOpen} onClose={() => setPalOpen(false)} />
-      {mfaOpen ? <ChangeMfaModal email={me.email} onClose={() => setMfaOpen(false)} onDone={() => toast('Verificación en dos pasos actualizada', 'Tu nueva aplicación quedó activa.')} /> : null}
+      {mfaOpen ? <ChangeMfaModal email={me.email} onClose={() => setMfaOpen(false)} onDone={() => toast(t('user.twoStepDone'), t('user.twoStepDoneBody'))} /> : null}
     </>
   );
 }

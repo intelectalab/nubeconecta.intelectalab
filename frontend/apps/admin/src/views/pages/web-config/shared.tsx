@@ -6,28 +6,93 @@
  * rte (l.3083-3130).
  */
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
 import { Chip } from '../../../components/ui';
 import { NF2, esc, mwBtnCls, type BrandId } from '../../../data';
 
+const NS = 'web-config-shared';
+i18n.addResourceBundle('es', NS, {
+  soon: 'Próximamente',
+  copied: 'Copiado al portapapeles',
+  copyManual: 'Copie manualmente',
+  copyManualHint: 'El texto quedó seleccionado: use Ctrl+C.',
+  block: 'Bloque',
+  copy: 'Copiar',
+  perMonth: '/mes',
+  transferGb: '{{n}} GB de transferencia',
+  transferUnlimited: 'Transferencia ilimitada',
+  mailAccounts: '{{n}} cuentas de correo',
+  noMail: 'Correo no incluido',
+  databases: '{{n}} bases de datos',
+  siteOne: '{{n}} sitio',
+  siteMany: '{{n}} sitios',
+  featured: 'Más elegido',
+  perYearFull: 'al año',
+  order: 'Contratar',
+  insertLink: 'Insertar enlace',
+  linkUrl: 'Dirección (https://…)',
+  insert: 'Insertar',
+  linkInvalid: 'Use una dirección que empiece con https:// o mailto:',
+  format: 'Formato: {{label}}',
+  bold: 'Negrita',
+  italic: 'Cursiva',
+  underline: 'Subrayado',
+  bulletList: 'Lista con viñetas',
+  numberList: 'Lista numerada',
+  clearFormat: 'Quitar formato',
+});
+i18n.addResourceBundle('en', NS, {
+  soon: 'Coming soon',
+  copied: 'Copied to clipboard',
+  copyManual: 'Copy it manually',
+  copyManualHint: 'The text is selected: press Ctrl+C.',
+  block: 'Block',
+  copy: 'Copy',
+  perMonth: '/mo',
+  transferGb: '{{n}} GB bandwidth',
+  transferUnlimited: 'Unlimited bandwidth',
+  mailAccounts: '{{n}} email accounts',
+  noMail: 'Email not included',
+  databases: '{{n}} databases',
+  siteOne: '{{n}} site',
+  siteMany: '{{n}} sites',
+  featured: 'Most popular',
+  perYearFull: 'per year',
+  order: 'Order now',
+  insertLink: 'Insert link',
+  linkUrl: 'Address (https://…)',
+  insert: 'Insert',
+  linkInvalid: 'Use an address starting with https:// or mailto:',
+  format: 'Formatting: {{label}}',
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  bulletList: 'Bulleted list',
+  numberList: 'Numbered list',
+  clearFormat: 'Clear formatting',
+});
+
 /* ---------- Etiqueta discreta de función en desarrollo ---------- */
-export function SoonNote({ label = 'Próximamente', children, style }: { label?: string; children: ReactNode; style?: CSSProperties }) {
+export function SoonNote({ label, children, style }: { label?: string; children: ReactNode; style?: CSSProperties }) {
+  const { t } = useTranslation(NS);
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '0 0 12px', ...style }}>
-      <Chip kind="outline" icon="info">{label}</Chip>
+      <Chip kind="outline" icon="info">{label ?? t('soon')}</Chip>
       <span className="sub">{children}</span>
     </div>
   );
 }
 
 /* ---------- Copiar al portapapeles ---------- */
-export function copyText(t: string, toast: (a: string, b?: string, k?: 'ok' | 'info' | 'warn' | 'err') => void, field?: HTMLInputElement | null): void {
-  const done = () => toast('Copiado al portapapeles', t.length > 70 ? t.slice(0, 67) + '…' : t);
+export function copyText(text: string, toast: (a: string, b?: string, k?: 'ok' | 'info' | 'warn' | 'err') => void, field?: HTMLInputElement | null): void {
+  const done = () => toast(i18n.t(`${NS}:copied`), text.length > 70 ? text.slice(0, 67) + '…' : text);
   const fb = () => {
     let ok = false;
     const ta = document.createElement('textarea');
-    ta.value = t;
+    ta.value = text;
     ta.setAttribute('readonly', '');
     ta.style.position = 'fixed';
     ta.style.top = '0';
@@ -46,11 +111,11 @@ export function copyText(t: string, toast: (a: string, b?: string, k?: 'ok' | 'i
         field.focus();
         field.select();
       }
-      toast('Copie manualmente', 'El texto quedó seleccionado: use Ctrl+C.', 'warn');
+      toast(i18n.t(`${NS}:copyManual`), i18n.t(`${NS}:copyManualHint`), 'warn');
     }
   };
   try {
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fb);
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fb);
     else fb();
   } catch {
     fb();
@@ -58,15 +123,16 @@ export function copyText(t: string, toast: (a: string, b?: string, k?: 'ok' | 'i
 }
 
 /** Campo de solo lectura con el código y botón «Copiar» (.scbox). */
-export function ScBox({ code, id, label = 'Bloque' }: { code: string; id?: string; label?: string }) {
+export function ScBox({ code, id, label }: { code: string; id?: string; label?: string }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className="scbox">
-      <input ref={ref} className="input mono" id={id} readOnly value={code} aria-label={label} onFocus={(e) => e.currentTarget.select()} />
+      <input ref={ref} className="input mono" id={id} readOnly value={code} aria-label={label ?? t('block')} onFocus={(e) => e.currentTarget.select()} />
       <button type="button" className="btn sm" onClick={() => copyText(code, toast, ref.current)}>
         <Icon name="layers" size="sm" />
-        Copiar
+        {t('copy')}
       </button>
     </div>
   );
@@ -86,31 +152,32 @@ export interface PlanLike {
   p: { PEN: { m: number; a: number } };
 }
 /** Tarjeta de plan de la web (mwPlanCard). `per` = sufijo del precio. */
-export function MwPlanCard({ p, brand, hl, per = '/mes' }: { p: PlanLike; brand: BrandId; hl?: boolean; per?: string }) {
+export function MwPlanCard({ p, brand, hl, per }: { p: PlanLike; brand: BrandId; hl?: boolean; per?: string }) {
+  const { t } = useTranslation(NS);
   const sites = p.sites ?? 1;
   const fs = [
     `${p.disk} GB SSD NVMe`,
-    p.bw ? `${p.bw} GB de transferencia` : 'Transferencia ilimitada',
-    p.mails ? `${p.mails} cuentas de correo` : 'Correo no incluido',
-    `${p.dbs ?? 0} bases de datos`,
-    `${sites} ${sites === 1 ? 'sitio' : 'sitios'}`,
+    p.bw ? t('transferGb', { n: p.bw }) : t('transferUnlimited'),
+    p.mails ? t('mailAccounts', { n: p.mails }) : t('noMail'),
+    t('databases', { n: p.dbs ?? 0 }),
+    t(sites === 1 ? 'siteOne' : 'siteMany', { n: sites }),
   ];
   return (
     <div className={['mw-plan', p.feat && 'destacado', hl && 'hl'].filter(Boolean).join(' ')}>
-      {p.feat ? <span className="mw-tag">Más elegido</span> : null}
+      {p.feat ? <span className="mw-tag">{t('featured')}</span> : null}
       <b className="mw-h">{p.name}</b>
       <div className="mw-price">
         <span>S/</span>
         {NF2.format(p.p.PEN.m)}
-        <small>{per}</small>
+        <small>{per ?? t('perMonth')}</small>
       </div>
-      <small className="mw-mut">S/ {NF2.format(p.p.PEN.a)} al año</small>
+      <small className="mw-mut">S/ {NF2.format(p.p.PEN.a)} {t('perYearFull')}</small>
       <ul>
         {fs.map((x) => (
           <li key={x}>{x}</li>
         ))}
       </ul>
-      <span className={mwBtnCls(brand)}>Contratar</span>
+      <span className={mwBtnCls(brand)}>{t('order')}</span>
     </div>
   );
 }
@@ -180,6 +247,7 @@ export const html2txt = (h: string): string => {
 export function MiniRte({ initial, onChange, label, min = 90, resetKey }: { initial: string; onChange: (html: string) => void; label: string; min?: number; resetKey?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { dialogs } = useApp();
+  const { t } = useTranslation(NS);
   useEffect(() => {
     if (ref.current) ref.current.innerHTML = sanitize(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,10 +268,10 @@ export function MiniRte({ initial, onChange, label, min = 90, resetKey }: { init
     const sel = window.getSelection();
     const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     dialogs.form({
-      title: 'Insertar enlace',
-      fields: [{ id: 'u', label: 'Dirección (https://…)', type: 'url', req: true, full: true, ph: 'https://' }],
-      submit: 'Insertar',
-      validate: (v) => (/^(https?:\/\/|mailto:)/i.test(v.u) ? null : 'Use una dirección que empiece con https:// o mailto:'),
+      title: t('insertLink'),
+      fields: [{ id: 'u', label: t('linkUrl'), type: 'url', req: true, full: true, ph: 'https://' }],
+      submit: t('insert'),
+      validate: (v) => (/^(https?:\/\/|mailto:)/i.test(v.u) ? null : t('linkInvalid')),
       onSubmit: (v) => {
         ref.current?.focus();
         if (range) {
@@ -224,16 +292,16 @@ export function MiniRte({ initial, onChange, label, min = 90, resetKey }: { init
   const st: CSSProperties = { minHeight: min };
   return (
     <div className="rte">
-      <div className="rte-bar" role="toolbar" aria-label={`Formato: ${label}`}>
-        {B({ cmd: 'bold', lbl: 'Negrita', children: <b>B</b> })}
-        {B({ cmd: 'italic', lbl: 'Cursiva', children: <i>I</i> })}
-        {B({ cmd: 'underline', lbl: 'Subrayado', children: <u>U</u> })}
+      <div className="rte-bar" role="toolbar" aria-label={t('format', { label })}>
+        {B({ cmd: 'bold', lbl: t('bold'), children: <b>B</b> })}
+        {B({ cmd: 'italic', lbl: t('italic'), children: <i>I</i> })}
+        {B({ cmd: 'underline', lbl: t('underline'), children: <u>U</u> })}
         <span className="rte-sep" />
-        {B({ cmd: 'insertUnorderedList', lbl: 'Lista con viñetas', children: <Icon name="list" size="sm" /> })}
-        {B({ cmd: 'insertOrderedList', lbl: 'Lista numerada', children: '1.' })}
-        {B({ lbl: 'Insertar enlace', onClick: link, children: <Icon name="link" size="sm" /> })}
+        {B({ cmd: 'insertUnorderedList', lbl: t('bulletList'), children: <Icon name="list" size="sm" /> })}
+        {B({ cmd: 'insertOrderedList', lbl: t('numberList'), children: '1.' })}
+        {B({ lbl: t('insertLink'), onClick: link, children: <Icon name="link" size="sm" /> })}
         <span className="rte-sp" />
-        {B({ cmd: 'removeFormat', lbl: 'Quitar formato', children: <Icon name="x" size="sm" /> })}
+        {B({ cmd: 'removeFormat', lbl: t('clearFormat'), children: <Icon name="x" size="sm" /> })}
       </div>
       <div
         ref={ref}
@@ -249,9 +317,9 @@ export function MiniRte({ initial, onChange, label, min = 90, resetKey }: { init
         onPaste={(e) => {
           e.preventDefault();
           const h = e.clipboardData.getData('text/html');
-          const t = e.clipboardData.getData('text/plain');
+          const plain = e.clipboardData.getData('text/plain');
           try {
-            document.execCommand('insertHTML', false, h ? sanitize(h) : txt2html(t));
+            document.execCommand('insertHTML', false, h ? sanitize(h) : txt2html(plain));
           } catch {
             /* sin soporte */
           }

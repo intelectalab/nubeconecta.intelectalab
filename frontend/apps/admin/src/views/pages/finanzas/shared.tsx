@@ -4,11 +4,61 @@
  * cobData (l.1649) e invTable (l.1880).
  */
 import type { MouseEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
+import type { TFunction } from 'i18next';
 import { href } from '../../../app/routeMeta';
 import { Icon } from '../../../components/Icon';
 import { ClientLink, Note, StatusChip, SunatChip } from '../../../components/ui';
 import { addD, CBY, commits, diffD, fD, fInv, inBrand, saldo, SEQ, TODAY, vouchers } from '../../../data';
 import type { BrandFilter, Commitment, Cur, Invoice, SeqStep, Voucher } from '../../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'finanzas-shared';
+i18n.addResourceBundle('es', NS, {
+  before_one: '{{count}} día antes',
+  before_other: '{{count}} días antes',
+  dueDay: 'Día del vencimiento',
+  after_one: '{{count}} día después',
+  after_other: '{{count}} días después',
+  seq_done: 'Enviado',
+  seq_now: 'Programado hoy',
+  seq_skip: 'Cancelado (comprobante pagado)',
+  seq_hold: 'En pausa por compromiso de pago',
+  seq_next: 'Programado',
+  commit: 'Compromiso de pago vigente hasta el {{date}}. La suspensión y el recargo quedan en pausa.',
+  colVoucher: 'Comprobante',
+  colType: 'Tipo',
+  colCustomer: 'Cliente',
+  colIssue: 'Emisión',
+  colDue: 'Vence',
+  colCur: 'Mon.',
+  colTotal: 'Total',
+  colBalance: 'Saldo',
+  colStatus: 'Estado',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  before_one: '{{count}} day before',
+  before_other: '{{count}} days before',
+  dueDay: 'Due date',
+  after_one: '{{count}} day after',
+  after_other: '{{count}} days after',
+  seq_done: 'Sent',
+  seq_now: 'Scheduled today',
+  seq_skip: 'Cancelled (document paid)',
+  seq_hold: 'Paused due to payment commitment',
+  seq_next: 'Scheduled',
+  commit: 'Payment commitment in force until {{date}}. Suspension and surcharge are on hold.',
+  colVoucher: 'Document',
+  colType: 'Type',
+  colCustomer: 'Customer',
+  colIssue: 'Issued',
+  colDue: 'Due',
+  colCur: 'Cur.',
+  colTotal: 'Total',
+  colBalance: 'Balance',
+  colStatus: 'Status',
+}, true, true);
 
 /** Filas por página (PER del prototipo). */
 export const PER = 25;
@@ -37,17 +87,11 @@ export function seqFor(inv: Invoice): SeqItem[] {
     });
 }
 
-const offLabel = (o: number) => (o < 0 ? `${-o} días antes` : o === 0 ? 'Día del vencimiento' : `${o} día${o > 1 ? 's' : ''} después`);
-const stLabel: Record<SeqState, string> = {
-  done: 'Enviado',
-  now: 'Programado hoy',
-  skip: 'Cancelado (comprobante pagado)',
-  hold: 'En pausa por compromiso de pago',
-  next: 'Programado',
-};
+const offLabel = (t: TFunction, o: number) => (o < 0 ? t('before', { count: -o }) : o === 0 ? t('dueDay') : t('after', { count: o }));
 
 /** Línea de tiempo de la secuencia de avisos (timeline del prototipo). */
 export function SeqTimeline({ inv }: { inv: Invoice }) {
+  const { t } = useTranslation(NS);
   const items = seqFor(inv);
   const cm = activeCommit(inv.id);
   return (
@@ -63,7 +107,7 @@ export function SeqTimeline({ inv }: { inv: Invoice }) {
                 <span>{fD(x.d)}</span>
               </div>
               <small>
-                {offLabel(x.off)} · {x.ch} · {stLabel[x.s]}
+                {offLabel(t, x.off)} · {x.ch} · {t(`seq_${x.s}`)}
               </small>
             </li>
           );
@@ -71,7 +115,7 @@ export function SeqTimeline({ inv }: { inv: Invoice }) {
       </ol>
       {cm ? (
         <Note kind="warn" icon="handshake">
-          Compromiso de pago vigente hasta el {fD(cm.date)}. La suspensión y el recargo quedan en pausa.
+          {t('commit', { date: fD(cm.date) })}
         </Note>
       ) : null}
     </>
@@ -127,20 +171,21 @@ export function InvLink({ v, onOpen, className = 'mono', sub = true }: { v: Invo
 
 /** Tabla de comprobantes (invTable del prototipo). */
 export function InvTable({ list, compact, onOpen, money }: { list: Invoice[]; compact?: boolean; onOpen: (id: string) => void; money: (v: number, c: Cur) => ReactNode }) {
+  const { t } = useTranslation(NS);
   return (
     <div className="tw">
       <table className="t">
         <thead>
           <tr>
-            <th>Comprobante</th>
-            <th>Tipo</th>
-            {compact ? null : <th>Cliente</th>}
-            <th>Emisión</th>
-            <th>Vence</th>
-            <th>Mon.</th>
-            <th className="r">Total</th>
-            <th className="r">Saldo</th>
-            <th>Estado</th>
+            <th>{t('colVoucher')}</th>
+            <th>{t('colType')}</th>
+            {compact ? null : <th>{t('colCustomer')}</th>}
+            <th>{t('colIssue')}</th>
+            <th>{t('colDue')}</th>
+            <th>{t('colCur')}</th>
+            <th className="r">{t('colTotal')}</th>
+            <th className="r">{t('colBalance')}</th>
+            <th>{t('colStatus')}</th>
             <th>SUNAT</th>
           </tr>
         </thead>

@@ -25,7 +25,7 @@ use Throwable;
 final class NotifyOrgOfSale
 {
     /** Orígenes que son una venta nueva: pedido del panel y checkout de la web del inquilino (no renovaciones/ajustes/SaaS). */
-    private const SALE_ORIGINS = ['order', 'self_service_checkout'];
+    private const SALE_ORIGINS = ['order', 'self_service_checkout', 'domain_checkout'];
 
     public function __construct(private readonly CurrentOrganization $organization) {}
 

@@ -173,7 +173,7 @@ No es un endpoint del sistema sino una llamada que el sistema hace a cada sitio 
 
 - El navegador llama a la ruta REST del plugin (`/wp-json/hub-connector/v1/whois`, con nonce); el plugin reenvía a `GET /public/wp/whois` con el token del sitio y la cabecera `X-Hub-Visitor-Ip`. El sistema no guarda la IP: calcula su HMAC (`whois_lookups.visitor_hash`) con una clave fuera de la base.
 - Límite por visitante y hora (`web_connector.whois.limit_per_visitor_per_hour`): 429 con `code = rate_limited` y `Retry-After`. Desde `web_connector.whois.captcha_after_lookups` consultas en la hora: 429 con `code = captcha_required` hasta que la petición traiga `captcha_token` válido. Las respuestas `meta.lookups_left_this_hour` y `meta.captcha_required_next` permiten al plugin avisar antes.
-- La respuesta nunca incluye datos personales del titular del dominio (solo `web_connector.whois.public_fields`) y nunca informa "disponible" sin respuesta del registrador (`status = unknown`).
+- La respuesta nunca incluye datos personales del titular del dominio (solo `web_connector.whois.public_fields`) y nunca informa "disponible" sin respuesta del registrador (`status = unknown`). La consulta la hace el motor propio (RN-DOM-015); `data.results` trae un resultado por extensión.
 - `GET /public/domain-availability` (carrito) registra también cada consulta en `whois_lookups`.
 
 ### Texto enriquecido en la API (docs/00 §27)

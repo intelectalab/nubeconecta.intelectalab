@@ -13,7 +13,8 @@
  * Uso: incluir una vez el <script> con data-hub-api y data-hub-key, y marcar el
  * formulario con data-hub-checkout. Los campos se leen por su atributo name:
  *   plan_id (requerido, uuid), name, email, doc_type (ruc|dni|ce|passport|...),
- *   doc_number, domain (opcional), coupon_code (opcional), currency (PEN|USD, opcional).
+ *   doc_number, accept_terms (casilla, requerida), domain (opcional), coupon_code (opcional), currency (PEN|USD, opcional).
+ * La compra desde la web se activa en el panel: Ventas en línea (RN-WCN-026).
  * Ver el bloque de ejemplo al pie de este archivo.
  */
 (function () {
@@ -79,6 +80,7 @@
       email: val(form, 'email'),
       doc_type: val(form, 'doc_type') || 'dni',
       doc_number: val(form, 'doc_number'),
+      accept_terms: !!(form.elements.accept_terms && form.elements.accept_terms.checked),
       idempotency_key: form.getAttribute('data-hub-key-idem') || (function () {
         var k = newKey(); form.setAttribute('data-hub-key-idem', k); return k;
       })()
@@ -157,6 +159,7 @@
     </select>
     <input name="doc_number" placeholder="Número de documento" required>
     <input name="domain" placeholder="midominio.com (si aplica)">
+    <label><input type="checkbox" name="accept_terms" value="1" required> Acepto las <a href="/terminos-y-condiciones">condiciones</a></label>
     <p data-hub-message style="display:none"></p>
     <button type="submit" data-hub-loading="Redirigiendo a pago…">Comprar</button>
   </form>

@@ -36,7 +36,7 @@ Cada bloque equivale a un shortcode y acepta sus mismos atributos, en `data-*` c
 | `paquete` | `[hub_paquete]` | `GET /public/wp/catalog/bundles/{id}` |
 | `dominios` | `[hub_dominios]` | `GET /public/wp/catalog/domain-prices` |
 | `buscar-dominio` | `[hub_buscar_dominio]` | `GET /public/domain-availability` |
-| `whois` | `[hub_whois]` | `GET /public/wp/whois` |
+| `whois` | `[hub_whois]` | `GET /public/wp/whois`. Atributos `data-tlds`, `data-titulo`, `data-sugerencias`, `data-mostrar-whois` y `data-comprar` (página propia de compra o contacto; recibe `?dominio=`). Sin ella, compra en la misma página si está activa |
 | `servidores` | `[hub_servidores]` | `GET /public/wp/servers` |
 | `promocion` | `[hub_promocion]` | `GET /public/wp/promotions/{id}` |
 | `contacto` | `[hub_contacto]` | `GET /public/wp/contact` |
@@ -44,7 +44,7 @@ Cada bloque equivale a un shortcode y acepta sus mismos atributos, en `data-*` c
 | `estado` | `[hub_estado_servicios]` | `GET /public/wp/service-status` |
 | `formulario` | `[hub_formulario]` | `GET /public/wp/forms/{code}` y `POST /public/web-forms/{code}/submissions` |
 | `libro-reclamaciones` | `[hub_libro_reclamaciones]` | `GET /public/wp/complaint-form` (el envío abre la hoja del sistema) |
-| `boton-contratar` | `[hub_boton_contratar]` | Enlace al carrito del sistema |
+| `boton-contratar` | `[hub_boton_contratar]` | `POST /public/wp/checkout` (§4.1). `data-plan` acepta el código del plan |
 | `moneda` | `[hub_selector_moneda]` | Sin llamada: cambia la moneda de los bloques de la página |
 
 `[hub_asistente]` no tiene bloque: el widget no incluye el asistente (§1).
@@ -56,16 +56,44 @@ Cada bloque equivale a un shortcode y acepta sus mismos atributos, en `data-*` c
 - Estilos con variables CSS que toman el tema publicado de la marca (`brand_theme_versions`); el proveedor puede sobreescribir solo las variables documentadas (`--hub-color-primario`, `--hub-color-texto`, `--hub-fuente`, `--hub-radio`) desde su propia hoja de estilos.
 - Las peticiones van al sistema con `Authorization: Bearer <clave publicable>` desde el navegador. El sistema exige que `Origin` esté en `wp_sites.allowed_origins` y responde CORS solo a ese origen.
 - Caché en el navegador según `Cache-Control` y `ETag` del sistema (`web_connector.embed.cache_seconds`); una sola petición por endpoint y combinación de parámetros aunque haya varios bloques iguales.
-- Botón de contratar: abre el carrito del sistema central en la marca (`/cart?add=…`), igual que el plugin.
+- Botón de contratar: abre una ventana de compra en la misma página (§4.1). El carrito central (`/cart`) todavía no existe.
 - Moneda e idioma: `data-moneda` (`PEN`, `USD`) y `data-idioma` (`es`, `en`) en el `<script>` o en cada bloque; selector de moneda opcional con `data-hub-block="moneda"`.
 - Accesibilidad WCAG 2.1 AA igual que el plugin (`docs/13` §11). Sin cookies propias; ningún píxel ni script de marketing.
 - Sin JavaScript o sin conexión: cada bloque muestra el texto de respaldo que el proveedor ponga dentro del `<div>` (por ejemplo, "Ver planes" con enlace a su portal).
+
+### 4.1 Vender desde la web (RN-WCN-026)
+
+Hacen falta las tres cosas; si falta una, no aparecen botones de compra:
+
+1. `web_connector.embed.checkout_enabled` activo y Mercado Pago configurado.
+2. El producto marcado como **vendible en línea**.
+3. `data-condiciones` en el `<script>`, con la página de condiciones de la web.
+
+```html
+<script src="https://<dominio-del-sistema>/embed/v1/hub-embed.js"
+        data-hub-key="CLAVE" data-condiciones="/terminos-y-condiciones" defer></script>
+```
+
+**Botones propios.** Si la web ya tiene los suyos, basta con agregarles un atributo:
+
+```html
+<a href="/solicitar?plan=44" data-hub-comprar="CODIGO-DEL-PLAN">ADQUIRIR</a>
+<a href="/contacto" data-hub-comprar-dominio="miempresa.pe">Comprar dominio</a>
+```
+
+Con la compra apagada o sin conexión, el enlace funciona como siempre. Si ese plan no se vende en línea, la ventana ofrece el enlace original.
+
+**Formulario propio.** `embed/v1/hub-checkout.js` conecta un formulario hecho a mano (`<form data-hub-checkout>`) con la misma compra. Pide lo mismo que el widget: compra activa y la casilla `accept_terms`. El ejemplo está al final de ese archivo. Úselo solo si la ventana del widget no sirve para esa página.
+
+**Vuelta del pago.** Se usa `wp_sites.thank_you_url`; sin ella, el inicio de la web con `?hub_compra=1`, donde el widget muestra el resultado. Ese aviso solo informa: el pago lo confirma el aviso firmado de Mercado Pago.
+
+**Color.** La ventana de compra siempre es clara. En webs de fondo oscuro defina `--hub-color-texto` para los textos sueltos, como los resultados del WHOIS.
 
 ## 5. Seguridad
 
 | Riesgo | Control |
 | --- | --- |
-| La clave está a la vista en el código de la página | Es publicable por diseño: alcance `embed`, solo las operaciones de lectura de `/public/wp/*` de la tabla del §3, más WHOIS y envío de formularios; nunca da acceso a `/admin`, `/portal` ni a datos de clientes |
+| La clave está a la vista en el código de la página | Es publicable por diseño: alcance `embed`, solo las operaciones de lectura de `/public/wp/*` de la tabla del §3, más WHOIS, envío de formularios y, si se activa, inicio de compras; nunca da acceso a `/admin`, `/portal` ni a datos de clientes |
 | Otro sitio copia la clave | Se rechaza (403 `origin_not_allowed`) si `Origin` no está en `allowed_origins`; un abuso desde servidor (sin `Origin` válido) también se rechaza |
 | Abuso de consultas | Límite `web_connector.embed.requests_per_minute` por HMAC de la IP del visitante; WHOIS conserva su límite y captcha (`web_connector.whois.*`); formularios con captcha y límite propios |
 | Datos internos | Las respuestas son las mismas de `/public/wp/*`: sin costos, proveedor de origen, paquete WHM ni datos de otra marca (RN-WCN-008) |
@@ -76,6 +104,7 @@ Cada bloque equivale a un shortcode y acepta sus mismos atributos, en `data-*` c
 
 - **RN-WCN-023** — Un sitio `embed` necesita al menos un origen permitido (HTTPS), no usa webhook ni secreto de firma y solo admite claves de alcance `embed`; un sitio `wordpress` solo admite tokens `read`.
 - **RN-WCN-024** — Con una clave `embed`, el sistema acepta solo las operaciones de la tabla del §3 y solo si `Origin` está en `allowed_origins`; cualquier otra operación responde 403 y el intento queda en la auditoría del sitio.
+- **RN-WCN-026** — La compra desde el widget está apagada por defecto, exige aceptar las condiciones y tiene un máximo por visitante y hora.
 
 ## 7. Pruebas obligatorias
 

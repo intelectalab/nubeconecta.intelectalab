@@ -1,18 +1,18 @@
 /**
- * Vista «mi-sitio» (#mi-sitio) — Fase 2 del sitio comercial del inquilino. El propio
- * revendedor ve y edita el contenido de su sitio (el que se le instaló en el alta),
- * con vista previa en vivo, y lo publica. El backend resuelve la instalación por la
- * organización de la sesión (sin fuga entre inquilinos); si la organización no tiene un
- * sitio instalado, la API responde 404 y la vista lo explica.
- *
- * Las imágenes de secciones y el logo como imagen llegan cuando haya almacenamiento (S3);
- * por ahora se editan textos y listas, y el logo se muestra como el nombre de la marca.
+ * «Mi sitio» (#mi-sitio): la empresa elige una plantilla, escribe sus textos, ve cómo queda en computadora y en
+ * celular, y publica. El público sigue viendo lo publicado hasta que vuelva a publicar. Los precios salen del catálogo.
+ * Las imágenes se suben al elegirlas y se muestran al guardar el borrador.
  */
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useState } from 'react';
 import {
   type MySite,
   type MySiteContent,
   type MySiteField,
+  type MySitePair,
+  type MySiteTemplate,
+  type MySiteValue,
   type SiteCodeBlock,
   type SiteCodeBlockInput,
   type SiteCodeBlockKind,
@@ -20,36 +20,252 @@ import {
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
-import { Chip, EmptyState, Note, PageHead, Skeleton } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Chip, EmptyState, Note, PageHead, Skeleton, Switch } from '../../components/ui';
 import { errorText, fDate, useLoad } from './clientes/shared';
+import { useCan } from './configuracion/shared';
 import { hub } from '../../auth/client';
 
-const KIND_LABELS: Record<SiteCodeBlockKind, string> = { javascript: 'JavaScript', css: 'CSS (estilos)' };
-const PLACEMENT_LABELS: Record<SiteCodeBlockPlacement, string> = {
-  head: 'En el encabezado (<head>)',
-  body_end: 'Al final de la página (antes de </body>)',
-};
+const NS = 'mi-sitio-view';
+i18n.addResourceBundle('es', NS, {
+  kind_javascript: 'JavaScript',
+  kind_css: 'CSS (estilos)',
+  placement_head: 'En el encabezado (<head>)',
+  placement_body_end: 'Al final de la página (antes de </body>)',
+  title: 'Mi sitio',
+  sub: 'Elija un diseño, escriba sus textos y publique. Los planes y precios salen de su catálogo.',
+  onlineSales: 'Ventas en línea',
+  colors: 'Colores',
+  pickerTitle: 'Elija cómo se verá su página',
+  loadError: 'No se pudo cargar:',
+  retry: 'Reintentar',
+  designChosen: 'Diseño elegido',
+  designChosenKeep: 'Sus textos se conservan. Revise y publique cuando quiera.',
+  designChosenNew: 'Ahora complete los textos de «{{name}}».',
+  designChangeFailed: 'No se pudo cambiar el diseño',
+  close: 'Cerrar',
+  noDesigns: 'Aún no hay diseños',
+  noDesignsText: 'Escriba a soporte para que los activen en su cuenta.',
+  inUse: 'En uso',
+  applying: 'Aplicando…',
+  useDesign: 'Usar este diseño',
+  pageHome: 'Inicio',
+  pagePlans: 'Planes',
+  pageDomains: 'Dominios',
+  pageAbout: 'Nosotros',
+  pageContact: 'Contacto',
+  saveFailed: 'No se pudo guardar',
+  published: 'Página publicada',
+  publishedText: 'Sus visitantes ya ven los cambios.',
+  publishFailed: 'No se pudo publicar',
+  templateUpdated: 'Plantilla actualizada',
+  templateUpdatedText: 'Revísela y publique cuando quiera.',
+  updateFailed: 'No se pudo actualizar',
+  stateUnpublished: 'Sin publicar',
+  statePending: 'Cambios sin publicar',
+  statePublished: 'Publicada',
+  yourBrand: 'Su marca',
+  template: 'Plantilla',
+  lastPublished: 'Última publicación: {{date}}',
+  viewPage: 'Ver página',
+  changeDesign: 'Cambiar diseño',
+  draftSaved: 'Borrador guardado',
+  draftSavedText: 'Solo usted lo ve hasta publicar.',
+  saveDraft: 'Guardar borrador',
+  wait: 'Un momento…',
+  publish: 'Publicar',
+  upgradeNote: 'Hay una versión nueva de su plantilla, con varias páginas y compra en línea. Sus textos se conservan.',
+  useNewVersion: 'Usar la versión nueva',
+  plansNote: 'Los planes y precios se editan en <a>Catálogo de productos</a>. Aparecen los que tienen «Venta en línea».',
+  preview: 'Vista previa',
+  pageLabel: 'Página',
+  viewDesktop: 'Ver en computadora',
+  viewPhone: 'Ver en celular',
+  previewTitle: 'Vista previa de su página',
+  saveToPreview: 'Guarde el borrador para ver sus últimos cambios aquí.',
+  imageUploaded: 'Imagen subida',
+  imageUploadedText: 'Guarde el borrador para verla en la página.',
+  uploadFailed: 'No se pudo subir',
+  currentImage: 'Imagen actual',
+  uploading: 'Subiendo…',
+  changeImage: 'Cambiar imagen',
+  uploadImage: 'Subir imagen',
+  remove: 'Quitar',
+  imageFormats: 'JPG, PNG o WebP.',
+  pairTitleAria: '{{label}}: título {{n}}',
+  pairTextAria: '{{label}}: texto {{n}}',
+  pairTitle: 'Título',
+  pairText: 'Texto',
+  removeItem: 'Quitar «{{name}}»',
+  add: 'Agregar',
+  onePerLine: 'Uno por línea',
+  onePerLineHint: 'Un elemento por línea.',
+  missingData: 'Faltan datos',
+  missingDataText: 'Escribe un nombre y el código.',
+  blockSaved: 'Bloque guardado',
+  republish: 'Vuelve a publicar tu sitio para que el cambio se vea en línea.',
+  confirmDelete: '¿Eliminar el bloque «{{name}}»?',
+  blockDeleted: 'Bloque eliminado',
+  deleteFailed: 'No se pudo eliminar',
+  codeBlocks: 'Bloques de código',
+  addBlock: 'Añadir bloque',
+  blocksNote: 'Pega aquí código de terceros (analítica, píxel de remarketing, chat o un estilo CSS puntual). Se añade tal cual a tu sitio público, nunca al panel. Tú eres responsable del código que pegues.',
+  blocksNoteUnpublished: 'Pega aquí código de terceros (analítica, píxel de remarketing, chat o un estilo CSS puntual). Se añade tal cual a tu sitio público cuando lo publiques, nunca al panel. Tú eres responsable del código que pegues.',
+  name: 'Nombre',
+  namePh: 'Ej.: Google Analytics',
+  type: 'Tipo',
+  placement: 'Ubicación',
+  code: 'Código',
+  codePh: '<script>…</script> o el código tal como te lo dio el proveedor',
+  codeHint: 'Si no incluyes etiquetas, lo envolvemos según el tipo (<script> o <style>).',
+  activeCheck: 'Activo (se inyecta en el sitio)',
+  save: 'Guardar',
+  addShort: 'Añadir',
+  cancel: 'Cancelar',
+  blocksLoadError: 'No se pudieron cargar:',
+  noBlocks: 'Sin bloques de código',
+  noBlocksText: 'Añade analítica, un píxel o un chat para tu sitio público.',
+  header: 'Encabezado',
+  pageEnd: 'Fin de página',
+  active: 'Activo',
+  inactive: 'Inactivo',
+  deactivate: 'Desactivar',
+  activate: 'Activar',
+  edit: 'Editar',
+  delete: 'Eliminar',
+});
+i18n.addResourceBundle('en', NS, {
+  kind_javascript: 'JavaScript',
+  kind_css: 'CSS (styles)',
+  placement_head: 'In the header (<head>)',
+  placement_body_end: 'At the end of the page (before </body>)',
+  title: 'My site',
+  sub: 'Pick a design, write your texts and publish. Plans and prices come from your catalog.',
+  onlineSales: 'Online sales',
+  colors: 'Colors',
+  pickerTitle: 'Choose how your page will look',
+  loadError: 'Could not load:',
+  retry: 'Retry',
+  designChosen: 'Design selected',
+  designChosenKeep: 'Your texts are kept. Review and publish whenever you like.',
+  designChosenNew: 'Now fill in the texts for “{{name}}”.',
+  designChangeFailed: 'Could not change the design',
+  close: 'Close',
+  noDesigns: 'No designs yet',
+  noDesignsText: 'Contact support to have them enabled on your account.',
+  inUse: 'In use',
+  applying: 'Applying…',
+  useDesign: 'Use this design',
+  pageHome: 'Home',
+  pagePlans: 'Plans',
+  pageDomains: 'Domains',
+  pageAbout: 'About us',
+  pageContact: 'Contact',
+  saveFailed: 'Could not save',
+  published: 'Page published',
+  publishedText: 'Your visitors can now see the changes.',
+  publishFailed: 'Could not publish',
+  templateUpdated: 'Template updated',
+  templateUpdatedText: 'Review it and publish whenever you like.',
+  updateFailed: 'Could not update',
+  stateUnpublished: 'Not published',
+  statePending: 'Unpublished changes',
+  statePublished: 'Published',
+  yourBrand: 'Your brand',
+  template: 'Template',
+  lastPublished: 'Last published: {{date}}',
+  viewPage: 'View page',
+  changeDesign: 'Change design',
+  draftSaved: 'Draft saved',
+  draftSavedText: 'Only you can see it until you publish.',
+  saveDraft: 'Save draft',
+  wait: 'One moment…',
+  publish: 'Publish',
+  upgradeNote: 'There is a new version of your template, with several pages and online purchase. Your texts are kept.',
+  useNewVersion: 'Use the new version',
+  plansNote: 'Plans and prices are edited in the <a>Product catalog</a>. Those with “Online sale” are shown.',
+  preview: 'Preview',
+  pageLabel: 'Page',
+  viewDesktop: 'View on desktop',
+  viewPhone: 'View on phone',
+  previewTitle: 'Preview of your page',
+  saveToPreview: 'Save the draft to see your latest changes here.',
+  imageUploaded: 'Image uploaded',
+  imageUploadedText: 'Save the draft to see it on the page.',
+  uploadFailed: 'Could not upload',
+  currentImage: 'Current image',
+  uploading: 'Uploading…',
+  changeImage: 'Change image',
+  uploadImage: 'Upload image',
+  remove: 'Remove',
+  imageFormats: 'JPG, PNG or WebP.',
+  pairTitleAria: '{{label}}: title {{n}}',
+  pairTextAria: '{{label}}: text {{n}}',
+  pairTitle: 'Title',
+  pairText: 'Text',
+  removeItem: 'Remove “{{name}}”',
+  add: 'Add',
+  onePerLine: 'One per line',
+  onePerLineHint: 'One item per line.',
+  missingData: 'Missing information',
+  missingDataText: 'Enter a name and the code.',
+  blockSaved: 'Block saved',
+  republish: 'Publish your site again so the change shows online.',
+  confirmDelete: 'Delete the block “{{name}}”?',
+  blockDeleted: 'Block deleted',
+  deleteFailed: 'Could not delete',
+  codeBlocks: 'Code blocks',
+  addBlock: 'Add block',
+  blocksNote: 'Paste third-party code here (analytics, remarketing pixel, chat or a one-off CSS style). It is added as is to your public site, never to the panel. You are responsible for the code you paste.',
+  blocksNoteUnpublished: 'Paste third-party code here (analytics, remarketing pixel, chat or a one-off CSS style). It is added as is to your public site when you publish it, never to the panel. You are responsible for the code you paste.',
+  name: 'Name',
+  namePh: 'E.g.: Google Analytics',
+  type: 'Type',
+  placement: 'Placement',
+  code: 'Code',
+  codePh: '<script>…</script> or the code exactly as your provider gave it to you',
+  codeHint: 'If you do not include tags, we wrap it according to the type (<script> or <style>).',
+  activeCheck: 'Active (injected into the site)',
+  save: 'Save',
+  addShort: 'Add',
+  cancel: 'Cancel',
+  blocksLoadError: 'Could not load them:',
+  noBlocks: 'No code blocks',
+  noBlocksText: 'Add analytics, a pixel or a chat to your public site.',
+  header: 'Header',
+  pageEnd: 'End of page',
+  active: 'Active',
+  inactive: 'Inactive',
+  deactivate: 'Deactivate',
+  activate: 'Activate',
+  edit: 'Edit',
+  delete: 'Delete',
+});
+
+const KINDS: SiteCodeBlockKind[] = ['javascript', 'css'];
+const PLACEMENTS: SiteCodeBlockPlacement[] = ['head', 'body_end'];
 
 const mySite = hub.webConnector.mySite;
 
 export default function MiSitioView(_props: ViewProps) {
+  const { t: tr } = useTranslation(NS);
   const res = useLoad(() => mySite.get(), []);
   const noSite = !!res.error && (res.error as { status?: number }).status === 404;
 
   return (
     <>
       <PageHead
-        title="Mi sitio"
-        sub="Edita el contenido de tu página comercial y publícala. Para los colores y el logo, usa Apariencia."
-        actions={<a className="btn sm" href="#apariencia">Apariencia</a>}
+        title={tr('title')}
+        sub={tr('sub')}
+        actions={<><a className="btn sm" href="#ventas-en-linea">{tr('onlineSales')}</a><a className="btn sm" href="#apariencia">{tr('colors')}</a></>}
       />
       {res.error
         ? noSite
-          ? <div className="card"><div className="card-b"><EmptyState title="Aún no tienes un sitio" text="Tu empresa todavía no tiene una página comercial instalada. Cuando se te asigne una plantilla, podrás editarla aquí." icon="globe" /></div></div>
-          : <div className="card"><div className="card-b"><Note kind="warn">No se pudo cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note></div></div>
+          ? <TemplatePicker title={tr('pickerTitle')} onChosen={res.reload} />
+          : <div className="card"><div className="card-b"><Note kind="warn">{tr('loadError')} {errorText(res.error)} <button className="btn sm" onClick={res.reload}>{tr('retry')}</button></Note></div></div>
         : res.loading || !res.data
           ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
-          : <Editor initial={res.data} />}
+          : <Editor key={res.data.template_version_id} initial={res.data} onTemplate={res.reload} />}
     </>
   );
 }
@@ -67,117 +283,224 @@ function initDraft(site: MySite): MySiteContent {
   return d;
 }
 
-function Editor({ initial }: { initial: MySite }) {
+/** Miniatura del diseño: dibuja su estilo y su portada, sin imágenes. */
+function Mini({ design }: { design: MySiteTemplate['design'] }) {
+  const dark = design.estilo === 'oscuro';
+  const [bg, ink, soft, main] = dark ? ['#0f172a', '#e6ebf5', '#22304d', '#4c7dff'] : ['#ffffff', '#1c2536', '#e5ebf5', '#1d4fd7'];
+  const r = { claro: 4, oscuro: 6, suave: 11, editorial: 0 }[design.estilo ?? 'claro'] ?? 4;
+  const band = design.portada === 'franja';
+  const mid = design.portada === 'centrada';
+  const x = (w: number) => (mid ? 120 - w / 2 : 18);
+  return (
+    <svg viewBox="0 0 240 150" aria-hidden="true" style={{ width: '100%', display: 'block', background: bg }}>
+      <rect x="18" y="10" width="44" height="7" rx="2" fill={ink} /><rect x="184" y="8" width="38" height="11" rx={r} fill={main} />
+      <rect x={band ? 0 : mid ? 0 : 0} y="26" width="240" height="62" rx={design.estilo === 'suave' ? 14 : 0} fill={band ? main : design.estilo === 'suave' ? soft : 'transparent'} />
+      <rect x={x(110)} y="38" width="110" height="9" rx="2" fill={band ? '#fff' : ink} /><rect x={x(80)} y="52" width="80" height="6" rx="2" fill={band ? '#fff' : ink} opacity=".45" />
+      <rect x={x(42)} y="66" width="42" height="13" rx={r} fill={band ? '#f0a32c' : main} />
+      {design.portada === 'dividida' ? [36, 53, 70].map((y) => <rect key={y} x="160" y={y} width="62" height="13" rx={r} fill={soft} />) : null}
+      {[18, 89, 160].map((px, i) => <g key={px}><rect x={px} y="98" width="62" height="42" rx={r} fill={dark ? soft : bg} stroke={i === 1 ? main : soft} strokeWidth={i === 1 ? 2 : 1.5} /><rect x={px + 8} y="106" width="28" height="5" rx="2" fill={ink} /><rect x={px + 8} y="126" width="46" height="8" rx={r / 2} fill={i === 1 ? main : soft} /></g>)}
+    </svg>
+  );
+}
+
+function TemplatePicker({ title, site, onChosen, onClose }: { title: string; site?: MySite; onChosen: () => void; onClose?: () => void }) {
+  const { t: tr } = useTranslation(NS);
   const { toast } = useApp();
+  const can = useCan();
+  const res = useLoad(() => mySite.templates(), []);
+  const [busy, setBusy] = useState('');
+  const choose = async (t: MySiteTemplate) => {
+    setBusy(t.version_id);
+    try {
+      await mySite.chooseTemplate(t.version_id, site?.version);
+      toast(tr('designChosen'), site ? tr('designChosenKeep') : tr('designChosenNew', { name: t.name }));
+      onChosen();
+    } catch (e) { toast(tr('designChangeFailed'), errorText(e), 'err'); setBusy(''); }
+  };
+  return (
+    <section className="card" style={{ marginTop: 12 }}>
+      <div className="card-h"><h2 className="sec">{title}</h2>{onClose ? <button className="btn sm" onClick={onClose}>{tr('close')}</button> : null}</div>
+      <div className="card-b">
+        {res.error ? <Note kind="warn">{errorText(res.error)} <button className="btn sm" onClick={res.reload}>{tr('retry')}</button></Note>
+          : !res.data ? <Skeleton rows={4} />
+          : res.data.length === 0 ? <EmptyState title={tr('noDesigns')} text={tr('noDesignsText')} icon="globe" />
+          : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 16 }}>{res.data.map((t) => {
+            const current = site?.template_version_id === t.version_id;
+            return (
+              <article key={t.version_id} style={{ border: `${current ? 2 : 1}px solid ${current ? 'var(--brand)' : 'var(--border)'}`, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <Mini design={t.design} />
+                <div style={{ padding: 14, display: 'grid', gap: 8, flex: 1, borderTop: '1px solid var(--border)' }}>
+                  <strong>{t.name}</strong><small className="sub">{t.description}</small>
+                  {can('web_connector.my_site.update') ? <button className="btn primary sm" style={{ marginTop: 'auto', justifySelf: 'start' }} disabled={busy !== '' || current} onClick={() => void choose(t)}>{current ? tr('inUse') : busy === t.version_id ? tr('applying') : tr('useDesign')}</button> : null}
+                </div>
+              </article>
+            );
+          })}</div>}
+      </div>
+    </section>
+  );
+}
+
+const PAGES: [string, string][] = [['', 'pageHome'], ['planes', 'pagePlans'], ['dominios', 'pageDomains'], ['nosotros', 'pageAbout'], ['contacto', 'pageContact']];
+
+function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => void }) {
+  const { t: tr } = useTranslation(NS);
+  const { toast } = useApp();
+  const can = useCan();
+  const editable = can('web_connector.my_site.update');
   const [site, setSite] = useState<MySite>(initial);
   const [draft, setDraft] = useState<MySiteContent>(() => initDraft(initial));
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const [page, setPage] = useState('');
+  const [phone, setPhone] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const multi = Object.keys(site.design ?? {}).length > 0;
 
-  const setField = (sec: string, field: string, value: string | string[]) =>
+  const setField = (sec: string, field: string, value: MySiteValue) => {
+    setDirty(true);
     setDraft((d) => ({ ...d, [sec]: { ...d[sec], [field]: value } }));
+  };
 
-  const save = async () => {
+  const save = async (): Promise<MySite | null> => {
     setBusy(true);
     try {
       const updated = await mySite.saveContent(site.version, draft);
       setSite(updated);
-      setPreviewKey((k) => k + 1); // recarga el iframe para que la vista previa refleje lo guardado
-      toast('Cambios guardados', 'Tu vista previa ya muestra los cambios.');
+      setDraft(initDraft(updated));
+      setDirty(false);
+      setPreviewKey((k) => k + 1); // recarga la vista previa para que refleje lo guardado
+      return updated;
     } catch (e) {
-      toast('No se pudo guardar', errorText(e), 'err');
-    } finally {
-      setBusy(false);
-    }
+      toast(tr('saveFailed'), errorText(e), 'err');
+      return null;
+    } finally { setBusy(false); }
   };
 
   const publish = async () => {
+    const latest = dirty || !site.content_published_at ? await save() : site;
+    if (!latest) return;
     setBusy(true);
     try {
-      const updated = await mySite.publish(site.version);
-      setSite(updated);
-      toast('Sitio publicado', 'Tu página ya está en línea con el último contenido.');
+      setSite(await mySite.publish(latest.version));
+      toast(tr('published'), tr('publishedText'));
     } catch (e) {
-      toast('No se pudo publicar', errorText(e), 'err');
-    } finally {
-      setBusy(false);
-    }
+      toast(tr('publishFailed'), errorText(e), 'err');
+    } finally { setBusy(false); }
   };
 
+  const upgrade = async () => {
+    if (!site.upgrade_version_id) return;
+    setBusy(true);
+    try { await mySite.chooseTemplate(site.upgrade_version_id, site.version); toast(tr('templateUpdated'), tr('templateUpdatedText')); onTemplate(); }
+    catch (e) { toast(tr('updateFailed'), errorText(e), 'err'); setBusy(false); }
+  };
+
+  const state = !site.is_published ? <Chip kind="info">{tr('stateUnpublished')}</Chip> : dirty || site.has_unpublished_changes ? <Chip kind="warn">{tr('statePending')}</Chip> : <Chip kind="ok">{tr('statePublished')}</Chip>;
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginTop: 12, alignItems: 'start' }}>
-      {/* Columna izquierda: estado + formulario por secciones */}
-      <div style={{ display: 'grid', gap: 12 }}>
-        <div className="card"><div className="card-b" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontWeight: 700 }}>{site.template_name ?? 'Plantilla'}</div>
-            <div className="muted sm">{site.brand?.name ?? 'Tu marca'}</div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {site.is_published
-              ? <Chip kind="ok">Publicado</Chip>
-              : <Chip kind="info">Borrador</Chip>}
-            {site.is_published
-              ? <a className="btn sm" href={site.render_public_url} target="_blank" rel="noopener noreferrer">Ver sitio</a>
-              : null}
-          </div>
-        </div></div>
+    <>
+      <div className="card" style={{ marginTop: 12, position: 'sticky', top: 0, zIndex: 5 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' }}>
+        <div style={{ marginRight: 'auto' }}><strong>{site.brand?.name ?? tr('yourBrand')}</strong> <span className="sub">· {site.template_name ?? tr('template')}</span><div style={{ marginTop: 4 }}>{state}{site.content_published_at ? <small className="sub"> {tr('lastPublished', { date: fDate(site.content_published_at) })}</small> : null}</div></div>
+        {site.is_published ? <a className="btn" href={site.render_public_url} target="_blank" rel="noopener noreferrer">{tr('viewPage')}</a> : null}
+        {editable ? <><button className="btn" onClick={() => setPicking((v) => !v)} disabled={busy}>{tr('changeDesign')}</button>
+          <button className="btn" onClick={() => void save().then((s) => { if (s) toast(tr('draftSaved'), tr('draftSavedText')); })} disabled={busy || !dirty}>{tr('saveDraft')}</button>
+          <button className="btn primary" onClick={() => void publish()} disabled={busy}>{busy ? tr('wait') : tr('publish')}</button></> : null}
+      </div></div>
 
-        {site.content_published_at
-          ? <Note>Publicado por última vez el {fDate(site.content_published_at)}. Los cambios que guardes no se verán en el sitio público hasta que vuelvas a publicar.</Note>
-          : null}
+      {picking ? <TemplatePicker title={tr('changeDesign')} site={site} onChosen={onTemplate} onClose={() => setPicking(false)} /> : null}
+      {site.upgrade_version_id ? <Note style={{ marginTop: 12 }}>{tr('upgradeNote')} {editable ? <button className="btn sm" onClick={() => void upgrade()} disabled={busy}>{tr('useNewVersion')}</button> : null}</Note> : null}
 
-        {site.schema.map((sec) => (
-          <div className="card" key={sec.key}>
-            <div className="card-h">{sec.titulo}</div>
-            <div className="card-b" style={{ display: 'grid', gap: 12 }}>
-              {sec.campos.map((f) => (
-                <FieldEditor key={f.key} field={f} value={draft[sec.key]?.[f.key]} onChange={(v) => setField(sec.key, f.key, v)} />
-              ))}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16, marginTop: 12, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {site.schema.map((sec, i) => (
+            <details className="card" key={sec.key} open={i < 2}>
+              <summary style={{ cursor: 'pointer', fontWeight: 700, padding: '14px 16px' }}>{sec.titulo}</summary>
+              <div className="card-b" style={{ display: 'grid', gap: 14 }}>
+                {sec.key === 'planes' ? <Note><Trans t={tr} i18nKey="plansNote" components={{ a: <a href="#catalogo" /> }} /></Note> : null}
+                {sec.campos.map((f) => <FieldEditor key={f.key} field={f} imageBase={site.image_base_url} value={draft[sec.key]?.[f.key]} disabled={!editable} onChange={(v) => setField(sec.key, f.key, v)} />)}
+              </div>
+            </details>
+          ))}
+          <CodeBlocksCard isPublished={site.is_published} />
+        </div>
+
+        <div className="card" style={{ position: 'sticky', top: 92 }}>
+          <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <h2 className="sec">{tr('preview')}</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => setPage(e.target.value)}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
+              <button className="btn sm" aria-pressed={phone} onClick={() => setPhone((v) => !v)}>{phone ? tr('viewDesktop') : tr('viewPhone')}</button>
             </div>
           </div>
-        ))}
-
-        <div style={{ display: 'flex', gap: 8, position: 'sticky', bottom: 0, background: 'var(--surface, #fff)', padding: '10px 0' }}>
-          <button className="btn primary" onClick={save} disabled={busy}>Guardar cambios</button>
-          <button className="btn" onClick={publish} disabled={busy}>Publicar</button>
-        </div>
-
-        <CodeBlocksCard isPublished={site.is_published} />
-      </div>
-
-      {/* Columna derecha: vista previa en vivo */}
-      <div className="card" style={{ position: 'sticky', top: 12 }}>
-        <div className="card-h">Vista previa</div>
-        <div className="card-b" style={{ padding: 0 }}>
-          <iframe
-            key={previewKey}
-            title="Vista previa de tu sitio"
-            src={site.render_preview_url}
-            style={{ width: '100%', height: 640, border: 0, display: 'block', background: '#fff' }}
-          />
+          <div className="card-b" style={{ padding: 0, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
+            <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} style={{ width: phone ? 390 : '100%', maxWidth: '100%', height: 640, border: 0, display: 'block', background: '#fff' }} />
+          </div>
+          {dirty ? <div className="card-b"><small className="sub">{tr('saveToPreview')}</small></div> : null}
         </div>
       </div>
+    </>
+  );
+}
+
+function ImageField({ label, logo, value, base, disabled, onChange }: { label: string; logo: boolean; value: string; base: string; disabled?: boolean; onChange: (v: string) => void }) {
+  const { t: tr } = useTranslation(NS);
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    try { onChange((await mySite.uploadImage(file, logo ? 'logo' : 'photo')).id); toast(tr('imageUploaded'), tr('imageUploadedText')); }
+    catch (e) { toast(tr('uploadFailed'), errorText(e), 'err'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="field full">
+      <strong>{label}</strong>
+      {value ? <img src={base + value} alt={tr('currentImage')} style={{ maxWidth: '100%', maxHeight: logo ? 70 : 170, objectFit: 'contain', objectPosition: 'left', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: logo ? 8 : 0 }} /> : null}
+      {disabled ? null : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <label className="btn sm" style={{ cursor: 'pointer' }}>{busy ? tr('uploading') : value ? tr('changeImage') : tr('uploadImage')}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
+        {value ? <button type="button" className="btn sm" disabled={busy} onClick={() => onChange('')}>{tr('remove')}</button> : null}
+        <span className="muted sm">{tr('imageFormats')}</span>
+      </div>}
     </div>
   );
 }
 
-function FieldEditor({ field, value, onChange }: { field: MySiteField; value: string | string[] | undefined; onChange: (v: string | string[]) => void }) {
+function FieldEditor({ field, value, disabled, imageBase, onChange }: { field: MySiteField; imageBase: string; value: MySiteValue | undefined; disabled?: boolean; onChange: (v: MySiteValue) => void }) {
+  const { t: tr } = useTranslation(NS);
+  if (field.type === 'si_no') return <div className="field full">{field.label}<Switch checked={value === true} label={field.label} disabled={disabled} onChange={onChange} /></div>;
+  if (field.type === 'imagen') return <ImageField label={field.label} logo={field.key === 'logo'} value={typeof value === 'string' ? value : ''} base={imageBase} disabled={disabled} onChange={onChange} />;
+  if (field.type === 'pares') {
+    const rows = (Array.isArray(value) ? value : []) as MySitePair[];
+    const set = (i: number, patch: Partial<MySitePair>) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+    return (
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
+        <legend style={{ fontWeight: 600, marginBottom: 6 }}>{field.label}</legend>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: 'grid', gap: 6, border: '1px solid var(--border)', borderRadius: 10, padding: 10 }}>
+            <div style={{ display: 'flex', gap: 8 }}><input className="input" style={{ flex: 1 }} aria-label={tr('pairTitleAria', { label: field.label, n: i + 1 })} placeholder={tr('pairTitle')} maxLength={200} value={r.titulo} disabled={disabled} onChange={(e) => set(i, { titulo: e.target.value })} />
+              {disabled ? null : <button type="button" className="btn sm" aria-label={tr('removeItem', { name: r.titulo || i + 1 })} onClick={() => onChange(rows.filter((_, k) => k !== i))}><Icon name="trash" size="sm" /></button>}</div>
+            <textarea className="input" rows={2} aria-label={tr('pairTextAria', { label: field.label, n: i + 1 })} placeholder={tr('pairText')} maxLength={2000} value={r.texto} disabled={disabled} onChange={(e) => set(i, { texto: e.target.value })} />
+          </div>
+        ))}
+        {disabled || rows.length >= 20 ? null : <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => onChange([...rows, { titulo: '', texto: '' }])}><Icon name="plus" size="sm" /> {tr('add')}</button>}
+      </fieldset>
+    );
+  }
   if (field.type === 'lista') {
-    const arr = Array.isArray(value) ? value : [];
+    const arr = (Array.isArray(value) ? value : []) as string[];
     return (
       <label className="field full">
         {field.label}
-        <textarea className="input" rows={4} value={arr.join('\n')} placeholder="Uno por línea" onChange={(e) => onChange(e.target.value.split('\n'))} />
-        <span className="muted sm">Un elemento por línea.</span>
+        <textarea className="input" rows={4} value={arr.join('\n')} placeholder={tr('onePerLine')} disabled={disabled} onChange={(e) => onChange(e.target.value.split('\n'))} />
+        <span className="muted sm">{tr('onePerLineHint')}</span>
       </label>
     );
   }
   const str = typeof value === 'string' ? value : '';
-  if (field.type === 'textarea') {
-    return <label className="field full">{field.label}<textarea className="input" rows={3} value={str} onChange={(e) => onChange(e.target.value)} /></label>;
-  }
-  return <label className="field full">{field.label}<input className="input" value={str} onChange={(e) => onChange(e.target.value)} /></label>;
+  if (field.type === 'textarea') return <label className="field full">{field.label}<textarea className="input" rows={3} maxLength={2000} value={str} disabled={disabled} onChange={(e) => onChange(e.target.value)} /></label>;
+  return <label className="field full">{field.label}<input className="input" maxLength={200} value={str} disabled={disabled} onChange={(e) => onChange(e.target.value)} /></label>;
 }
 
 const EMPTY_BLOCK: SiteCodeBlockInput = { name: '', kind: 'javascript', placement: 'head', code: '', is_active: true };
@@ -189,6 +512,7 @@ const EMPTY_BLOCK: SiteCodeBlockInput = { name: '', kind: 'javascript', placemen
  * independiente del contenido del sitio.
  */
 function CodeBlocksCard({ isPublished }: { isPublished: boolean }) {
+  const { t: tr } = useTranslation(NS);
   const blocksApi = mySite.codeBlocks;
   const { toast } = useApp();
   const res = useLoad(() => blocksApi.list(), []);
@@ -204,16 +528,16 @@ function CodeBlocksCard({ isPublished }: { isPublished: boolean }) {
   const close = () => setEditing(undefined);
 
   const submit = async () => {
-    if (!form.name.trim() || !form.code.trim()) { toast('Faltan datos', 'Escribe un nombre y el código.', 'err'); return; }
+    if (!form.name.trim() || !form.code.trim()) { toast(tr('missingData'), tr('missingDataText'), 'err'); return; }
     setBusy(true);
     try {
       if (editing) await blocksApi.update(editing.id, editing.version, form);
       else await blocksApi.create(form);
-      toast('Bloque guardado', 'Vuelve a publicar tu sitio para que el cambio se vea en línea.');
+      toast(tr('blockSaved'), tr('republish'));
       close();
       res.reload();
     } catch (e) {
-      toast('No se pudo guardar', errorText(e), 'err');
+      toast(tr('saveFailed'), errorText(e), 'err');
     } finally { setBusy(false); }
   };
 
@@ -223,80 +547,80 @@ function CodeBlocksCard({ isPublished }: { isPublished: boolean }) {
       await blocksApi.update(b.id, b.version, { name: b.name, kind: b.kind, placement: b.placement, position: b.position, code: b.code, is_active: !b.is_active });
       res.reload();
     } catch (e) {
-      toast('No se pudo actualizar', errorText(e), 'err');
+      toast(tr('updateFailed'), errorText(e), 'err');
     } finally { setBusy(false); }
   };
 
   const remove = async (b: SiteCodeBlock) => {
-    if (!window.confirm(`¿Eliminar el bloque «${b.name}»?`)) return;
+    if (!window.confirm(tr('confirmDelete', { name: b.name }))) return;
     setBusy(true);
     try {
       await blocksApi.remove(b.id, b.version);
-      toast('Bloque eliminado', 'Vuelve a publicar tu sitio para que el cambio se vea en línea.');
+      toast(tr('blockDeleted'), tr('republish'));
       res.reload();
     } catch (e) {
-      toast('No se pudo eliminar', errorText(e), 'err');
+      toast(tr('deleteFailed'), errorText(e), 'err');
     } finally { setBusy(false); }
   };
 
   return (
     <div className="card">
       <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <span>Bloques de código</span>
-        {editing === undefined ? <button className="btn sm" onClick={openNew}>Añadir bloque</button> : null}
+        <span>{tr('codeBlocks')}</span>
+        {editing === undefined ? <button className="btn sm" onClick={openNew}>{tr('addBlock')}</button> : null}
       </div>
       <div className="card-b" style={{ display: 'grid', gap: 12 }}>
-        <Note>Pega aquí código de terceros (analítica, píxel de remarketing, chat o un estilo CSS puntual). Se añade tal cual a tu sitio público{isPublished ? '' : ' cuando lo publiques'}, nunca al panel. Tú eres responsable del código que pegues.</Note>
+        <Note>{isPublished ? tr('blocksNote') : tr('blocksNoteUnpublished')}</Note>
 
         {editing !== undefined ? (
           <div style={{ display: 'grid', gap: 10, border: '1px solid var(--line, #e5e7eb)', borderRadius: 10, padding: 12 }}>
-            <label className="field full">Nombre
-              <input className="input" value={form.name} placeholder="Ej.: Google Analytics" onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <label className="field full">{tr('name')}
+              <input className="input" value={form.name} placeholder={tr('namePh')} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <label className="field">Tipo
+              <label className="field">{tr('type')}
                 <select className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as SiteCodeBlockKind })}>
-                  {(Object.keys(KIND_LABELS) as SiteCodeBlockKind[]).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
+                  {KINDS.map((k) => <option key={k} value={k}>{tr(`kind_${k}`)}</option>)}
                 </select>
               </label>
-              <label className="field">Ubicación
+              <label className="field">{tr('placement')}
                 <select className="input" value={form.placement} onChange={(e) => setForm({ ...form, placement: e.target.value as SiteCodeBlockPlacement })}>
-                  {(Object.keys(PLACEMENT_LABELS) as SiteCodeBlockPlacement[]).map((p) => <option key={p} value={p}>{PLACEMENT_LABELS[p]}</option>)}
+                  {PLACEMENTS.map((p) => <option key={p} value={p}>{tr(`placement_${p}`)}</option>)}
                 </select>
               </label>
             </div>
-            <label className="field full">Código
-              <textarea className="input" rows={6} style={{ fontFamily: 'monospace' }} value={form.code} placeholder="<script>…</script> o el código tal como te lo dio el proveedor" onChange={(e) => setForm({ ...form, code: e.target.value })} />
-              <span className="muted sm">Si no incluyes etiquetas, lo envolvemos según el tipo (&lt;script&gt; o &lt;style&gt;).</span>
+            <label className="field full">{tr('code')}
+              <textarea className="input" rows={6} style={{ fontFamily: 'monospace' }} value={form.code} placeholder={tr('codePh')} onChange={(e) => setForm({ ...form, code: e.target.value })} />
+              <span className="muted sm">{tr('codeHint')}</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="checkbox" checked={form.is_active ?? true} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
-              Activo (se inyecta en el sitio)
+              {tr('activeCheck')}
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn primary sm" onClick={submit} disabled={busy}>{editing ? 'Guardar' : 'Añadir'}</button>
-              <button className="btn sm" onClick={close} disabled={busy}>Cancelar</button>
+              <button className="btn primary sm" onClick={submit} disabled={busy}>{editing ? tr('save') : tr('addShort')}</button>
+              <button className="btn sm" onClick={close} disabled={busy}>{tr('cancel')}</button>
             </div>
           </div>
         ) : null}
 
         {res.loading ? <Skeleton rows={3} />
-          : res.error ? <Note kind="warn">No se pudieron cargar: {errorText(res.error)} <button className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+          : res.error ? <Note kind="warn">{tr('blocksLoadError')} {errorText(res.error)} <button className="btn sm" onClick={res.reload}>{tr('retry')}</button></Note>
           : (res.data?.length ?? 0) === 0
-            ? (editing === undefined ? <EmptyState title="Sin bloques de código" text="Añade analítica, un píxel o un chat para tu sitio público." icon="code" /> : null)
+            ? (editing === undefined ? <EmptyState title={tr('noBlocks')} text={tr('noBlocksText')} icon="code" /> : null)
             : (
               <div style={{ display: 'grid', gap: 8 }}>
                 {res.data!.map((b) => (
                   <div key={b.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, border: '1px solid var(--line, #e5e7eb)', borderRadius: 8, padding: '8px 10px' }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.name}</div>
-                      <div className="muted sm">{KIND_LABELS[b.kind]} · {b.placement === 'head' ? 'Encabezado' : 'Fin de página'}</div>
+                      <div className="muted sm">{tr(`kind_${b.kind}`)} · {b.placement === 'head' ? tr('header') : tr('pageEnd')}</div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                      {b.is_active ? <Chip kind="ok">Activo</Chip> : <Chip kind="neutral">Inactivo</Chip>}
-                      <button className="btn sm" onClick={() => toggleActive(b)} disabled={busy}>{b.is_active ? 'Desactivar' : 'Activar'}</button>
-                      <button className="btn sm" onClick={() => openEdit(b)} disabled={busy}>Editar</button>
-                      <button className="btn sm danger" onClick={() => remove(b)} disabled={busy}>Eliminar</button>
+                      {b.is_active ? <Chip kind="ok">{tr('active')}</Chip> : <Chip kind="neutral">{tr('inactive')}</Chip>}
+                      <button className="btn sm" onClick={() => toggleActive(b)} disabled={busy}>{b.is_active ? tr('deactivate') : tr('activate')}</button>
+                      <button className="btn sm" onClick={() => openEdit(b)} disabled={busy}>{tr('edit')}</button>
+                      <button className="btn sm danger" onClick={() => remove(b)} disabled={busy}>{tr('delete')}</button>
                     </div>
                   </div>
                 ))}

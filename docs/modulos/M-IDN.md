@@ -249,3 +249,16 @@ Roles del contrato cargados por seeder: `admin`, `sales`, `finance`, `support`, 
 - `files.scan_status`: `pending`, `clean`, `infected`, `failed`.
 - Permisos sobre entidades no listadas como tabla: `identity.api_token.*`, `identity.security_policy.*` (keys `security.*`).
 - Tablas `email_login_codes`, `trusted_devices` y `password_histories`, columnas `users.mfa_method`, `failed_login_count`, `locked_until`, `must_change_password` y `roles.copied_from_role_id` (docs/00 §26); endpoints `/admin/security-policy`, `/admin/permissions/matrix`, `/admin/roles/{id}/copy`, `/admin/users/{id}/unlock`, `/admin/users/{id}/trusted-devices`, `/auth/mfa/email-code`, `/auth/mfa/email/confirm`, `DELETE /auth/mfa/totp`, `/auth/trusted-devices`, `/auth/password/change` y `/auth/password-policy`.
+
+
+## Escritorio del panel (P-IDN-15)
+
+Acerca a cada persona lo que más usa, sin quitar ninguna herramienta ni cambiar permisos.
+
+- **Inicio por rol:** «¿Qué necesita hacer?» (acciones que su permiso admite), «Pendiente hoy» y «Cómo voy». Un acceso directo de alta abre el formulario con `#<pantalla>/f~nuevo=1`.
+- **Mi trabajo:** hasta 6 herramientas fijadas por la persona. Si no fijó nada, vale `dashboard.workspace.defaults` de su rol. Se guarda en `users.workspace` por escritorio.
+- **Todas las herramientas:** todas las que su permiso admite, con buscador y una línea que dice para qué sirve cada una. «Ver menú completo» conserva el menú por grupos.
+- **Escritorio:** quien tiene varios roles cambia de escritorio; el administrador puede ver cualquiera.
+- **Buscador (Ctrl+K):** `GET /admin/search` devuelve solo los tipos que la persona puede ver.
+
+`GET /auth/me/work-queue` devuelve solo claves permitidas: `web_submissions_new`, `leads_followup_due`, `quotes_expiring_7d`, `payments_to_validate`, `invoices_overdue`, `einvoices_rejected`, `einvoices_pending`, `tickets_overdue`, `tickets_unassigned`, `tickets_mine`, `alerts_open`, `domains_expiring_7d`, `tasks_due`, `complaints_open`, `complaints_due_3d`, `privacy_requests_open`, `contracts_unsigned`, `contracts_to_approve`, `contracts_ending_60d`, `customers_active`, `leads_open`, `quotes_open`, `quotes_accepted_month`, `tickets_open`, `invoices_issued_month`, `einvoices_accepted_month`.

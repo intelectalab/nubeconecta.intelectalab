@@ -167,3 +167,12 @@
 .hub-dsearch__live[aria-busy="true"] .hub-dsearch__list { opacity: .85; }
 .hub-dsearch__live [hidden] { display: none !important; }
 .hub-hplans__price .hub-price__cycle { font-size: 1em; font-weight: 500; }
+
+/* Buscador WHOIS propio */
+.hub-whois__data { flex-basis: 100%; grid-column: 1 / -1; font-size: .9em; }
+.hub-whois__data summary { cursor: pointer; }
+.hub-whois__data dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
+.hub-whois__data dt { font-weight: 600; }
+.hub-whois__data dd { margin: 0; overflow-wrap: anywhere; }
+
+.hub-connector [hidden] { display: none !important; }
