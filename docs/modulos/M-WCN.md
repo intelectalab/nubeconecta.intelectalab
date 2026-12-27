@@ -362,3 +362,4 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 - Alcance de docs/00 §28: tablas `site_templates`, `site_template_versions` y `site_template_installs`, job `InstallSiteTemplate`.
 - Bloques de código de «Mi sitio»: tabla `site_code_blocks`, entidad de permiso `web_connector.site_code_block.*`, endpoints `/admin/web-connector/my-site/code-blocks`, acciones de auditoría `site_code_block.{created,updated,deleted}`.
 - Widget embebible (docs/15): columna `wp_sites.kind`, alcance `embed` de `wp_site_tokens`, ruta `/embed/v1/hub-embed.js`, código `origin_not_allowed`.
+- Pendiente (historia 548): Integrar un proveedor real de captcha en los formularios públicos — hoy solo existe `NullCaptchaVerifier` (de paso); un `CaptchaVerifier` real (Turnstile/hCaptcha/reCAPTCHA) verificado en el servidor, con claves en la Bóveda, cumpliendo las historias 400 y 466.

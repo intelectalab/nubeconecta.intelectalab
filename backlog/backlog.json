@@ -889,6 +889,12 @@
         "title": "Conciliación de renovaciones de dominios",
         "priority": "Medium",
         "description": "Como finanzas, quiero cruzar lo cobrado con lo renovado, para detectar renovaciones sin cobrar.\n\nCriterios de aceptación:\n- Reporte de dominios renovados sin factura pagada y viceversa"
+      },
+      {
+        "id": "547",
+        "title": "Sincronizar cuentas de hosting y servidores desde el proveedor",
+        "priority": "Medium",
+        "description": "Como soporte, quiero importar y conciliar las cuentas de hosting y los servidores directamente desde el proveedor, para que el inventario refleje la realidad sin captura manual.\n\nCriterios de aceptación:\n- ProviderIntegrationManager sincroniza hosting y servidores (hoy solo dominios), en solo lectura\n- Antes de llamar al conector consulta capabilities(); si no soporta la operación, crea una tarea asistida\n- La conciliación es idempotente por id externo y respeta el aislamiento por organización"
       }
     ]
   },
@@ -2447,6 +2453,12 @@
         "title": "Respaldos en el almacenamiento de otro proveedor",
         "priority": "High",
         "description": "Como soporte, quiero enviar los respaldos de servidores y cuentas de hosting a un bucket de otro proveedor, para que un problema de un proveedor no se lleve servidor y copias juntos.\n\nCriterios de aceptación:\n- Política de respaldo con cuenta y bucket de destino y días de bloqueo de objetos no mayores que la retención\n- Advierte si el destino es el mismo proveedor del servidor y si la duración mínima de cobro supera la retención (RN-MON-012)\n- Con bloqueo, verifica que el bucket lo tenga activo por conector o con una tarea"
+      },
+      {
+        "id": "546",
+        "title": "Ejecución automática de respaldos por la API del nodo (cPanel/JetBackup)",
+        "priority": "High",
+        "description": "Como soporte, quiero que el sistema lea y dispare los respaldos reales por la API de la herramienta del nodo (cPanel/JetBackup), para no registrarlos a mano.\n\nCriterios de aceptación:\n- El conector real (hoy stub CpanelBackupConnector) lee las copias existentes y las concilia en backup_runs de forma idempotente por (organización, cuenta, id externo)\n- Dispara un respaldo bajo demanda cuando la capacidad trigger está disponible; si no, abre una tarea asistida\n- Las credenciales salen de la Bóveda de la cuenta del proveedor, nunca de .env; con el driver en manual todo cae a tarea asistida"
       }
     ]
   },
@@ -2653,6 +2665,12 @@
         "title": "Bandeja de envíos de formularios",
         "priority": "Medium",
         "description": "Como ventas, quiero ver los envíos de cada formulario con su estado y a dónde se derivaron, para no perder ningún contacto.\n\nCriterios de aceptación:\n- Filtros por marca, sitio, formulario, estado y fechas\n- Reintentar y marcar como spam\n- Conservación según ajuste y sin datos en WordPress"
+      },
+      {
+        "id": "548",
+        "title": "Integrar un proveedor real de captcha en los formularios públicos",
+        "priority": "High",
+        "description": "Como responsable de seguridad, quiero verificar un captcha real en los formularios públicos y las consultas de dominio, para cumplir las historias 400 y 466 y frenar el abuso.\n\nCriterios de aceptación:\n- Un CaptchaVerifier real (p. ej. Turnstile/hCaptcha/reCAPTCHA) reemplaza al NullCaptchaVerifier de paso\n- La verificación es en el servidor; el proveedor y las claves se configuran por ajuste y las claves viven en la Bóveda\n- Sin configuración válida cae de forma segura (rechaza o limita), nunca deja pasar en silencio"
       }
     ]
   },

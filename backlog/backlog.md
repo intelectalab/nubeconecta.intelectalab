@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 445 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+76 épicas y 448 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -1884,6 +1884,15 @@ Criterios de aceptación:
 - Reintentar y marcar como spam
 - Conservación según ajuste y sin datos en WordPress
 
+### 548 · Integrar un proveedor real de captcha en los formularios públicos (High)
+
+Como responsable de seguridad, quiero verificar un captcha real en los formularios públicos y las consultas de dominio, para cumplir las historias 400 y 466 y frenar el abuso.
+
+Criterios de aceptación:
+- Un CaptchaVerifier real (p. ej. Turnstile/hCaptcha/reCAPTCHA) reemplaza al NullCaptchaVerifier de paso
+- La verificación es en el servidor; el proveedor y las claves se configuran por ajuste y las claves viven en la Bóveda
+- Sin configuración válida cae de forma segura (rechaza o limita), nunca deja pasar en silencio
+
 ## Contratos editables · `bloque-D Contracts`
 
 ### 282 · Plantillas de contrato con variables (High)
@@ -3572,6 +3581,15 @@ Criterios de aceptación:
 - Advierte si el destino es el mismo proveedor del servidor y si la duración mínima de cobro supera la retención (RN-MON-012)
 - Con bloqueo, verifica que el bucket lo tenga activo por conector o con una tarea
 
+### 546 · Ejecución automática de respaldos por la API del nodo (cPanel/JetBackup) (High)
+
+Como soporte, quiero que el sistema lea y dispare los respaldos reales por la API de la herramienta del nodo (cPanel/JetBackup), para no registrarlos a mano.
+
+Criterios de aceptación:
+- El conector real (hoy stub CpanelBackupConnector) lee las copias existentes y las concilia en backup_runs de forma idempotente por (organización, cuenta, id externo)
+- Dispara un respaldo bajo demanda cuando la capacidad trigger está disponible; si no, abre una tarea asistida
+- Las credenciales salen de la Bóveda de la cuenta del proveedor, nunca de .env; con el driver en manual todo cae a tarea asistida
+
 ## SLA administrable · `bloque-F Helpdesk`
 
 ### 271 · SLA por prioridad, producto y contrato (High)
@@ -3790,6 +3808,15 @@ Como finanzas, quiero cruzar lo cobrado con lo renovado, para detectar renovacio
 
 Criterios de aceptación:
 - Reporte de dominios renovados sin factura pagada y viceversa
+
+### 547 · Sincronizar cuentas de hosting y servidores desde el proveedor (Medium)
+
+Como soporte, quiero importar y conciliar las cuentas de hosting y los servidores directamente desde el proveedor, para que el inventario refleje la realidad sin captura manual.
+
+Criterios de aceptación:
+- ProviderIntegrationManager sincroniza hosting y servidores (hoy solo dominios), en solo lectura
+- Antes de llamar al conector consulta capabilities(); si no soporta la operación, crea una tarea asistida
+- La conciliación es idempotente por id externo y respeta el aislamiento por organización
 
 ## Conectores de servidores y cloud · `bloque-H Integrations`
 

@@ -265,3 +265,4 @@ Solo se monitorean objetivos autorizados y registrados en el inventario. Los afe
 - `maintenance_windows.status`: `scheduled`, `in_progress`, `completed`, `cancelled`.
 - `backup_runs.status`: `running`, `succeeded`, `failed`, `partial`.
 - `incidents.severity`: reusa los valores de `tickets.priority`.
+- Pendiente (historia 546): Ejecución automática de respaldos por la API del nodo (cPanel/JetBackup) — conector real detrás del auto-sync (hoy stub `CpanelBackupConnector`), con credenciales desde la Bóveda y `HUB_BACKUP_DRIVER=live`.

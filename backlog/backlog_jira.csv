@@ -2573,3 +2573,21 @@ Criterios de aceptación:
 - Cada tipo de compra tiene su interruptor
 - Activar la compra de dominios pide confirmación
 - Sin permiso los interruptores no se pueden usar",510,bloque-D WebConnector,High
+546,Story,Ejecución automática de respaldos por la API del nodo (cPanel/JetBackup),"Como soporte, quiero que el sistema lea y dispare los respaldos reales por la API de la herramienta del nodo (cPanel/JetBackup), para no registrarlos a mano.
+
+Criterios de aceptación:
+- El conector real (hoy stub CpanelBackupConnector) lee las copias existentes y las concilia en backup_runs de forma idempotente por (organización, cuenta, id externo)
+- Dispara un respaldo bajo demanda cuando la capacidad trigger está disponible; si no, abre una tarea asistida
+- Las credenciales salen de la Bóveda de la cuenta del proveedor, nunca de .env; con el driver en manual todo cae a tarea asistida",364,bloque-F Monitoring,High
+547,Story,Sincronizar cuentas de hosting y servidores desde el proveedor,"Como soporte, quiero importar y conciliar las cuentas de hosting y los servidores directamente desde el proveedor, para que el inventario refleje la realidad sin captura manual.
+
+Criterios de aceptación:
+- ProviderIntegrationManager sincroniza hosting y servidores (hoy solo dominios), en solo lectura
+- Antes de llamar al conector consulta capabilities(); si no soporta la operación, crea una tarea asistida
+- La conciliación es idempotente por id externo y respeta el aislamiento por organización",114,bloque-H Integrations,Medium
+548,Story,Integrar un proveedor real de captcha en los formularios públicos,"Como responsable de seguridad, quiero verificar un captcha real en los formularios públicos y las consultas de dominio, para cumplir las historias 400 y 466 y frenar el abuso.
+
+Criterios de aceptación:
+- Un CaptchaVerifier real (p. ej. Turnstile/hCaptcha/reCAPTCHA) reemplaza al NullCaptchaVerifier de paso
+- La verificación es en el servidor; el proveedor y las claves se configuran por ajuste y las claves viven en la Bóveda
+- Sin configuración válida cae de forma segura (rechaza o limita), nunca deja pasar en silencio",398,bloque-D WebConnector,High

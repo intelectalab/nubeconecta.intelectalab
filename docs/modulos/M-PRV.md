@@ -131,3 +131,4 @@ Los proveedores son datos: agregar uno no requiere código. Las credenciales sal
 
 - `provider_accounts.status`: `active`, `suspended`, `closed`.
 - Columnas `providers.origin` y `provider_accounts.owner` (`company`/`customer`).
+- Pendiente (historia 547): Sincronizar cuentas de hosting y servidores desde el proveedor — `ProviderIntegrationManager` hoy solo concilia dominios; extenderlo a hosting y servidores en solo lectura, con tarea asistida si el conector no lo soporta.
