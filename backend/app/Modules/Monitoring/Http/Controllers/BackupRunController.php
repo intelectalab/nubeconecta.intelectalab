@@ -7,6 +7,7 @@ namespace App\Modules\Monitoring\Http\Controllers;
 use App\Modules\Monitoring\Http\Resources\BackupRunResource;
 use App\Modules\Monitoring\Models\BackupPolicy;
 use App\Modules\Monitoring\Models\BackupRun;
+use App\Modules\Monitoring\Services\BackupSyncService;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Pagination\CursorPagination;
@@ -67,5 +68,22 @@ final class BackupRunController
         });
 
         return (new BackupRunResource($run->load('policy:id,name')))->response()->setStatusCode(201);
+    }
+
+    /**
+     * POST /backup-policies/{id}/backup-now: dispara un respaldo de la política. Si
+     * la herramienta del nodo lo soporta por API, crea una corrida en curso (201);
+     * si no, abre una tarea asistida (202). Ejecuta en el servidor → exige MFA.
+     */
+    public function trigger(string $id, BackupSyncService $service): JsonResponse
+    {
+        $policy = BackupPolicy::query()->findOrFail($id);
+        $result = $service->triggerForPolicy($policy);
+
+        if (($result['mode'] ?? null) === 'api' && isset($result['run'])) {
+            return (new BackupRunResource($result['run']->load('policy:id,name')))->response()->setStatusCode(201);
+        }
+
+        return response()->json(['data' => ['mode' => 'assisted', 'task_id' => $result['task_id'] ?? null]])->setStatusCode(202);
     }
 }

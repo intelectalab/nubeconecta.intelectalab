@@ -1,15 +1,15 @@
 /**
- * Vista «respaldos» (#respaldos) — Respaldos en modo manual (M-MON): políticas de
- * respaldo por recurso/servicio y registro de corridas. La ejecución vía API de la
- * herramienta del nodo es una fase posterior (externa). Las solicitudes de
- * restauración (portal + admin) también son una fase posterior.
+ * Vista «respaldos» (#respaldos) — M-MON: políticas de respaldo por recurso/servicio,
+ * corridas, herramientas del nodo (JetBackup/cPanel) que las leen y disparan por API
+ * (o tarea asistida si no hay API) y la bandeja de solicitudes de restauración.
  */
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  type BackupFrequency, type BackupPolicy, type BackupPolicyInput, type BackupResponsibility,
-  type BackupRun, type BackupRunStatus, type RestoreRequest, type RestoreRequestStatus, type RestoreTargetKind,
+  type BackupCapability, type BackupFrequency, type BackupPolicy, type BackupPolicyInput, type BackupResponsibility,
+  type BackupRun, type BackupRunStatus, type BackupTool, type BackupToolAccount, type BackupToolAccountInput, type BackupToolStatus,
+  type HostingNode, type RestoreRequest, type RestoreRequestStatus, type RestoreTargetKind,
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -51,7 +51,7 @@ i18n.addResourceBundle('es', NS, {
   rnPartial: 'Parcial',
   crumbInfra: 'Infraestructura',
   title: 'Respaldos',
-  sub: 'Políticas de respaldo por recurso y registro de corridas (modo manual; la ejecución automática por API llega después).',
+  sub: 'Políticas de respaldo por recurso, corridas y la herramienta del nodo que las lee por API (o tarea asistida si no hay API).',
   tabsLabel: 'Secciones de respaldos',
   failed: 'No se pudo',
   confirmApprove: '¿Aprobar la restauración {{code}}?',
@@ -172,6 +172,47 @@ i18n.addResourceBundle('es', NS, {
   locationPh: 'Ruta o id del punto de restauración',
   failureDetail: 'Detalle del fallo*',
   register: 'Registrar',
+  // Herramientas y disparo bajo demanda.
+  tabTools: 'Herramientas',
+  toolOther: 'Otra',
+  backupNow: 'Respaldar ahora',
+  confirmBackupNow: '¿Lanzar un respaldo de «{{name}}» ahora?',
+  backupStarted: 'Respaldo iniciado',
+  backupAssisted: 'Tarea asistida creada',
+  backupAssistedText: 'La herramienta del nodo no permite disparar por API; se abrió una tarea para el equipo.',
+  node: 'Nodo',
+  tool: 'Herramienta',
+  api: 'API',
+  apiOn: 'Habilitada',
+  apiOff: 'Manual',
+  capabilities: 'Capacidades',
+  lastSync: 'Última sincronización',
+  never: 'Nunca',
+  capList: 'Listar',
+  capTrigger: 'Disparar',
+  capRestore: 'Restaurar',
+  syncNow: 'Sincronizar',
+  syncDone: 'Sincronización lista',
+  syncDoneText: '{{created}} corridas nuevas de {{synced}} puntos vistos',
+  newTool: 'Nueva herramienta',
+  noTools: 'Sin herramientas',
+  noToolsText: 'Enlaza un nodo con su herramienta de respaldos (JetBackup/cPanel) para leer los respaldos por API.',
+  toolsCaption: 'Herramientas de respaldo por nodo',
+  editTool: 'Editar herramienta',
+  newToolTitle: 'Nueva herramienta de respaldos',
+  nodeReq: 'Nodo*',
+  chooseNode: '— Elige un nodo —',
+  toolReq: 'Herramienta*',
+  apiEnabled: 'API habilitada (lee y dispara respaldos automáticamente)',
+  apiHint: 'Sin API, la lectura y la restauración se hacen como tarea asistida.',
+  provider: 'Proveedor',
+  chooseProvider: '— Elige un proveedor —',
+  credential: 'Credencial (cuenta de proveedor)*',
+  chooseCredential: '— Elige una credencial —',
+  credentialHint: 'Habilitar la API exige una credencial guardada en la Bóveda.',
+  notesOpt: 'Notas (opcional)',
+  toolSaved: 'Herramienta guardada',
+  toolCreated: 'Herramienta enlazada',
 }, true, true);
 i18n.addResourceBundle('en', NS, {
   tabPolicies: 'Policies',
@@ -201,7 +242,7 @@ i18n.addResourceBundle('en', NS, {
   rnPartial: 'Partial',
   crumbInfra: 'Infrastructure',
   title: 'Backups',
-  sub: 'Backup policies per resource and run log (manual mode; automatic execution through the API comes later).',
+  sub: 'Backup policies per resource, runs, and the node tool that reads them through its API (or an assisted task when there is none).',
   tabsLabel: 'Backup sections',
   failed: 'Something went wrong',
   confirmApprove: 'Approve restore {{code}}?',
@@ -322,9 +363,51 @@ i18n.addResourceBundle('en', NS, {
   locationPh: 'Path or id of the restore point',
   failureDetail: 'Failure details*',
   register: 'Log',
+  // Tools and on-demand trigger.
+  tabTools: 'Tools',
+  toolOther: 'Other',
+  backupNow: 'Back up now',
+  confirmBackupNow: 'Start a backup of “{{name}}” now?',
+  backupStarted: 'Backup started',
+  backupAssisted: 'Assisted task created',
+  backupAssistedText: 'The node tool cannot trigger over its API; a task was opened for the team.',
+  node: 'Node',
+  tool: 'Tool',
+  api: 'API',
+  apiOn: 'Enabled',
+  apiOff: 'Manual',
+  capabilities: 'Capabilities',
+  lastSync: 'Last sync',
+  never: 'Never',
+  capList: 'List',
+  capTrigger: 'Trigger',
+  capRestore: 'Restore',
+  syncNow: 'Sync',
+  syncDone: 'Sync complete',
+  syncDoneText: '{{created}} new runs from {{synced}} points seen',
+  newTool: 'New tool',
+  noTools: 'No tools',
+  noToolsText: 'Link a node to its backup tool (JetBackup/cPanel) to read backups through its API.',
+  toolsCaption: 'Backup tools per node',
+  editTool: 'Edit tool',
+  newToolTitle: 'New backup tool',
+  nodeReq: 'Node*',
+  chooseNode: '— Choose a node —',
+  toolReq: 'Tool*',
+  apiEnabled: 'API enabled (reads and triggers backups automatically)',
+  apiHint: 'Without the API, reads and restores are handled as an assisted task.',
+  provider: 'Provider',
+  chooseProvider: '— Choose a provider —',
+  credential: 'Credential (provider account)*',
+  chooseCredential: '— Choose a credential —',
+  credentialHint: 'Enabling the API requires a credential stored in the Vault.',
+  notesOpt: 'Notes (optional)',
+  toolSaved: 'Tool saved',
+  toolCreated: 'Tool linked',
 }, true, true);
-type Tab = 'politicas' | 'corridas' | 'restauraciones';
-const TAB_KEYS: [Tab, string][] = [['politicas', 'tabPolicies'], ['corridas', 'tabRuns'], ['restauraciones', 'tabRestores']];
+type Tab = 'politicas' | 'corridas' | 'herramientas' | 'restauraciones';
+const TAB_KEYS: [Tab, string][] = [['politicas', 'tabPolicies'], ['corridas', 'tabRuns'], ['herramientas', 'tabTools'], ['restauraciones', 'tabRestores']];
+const TOOL_LABEL: Record<BackupTool, string> = { jetbackup: 'JetBackup', cpanel_backup: 'cPanel', other: 'toolOther' };
 
 const RTARGET: Record<RestoreTargetKind, string> = { website: 'tgWebsite', database: 'tgDatabase', mailbox: 'tgMailbox', full_account: 'tgFull' };
 const RSTATUS: Record<RestoreRequestStatus, { key: string; kind: 'ok' | 'danger' | 'warn' | 'info' | '' }> = {
@@ -348,7 +431,7 @@ export default function RespaldosView({ param }: ViewProps) {
     <>
       <PageHead crumbs={[[t('crumbInfra'), 'infra'], [t('title')]]} title={t('title')} sub={t('sub')} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} label={t('tabsLabel')} style={{ marginBottom: 12 }} />
-      {tab === 'politicas' ? <PoliciesTab /> : tab === 'corridas' ? <RunsTab /> : <RestoresTab />}
+      {tab === 'politicas' ? <PoliciesTab /> : tab === 'corridas' ? <RunsTab /> : tab === 'herramientas' ? <ToolsTab /> : <RestoresTab />}
     </>
   );
 }
@@ -458,7 +541,9 @@ function PoliciesTab() {
   const { toast } = useApp();
   const can = useCan();
   const canEdit = can('monitoring.backup_policy.create') || can('monitoring.backup_policy.update');
+  const canBackupNow = can('monitoring.backup_run.create');
   const [cursor, setCursor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const res = useLoad(() => mon.listBackupPolicies({ size: 25, cursor, sort: 'name' }), [cursor]);
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
@@ -475,6 +560,20 @@ function PoliciesTab() {
     }
   };
 
+  const backupNow = async (p: BackupPolicy) => {
+    if (!window.confirm(t('confirmBackupNow', { name: p.name }))) return;
+    setBusy(true);
+    try {
+      const r = await mon.triggerBackupNow(p.id);
+      if (r && 'mode' in r && r.mode === 'assisted') toast(t('backupAssisted'), t('backupAssistedText'), 'warn');
+      else toast(t('backupStarted'), p.name);
+    } catch (e) {
+      toast(t('failed'), errorText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const cols: Column<BackupPolicy>[] = [
     { key: 'name', header: t('policy'), render: (p) => <div><strong>{p.name}</strong><div className="muted sm">{p.resource?.name ?? '—'}{p.service?.label ? ` · ${p.service.label}` : ''}</div></div> },
     { key: 'freq', header: t('frequency'), render: (p) => t(FREQ[p.frequency]) },
@@ -482,9 +581,10 @@ function PoliciesTab() {
     { key: 'resp', header: t('responsible'), render: (p) => t(RESP[p.responsibility]) },
     { key: 'enc', header: t('encryption'), render: (p) => (p.encrypted ? <Chip kind="ok">{t('yes')}</Chip> : <Chip kind="warn">{t('no')}</Chip>) },
     { key: 'act', header: t('status'), render: (p) => <Chip kind={p.is_active ? 'ok' : ''}>{p.is_active ? t('active') : t('inactive')}</Chip> },
-    { key: 'x', header: '', align: 'r', render: (p) => (canEdit ? (
+    { key: 'x', header: '', align: 'r', render: (p) => ((canEdit || canBackupNow) ? (
       <span style={{ display: 'inline-flex', gap: 5, justifyContent: 'flex-end' }}>
-        <button className="btn sm" onClick={() => setForm(p)}>{t('edit')}</button>
+        {canBackupNow && p.is_active ? <button className="btn sm" disabled={busy} onClick={() => void backupNow(p)}>{t('backupNow')}</button> : null}
+        {canEdit ? <button className="btn sm" onClick={() => setForm(p)}>{t('edit')}</button> : null}
         {can('monitoring.backup_policy.delete') ? <button className="btn sm danger" onClick={() => void remove(p)}>{t('remove')}</button> : null}
       </span>
     ) : null) },
@@ -685,6 +785,134 @@ function RunModal({ policies, onClose, onSaved }: { policies: BackupPolicy[]; on
         <label className="field full">{t('locationOpt')}<input className="input" value={location} placeholder={t('locationPh')} onChange={(e) => setLocation(e.target.value)} /></label>
         {status === 'failed' || status === 'partial' ? <label className="field full">{t('failureDetail')}<textarea className="input" rows={2} value={error} onChange={(e) => setError(e.target.value)} /></label> : null}
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>{t('cancel')}</button><button className="btn primary" disabled={busy}>{t('register')}</button></div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ------------------------------ Herramientas ------------------------------ */
+
+const CAP_KEY: Record<BackupCapability, string> = { list: 'capList', trigger: 'capTrigger', restore: 'capRestore' };
+
+function ToolsTab() {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const can = useCan();
+  const canEdit = can('monitoring.backup_tool_account.create') || can('monitoring.backup_tool_account.update');
+  const canCreate = can('monitoring.backup_tool_account.create');
+  const canSync = can('monitoring.backup_tool_account.update');
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const nodes = useLoad(() => hub.inventory.hostingNodes.list({ size: 100 }), []);
+  const res = useLoad(() => mon.listBackupToolAccounts({ size: 25, cursor }), [cursor]);
+  const rows = res.data?.data ?? [];
+  const meta = res.data?.meta;
+  const [form, setForm] = useState<BackupToolAccount | 'new' | null>(null);
+  const nodeList = nodes.data?.data ?? [];
+  const nodeName = (id: string) => nodeList.find((n) => n.id === id)?.hostname ?? id;
+  const toolLabel = (tool: BackupTool) => (tool === 'other' ? t('toolOther') : TOOL_LABEL[tool]);
+
+  const sync = async (a: BackupToolAccount) => {
+    setBusy(true);
+    try {
+      const r = await mon.syncBackupToolAccount(a.id);
+      toast(t('syncDone'), t('syncDoneText', { created: r.created, synced: r.synced }));
+      res.reload();
+    } catch (e) {
+      toast(t('failed'), errorText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cols: Column<BackupToolAccount>[] = [
+    { key: 'n', header: t('node'), render: (a) => <strong>{nodeName(a.hosting_node_id)}</strong> },
+    { key: 't', header: t('tool'), render: (a) => toolLabel(a.tool) },
+    { key: 'api', header: t('api'), render: (a) => <Chip kind={a.api_enabled ? 'ok' : ''}>{a.api_enabled ? t('apiOn') : t('apiOff')}</Chip> },
+    { key: 'c', header: t('capabilities'), render: (a) => (a.capabilities.length ? a.capabilities.map((c) => t(CAP_KEY[c])).join(', ') : <span className="sub">—</span>) },
+    { key: 'ls', header: t('lastSync'), className: 'nw', render: (a) => (a.last_synced_at ? fDateTime(a.last_synced_at) : <span className="sub">{t('never')}</span>) },
+    { key: 's', header: t('status'), render: (a) => <Chip kind={a.status === 'active' ? 'ok' : ''}>{a.status === 'active' ? t('active') : t('inactive')}</Chip> },
+    { key: 'x', header: '', align: 'r', render: (a) => (
+      <span style={{ display: 'inline-flex', gap: 5, justifyContent: 'flex-end' }}>
+        {canSync && a.api_enabled && a.status === 'active' ? <button className="btn sm" disabled={busy} onClick={() => void sync(a)}>{t('syncNow')}</button> : null}
+        {canEdit ? <button className="btn sm" onClick={() => setForm(a)}>{t('edit')}</button> : null}
+      </span>
+    ) },
+  ];
+
+  return (
+    <div className="card">
+      <Toolbar count={res.loading ? t('loading') : t('onPage', { n: `${rows.length}${meta?.has_more ? '+' : ''}` })}>
+        {canCreate ? <button className="btn primary" onClick={() => setForm('new')} disabled={nodeList.length === 0}><Icon name="plus" size="sm" /> {t('newTool')}</button> : null}
+        <button className="btn sm" onClick={res.reload}><Icon name="refresh" size="sm" /> {t('refresh')}</button>
+      </Toolbar>
+      {res.error ? <div className="card-b"><Note kind="warn">{t('loadError')} {errorText(res.error)} <button className="btn sm" onClick={res.reload}>{t('retry')}</button></Note></div>
+        : !res.loading && !rows.length ? <div className="card-b"><EmptyState title={t('noTools')} text={t('noToolsText')} icon="restore" /></div>
+          : <>
+              <DataTable columns={cols} rows={rows} rowKey={(a) => a.id} caption={t('toolsCaption')} />
+              <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button className="btn sm" disabled={res.loading || !meta?.prev_cursor} onClick={() => setCursor(meta?.prev_cursor ?? null)}>{t('prev')}</button>
+                <button className="btn sm" disabled={res.loading || !meta?.next_cursor} onClick={() => setCursor(meta?.next_cursor ?? null)}>{t('next')}</button>
+              </div>
+            </>}
+      {form ? <ToolModal account={form === 'new' ? null : form} nodes={nodeList} onClose={() => setForm(null)} onSaved={() => { setForm(null); res.reload(); }} /> : null}
+    </div>
+  );
+}
+
+function ToolModal({ account, nodes, onClose, onSaved }: { account: BackupToolAccount | null; nodes: HostingNode[]; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const [hostingNodeId, setHostingNodeId] = useState(account?.hosting_node_id ?? '');
+  const [tool, setTool] = useState<BackupTool>(account?.tool ?? 'cpanel_backup');
+  const [apiEnabled, setApiEnabled] = useState(account?.api_enabled ?? false);
+  const [status, setStatus] = useState<BackupToolStatus>(account?.status ?? 'active');
+  const [notes, setNotes] = useState(account?.notes ?? '');
+  const [providerId, setProviderId] = useState('');
+  const [providerAccountId, setProviderAccountId] = useState(account?.provider_account_id ?? '');
+  const [busy, setBusy] = useState(false);
+
+  const providers = useLoad(() => hub.providers.list({ size: 100 }), []);
+  const accounts = useLoad(() => (providerId ? hub.providers.accounts(providerId, { size: 100 }) : Promise.resolve(null)), [providerId]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!hostingNodeId) return;
+    if (apiEnabled && !providerAccountId) { toast(t('credential'), t('credentialHint'), 'err'); return; }
+    const input: BackupToolAccountInput = {
+      hosting_node_id: hostingNodeId, tool, api_enabled: apiEnabled,
+      provider_account_id: providerAccountId || null, status, notes: notes.trim() || null,
+    };
+    setBusy(true);
+    try {
+      if (account) await mon.updateBackupToolAccount(account.id, account.version, input);
+      else await mon.createBackupToolAccount(input);
+      toast(account ? t('toolSaved') : t('toolCreated'));
+      onSaved();
+    } catch (err) {
+      toast(t('saveFailed'), errorText(err), 'err');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open bare onClose={onClose} title={account ? t('editTool') : t('newToolTitle')}>
+      <form className="modal-b" onSubmit={(e) => void submit(e)}>
+        <label className="field full">{t('nodeReq')}<select required className="input" value={hostingNodeId} onChange={(e) => setHostingNodeId(e.target.value)} disabled={!!account}><option value="">{t('chooseNode')}</option>{nodes.map((n) => <option key={n.id} value={n.id}>{n.hostname}</option>)}</select></label>
+        <label className="field">{t('toolReq')}<Select value={tool} onChange={(v) => setTool(v as BackupTool)} label="" options={(Object.keys(TOOL_LABEL) as BackupTool[]).map((x) => [x, x === 'other' ? t('toolOther') : TOOL_LABEL[x]])} /></label>
+        <label className="field">{t('status')}<Select value={status} onChange={(v) => setStatus(v as BackupToolStatus)} label="" options={[['active', t('active')], ['inactive', t('inactive')]]} /></label>
+        <label className="field full" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><input type="checkbox" checked={apiEnabled} onChange={(e) => setApiEnabled(e.target.checked)} /> {t('apiEnabled')}</label>
+        <div className="field full"><Note icon="info">{t('apiHint')}</Note></div>
+        {apiEnabled ? (
+          <>
+            <label className="field">{t('provider')}<select className="input" value={providerId} onChange={(e) => { setProviderId(e.target.value); setProviderAccountId(''); }}><option value="">{t('chooseProvider')}</option>{(providers.data?.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            <label className="field">{t('credential')}<select className="input" value={providerAccountId} onChange={(e) => setProviderAccountId(e.target.value)} disabled={!providerId}><option value="">{t('chooseCredential')}</option>{(accounts.data?.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+            <div className="field full"><Note icon="info">{t('credentialHint')}</Note></div>
+          </>
+        ) : null}
+        <label className="field full">{t('notesOpt')}<textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+        <div className="modal-f"><button type="button" className="btn" onClick={onClose}>{t('cancel')}</button><button className="btn primary" disabled={busy}>{account ? t('save') : t('newTool')}</button></div>
       </form>
     </Modal>
   );

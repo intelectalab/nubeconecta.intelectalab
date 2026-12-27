@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Monitoring\Http\Controllers\AlertController;
 use App\Modules\Monitoring\Http\Controllers\BackupPolicyController;
 use App\Modules\Monitoring\Http\Controllers\BackupRunController;
+use App\Modules\Monitoring\Http\Controllers\BackupToolAccountController;
 use App\Modules\Monitoring\Http\Controllers\IncidentController;
 use App\Modules\Monitoring\Http\Controllers\MonitorController;
 use App\Modules\Monitoring\Http\Controllers\Portal\PortalBackupController;
@@ -43,6 +44,15 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::delete('backup-policies/{id}', [BackupPolicyController::class, 'destroy'])->whereUuid('id')->middleware('permission:monitoring.backup_policy.delete')->name('backup-policies.destroy');
     Route::get('backup-runs', [BackupRunController::class, 'index'])->middleware('permission:monitoring.backup_run.view')->name('backup-runs.index');
     Route::post('backup-runs', [BackupRunController::class, 'store'])->middleware('permission:monitoring.backup_run.create')->name('backup-runs.store');
+    // Disparo bajo demanda (API del nodo o tarea asistida): ejecuta en el servidor → MFA reciente.
+    Route::post('backup-policies/{id}/backup-now', [BackupRunController::class, 'trigger'])->whereUuid('id')->middleware(['permission:monitoring.backup_run.create', 'mfa.recent'])->name('backup-policies.backup-now');
+
+    // Respaldos (modo automático): cuentas de la herramienta del nodo y sincronización por API.
+    Route::get('backup-tool-accounts', [BackupToolAccountController::class, 'index'])->middleware('permission:monitoring.backup_tool_account.view')->name('backup-tool-accounts.index');
+    Route::post('backup-tool-accounts', [BackupToolAccountController::class, 'store'])->middleware('permission:monitoring.backup_tool_account.create')->name('backup-tool-accounts.store');
+    Route::get('backup-tool-accounts/{id}', [BackupToolAccountController::class, 'show'])->whereUuid('id')->middleware('permission:monitoring.backup_tool_account.view')->name('backup-tool-accounts.show');
+    Route::patch('backup-tool-accounts/{id}', [BackupToolAccountController::class, 'update'])->whereUuid('id')->middleware('permission:monitoring.backup_tool_account.update')->name('backup-tool-accounts.update');
+    Route::post('backup-tool-accounts/{id}/sync', [BackupToolAccountController::class, 'sync'])->whereUuid('id')->middleware('permission:monitoring.backup_tool_account.update')->name('backup-tool-accounts.sync');
 
     // Solicitudes de restauración (bandeja del operador).
     Route::get('restore-requests', [RestoreRequestController::class, 'index'])->middleware('permission:monitoring.restore_request.view')->name('restore-requests.index');

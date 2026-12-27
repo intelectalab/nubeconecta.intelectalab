@@ -181,6 +181,36 @@ export interface BackupRunInput {
   error?: string | null;
 }
 
+export type BackupTool = 'jetbackup' | 'cpanel_backup' | 'other';
+export type BackupToolStatus = 'active' | 'inactive';
+export type BackupCapability = 'list' | 'trigger' | 'restore';
+/** Cuenta de la herramienta de respaldos de un nodo (lectura/disparo por API). */
+export interface BackupToolAccount {
+  id: string;
+  hosting_node_id: string;
+  tool: BackupTool;
+  provider_account_id: string | null;
+  api_enabled: boolean;
+  capabilities: BackupCapability[];
+  status: BackupToolStatus;
+  last_synced_at: string | null;
+  notes: string | null;
+  version: number;
+  created_at?: string;
+}
+export interface BackupToolAccountInput {
+  hosting_node_id: string;
+  tool: BackupTool;
+  provider_account_id?: string | null;
+  api_enabled?: boolean;
+  // capabilities es de solo lectura: lo fija el sistema al sincronizar con la herramienta.
+  status?: BackupToolStatus;
+  notes?: string | null;
+}
+export interface BackupSyncResult { account_id: string; synced: number; created: number }
+/** Respuesta del disparo cuando no hay API y se abre una tarea asistida (HTTP 202). */
+export interface BackupTriggerResult { mode: 'assisted'; task_id: string | null }
+
 /** Política de respaldo vista por el cliente en el portal (sin datos internos de infraestructura). */
 export interface PortalBackupPolicy {
   id: string;
@@ -286,6 +316,15 @@ export function createMonitoringApi(http: HttpClient) {
     listBackupRuns: (params: ListParams & { filter?: { backup_policy_id?: string; status?: string } } = {}) =>
       http.get<CursorPage<BackupRun>>(`/api/v1/admin/backup-runs${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
     createBackupRun: (input: BackupRunInput) => http.post<Envelope<BackupRun>>('/api/v1/admin/backup-runs', input).then(unwrap),
+    // Dispara un respaldo de la política: devuelve la corrida (API del nodo) o la tarea asistida.
+    triggerBackupNow: (policyId: string) => http.post<Envelope<BackupRun | BackupTriggerResult>>(`/api/v1/admin/backup-policies/${enc(policyId)}/backup-now`, {}).then(unwrap),
+
+    // Cuentas de la herramienta de respaldos del nodo (modo automático).
+    listBackupToolAccounts: (params: ListParams & { filter?: { hosting_node_id?: string; tool?: string; status?: string; api_enabled?: string } } = {}) =>
+      http.get<CursorPage<BackupToolAccount>>(`/api/v1/admin/backup-tool-accounts${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+    createBackupToolAccount: (input: BackupToolAccountInput) => http.post<Envelope<BackupToolAccount>>('/api/v1/admin/backup-tool-accounts', input).then(unwrap),
+    updateBackupToolAccount: (id: string, version: number, input: Partial<BackupToolAccountInput>) => http.patch<Envelope<BackupToolAccount>>(`/api/v1/admin/backup-tool-accounts/${enc(id)}`, { ...input, version }).then(unwrap),
+    syncBackupToolAccount: (id: string) => http.post<Envelope<BackupSyncResult>>(`/api/v1/admin/backup-tool-accounts/${enc(id)}/sync`, {}).then(unwrap),
 
     listRestoreRequests: (params: ListParams & { filter?: { status?: string; customer_id?: string; service_id?: string } } = {}) =>
       http.get<CursorPage<RestoreRequest>>(`/api/v1/admin/restore-requests${toQuery({ sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),

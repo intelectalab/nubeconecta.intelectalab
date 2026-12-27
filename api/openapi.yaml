@@ -1852,6 +1852,58 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/backup-policies/{id}/backup-now:
+    post:
+      tags:
+      - Monitoring (MON)
+      operationId: triggerBackupNow
+      summary: Respaldar ahora (disparo bajo demanda)
+      description: Dispara un respaldo de la política por la API de la herramienta del nodo (crea una corrida en curso) o, si no hay API, abre una tarea asistida. Ejecuta en el servidor; exige MFA reciente.
+      x-permission: monitoring.backup_run.create
+      x-module: MON
+      x-table: backup_runs
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '201':
+          description: Respaldo iniciado por API (corrida en curso).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupRunResource'
+        '202':
+          description: Sin API; se abrió una tarea asistida.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      mode:
+                        type: string
+                        enum:
+                        - assisted
+                      task_id:
+                        type: string
+                        format: uuid
+                        nullable: true
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/backup-tool-accounts:
     get:
       tags:
@@ -2003,19 +2055,33 @@ paths:
       - Monitoring (MON)
       operationId: syncBackupToolAccount
       summary: Leer respaldos reales de la herramienta
-      description: Lee en cola los respaldos y puntos de restauración de las cuentas del nodo y los registra en `backup_runs` (sin duplicar por id externo); escribe `sync_runs`.
+      description: Lee los respaldos y puntos de restauración de las cuentas del nodo y los registra en `backup_runs` (sin duplicar por id externo); refresca `capabilities` y escribe `sync_runs`. Si la herramienta no tiene API, no hace nada (modo manual).
       x-permission: monitoring.backup_tool_account.update
       x-module: MON
+      x-table: sync_runs
       parameters:
       - $ref: '#/components/parameters/PathId'
       - $ref: '#/components/parameters/AcceptLanguage'
       responses:
-        '202':
-          description: Aceptado; se procesa en cola.
+        '200':
+          description: Sincronización realizada.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Ack'
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      account_id:
+                        type: string
+                        format: uuid
+                      synced:
+                        type: integer
+                        description: Puntos de restauración vistos en la herramienta.
+                      created:
+                        type: integer
+                        description: Corridas nuevas registradas.
         '400':
           $ref: '#/components/responses/E400'
         '401':

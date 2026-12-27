@@ -14,6 +14,7 @@ use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
+use App\Modules\Monitoring\Jobs\SyncBackupRuns;
 use App\Modules\Support\Jobs\CheckComplaintDeadlines;
 use App\Modules\Tenancy\Jobs\CheckTenantDomains;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
@@ -61,6 +62,9 @@ Schedule::job(new CheckComplaintDeadlines, 'default')->dailyAt('07:40')->onOneSe
 
 // Monitoreo: sondea cada minuto los monitores vencidos y actualiza su estado (heartbeat es push, no se sondea).
 Schedule::job(new RunMonitorChecks, 'default')->everyMinute()->onOneServer()->withoutOverlapping();
+
+// Respaldos: lee por API los respaldos reales del nodo y los vuelca en backup_runs (inocuo con driver 'manual').
+Schedule::job(new SyncBackupRuns, 'default')->hourly()->onOneServer()->withoutOverlapping();
 
 // Sincronización de dominios con el registrador (solo lectura): vencimiento, bloqueo y nameservers.
 Schedule::job(new SyncDomains, 'default')->dailyAt('05:30')->onOneServer()->withoutOverlapping();

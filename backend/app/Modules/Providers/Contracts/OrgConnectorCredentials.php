@@ -19,4 +19,13 @@ interface OrgConnectorCredentials
      *                                     no tiene cuenta activa con ese conector.
      */
     public function forOrganization(string $organizationId, string $connector): ?array;
+
+    /**
+     * Credenciales (de la Bóveda) de un `provider_account` concreto, por id. A
+     * diferencia de {@see forOrganization}, no elige la cuenta: la recibe ya
+     * resuelta (p. ej. la que apunta una cuenta de herramienta de respaldos).
+     *
+     * @return array<string,string>|null  Credenciales, o null si no hay ninguna.
+     */
+    public function forProviderAccount(string $providerAccountId): ?array;
 }
