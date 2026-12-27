@@ -215,8 +215,41 @@ Pantallas y rutas: [docs/07-pantallas.md](../07-pantallas.md).
 
 > **Regla operativa:** los tests se corren **solo en desarrollo**, contra la BD `hub_test` (nunca `hub_app`/`hub`, nunca en producción). En producción solo build + up + verificación de solo lectura.
 
-- `tests/Feature/<Modulo>/` por módulo; varias suites exigen **PostgreSQL** (en SQLite se omiten).
-- La imagen no trae dependencias de desarrollo: en un contenedor sin montajes, contra postgres/redis, `composer install && php artisan test` con `DB_CONNECTION=pgsql`.
+### Stack de pruebas
+
+- **Pest** (sobre PHPUnit) para el backend: pruebas de característica por módulo en `tests/Feature/<Modulo>/`. Varias suites exigen **PostgreSQL** (en SQLite se omiten).
+- **Vitest** para las pruebas unitarias del frontend (paquetes y componentes de `frontend/`).
+- **Playwright** para las pruebas de extremo a extremo de las SPAs (`admin` y `portal`).
+
+### Cómo correrlas en desarrollo
+
+- Dentro del contenedor de la app, **siempre** con la BD de pruebas: `docker exec -e DB_DATABASE=hub_test hub_app php artisan test`.
+- **Gotcha crítico:** `php artisan test` **sin** `DB_DATABASE=hub_test` corre contra la BD real `hub` y la **vacía** (`migrate:fresh`). Nunca lo lances sin ese override.
+- Filtrar una suite o un caso concreto: añade `--filter "BackupSyncTest"` al comando anterior.
+- Imagen sin dependencias de desarrollo: en un contenedor sin montajes, contra postgres/redis, `composer install && php artisan test` con `DB_CONNECTION=pgsql`.
+- Frontend: `cd frontend && npm run build` debe pasar; las unitarias con **Vitest** y las de extremo a extremo con **Playwright**.
+
+### Qué probar (flujo obligatorio)
+
+Según CLAUDE.md, **se escriben primero las pruebas** que reflejan los criterios de aceptación de la historia, y como mínimo:
+
+- **Un caso de rechazo** por historia: permiso denegado, validación o transición de estado inválida.
+- **Permisos por rol:** la acción exige el `x-permission` exacto del OpenAPI; el backend lo aplica con policies, no solo el frontend.
+- **Aislamiento por `organization_id`:** una prueba que demuestre que una organización no ve ni toca datos de otra (scope global + seguridad de filas T-45).
+- Auditoría e idempotencia donde apliquen: toda escritura queda auditada; `Idempotency-Key` en pagos, pedidos, aprovisionamiento y emisión de comprobantes.
+
+### Verificadores del kit (antes del PR)
+
+No son pruebas unitarias, pero forman parte de la verificación antes de abrir un pull request. `make verify` (o `make -k verify` para ver todos los hallazgos) corre:
+
+- `database/verificar_schema.sh` — carga el esquema en un PostgreSQL temporal y corre sus pruebas.
+- `tools/verificar_coherencia.py` — permisos, ajustes, tablas y estados coherentes entre archivos.
+- `database/seeds/settings_table.py validate` — `settings.json` vs. la tabla de `docs/09`.
+- `tools/verificar_kpis.py` — `kpis.json` contra el esquema, los ajustes, las pantallas y `docs/14`.
+- `tools/verificar_backlog.py` — backlog válido (sin tiempos ni asignaciones).
+- `python3 -m openapi_spec_validator api/openapi.yaml` — contrato de la API válido.
+
+> **Antes de abrir el PR:** `make verify`, `cd backend && ./vendor/bin/pest`, `cd frontend && npm run build`. Ninguna prueba previa puede quedar rota (CLAUDE.md, regla 13).
 
 ---
 

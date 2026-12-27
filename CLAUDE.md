@@ -80,58 +80,48 @@ Migración y modelo · policy y permisos · validación backend y frontend · au
 
 ---
 
-## Estado de este repositorio (añadido al sincronizar el kit v1.7)
+## Estado de este repositorio (actualizado 27-12-2026, verificado contra producción)
 
-Este repositorio **no es solo el kit**: ya tiene código. Antes de escribir nada, ten presente dónde está cada cosa.
+Este repositorio **no es solo el kit**: ya tiene código. Antes de escribir nada, ten presente dónde está cada cosa. Esta sección se verificó contra el código vivo en producción el 27-12-2026 (890 rutas, 29 módulos, tablas reales).
 
 ### Lo que ya está construido
 
-- **Backend:** 24 carpetas en `backend/app/Modules/` con unas 482 rutas registradas y 88 archivos de prueba. Están completos o muy avanzados: Identity, Settings, Brands, Customers, Sales (CRM con prospectos, etapas, actividades y cotizaciones), Catalog, Providers, Services, Inventory, Cloud, Domains, Mail, Contracts, Orders, Billing, Finance, Support, Work, Vault, Monitoring, WebConnector, Notifications, Files y Tenancy (parcial).
-- **Frontend:** `apps/admin` con 101 pantallas y unas 30.000 líneas, conectado a la API. `apps/portal` está muy por detrás: 10 archivos y unas 6.200 líneas.
+- **Backend:** 29 carpetas en `backend/app/Modules/` con unas **890 rutas** registradas; la suite pasa en verde (**1105 pruebas, 16 733 aserciones** el 27-12-2026). Además de los módulos base (Identity, Settings, Brands, Customers, Sales —CRM con prospectos, etapas, actividades y cotizaciones—, Catalog, Providers, Services, Inventory, Cloud, Domains, Mail, Contracts, Orders, Billing, Finance, Support, Work, Vault, Monitoring, WebConnector, Notifications, Files), están construidos los que antes faltaban: **ServiceMap (MAP), Saas (SAA), Dashboard (DSH), Automation (AUT), Tenancy (TEN) y Blog**.
+- **Frontend:** `apps/admin` (panel interno completo, vistas i18n es/en) y `apps/portal` (portal del cliente) conectados a la API. El portal ya **no** es el esqueleto inicial: cubre autoservicio (cambio de plan y cancelación), dominios, respaldos, solicitudes ARCO y visibilidad de SLA.
 - **Widget embebible** (`docs/15`): implementado y probado en `backend/public/embed/v1/hub-embed.js`, con su pantalla de administración y sus pruebas. Incluye el bloque `whois`.
 - **Plugin WordPress:** 13 shortcodes funcionan (incluidos `[hub_whois]` y `[hub_comprar_dominio]`); 7 siguen como marcadores en `PendingShortcode::TAGS`.
 
-### Lo que no existe todavía
+### Lo que falta por construir (verificado contra prod, 27-12-2026)
 
-No hay módulo de backend para: mapa de servicios (MAP), plataformas SaaS gestionadas (SAA), asistente con IA (AIA), panel de indicadores (DSH) ni automatización (AUT, salvo la parte de notificaciones). El portal (PRT) vive repartido entre Identity y WebConnector.
+La mayoría del alcance ya está vivo en prod. Esta lista es lo que **de verdad** falta. Nota: versiones anteriores de esta sección quedaron obsoletas — daban por inexistentes MAP, SAA, DSH, AUT, TEN, la migración §28, los proyectos a medida §30, el autoservicio del cliente §31, «Mi sitio» §32, la e-facturación (Nubefact/propio/SUNAT), el WHOIS y compra de dominios, el checkout plan+dominio (346/347), el Libro de Reclamaciones y las historias 517/518/519/88/520/521; **todo eso ya está construido y desplegado**.
 
-Del alcance de la v1.7 no existe nada salvo el widget: ni el módulo TEN completo, ni la migración desde otros sistemas, ni las plantillas de sitio.
+1. **Asistente con IA (módulo AIA / `Assistant`) — el hueco grande.** El esquema está sembrado (`ai_conversations`, `ai_messages`, `ai_assistant_profiles`, `ai_usage`) pero **no existe `backend/app/Modules/Assistant`, ni rutas, ni UI**. Al construirlo: usa el editor enriquecido de AUT, registra cada turno en `ai_messages` (solo inserción, regla #7), respeta `organization_id` y el consumo por plan.
 
-Tampoco existe el soporte de NubeConecta al proveedor (v1.8, `CAMBIOS-v1.8.md`): está en el contrato (RN-TEN-017 a RN-TEN-021, P-TEN-06, `/admin/tenancy/my-support-tickets`, columna `tickets.tenant_account_id`) y es la historia 517 del backlog. Depende de `tenant_accounts`, así que no se puede programar antes de resolver el conflicto de Tenancy de la sección siguiente. Al implementarlo, reutiliza el módulo Support (tickets, mensajes, SLA, avisos): no crees una mesa de ayuda paralela dentro de Tenancy.
+2. **§29 — conectores de servidor/almacenamiento más allá de Contabo.** Ya existe el contrato `ServerProvisioner` con `ContaboServerProvisioner` + `ManualServerProvisioner` (historia 522, en `app/Modules/Inventory`). Faltan, en el orden D-40 (Contabo → AWS → DigitalOcean): **conector DigitalOcean** (523), **conector AWS de servidores** (525) y **almacenamiento de objetos / buckets S3** (526; no hay tabla `object_storage_buckets` ni conector). Construye sobre el contrato; no agregues `if ($provider === ...)` en ventas, facturación ni el portal. Crear un servidor o un bucket es una compra real: en dev y pruebas, solo conectores simulados o sandbox. Los demás proveedores (Hivelocity, OVH, Vultr, Hetzner…) siguen aplazados hasta que un cliente los pida.
 
-La respuesta automática al recibir un ticket (RN-HLP-011 y RN-HLP-012, historia 518), la asignación por departamento (RN-HLP-013 y RN-HLP-014, historia 88) y el aviso de ticket crítico (RN-HLP-015, historia 519) tampoco existen todavía, pero no dependen de Tenancy: van en el módulo Support actual. Lo mismo la fecha única de facturación (RN-BIL-066 a RN-BIL-069, historia 520, módulo Billing) y la renovación interna de dominios (RN-DOM-018, historia 521, módulo Domains); ojo: la 521 cambia RN-DOM-012, que hoy exige factura pagada para renovar.
+**Reglas que siguen vigentes aunque el módulo ya exista** (no las rompas al extender lo construido):
+- **E-facturación:** la compra directa en la web emite el comprobante solo al confirmarse el pago; usa `draftForCheckout()`, no `issue()` antes (RN-BIL-074/075).
+- **Autoservicio del cliente (§31):** nunca cambies el plan de un servicio fuera de `PlanChangeService` ni factures una renovación sin `renewalTerms()`.
+- **Proyectos a medida (§30):** la propuesta es una cotización con `kind = project` (reutiliza Sales: versiones, PDF, envío, aceptación); cada hito (`work_milestones`) se factura con Billing al aceptarse con acta; no dupliques facturación dentro de Work. Está gateado por función (`feature_not_in_plan`, `saas_addons.kind = feature`).
+- **«Mi sitio» (§32):** la dibuja el sistema (`resources/views/sitio/paginas`); la compra siempre por el widget, nunca otro checkout.
+- **Escritorios por rol (P-IDN-15):** al agregar una pantalla, añade su línea en `TOOL_HELP` de `frontend/apps/admin/src/app/desks.ts`; un acceso nunca sustituye al permiso.
+- **Migración:** no hay importador de WHMCS; AlojamientoPlus se pasa a mano (D-49) y su web vende con el widget (D-50, docs/15 §4.1).
 
-Proveedores de servidores, almacenamiento y arquitecturas mixtas (docs/00 §29, historias 522 a 528). La venta de VPS de hoy (`VpsGateway`, `ContaboConnector`, `VpsProvisioner`, `config/hub.php` y `CONTABO_*` en `.env`) es una primera versión atada a Contabo que contradice dos reglas del kit: las credenciales salen de la bóveda de la cuenta del proveedor, nunca de `.env`, y ningún proveedor es especial. La historia 522 la adapta al contrato `ServerProvisioner` de docs/08 sin romper lo que ya funciona: Contabo pasa a ser un conector más (`providers.connector = contabo`). Los demás conectores (523 a 525) y el almacenamiento de objetos (526) se construyen sobre ese contrato; no agregues `if ($provider === ...)` en ventas, facturación ni el portal. Orden de conectores decidido (D-40): Contabo, AWS y DigitalOcean; los demás solo cuando un cliente lo pida. Crear un servidor o un bucket es una compra real: en desarrollo y pruebas, solo conectores simulados o sandbox.
+### Tenancy: conflicto resuelto a favor del kit
 
-Proyectos a medida (docs/00 §30, historias 529 a 533) es un módulo opcional: la función `custom_projects`, que el operador concede a cada proveedor por plan o por complemento (`saas_addons.kind = feature`, RN-TEN-022). Todo endpoint del módulo pasa por la misma verificación de funciones que el resto (`feature_not_in_plan`). La propuesta de proyecto es una cotización con `kind = project`: reutiliza versiones, PDF, envío y aceptación de Sales; no la conviertas en producto del catálogo ni la publiques en la web. Las fases se vuelven hitos de un proyecto de Work (`work_milestones`) y cada hito se factura con Billing al aceptarse con acta; no dupliques facturación dentro de Work.
-
-Facturación electrónica: Nubefact y el SaaS propio (`docs/16`, RN-BIL-070 a 073). La compra directa en la web emite el comprobante solo al confirmarse el pago (RN-BIL-074 y 075): no llames a `issue()` antes, usa `draftForCheckout()`. WHOIS propio, compra y registro de dominios construidos (`docs/17`, historias 534 y 535); el carrito (346 y 347) sigue pendiente y debe reutilizar `DomainRegistrationService`. Autoservicio del cliente (docs/00 §31, historias 537 a 541): `service_requests` guarda cambios de plan y cancelaciones; nunca cambies el plan de un servicio fuera de `PlanChangeService` ni factures una renovación sin `renewalTerms()`. No se construye un importador de WHMCS; AlojamientoPlus se pasa a mano (D-49) y su web vende con el widget (D-50, docs/15 §4.1). Web de cada empresa (docs/00 §32, historias 543 a 545): «Mi sitio» la dibuja el sistema con `resources/views/sitio/paginas`; compra siempre por el widget, nunca con otro checkout. Escritorios por rol (P-IDN-15): al agregar una pantalla, añade su línea en `TOOL_HELP` de `frontend/apps/admin/src/app/desks.ts`; un acceso nunca sustituye al permiso.
-
-### El conflicto que hay que resolver antes de tocar Tenancy
-
-`backend/app/Modules/Tenancy` implementa una «Multitenancy Fase 1» con un diseño propio que **choca con el del kit**:
-
-| Aspecto | Kit (manda) | Código actual |
-| --- | --- | --- |
-| Operador e inquilino | `organizations.kind` | `organizations.is_operator` |
-| Cuenta del inquilino | Tabla `tenant_accounts` | Columnas `saas_*` en `organizations` |
-| Estados | 6, incluidos `past_due` y `closed` | 4 |
-| Complementos, consumo, dominios, registros | Tablas propias | No existen |
-| Permisos | 27 `tenancy.*` por entidad | 5 |
-
-No escribas código nuevo encima de la Fase 1 sin que esa decisión esté tomada. Si te piden avanzar en TEN, lee primero `docs/modulos/M-TEN.md` y pregunta cuál de los dos diseños manda.
+`backend/app/Modules/Tenancy` arrancó con una «Multitenancy Fase 1» de diseño propio (`organizations.is_operator`, columnas `saas_*`) que chocaba con el kit. **Ya está reconciliado al diseño del kit** (verificado contra prod 27-12-2026): existe la tabla **`tenant_accounts`** y ~32 rutas `tenancy`. El kit manda: operador e inquilino por `organizations.kind` (no `is_operator`), la cuenta del inquilino en `tenant_accounts` (no columnas `saas_*` en `organizations`), y permisos `tenancy.*` por entidad. Si extiendes TEN, sigue ese diseño y `docs/modulos/M-TEN.md`; no reintroduzcas el esquema de la Fase 1.
 
 ### Qué sabe y qué no sabe `make verify`
 
 `make verify` compara el kit consigo mismo: documentación, `schema.sql`, `openapi.yaml`, permisos, ajustes, indicadores y backlog. **No mira el código.** Que pase en verde no significa que el backend cumpla el contrato.
 
-Hoy reporta 10 hallazgos, todos del paso `coherence`, reales y documentados en `SINCRONIZACION.md`. No los silencies tocando el verificador: resuélvelos uno por uno, o déjalos como están hasta que haya decisión.
+Hoy reporta unos **265 hallazgos** (verificado 27-12-2026), todos del paso `coherence`: ~119 de permisos, ~57 de ajustes, ~51 de esquema, ~27 de enums y ~11 de tablas. La mayoría son los artefactos del kit (`schema.sql`, `openapi.yaml`, `docs/01`, `permissions.json`, `settings.json`) que se quedaron atrás respecto al código real, que avanzó mucho más (p. ej. permisos y tablas nuevos que no se retro-documentaron). No los silencies tocando el verificador: resuélvelos alineando el artefacto del kit con el código, uno por uno, o déjalos como están hasta que haya decisión.
 
 `make verify` se detiene en el primer paso que falla, así que mientras `coherence` tenga hallazgos los pasos siguientes no corren. Usa `make -k verify` para ver el resultado de todos.
 
 ### Deriva conocida entre el contrato y el código
 
-El `openapi.yaml` del kit tiene 801 rutas; el backend registra unas 482, y varias de las implementadas no figuran en el contrato. Además hay cinco rutas con nombre distinto entre documentación y código:
+El `openapi.yaml` del kit tiene 801 rutas; el backend registra unas **890** (verificado en prod 27-12-2026), y varias de las implementadas no figuran en el contrato. Además hay cinco rutas con nombre distinto entre documentación y código:
 
 | Documentación | Implementado |
 | --- | --- |
