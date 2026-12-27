@@ -142,6 +142,16 @@ final class WhoisTest extends SalesFlowTestCase
             {
                 return $token === 'bien';
             }
+
+            public function provider(): ?string
+            {
+                return 'turnstile';
+            }
+
+            public function siteKey(): ?string
+            {
+                return '0xSITEKEY';
+            }
         });
         for ($i = 0; $i < 10; $i++) {
             $last = $this->web("domain=n{$i}.pe&suggestions=0")->assertOk();

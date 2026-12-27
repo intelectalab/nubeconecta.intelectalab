@@ -57,6 +57,25 @@ final class SecretStore
         return $plain === false ? throw new RuntimeException('No se pudo descifrar el secreto.') : $plain;
     }
 
+    /**
+     * Revela el secreto vigente más reciente de una organización por `kind` y
+     * `name` (p. ej. 'other'/'captcha'), o null si no hay. Ignora los borrados y
+     * los expirados.
+     */
+    public function revealLatestByName(string $organizationId, string $kind, string $name): ?string
+    {
+        $id = DB::table('secrets')
+            ->where('organization_id', $organizationId)
+            ->where('kind', $kind)
+            ->where('name', $name)
+            ->whereNull('deleted_at')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->orderByDesc('last_rotated_at')
+            ->value('id');
+
+        return $id !== null ? $this->reveal((string) $id) : null;
+    }
+
     /** Deja de usarse a partir de $until (el anterior durante la rotación). */
     public function expire(string $id, \DateTimeInterface $until): void
     {

@@ -23,7 +23,7 @@ use App\Modules\WebConnector\Listeners\InvalidateProductSites;
 use App\Modules\WebConnector\Events\WebFormSubmitted;
 use App\Modules\WebConnector\Jobs\RouteWebFormSubmission;
 use App\Modules\WebConnector\Services\CacheInvalidator;
-use App\Modules\WebConnector\Services\NullCaptchaVerifier;
+use App\Modules\WebConnector\Services\HttpCaptchaVerifier;
 use App\Modules\WebConnector\Services\SecretStore;
 use App\Modules\WebConnector\Services\WebhookSigner;
 use App\Modules\WebConnector\Services\WpSiteService;
@@ -45,8 +45,10 @@ final class WebConnectorServiceProvider extends ServiceProvider
         $this->app->singleton(WebhookSigner::class);
         $this->app->scoped(CacheInvalidator::class);
         $this->app->scoped(WpSiteService::class);
-        // D-24: proveedor de captcha sin decidir; este enlace se reemplaza cuando se elija.
-        $this->app->singleton(CaptchaVerifier::class, NullCaptchaVerifier::class);
+        // RN 548: verificación de captcha del lado del servidor. Inerte hasta que
+        // se configure web_connector.captcha.provider y el secreto en la Bóveda;
+        // scoped porque depende de la organización actual de la petición.
+        $this->app->scoped(CaptchaVerifier::class, HttpCaptchaVerifier::class);
         // D-35: disponibilidad con RDAP/WHOIS públicos; se reemplaza por la API de un registrador.
         $this->app->bind(WhoisClient::class, SocketWhoisClient::class);
         $this->app->bind(DomainAvailabilityChecker::class, PublicDomainAvailabilityChecker::class);

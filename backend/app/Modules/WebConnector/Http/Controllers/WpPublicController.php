@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WebConnector\Http\Controllers;
 
 use App\Modules\Settings\Services\SettingsResolver;
+use App\Modules\WebConnector\Contracts\CaptchaVerifier;
 use App\Modules\WebConnector\Models\WpSite;
 use App\Modules\WebConnector\Services\Domains\DomainPriceCatalog;
 use App\Shared\Http\Problem\ProblemException;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class WpPublicController
 {
-    public function __construct(private readonly SettingsReader $settings, private readonly SettingsResolver $resolver, private readonly DomainPriceCatalog $domainCatalog) {}
+    public function __construct(private readonly SettingsReader $settings, private readonly SettingsResolver $resolver, private readonly DomainPriceCatalog $domainCatalog, private readonly CaptchaVerifier $captcha) {}
 
     public function site(Request $request): JsonResponse
     {
@@ -384,8 +385,8 @@ final class WpPublicController
             'name' => $form->name,
             'fields' => $fields->all(),
             'consent' => ['required' => (bool) $form->consent_required, 'purpose' => $form->consent_purpose, 'text' => $pick($form->consent_text)],
-            // D-24: sin proveedor de captcha todavía; el gancho es Contracts\CaptchaVerifier.
-            'captcha' => ['required' => (bool) $form->captcha_required, 'provider' => null],
+            // RN 548: el cliente (plugin/widget) renderiza el captcha con provider + site_key.
+            'captcha' => ['required' => (bool) $form->captcha_required, 'provider' => $this->captcha->provider(), 'site_key' => $this->captcha->siteKey()],
             'success_message' => $pick($form->success_message),
             'redirect_url' => $form->redirect_url,
         ]);

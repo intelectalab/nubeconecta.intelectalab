@@ -3947,6 +3947,62 @@
       "origin": "§26"
     },
     {
+      "key": "web_connector.captcha.provider",
+      "group": "Conector web (WordPress)",
+      "description": "Proveedor de captcha para los formularios públicos y las consultas de dominio. La clave pública se configura en web_connector.captcha.site_key y la clave secreta vive en la Bóveda (secret de la organización con kind 'other' y name 'captcha'). «none» desactiva el captcha; el abuso lo contiene el límite por IP.",
+      "type": "enum",
+      "default": "none",
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "RN 548",
+      "enum_values": [
+        "none",
+        "turnstile",
+        "hcaptcha",
+        "recaptcha"
+      ]
+    },
+    {
+      "key": "web_connector.captcha.site_key",
+      "group": "Conector web (WordPress)",
+      "description": "Clave pública (site key) del proveedor de captcha, que el plugin y el widget usan para renderizar el desafío. La clave secreta no va aquí: vive en la Bóveda.",
+      "type": "string",
+      "default": "",
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "RN 548"
+    },
+    {
+      "key": "web_connector.captcha.timeout_seconds",
+      "group": "Conector web (WordPress)",
+      "description": "Tiempo máximo de espera al verificar el captcha contra el proveedor. Si se agota, la verificación falla cerrada (rechaza).",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "RN 548"
+    },
+    {
       "key": "web_connector.forms.submissions_per_ip_per_hour",
       "group": "Conector web (WordPress)",
       "description": "Envíos de formularios permitidos por IP y hora.",

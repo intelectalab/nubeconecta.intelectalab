@@ -23,8 +23,8 @@ use Illuminate\Support\Str;
  *
  * Valida, limita por IP (web_connector.forms.submissions_per_ip_per_hour),
  * guarda en web_form_submissions (received, o spam si el campo trampa
- * `website` viene lleno) y emite WebFormSubmitted. Captcha: gancho
- * CaptchaVerifier sin proveedor mientras D-24 siga abierta.
+ * `website` viene lleno) y emite WebFormSubmitted. Captcha (RN 548): si hay
+ * proveedor configurado y el formulario lo exige, verify() falla cerrado.
  */
 final class WpFormSubmissionController
 {

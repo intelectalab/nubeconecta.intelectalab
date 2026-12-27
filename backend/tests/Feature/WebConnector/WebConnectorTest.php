@@ -678,6 +678,58 @@ final class WebConnectorTest extends IdentityTestCase
         $this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid, ['X-Hub-Visitor-Ip' => '198.51.100.8'])->assertStatus(202);
     }
 
+    public function test_real_captcha_verifies_server_side_exposes_public_config_and_fails_closed(): void
+    {
+        Event::fake([WebFormSubmitted::class]);
+        $brand = $this->brand('marca-cap');
+        ['token' => $token] = $this->activeSite($brand, 'www.marca-cap.test');
+        $org = DB::table('organizations')->value('id');
+
+        DB::table('web_forms')->insert(['id' => (string) Str::uuid(), 'organization_id' => $org, 'brand_id' => $brand, 'code' => 'contacto', 'name' => 'Contacto', 'status' => 'active', 'destination' => 'email',
+            'notify_email' => 'ventas@marca.test', 'consent_required' => true, 'consent_purpose' => 'privacy', 'consent_text' => json_encode(['es' => 'Acepto']),
+            'captcha_required' => true, 'success_message' => json_encode(['es' => '¡Gracias!'])]);
+
+        // Proveedor y clave pública por ajuste; la clave secreta vive en la Bóveda.
+        DB::table('settings')->updateOrInsert(['organization_id' => $org, 'key' => 'web_connector.captcha.provider', 'scope_type' => 'global', 'scope_id' => null], ['value' => json_encode('turnstile')]);
+        DB::table('settings')->updateOrInsert(['organization_id' => $org, 'key' => 'web_connector.captcha.site_key', 'scope_type' => 'global', 'scope_id' => null], ['value' => json_encode('0xSITEKEY')]);
+        app(\App\Modules\WebConnector\Services\SecretStore::class)->put($org, 'resource', $org, 'other', 'captcha', 's3cr3t-turnstile');
+        $this->app->forgetScopedInstances();
+
+        // La definición pública expone proveedor y clave pública, nunca el secreto.
+        $def = $this->plugin('/api/v1/public/wp/forms/contacto', $token)->assertOk()
+            ->assertJsonPath('data.captcha.required', true)
+            ->assertJsonPath('data.captcha.provider', 'turnstile')
+            ->assertJsonPath('data.captcha.site_key', '0xSITEKEY');
+        $this->assertStringNotContainsString('s3cr3t-turnstile', $def->getContent());
+
+        $valid = ['name' => 'Ana Pérez', 'email' => 'ana@cliente.pe', 'message' => 'Necesito una cotización de hosting.', 'consent' => true];
+        // Factory de Http nueva por caso (setUp dejó un comodín para los webhooks que, si no, gana al stub del proveedor).
+        $fakeVerify = function (mixed $response): void {
+            Http::swap(new \Illuminate\Http\Client\Factory());
+            Http::fake(is_callable($response) ? $response : ['*siteverify' => Http::response($response, 200)]);
+        };
+
+        // 1) Token válido: el proveedor confirma → se guarda captcha_verified_at.
+        $fakeVerify(['success' => true]);
+        $ok = $this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid + ['captcha_token' => 'tok-ok'], ['X-Hub-Visitor-Ip' => '203.0.113.60', 'Idempotency-Key' => 'cap-ok-0001'])->assertStatus(202);
+        $this->assertNotNull(DB::table('web_form_submissions')->where('id', $ok->json('data.id'))->value('captcha_verified_at'));
+
+        // 2) Token inválido: el proveedor lo rechaza → 422.
+        $fakeVerify(['success' => false, 'error-codes' => ['invalid-input-response']]);
+        $this->assertProblem($this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid + ['captcha_token' => 'tok-malo'], ['X-Hub-Visitor-Ip' => '203.0.113.61', 'Idempotency-Key' => 'cap-bad-0001']), 422, 'validation_failed');
+
+        // 3) Sin token, con captcha exigido: no confirma (falla cerrada) → 422.
+        $fakeVerify(['success' => true]);
+        $this->assertProblem($this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid, ['X-Hub-Visitor-Ip' => '203.0.113.62', 'Idempotency-Key' => 'cap-none-0001']), 422, 'validation_failed');
+
+        // 4) Red caída al verificar: nunca deja pasar en silencio → 422.
+        $fakeVerify(fn () => throw new \Illuminate\Http\Client\ConnectionException('proveedor de captcha caído'));
+        $this->assertProblem($this->pluginPost('/api/v1/public/wp/forms/contacto/submissions', $token, $valid + ['captcha_token' => 'tok-x'], ['X-Hub-Visitor-Ip' => '203.0.113.63', 'Idempotency-Key' => 'cap-down-0001']), 422, 'validation_failed');
+
+        // Solo el intento verificado quedó guardado.
+        $this->assertSame(1, DB::table('web_form_submissions')->count());
+    }
+
     public function test_submission_maps_tenant_field_keys_to_canonical_contract(): void
     {
         $brand = $this->brand('marca-maps');
