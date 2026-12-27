@@ -14,6 +14,7 @@ use App\Modules\Support\Http\Controllers\Portal\PortalTicketController;
 use App\Modules\Support\Http\Controllers\PrivacyRequestController;
 use App\Modules\Support\Http\Controllers\SlaPolicyController;
 use App\Modules\Support\Http\Controllers\TicketController;
+use App\Modules\Support\Http\Controllers\TicketExportController;
 use Illuminate\Support\Facades\Route;
 
 // Webhook público de correo entrante (Elastic Email): sin sesión; token secreto en
@@ -31,6 +32,7 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
 
     $crud('tickets', TicketController::class, 'helpdesk.ticket');
     Route::get('tickets/summary', [TicketController::class, 'summary'])->middleware('permission:helpdesk.ticket.view')->name('tickets.summary');
+    Route::post('tickets/exports', TicketExportController::class)->middleware(['permission:helpdesk.ticket.export', 'idempotency:optional'])->name('tickets.exports.store');
     // Macros de respuesta (respuestas enlatadas) que el agente inserta al responder un ticket (helpdesk.macro.*).
     $crud('macros', MacroController::class, 'helpdesk.macro');
     Route::post('tickets/{id}/messages', [TicketController::class, 'addMessage'])->whereUuid('id')->middleware(['permission:helpdesk.ticket_message.create', 'idempotency:optional'])->name('tickets.messages.store');

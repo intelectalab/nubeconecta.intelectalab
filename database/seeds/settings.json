@@ -4096,6 +4096,39 @@
       "origin": "§28"
     },
     {
+      "key": "automation.export.link_ttl_hours",
+      "group": "Exportaciones",
+      "description": "Horas durante las que se puede descargar una exportación terminada; después vence.",
+      "type": "integer",
+      "default": 24,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§9",
+      "unit": "h"
+    },
+    {
+      "key": "automation.export.max_rows",
+      "group": "Exportaciones",
+      "description": "Máximo de filas de una exportación; si se supera, falla y pide filtrar más (no se trunca).",
+      "type": "integer",
+      "default": 50000,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§9"
+    },
+    {
       "key": "dashboard.calculation.daily_time",
       "group": "Indicadores (KPI)",
       "description": "Hora local (zona de la organización) del cálculo diario y mensual de los indicadores de frecuencia daily y monthly.",

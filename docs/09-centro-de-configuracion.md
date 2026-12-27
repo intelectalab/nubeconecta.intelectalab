@@ -386,6 +386,8 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `automation.external_migration.max_file_mb` | Tamaño máximo del volcado o paquete CSV de una migración desde otro sistema. | `500` | global | admin |
 | `automation.external_migration.batch_size` | Registros por lote al importar una migración. | `500` | global | admin |
 | `automation.external_migration.report_retention_days` | Días que se conservan los reportes de migración. | `90` | global | admin |
+| `automation.export.link_ttl_hours` | Horas durante las que se puede descargar una exportación terminada; después vence. | `24` | global | admin |
+| `automation.export.max_rows` | Máximo de filas de una exportación; si se supera, falla y pide filtrar más (no se trunca). | `50000` | global | admin |
 | `automation.webhooks.max_attempts` | Intentos máximos de entrega de un webhook saliente antes de darlo por fallido. | `5` | global | admin |
 | `automation.webhooks.backoff_seconds` | Espera base en segundos entre reintentos de un webhook saliente; crece de forma exponencial. | `60` | global | admin |
 | `automation.webhooks.timeout_seconds` | Tiempo máximo de espera de la respuesta del endpoint de un webhook saliente. | `10` | global | admin |

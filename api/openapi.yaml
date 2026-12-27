@@ -50545,6 +50545,12 @@ components:
         error:
           type: string
           readOnly: true
+        temporary_url:
+          type: string
+          format: uri
+          readOnly: true
+          x-derived: true
+          description: Enlace firmado y temporal de descarga; solo en el detalle de una exportación completada y vigente.
     ExportCollection:
       type: object
       required:
