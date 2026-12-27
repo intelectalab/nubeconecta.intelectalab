@@ -558,17 +558,3 @@ export function BrandSelect({ className = 'select', style }: { className?: strin
     </select>
   );
 }
-
-/* =================== Vista en construcción =================== */
-export function UnderConstruction({ what }: { what?: string }) {
-  const { t } = useTranslation();
-  return (
-    <div className="card uc">
-      <div className="ring">
-        <Icon name="tasks" size="lg" />
-      </div>
-      <b>{t('ui.underConstruction')}</b>
-      <span>{what ? t('ui.underConstructionNamed', { what }) : t('ui.underConstructionGeneric')}</span>
-    </div>
-  );
-}
