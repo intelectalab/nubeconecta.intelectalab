@@ -263,6 +263,15 @@ return [
                 'timeout' => (int) env('CONTABO_TIMEOUT', 20),
             ],
         ],
+        // Respaldos automáticos (lectura por API de la herramienta del nodo). Driver
+        // 'manual' por defecto (inocuo: nada se sincroniza aunque el job corra).
+        // 'simulated' = sandbox determinista (dev/pruebas). 'live' = nodo real.
+        'backup' => [
+            'driver' => env('HUB_BACKUP_DRIVER', 'manual'), // 'manual' | 'simulated' | 'live'
+            'simulate_points' => (int) env('HUB_BACKUP_SIMULATE_POINTS', 7),
+            'verify_tls' => (bool) env('HUB_BACKUP_VERIFY_TLS', true),
+            'timeout' => (int) env('HUB_BACKUP_TIMEOUT', 20),
+        ],
     ],
 
     // Registradores de dominio (M-DOM / docs/08 fichas 11-13). Aquí solo van

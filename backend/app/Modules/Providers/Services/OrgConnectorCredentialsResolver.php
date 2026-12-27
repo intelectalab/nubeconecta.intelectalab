@@ -33,7 +33,12 @@ final class OrgConnectorCredentialsResolver implements OrgConnectorCredentials
             return null;
         }
 
-        $creds = $this->vault->connectorCredentials('provider_account', (string) $account->id);
+        return $this->forProviderAccount((string) $account->id);
+    }
+
+    public function forProviderAccount(string $providerAccountId): ?array
+    {
+        $creds = $this->vault->connectorCredentials('provider_account', $providerAccountId);
 
         return ($creds === null || $creds === []) ? null : $creds;
     }
