@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import { AGING_LABELS, isProblem, newIdempotencyKey, PAYMENT_STATUS_LABELS, paymentStatusLabel, type AgingBucket, type DunningEvent, type Invoice, type Payment, type PaymentPromise, type PaymentPromiseStatus, type PaymentStatus } from '@hub/api';
 import { useApp } from '../../../app/context';
+import { useSession } from '../../../auth/session';
 import { href } from '../../../app/routeMeta';
 import { DataTable, type Column } from '../../../components/DataTable';
 import { Icon } from '../../../components/Icon';
@@ -52,6 +53,7 @@ i18n.addResourceBundle('es', NS, {
   crumbFinance: 'Finanzas',
   title: 'Cobranza',
   sub: 'Vouchers por validar, pagos registrados, antigüedad de deuda y avisos de cobranza.',
+  subOperator: 'Pagos registrados, antigüedad de deuda y avisos de cobranza.',
   sections: 'Secciones de cobranza',
   vouchersToValidate: 'Vouchers por validar',
   payments: 'Pagos',
@@ -194,6 +196,7 @@ i18n.addResourceBundle('en', NS, {
   crumbFinance: 'Finance',
   title: 'Collections',
   sub: 'Vouchers to validate, recorded payments, debt aging and collection notices.',
+  subOperator: 'Recorded payments, debt aging and collection notices.',
   sections: 'Collection sections',
   vouchersToValidate: 'Vouchers to validate',
   payments: 'Payments',
@@ -323,16 +326,24 @@ const NUM = { fontVariantNumeric: 'tabular-nums' } as const;
 export default function CollectionsView({ param }: { param?: string | null }) {
   const { t } = useTranslation(NS);
   const can = useCan();
-  const [tab, setTab] = useState<Tab>(TABS.includes(param as Tab) ? (param as Tab) : 'vouchers');
+  const session = useSession();
+  // El operador solo-SaaS cobra la suscripción de sus inquilinos por el panel/pasarela,
+  // no por el portal del cliente: la bandeja «Vouchers por validar» (constancias del portal)
+  // no aplica a ese nivel, así que se oculta. El backend sigue filtrando por organization_id.
+  const isOperator = !session.demo && session.user.organization?.kind === 'operator';
+  const defaultTab: Tab = isOperator ? 'pagos' : 'vouchers';
+  const wanted = param as Tab;
+  const initialTab: Tab = TABS.includes(wanted) && !(isOperator && wanted === 'vouchers') ? wanted : defaultTab;
+  const [tab, setTab] = useState<Tab>(initialTab);
   return (
     <>
-      <PageHead crumbs={[[t('crumbFinance'), 'cobranza'], [t('title')]]} title={t('title')} sub={t('sub')} />
+      <PageHead crumbs={[[t('crumbFinance'), 'cobranza'], [t('title')]]} title={t('title')} sub={isOperator ? t('subOperator') : t('sub')} />
       <Tabs<Tab>
         label={t('sections')}
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'vouchers', label: t('vouchersToValidate') },
+          ...(isOperator ? [] : [{ id: 'vouchers' as Tab, label: t('vouchersToValidate') }]),
           { id: 'pagos', label: t('payments') },
           ...(can('billing.payment_promise.view') ? [{ id: 'compromisos' as Tab, label: t('promises') }] : []),
           { id: 'antiguedad', label: t('aging') },
@@ -340,7 +351,7 @@ export default function CollectionsView({ param }: { param?: string | null }) {
         ]}
         style={{ marginBottom: 12 }}
       />
-      {tab === 'vouchers' ? <PaymentsTab fixedStatus="reported" /> : tab === 'pagos' ? <PaymentsTab /> : tab === 'compromisos' ? <PromisesTab /> : tab === 'antiguedad' ? <AgingTab /> : <NoticesTab />}
+      {tab === 'vouchers' && !isOperator ? <PaymentsTab fixedStatus="reported" /> : tab === 'pagos' ? <PaymentsTab /> : tab === 'compromisos' ? <PromisesTab /> : tab === 'antiguedad' ? <AgingTab /> : <NoticesTab />}
     </>
   );
 }
