@@ -71,6 +71,9 @@ i18n.addResourceBundle('es', NS, {
   cancel: 'Cancelar',
   registering: 'Registrando…',
   submit: 'Registrar',
+  tabDomains: 'Dominios',
+  tabOperations: 'Operaciones',
+  sectionsLabel: 'Secciones de dominios',
 }, true, true);
 i18n.addResourceBundle('en', NS, {
   crumbOps: 'Operations',
@@ -121,6 +124,9 @@ i18n.addResourceBundle('en', NS, {
   cancel: 'Cancel',
   registering: 'Registering…',
   submit: 'Register',
+  tabDomains: 'Domains',
+  tabOperations: 'Operations',
+  sectionsLabel: 'Domain sections',
 }, true, true);
 
 const PER = 25;
@@ -204,10 +210,10 @@ export default function DomainList({ param, customerId }: { param?: string | nul
       )}
       {!embedded && canOps ? (
         <Tabs
-          tabs={[{ id: 'dominios', label: 'Dominios' }, { id: 'operaciones', label: 'Operaciones' }]}
+          tabs={[{ id: 'dominios', label: t('tabDomains') }, { id: 'operaciones', label: t('tabOperations') }]}
           value={tab}
           onChange={setTab}
-          label="Secciones de dominios"
+          label={t('sectionsLabel')}
           style={{ marginBottom: 14 }}
         />
       ) : null}
