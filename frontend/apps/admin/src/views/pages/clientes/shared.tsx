@@ -3,8 +3,64 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isProblem, type BrandSummary, type ContactRole, type Customer, type CustomerStatus, type CustomerType, type TaxIdType } from '@hub/api';
+import i18n from '../../../i18n';
 import { useSession } from '../../../auth/session';
 import { hub, DEMO_MODE } from '../../../auth/client';
+
+// i18n de las utilidades que devuelven texto (errorText, auditActionLabel). Los textos
+// visibles se guardan como claves `shared:*` y se resuelven con el idioma actual.
+i18n.addResourceBundle('es', 'shared', {
+  err: {
+    versionConflict: 'Otra persona modificó este registro. Recargue para ver la versión actual.',
+    forbidden: 'No tiene permiso para esta acción.',
+    unexpected: 'Ocurrió un error inesperado.',
+  },
+  customerStatus: { active: 'Activo', inactive: 'Inactivo' },
+  customerType: { company: 'Empresa', individual: 'Persona natural' },
+  taxId: { ruc: 'RUC', dni: 'DNI', ce: 'Carné de extranjería', passport: 'Pasaporte', foreign_tax_id: 'ID fiscal extranjero', other: 'Otro' },
+  contactRole: { billing: 'Facturación', administrative: 'Administrativo', technical: 'Técnico', authorized: 'Autorizado' },
+  country: { PE: 'Perú', CL: 'Chile', CO: 'Colombia', EC: 'Ecuador', BO: 'Bolivia', AR: 'Argentina', MX: 'México', US: 'Estados Unidos', ES: 'España' },
+  actor: { user: 'Usuario', system: 'Sistema', connector: 'Conector', plugin: 'Plugin', customer: 'Cliente' },
+  docAbbr: 'Doc.',
+  auditEntity: {
+    customer: 'Cliente', contact: 'Contacto', customer_note: 'Nota', communication_consent: 'Consentimiento', order: 'Pedido', service: 'Servicio',
+    invoice: 'Comprobante', payment: 'Pago', payment_checkout: 'Pago con tarjeta', subscription: 'Suscripción',
+  },
+  auditVerb: {
+    created: 'creado', updated: 'actualizado', deleted: 'eliminado', restored: 'restaurado', merged: 'fusionado', exported: 'exportado',
+    approved: 'aprobado', cancelled: 'anulado', activated: 'activado', suspended: 'suspendido', reactivated: 'reactivado', renewed: 'renovado',
+    drafted: 'en borrador', issued: 'emitido', voided: 'anulado', discarded: 'descartado', paid: 'pagado', reported: 'reportado', validated: 'validado',
+    rejected: 'rechazado', recorded: 'registrado', balance_updated: 'saldo actualizado', einvoice_accepted: 'aceptado por SUNAT', einvoice_rejected: 'rechazado por SUNAT',
+    portal_access_granted: 'acceso al portal concedido', portal_access_revoked: 'acceso al portal retirado', portal_invitation_resent: 'invitación reenviada',
+    personal_data_exported: 'datos personales exportados', personal_data_erased: 'datos personales eliminados', cancel_skipped: 'no se pudo anular',
+  },
+}, true, true);
+i18n.addResourceBundle('en', 'shared', {
+  err: {
+    versionConflict: 'Someone else changed this record. Reload to see the current version.',
+    forbidden: 'You do not have permission for this action.',
+    unexpected: 'An unexpected error occurred.',
+  },
+  customerStatus: { active: 'Active', inactive: 'Inactive' },
+  customerType: { company: 'Company', individual: 'Individual' },
+  taxId: { ruc: 'RUC', dni: 'DNI', ce: 'Foreign ID card', passport: 'Passport', foreign_tax_id: 'Foreign tax ID', other: 'Other' },
+  contactRole: { billing: 'Billing', administrative: 'Administrative', technical: 'Technical', authorized: 'Authorized' },
+  country: { PE: 'Peru', CL: 'Chile', CO: 'Colombia', EC: 'Ecuador', BO: 'Bolivia', AR: 'Argentina', MX: 'Mexico', US: 'United States', ES: 'Spain' },
+  actor: { user: 'User', system: 'System', connector: 'Connector', plugin: 'Plugin', customer: 'Customer' },
+  docAbbr: 'Doc.',
+  auditEntity: {
+    customer: 'Customer', contact: 'Contact', customer_note: 'Note', communication_consent: 'Consent', order: 'Order', service: 'Service',
+    invoice: 'Invoice', payment: 'Payment', payment_checkout: 'Card payment', subscription: 'Subscription',
+  },
+  auditVerb: {
+    created: 'created', updated: 'updated', deleted: 'deleted', restored: 'restored', merged: 'merged', exported: 'exported',
+    approved: 'approved', cancelled: 'cancelled', activated: 'activated', suspended: 'suspended', reactivated: 'reactivated', renewed: 'renewed',
+    drafted: 'drafted', issued: 'issued', voided: 'voided', discarded: 'discarded', paid: 'paid', reported: 'reported', validated: 'validated',
+    rejected: 'rejected', recorded: 'recorded', balance_updated: 'balance updated', einvoice_accepted: 'accepted by SUNAT', einvoice_rejected: 'rejected by SUNAT',
+    portal_access_granted: 'portal access granted', portal_access_revoked: 'portal access revoked', portal_invitation_resent: 'invitation resent',
+    personal_data_exported: 'personal data exported', personal_data_erased: 'personal data erased', cancel_skipped: 'could not cancel',
+  },
+}, true, true);
 
 export const customersApi = hub.customers;
 
@@ -19,26 +75,23 @@ export function useCan(): (perm: string) => boolean {
   return useCallback((perm: string) => user.permissions.includes(perm), [user.permissions]);
 }
 
-export const STATUS_LABEL: Record<CustomerStatus, string> = { active: 'Activo', inactive: 'Inactivo' };
-export const TYPE_LABEL: Record<CustomerType, string> = { company: 'Empresa', individual: 'Persona natural' };
-export const TAX_LABEL: Record<TaxIdType, string> = { ruc: 'RUC', dni: 'DNI', ce: 'Carné de extranjería', passport: 'Pasaporte', foreign_tax_id: 'ID fiscal extranjero', other: 'Otro' };
-export const ROLE_LABEL: Record<ContactRole, string> = { billing: 'Facturación', administrative: 'Administrativo', technical: 'Técnico', authorized: 'Autorizado' };
+/** Etiquetas traducidas al idioma actual (claves `shared:*`). */
+export const statusLabel = (s: CustomerStatus): string => i18n.t(`shared:customerStatus.${s}`);
+export const typeLabel = (t: CustomerType): string => i18n.t(`shared:customerType.${t}`);
+export const taxLabel = (t: TaxIdType): string => i18n.t(`shared:taxId.${t}`);
+export const roleLabel = (r: ContactRole): string => i18n.t(`shared:contactRole.${r}`);
+/** Opciones [valor, etiqueta] de tipo de cliente, para selectores. */
+export const typeOptions = (): [string, string][] => (['company', 'individual'] as CustomerType[]).map((t) => [t, typeLabel(t)]);
 
 /** Países frecuentes (ISO 3166-1 alfa-2). El backend acepta cualquier código de 2 letras. */
-export const COUNTRY_OPTIONS: [string, string][] = [
-  ['PE', 'Perú'],
-  ['CL', 'Chile'],
-  ['CO', 'Colombia'],
-  ['EC', 'Ecuador'],
-  ['BO', 'Bolivia'],
-  ['AR', 'Argentina'],
-  ['MX', 'México'],
-  ['US', 'Estados Unidos'],
-  ['ES', 'España'],
-];
-export const countryName = (code: string) => COUNTRY_OPTIONS.find((c) => c[0] === code)?.[1] ?? code;
+const COUNTRY_CODES = ['PE', 'CL', 'CO', 'EC', 'BO', 'AR', 'MX', 'US', 'ES'];
+export const countryName = (code: string): string => (i18n.exists(`shared:country.${code}`) ? i18n.t(`shared:country.${code}`) : code);
+/** Opciones [código, nombre traducido] de país, para selectores. */
+export const countryOptions = (): [string, string][] => COUNTRY_CODES.map((c) => [c, countryName(c)]);
 
-export const docOf = (c: Pick<Customer, 'tax_id_type' | 'tax_id'>) => (c.tax_id ? `${c.tax_id_type ? TAX_LABEL[c.tax_id_type] : 'Doc.'} ${c.tax_id}` : '—');
+export const actorLabel = (a: string): string => (i18n.exists(`shared:actor.${a}`) ? i18n.t(`shared:actor.${a}`) : a);
+
+export const docOf = (c: Pick<Customer, 'tax_id_type' | 'tax_id'>) => (c.tax_id ? `${c.tax_id_type ? taxLabel(c.tax_id_type) : i18n.t('shared:docAbbr')} ${c.tax_id}` : '—');
 export const displayName = (c: Pick<Customer, 'trade_name' | 'legal_name'>) => c.trade_name || c.legal_name;
 
 const MONEY: Record<string, Intl.NumberFormat> = {
@@ -63,36 +116,23 @@ export const fDate = (iso: string | null | undefined) => {
   return D.format(d);
 };
 
-/** Etiquetas en español de las acciones de auditoría que se muestran en el historial (resto: entidad + verbo). */
-const AUDIT_ENTITY: Record<string, string> = {
-  customer: 'Cliente', contact: 'Contacto', customer_note: 'Nota', communication_consent: 'Consentimiento', order: 'Pedido', service: 'Servicio',
-  invoice: 'Comprobante', payment: 'Pago', payment_checkout: 'Pago con tarjeta', subscription: 'Suscripción',
-};
-const AUDIT_VERB: Record<string, string> = {
-  created: 'creado', updated: 'actualizado', deleted: 'eliminado', restored: 'restaurado', merged: 'fusionado', exported: 'exportado',
-  approved: 'aprobado', cancelled: 'anulado', activated: 'activado', suspended: 'suspendido', reactivated: 'reactivado', renewed: 'renovado',
-  drafted: 'en borrador', issued: 'emitido', voided: 'anulado', discarded: 'descartado', paid: 'pagado', reported: 'reportado', validated: 'validado',
-  rejected: 'rechazado', recorded: 'registrado', balance_updated: 'saldo actualizado', einvoice_accepted: 'aceptado por SUNAT', einvoice_rejected: 'rechazado por SUNAT',
-  portal_access_granted: 'acceso al portal concedido', portal_access_revoked: 'acceso al portal retirado', portal_invitation_resent: 'invitación reenviada',
-  personal_data_exported: 'datos personales exportados', personal_data_erased: 'datos personales eliminados', cancel_skipped: 'no se pudo anular',
-};
+/** Etiqueta de una acción de auditoría (entidad + verbo), traducida al idioma actual. */
 export const auditActionLabel = (action: string) => {
   const i = action.indexOf('.');
   if (i < 0) return action;
-  const entity = AUDIT_ENTITY[action.slice(0, i)];
-  const verb = AUDIT_VERB[action.slice(i + 1)];
-  return entity && verb ? `${entity} ${verb}` : action;
+  const entityKey = `shared:auditEntity.${action.slice(0, i)}`;
+  const verbKey = `shared:auditVerb.${action.slice(i + 1)}`;
+  return i18n.exists(entityKey) && i18n.exists(verbKey) ? `${i18n.t(entityKey)} ${i18n.t(verbKey)}` : action;
 };
-export const ACTOR_LABELS: Record<string, string> = { user: 'Usuario', system: 'Sistema', connector: 'Conector', plugin: 'Plugin', customer: 'Cliente' };
 
 /** Mensaje legible para un error de la API (RFC 9457) o de red. */
 export function errorText(e: unknown): string {
   if (isProblem(e)) {
-    if (e.code === 'version_conflict') return 'Otra persona modificó este registro. Recargue para ver la versión actual.';
-    if (e.status === 403) return 'No tiene permiso para esta acción.';
+    if (e.code === 'version_conflict') return i18n.t('shared:err.versionConflict');
+    if (e.status === 403) return i18n.t('shared:err.forbidden');
     return e.userMessage;
   }
-  return 'Ocurrió un error inesperado.';
+  return i18n.t('shared:err.unexpected');
 }
 
 /** Errores de validación 422 por campo (`errors` de RFC 9457). */

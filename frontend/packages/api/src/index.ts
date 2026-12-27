@@ -32,6 +32,7 @@ import { createAutomationApi } from './automation';
 import { createPortalStoreApi } from './portalStore';
 
 export * from './http';
+export * from './labels';
 export * from './auth';
 export * from './customers';
 export * from './catalog';

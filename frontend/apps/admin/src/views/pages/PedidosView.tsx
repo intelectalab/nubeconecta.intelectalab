@@ -12,6 +12,70 @@ import OrderList from './pedidos/OrderList';
 import type { ViewProps } from '../../app/routes';
 import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { LIVE } from './clientes/shared';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+
+const NS = 'pedidos-view';
+i18n.addResourceBundle('es', NS, {
+  sub: 'Estado de aprovisionamiento de cada pedido, desde la compra hasta la entrega.',
+  statWeek: 'Pedidos (7 días)',
+  inProgress: 'En curso',
+  withError: 'Con error',
+  delivered: 'Entregados',
+  orderOne: 'pedido',
+  orderMany: 'pedidos',
+  status: 'Estado',
+  all: 'Todos',
+  optError: 'Error',
+  optDelivered: 'Entregado',
+  colOrder: 'Pedido',
+  colCustomer: 'Cliente',
+  colProduct: 'Producto',
+  colSource: 'Origen',
+  colPayment: 'Pago',
+  colProvisioning: 'Aprovisionamiento',
+  colActions: 'Acciones',
+  progress: 'Progreso: {{step}}',
+  progressError: 'Progreso: {{step}} (con error)',
+  retrying: 'Reintentando…',
+  retry: 'Reintentar',
+  waitingPayment: 'Esperando pago',
+  advance: 'Avanzar',
+  emptyTitle: 'Sin registros',
+  emptyText: 'No hay datos para los filtros elegidos.',
+  updated: 'Pedido actualizado',
+  retryOk: 'Reintento correcto',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  sub: 'Provisioning status of each order, from purchase to delivery.',
+  statWeek: 'Orders (7 days)',
+  inProgress: 'In progress',
+  withError: 'With errors',
+  delivered: 'Delivered',
+  orderOne: 'order',
+  orderMany: 'orders',
+  status: 'Status',
+  all: 'All',
+  optError: 'Error',
+  optDelivered: 'Delivered',
+  colOrder: 'Order',
+  colCustomer: 'Customer',
+  colProduct: 'Product',
+  colSource: 'Source',
+  colPayment: 'Payment',
+  colProvisioning: 'Provisioning',
+  colActions: 'Actions',
+  progress: 'Progress: {{step}}',
+  progressError: 'Progress: {{step}} (with error)',
+  retrying: 'Retrying…',
+  retry: 'Retry',
+  waitingPayment: 'Waiting for payment',
+  advance: 'Advance',
+  emptyTitle: 'No records',
+  emptyText: 'There is no data for the selected filters.',
+  updated: 'Order updated',
+  retryOk: 'Retry successful',
+}, true, true);
 
 type OdFilter = '' | 'En curso' | 'Error' | 'Entregado';
 const LAST = OSTEPS.length - 1;
@@ -22,6 +86,8 @@ export default function PedidosView({ param }: ViewProps) {
 }
 
 function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
+  const { t } = useTranslation(NS);
+  const { t: tc } = useTranslation();
   const { brand, dataVersion, toast, refresh } = useApp();
   const [f, setF] = useViewState<OdFilter>('ped.st', '');
   const [busy, setBusy] = useState<Record<string, boolean>>({});
@@ -41,7 +107,7 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
   const next = (o: Order) => {
     o.step++;
     if (o.step === 1) o.pay = 'Pagado';
-    toast('Pedido actualizado', `${o.id} · ${OSTEPS[o.step]}`);
+    toast(t('updated'), `${o.id} · ${OSTEPS[o.step]}`);
     if (o.step === LAST) TASKS.unshift({ id: 'TA-' + (300 + TASKS.length), t: `Confirmar entrega con el cliente: ${o.prod}`, cid: o.cid, orig: o.id, who: EJEC[0], due: addD(TODAY, 1), col: 'Por hacer', prio: 'baja' });
     refresh();
   };
@@ -52,7 +118,7 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
         o.err = null;
         o.step = Math.min(LAST, o.step + 1);
         setBusy((b) => ({ ...b, [o.id]: false }));
-        toast('Reintento correcto', `${o.id} · ${OSTEPS[o.step]}`);
+        toast(t('retryOk'), `${o.id} · ${OSTEPS[o.step]}`);
         refresh();
       }, 1000),
     );
@@ -60,28 +126,28 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
 
   return (
     <>
-      <PageHead crumbs={[['Operación', 'pedidos'], ['Pedidos']]} title="Pedidos" sub="Estado de aprovisionamiento de cada pedido, desde la compra hasta la entrega." />
+      <PageHead crumbs={[[tc('nav.groups.Operación'), 'pedidos'], [tc('nav.routes.pedidos')]]} title={tc('nav.routes.pedidos')} sub={t('sub')} />
       <div className="card" style={{ marginBottom: 16 }}>
         <StatLine
           items={[
-            { label: 'Pedidos (7 días)', value: all.length, to: 'pedidos', param: filterParam({}) },
-            { label: 'En curso', value: all.filter((o) => !o.err && o.step < LAST).length, to: 'pedidos', param: filterParam({ st: 'En curso' }) },
-            { label: 'Con error', value: all.filter((o) => o.err).length, tone: 'danger', to: 'pedidos', param: filterParam({ st: 'Error' }) },
-            { label: 'Entregados', value: all.filter((o) => o.step === LAST).length, tone: 'ok', to: 'pedidos', param: filterParam({ st: 'Entregado' }) },
+            { label: t('statWeek'), value: all.length, to: 'pedidos', param: filterParam({}) },
+            { label: t('inProgress'), value: all.filter((o) => !o.err && o.step < LAST).length, to: 'pedidos', param: filterParam({ st: 'En curso' }) },
+            { label: t('withError'), value: all.filter((o) => o.err).length, tone: 'danger', to: 'pedidos', param: filterParam({ st: 'Error' }) },
+            { label: t('delivered'), value: all.filter((o) => o.step === LAST).length, tone: 'ok', to: 'pedidos', param: filterParam({ st: 'Entregado' }) },
           ]}
         />
       </div>
       <section className="card">
-        <Toolbar count={plural(rows.length, 'pedido', 'pedidos')}>
+        <Toolbar count={plural(rows.length, t('orderOne'), t('orderMany'))}>
           <Seg<OdFilter>
-            label="Estado"
+            label={t('status')}
             value={f}
             onChange={setF}
             options={[
-              ['', 'Todos'],
-              ['En curso', 'En curso'],
-              ['Error', 'Error'],
-              ['Entregado', 'Entregado'],
+              ['', t('all')],
+              ['En curso', t('inProgress')],
+              ['Error', t('optError')],
+              ['Entregado', t('optDelivered')],
             ]}
           />
         </Toolbar>
@@ -90,13 +156,13 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
             <table className="t">
               <thead>
                 <tr>
-                  <th>Pedido</th>
-                  <th>Cliente</th>
-                  <th>Producto</th>
-                  <th>Origen</th>
-                  <th>Pago</th>
-                  <th>Aprovisionamiento</th>
-                  <th className="r">Acciones</th>
+                  <th>{t('colOrder')}</th>
+                  <th>{t('colCustomer')}</th>
+                  <th>{t('colProduct')}</th>
+                  <th>{t('colSource')}</th>
+                  <th>{t('colPayment')}</th>
+                  <th>{t('colProvisioning')}</th>
+                  <th className="r">{t('colActions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,7 +183,7 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
                       <Chip kind={o.pay === 'Pagado' ? 'ok' : 'warn'}>{o.pay}</Chip>
                     </td>
                     <td style={{ minWidth: 300 }}>
-                      <ol className="osteps" aria-label={`Progreso: ${OSTEPS[o.step]}${o.err ? ' (con error)' : ''}`}>
+                      <ol className="osteps" aria-label={t(o.err ? 'progressError' : 'progress', { step: OSTEPS[o.step] })}>
                         {OSTEPS.map((s, i) => (
                           <li key={s} className={o.err && i === o.step ? 'err' : i < o.step || o.step === LAST ? 'done' : i === o.step ? 'cur' : ''} title={s} aria-current={i === o.step ? 'step' : undefined}>
                             <span />
@@ -137,18 +203,18 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
                           {busy[o.id] ? (
                             <>
                               <span className="spin" aria-hidden="true" />
-                              Reintentando…
+                              {t('retrying')}
                             </>
                           ) : (
                             <>
                               <Icon name="refresh" size="sm" />
-                              Reintentar
+                              {t('retry')}
                             </>
                           )}
                         </button>
                       ) : o.step < LAST ? (
-                        <button type="button" className="btn sm" onClick={() => next(o)} disabled={o.step === 0 && o.pay === 'Pendiente'} title={o.step === 0 && o.pay === 'Pendiente' ? 'Esperando pago' : undefined}>
-                          Avanzar
+                        <button type="button" className="btn sm" onClick={() => next(o)} disabled={o.step === 0 && o.pay === 'Pendiente'} title={o.step === 0 && o.pay === 'Pendiente' ? t('waitingPayment') : undefined}>
+                          {t('advance')}
                         </button>
                       ) : (
                         <span className="sub">—</span>
@@ -160,7 +226,7 @@ function PedidosDemoView({ param }: Pick<ViewProps, 'param'>) {
             </table>
           </div>
         ) : (
-          <EmptyState title="Sin registros" text="No hay datos para los filtros elegidos." />
+          <EmptyState title={t('emptyTitle')} text={t('emptyText')} />
         )}
       </section>
     </>

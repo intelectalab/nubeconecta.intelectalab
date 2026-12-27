@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useState } from 'react';
 import type { DomainRegistration } from '@hub/api';
 import { href } from '../../../app/routeMeta';
@@ -6,12 +8,60 @@ import { Chip, Note } from '../../../components/ui';
 import { errorText, fDate, useCan, useLoad } from '../clientes/shared';
 import { ordersApi } from './shared';
 
-const STATE: Record<DomainRegistration['state'], [string, string]> = {
-  pending: ['Por registrar', ''], in_progress: ['Registrando', 'info'], retrying: ['Se reintentará solo', 'warn'], needs_attention: ['Requiere atención', 'err'], registered: ['Registrado', 'ok'], in_transfer: ['Traslado en trámite', 'info'], completed: ['Trasladado', 'ok'],
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'domain-registrations';
+i18n.addResourceBundle('es', NS, {
+  pending: 'Por registrar',
+  in_progress: 'Registrando',
+  retrying: 'Se reintentará solo',
+  needs_attention: 'Requiere atención',
+  registered: 'Registrado',
+  in_transfer: 'Traslado en trámite',
+  completed: 'Trasladado',
+  domain: 'Dominio',
+  loading: 'Cargando…',
+  expires: 'vence {{date}}',
+  transferRequested: 'Traslado pedido',
+  domainRegistered: 'Dominio registrado',
+  notYet: 'Aún no se pudo',
+  processing: 'Procesando…',
+  tryNow: 'Intentar ahora',
+  arrived: 'Ya llegó al registrador',
+  manual: 'Ya lo registré a mano',
+  registryExpiry: 'Vence en el registrador',
+  recorded: 'Dominio anotado',
+  save: 'Guardar',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  pending: 'To register',
+  in_progress: 'Registering',
+  retrying: 'Will retry automatically',
+  needs_attention: 'Needs attention',
+  registered: 'Registered',
+  in_transfer: 'Transfer in progress',
+  completed: 'Transferred',
+  domain: 'Domain',
+  loading: 'Loading…',
+  expires: 'expires {{date}}',
+  transferRequested: 'Transfer requested',
+  domainRegistered: 'Domain registered',
+  notYet: 'Not done yet',
+  processing: 'Processing…',
+  tryNow: 'Try now',
+  arrived: 'It already arrived at the registrar',
+  manual: 'I already registered it manually',
+  registryExpiry: 'Expiry at the registrar',
+  recorded: 'Domain recorded',
+  save: 'Save',
+}, true, true);
+
+const STATE_TONE: Record<DomainRegistration['state'], string> = {
+  pending: '', in_progress: 'info', retrying: 'warn', needs_attention: 'err', registered: 'ok', in_transfer: 'info', completed: 'ok',
 };
 
 /** Dominios comprados o traídos de otra empresa: en qué quedó el registro y cómo resolver lo que no salió solo. */
 export function DomainRegistrations({ orderId, onChanged }: { orderId: string; onChanged: () => void }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const res = useLoad(() => ordersApi.domainRegistrations(orderId), [orderId]);
@@ -36,12 +86,12 @@ export function DomainRegistrations({ orderId, onChanged }: { orderId: string; o
 
   return (
     <>
-      <h3 style={{ margin: '16px 0 8px' }}>Dominio</h3>
-      {res.error ? <Note kind="warn" icon="tri" role="alert">{errorText(res.error)}</Note> : !res.data ? <p className="sub">Cargando…</p> : res.data.map((d) => (
+      <h3 style={{ margin: '16px 0 8px' }}>{t('domain')}</h3>
+      {res.error ? <Note kind="warn" icon="tri" role="alert">{errorText(res.error)}</Note> : !res.data ? <p className="sub">{t('loading')}</p> : res.data.map((d) => (
         <div key={d.order_item_id} style={{ display: 'grid', gap: 8 }}>
           <div>
-            {d.domain_id ? <a className="mono" href={href('dominios', d.domain_id)}>{d.domain}</a> : <b className="mono">{d.domain}</b>} <Chip kind={STATE[d.state][1]}>{STATE[d.state][0]}</Chip>
-            {d.registry_expires_at ? <span className="sub"> · vence {fDate(d.registry_expires_at)}</span> : null}
+            {d.domain_id ? <a className="mono" href={href('dominios', d.domain_id)}>{d.domain}</a> : <b className="mono">{d.domain}</b>} <Chip kind={STATE_TONE[d.state]}>{t(d.state)}</Chip>
+            {d.registry_expires_at ? <span className="sub"> · {t('expires', { date: fDate(d.registry_expires_at) })}</span> : null}
           </div>
           {d.message && d.state !== 'in_progress' ? <Note kind="warn" icon="tri">{d.message}</Note> : null}
           {canRun && !['registered', 'completed', 'in_progress'].includes(d.state) ? (
@@ -50,17 +100,17 @@ export function DomainRegistrations({ orderId, onChanged }: { orderId: string; o
                 const r = await ordersApi.retryDomainRegistration(orderId, d.order_item_id);
                 res.setData(r.data);
                 const ok = ['registered', 'submitted', 'completed'].includes(r.meta.result);
-                toast(ok ? (d.kind === 'transfer' ? 'Traslado pedido' : 'Dominio registrado') : 'Aún no se pudo', r.meta.message, ok ? undefined : 'warn');
-              })}>{busy ? 'Procesando…' : 'Intentar ahora'}</button>}
-              {can('domains.domain.create') && manual !== d.order_item_id ? <button type="button" className="btn sm ghost" onClick={() => setManual(d.order_item_id)}>{d.kind === 'transfer' ? 'Ya llegó al registrador' : 'Ya lo registré a mano'}</button> : null}
+                toast(ok ? (d.kind === 'transfer' ? t('transferRequested') : t('domainRegistered')) : t('notYet'), r.meta.message, ok ? undefined : 'warn');
+              })}>{busy ? t('processing') : t('tryNow')}</button>}
+              {can('domains.domain.create') && manual !== d.order_item_id ? <button type="button" className="btn sm ghost" onClick={() => setManual(d.order_item_id)}>{d.kind === 'transfer' ? t('arrived') : t('manual')}</button> : null}
               {manual === d.order_item_id ? (
                 <>
-                  <label className="field">Vence en el registrador<input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+                  <label className="field">{t('registryExpiry')}<input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
                   <button type="button" className="btn sm primary" disabled={busy || !date} onClick={() => void run(async () => {
                     res.setData(await ordersApi.completeDomainRegistration(orderId, d.order_item_id, date));
                     setManual(null);
-                    toast('Dominio anotado', d.domain);
-                  })}>Guardar</button>
+                    toast(t('recorded'), d.domain);
+                  })}>{t('save')}</button>
                 </>
               ) : null}
             </div>

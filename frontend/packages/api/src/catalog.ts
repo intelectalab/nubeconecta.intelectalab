@@ -5,6 +5,7 @@
  */
 import { newIdempotencyKey, toQuery, isProblem, type HttpClient } from './http';
 import type { Currency, CursorPage, ListParams } from './customers';
+import { apiLabels, tApi } from './labels';
 
 export type BillingType = 'recurring' | 'one_time';
 export type PlanCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual' | 'biennial' | 'triennial' | 'one_time';
@@ -12,18 +13,10 @@ export type PlanCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual' | 'bie
 export const PLAN_CYCLES: PlanCycle[] = ['monthly', 'quarterly', 'semiannual', 'annual', 'biennial', 'triennial', 'one_time'];
 
 /** Etiquetas en español; `one_time` con `limits.billing_unit = 'hour'` se muestra "Por hora". */
-export const CYCLE_LABELS: Record<PlanCycle, string> = {
-  monthly: 'Mensual',
-  quarterly: 'Trimestral',
-  semiannual: 'Semestral',
-  annual: 'Anual',
-  biennial: 'Bienal',
-  triennial: 'Trienal',
-  one_time: 'Único',
-};
+export const CYCLE_LABELS = apiLabels<PlanCycle>('cycle', ['monthly', 'quarterly', 'semiannual', 'annual', 'biennial', 'triennial', 'one_time']);
 
 export const cycleLabel = (plan: Pick<Plan, 'cycle' | 'limits'>): string =>
-  plan.cycle === 'one_time' && plan.limits?.billing_unit === 'hour' ? 'Por hora' : CYCLE_LABELS[plan.cycle];
+  plan.cycle === 'one_time' && plan.limits?.billing_unit === 'hour' ? tApi('api:cycle.per_hour') : CYCLE_LABELS[plan.cycle];
 
 interface Audit {
   version: number;

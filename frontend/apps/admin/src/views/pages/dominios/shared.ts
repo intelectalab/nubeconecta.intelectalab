@@ -1,15 +1,59 @@
 /** Utilidades de las vistas de dominios conectadas al backend (M-DOM). */
+import i18n from '../../../i18n';
 import { useEffect, useState } from 'react';
 import type { DomainContactRole, DomainHolder, DomainStatus } from '@hub/api';
 import { hub } from '../../../auth/client';
 
 export const domainsApi = hub.domains;
 
-export const HOLDER_LABEL: Record<DomainHolder, string> = { company: 'Empresa', customer: 'Cliente' };
-export const DOMAIN_STATUS_LABEL: Record<DomainStatus, string> = {
-  active: 'Activo', expired: 'Vencido', redemption: 'En redención', pending_transfer: 'Transferencia pendiente', transferred_out: 'Transferido', not_found: 'No encontrado',
-};
-export const CONTACT_ROLE_LABEL: Record<DomainContactRole, string> = { registrant: 'Titular (registrant)', admin: 'Administrativo', tech: 'Técnico', billing: 'Facturación' };
+const NS = 'dominios-shared';
+i18n.addResourceBundle('es', NS, {
+  holder_company: 'Empresa',
+  holder_customer: 'Cliente',
+  status_active: 'Activo',
+  status_expired: 'Vencido',
+  status_redemption: 'En redención',
+  status_pending_transfer: 'Transferencia pendiente',
+  status_transferred_out: 'Transferido',
+  status_not_found: 'No encontrado',
+  role_registrant: 'Titular (registrant)',
+  role_admin: 'Administrativo',
+  role_tech: 'Técnico',
+  role_billing: 'Facturación',
+});
+i18n.addResourceBundle('en', NS, {
+  holder_company: 'Company',
+  holder_customer: 'Customer',
+  status_active: 'Active',
+  status_expired: 'Expired',
+  status_redemption: 'In redemption',
+  status_pending_transfer: 'Pending transfer',
+  status_transferred_out: 'Transferred out',
+  status_not_found: 'Not found',
+  role_registrant: 'Registrant',
+  role_admin: 'Administrative',
+  role_tech: 'Technical',
+  role_billing: 'Billing',
+});
+
+export const holderLabel = (): Record<DomainHolder, string> => ({
+  company: i18n.t(`${NS}:holder_company`),
+  customer: i18n.t(`${NS}:holder_customer`),
+});
+export const domainStatusLabel = (): Record<DomainStatus, string> => ({
+  active: i18n.t(`${NS}:status_active`),
+  expired: i18n.t(`${NS}:status_expired`),
+  redemption: i18n.t(`${NS}:status_redemption`),
+  pending_transfer: i18n.t(`${NS}:status_pending_transfer`),
+  transferred_out: i18n.t(`${NS}:status_transferred_out`),
+  not_found: i18n.t(`${NS}:status_not_found`),
+});
+export const contactRoleLabel = (): Record<DomainContactRole, string> => ({
+  registrant: i18n.t(`${NS}:role_registrant`),
+  admin: i18n.t(`${NS}:role_admin`),
+  tech: i18n.t(`${NS}:role_tech`),
+  billing: i18n.t(`${NS}:role_billing`),
+});
 
 export interface RegistrarOption { id: string; label: string }
 

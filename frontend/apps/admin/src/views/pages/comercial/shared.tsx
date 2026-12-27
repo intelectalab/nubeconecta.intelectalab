@@ -4,10 +4,49 @@
  * diálogo de cambio de precio (priceChangeDlg) y copia al portapapeles.
  */
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
 import { addD, diffD, fromIso, iso, NF2, plural, TODAY } from '../../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'comercial-shared';
+i18n.addResourceBundle('es', NS, {
+  copied: 'Copiado al portapapeles',
+  copyManually: 'Copie manualmente',
+  copyManuallyText: 'El texto quedó seleccionado: use Ctrl+C.',
+  copy: 'Copiar',
+  errPastDate: 'La fecha no puede ser anterior a hoy.',
+  priceChange: 'Cambio de precio',
+  cancel: 'Cancelar',
+  schedule: 'Programar cambio',
+  clientOne: 'cliente activo',
+  clientMany: 'clientes activos',
+  willReceiveOne: 'recibirá',
+  willReceiveMany: 'recibirán',
+  noticeRest: 'aviso antes de su renovación. El precio actual se respeta hasta la fecha de vigencia.',
+  effectiveDate: 'Fecha de vigencia del nuevo precio',
+  sendNotice: 'Enviar aviso por correo 30 días antes de cada renovación',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  copied: 'Copied to clipboard',
+  copyManually: 'Copy manually',
+  copyManuallyText: 'The text is selected: press Ctrl+C.',
+  copy: 'Copy',
+  errPastDate: 'The date cannot be earlier than today.',
+  priceChange: 'Price change',
+  cancel: 'Cancel',
+  schedule: 'Schedule change',
+  clientOne: 'active customer',
+  clientMany: 'active customers',
+  willReceiveOne: 'will receive',
+  willReceiveMany: 'will receive',
+  noticeRest: 'a notice before renewal. The current price applies until the effective date.',
+  effectiveDate: 'Effective date of the new price',
+  sendNotice: 'Send an email notice 30 days before each renewal',
+}, true, true);
 
 /** Chip de margen: rojo bajo el mínimo, ámbar hasta mínimo + 10, verde el resto. */
 export function MgChip({ m, min }: { m: number; min: number }) {
@@ -22,12 +61,13 @@ export function MgChip({ m, min }: { m: number; min: number }) {
 /** Copia texto al portapapeles con respaldo por execCommand (copyText del prototipo). */
 export function useCopy() {
   const { toast } = useApp();
-  return (t: string, input?: HTMLInputElement | null) => {
-    const done = () => toast('Copiado al portapapeles', t.length > 70 ? t.slice(0, 67) + '…' : t);
+  const { t } = useTranslation(NS);
+  return (text: string, input?: HTMLInputElement | null) => {
+    const done = () => toast(t('copied'), text.length > 70 ? text.slice(0, 67) + '…' : text);
     const fb = () => {
       let ok = false;
       const ta = document.createElement('textarea');
-      ta.value = t;
+      ta.value = text;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
       ta.style.top = '0';
@@ -46,11 +86,11 @@ export function useCopy() {
           input.focus();
           input.select();
         }
-        toast('Copie manualmente', 'El texto quedó seleccionado: use Ctrl+C.', 'warn');
+        toast(t('copyManually'), t('copyManuallyText'), 'warn');
       }
     };
     try {
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fb);
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fb);
       else fb();
     } catch {
       fb();
@@ -60,6 +100,7 @@ export function useCopy() {
 
 /** Caja de shortcode de solo lectura con botón «Copiar». */
 export function ScBox({ code, id }: { code: string; id?: string }) {
+  const { t } = useTranslation(NS);
   const copy = useCopy();
   const [el, setEl] = useState<HTMLInputElement | null>(null);
   return (
@@ -67,7 +108,7 @@ export function ScBox({ code, id }: { code: string; id?: string }) {
       <input ref={setEl} className="input mono" id={id} readOnly value={code} aria-label="Shortcode" />
       <button type="button" className="btn sm" onClick={() => copy(code, el)}>
         <Icon name="layers" size="sm" />
-        Copiar
+        {t('copy')}
       </button>
     </div>
   );
@@ -86,6 +127,7 @@ export function PriceChangeModal({ ask, onDone }: { ask: PriceAsk | null; onDone
   return ask ? <PriceChangeBody key={ask.name + ask.n} ask={ask} onDone={onDone} /> : null;
 }
 function PriceChangeBody({ ask, onDone }: { ask: PriceAsk; onDone: () => void }) {
+  const { t } = useTranslation(NS);
   const [d, setD] = useState(iso(addD(TODAY, 30)));
   const [mail, setMail] = useState(true);
   const [err, setErr] = useState('');
@@ -96,7 +138,7 @@ function PriceChangeBody({ ask, onDone }: { ask: PriceAsk; onDone: () => void })
   const ok = () => {
     const x = fromIso(d || iso(TODAY));
     if (diffD(x, TODAY) < 0) {
-      setErr('La fecha no puede ser anterior a hoy.');
+      setErr(t('errPastDate'));
       return;
     }
     onDone();
@@ -106,15 +148,15 @@ function PriceChangeBody({ ask, onDone }: { ask: PriceAsk; onDone: () => void })
     <Modal
       open
       onClose={cancel}
-      title="Cambio de precio"
+      title={t('priceChange')}
       sub={ask.name}
       footer={
         <>
           <button type="button" className="btn" onClick={cancel}>
-            Cancelar
+            {t('cancel')}
           </button>
           <button type="button" className="btn primary" onClick={ok}>
-            Programar cambio
+            {t('schedule')}
           </button>
         </>
       }
@@ -122,16 +164,16 @@ function PriceChangeBody({ ask, onDone }: { ask: PriceAsk; onDone: () => void })
       <div className="note warn">
         <Icon name="bell" size="sm" />
         <span>
-          <b>{plural(ask.n, 'cliente activo', 'clientes activos')}</b> {ask.n === 1 ? 'recibirá' : 'recibirán'} aviso antes de su renovación. El precio actual se respeta hasta la fecha de vigencia.
+          <b>{plural(ask.n, t('clientOne'), t('clientMany'))}</b> {ask.n === 1 ? t('willReceiveOne') : t('willReceiveMany')} {t('noticeRest')}
         </span>
       </div>
       <label className="field">
-        Fecha de vigencia del nuevo precio
+        {t('effectiveDate')}
         <input className="input" type="date" value={d} min={iso(TODAY)} onChange={(e) => setD(e.target.value)} />
       </label>
       <label className="check">
         <input type="checkbox" checked={mail} onChange={(e) => setMail(e.target.checked)} />
-        Enviar aviso por correo 30 días antes de cada renovación
+        {t('sendNotice')}
       </label>
       <span className="err" role="alert">
         {err}

@@ -15,14 +15,130 @@ import { Icon } from '../../components/Icon';
 import { Chip, DayChip, EmptyState, Note, PageHead, StatLine, Tabs } from '../../components/ui';
 import { BusyButton, NoRows } from './infraestructura/shared';
 import { errorText, fDate, useCan, useLoad } from './clientes/shared';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'correo-view';
+i18n.addResourceBundle('es', NS, {
+  providerOther: 'Otro',
+  sslPaid: 'De pago',
+  sslFree: 'Gratuito (auto)',
+  previous: 'Anterior',
+  next: 'Siguiente',
+  conflictTitle: 'Registro modificado por otra persona',
+  conflictText: 'Se recargó el listado; vuelva a intentarlo.',
+  actionFailed: 'No se pudo completar la acción',
+  seatsFixed: 'Licencias cuadradas',
+  serviceFallback: 'Servicio',
+  seatsSummary: '{{who}} · {{n}} licencias',
+  certRenewed: 'Certificado renovado',
+  colCustomer: 'Cliente',
+  colProduct: 'Producto',
+  colDomain: 'Dominio',
+  colAssigned: 'Asignadas (consola)',
+  colBilled: 'Facturadas',
+  colDiff: 'Diferencia',
+  unbilled: '+{{n}} sin facturar',
+  overbilled: '{{n}} facturadas de más',
+  matches: 'Cuadra',
+  colActions: 'Acciones',
+  saving: 'Guardando…',
+  billDiff: 'Facturar diferencia',
+  adjustBilling: 'Ajustar facturación',
+  colType: 'Tipo',
+  colExpires: 'Vence',
+  colAutoRenew: 'Renovación automática',
+  yes: 'Sí',
+  noManual: 'No · manual',
+  renewing: 'Renovando…',
+  forceRenew: 'Forzar renovación',
+  renewInstall: 'Renovar e instalar',
+  loadFailed: 'No se pudo cargar {{what}}: {{error}}',
+  retry: 'Reintentar',
+  crumbInfra: 'Infraestructura',
+  title: 'Correo y SSL',
+  sub: 'Licencias de Google Workspace y Microsoft 365 asignadas frente a facturadas, y certificados por vencer.',
+  noPermTitle: 'Sin permiso',
+  noPermText: 'Su usuario no tiene permiso para ver el módulo Correo y SSL.',
+  theSummary: 'el resumen',
+  statServices: 'Servicios de correo',
+  statDiff: 'Con diferencia',
+  statExpiring: 'Certificados por vencer (30 d)',
+  sections: 'Secciones',
+  tabLic: 'Licencias de correo',
+  tabSsl: 'Certificados SSL',
+  onlyDiff: 'Solo con diferencia',
+  theLicenses: 'las licencias',
+  loadingLicenses: 'Cargando licencias…',
+  expiring30: 'Vencen en 30 días',
+  theCerts: 'los certificados',
+  loadingCerts: 'Cargando certificados…',
+});
+i18n.addResourceBundle('en', NS, {
+  providerOther: 'Other',
+  sslPaid: 'Paid',
+  sslFree: 'Free (auto)',
+  previous: 'Previous',
+  next: 'Next',
+  conflictTitle: 'Record changed by someone else',
+  conflictText: 'The list was reloaded; please try again.',
+  actionFailed: 'The action could not be completed',
+  seatsFixed: 'Licenses reconciled',
+  serviceFallback: 'Service',
+  seatsSummary: '{{who}} · {{n}} licenses',
+  certRenewed: 'Certificate renewed',
+  colCustomer: 'Customer',
+  colProduct: 'Product',
+  colDomain: 'Domain',
+  colAssigned: 'Assigned (console)',
+  colBilled: 'Billed',
+  colDiff: 'Difference',
+  unbilled: '+{{n}} unbilled',
+  overbilled: '{{n}} overbilled',
+  matches: 'Matches',
+  colActions: 'Actions',
+  saving: 'Saving…',
+  billDiff: 'Bill difference',
+  adjustBilling: 'Adjust billing',
+  colType: 'Type',
+  colExpires: 'Expires',
+  colAutoRenew: 'Auto-renewal',
+  yes: 'Yes',
+  noManual: 'No · manual',
+  renewing: 'Renewing…',
+  forceRenew: 'Force renewal',
+  renewInstall: 'Renew and install',
+  loadFailed: 'Could not load {{what}}: {{error}}',
+  retry: 'Retry',
+  crumbInfra: 'Infrastructure',
+  title: 'Email and SSL',
+  sub: 'Google Workspace and Microsoft 365 licenses assigned versus billed, and certificates about to expire.',
+  noPermTitle: 'No permission',
+  noPermText: 'Your user does not have permission to view the Email and SSL module.',
+  theSummary: 'the summary',
+  statServices: 'Email services',
+  statDiff: 'With differences',
+  statExpiring: 'Certificates expiring (30 d)',
+  sections: 'Sections',
+  tabLic: 'Email licenses',
+  tabSsl: 'SSL certificates',
+  onlyDiff: 'Only with differences',
+  theLicenses: 'the licenses',
+  loadingLicenses: 'Loading licenses…',
+  expiring30: 'Expiring within 30 days',
+  theCerts: 'the certificates',
+  loadingCerts: 'Loading certificates…',
+});
 
 const mailApi = hub.mail;
 const PER = 25;
 
 type Tab = 'lic' | 'ssl';
 
-const PROVIDER_LABEL: Record<MailProviderKind, string> = { cpanel: 'cPanel', google_workspace: 'Google Workspace', microsoft_365: 'Microsoft 365', other: 'Otro' };
-const SSL_KIND_LABEL: Record<string, string> = { paid: 'De pago', free_auto: 'Gratuito (auto)' };
+/** Marcas de producto (no se traducen); `other` sale de i18n. */
+const PROVIDER_LABEL: Partial<Record<MailProviderKind, string>> = { cpanel: 'cPanel', google_workspace: 'Google Workspace', microsoft_365: 'Microsoft 365' };
+const SSL_KIND_KEY: Record<string, string> = { paid: 'sslPaid', free_auto: 'sslFree' };
 
 const customerCell = (c: { id: string; name: string } | null) =>
   c ? (
@@ -34,14 +150,15 @@ const customerCell = (c: { id: string; name: string } | null) =>
   );
 
 function Pager({ loading, prev, next, onPage }: { loading: boolean; prev: string | null | undefined; next: string | null | undefined; onPage: (c: string | null) => void }) {
+  const { t } = useTranslation(NS);
   return (
     <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
       <button type="button" className="btn sm" disabled={loading || !prev} onClick={() => onPage(prev ?? null)}>
         <Icon name="cl" size="sm" />
-        Anterior
+        {t('previous')}
       </button>
       <button type="button" className="btn sm" disabled={loading || !next} onClick={() => onPage(next ?? null)}>
-        Siguiente
+        {t('next')}
         <Icon name="cr" size="sm" />
       </button>
     </div>
@@ -49,6 +166,7 @@ function Pager({ loading, prev, next, onPage }: { loading: boolean; prev: string
 }
 
 export default function CorreoView({ param }: ViewProps) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const [tab, setTab] = useViewState<Tab>('mail.tab', 'lic');
@@ -94,41 +212,41 @@ export default function CorreoView({ param }: ViewProps) {
       reloadAll();
     } catch (e) {
       if (isProblem(e) && e.code === 'version_conflict') {
-        toast('Registro modificado por otra persona', 'Se recargó el listado; vuelva a intentarlo.', 'info');
+        toast(t('conflictTitle'), t('conflictText'), 'info');
         reloadAll();
-      } else toast('No se pudo completar la acción', errorText(e), 'info');
+      } else toast(t('actionFailed'), errorText(e), 'info');
     } finally {
       setBusy((b) => ({ ...b, [key]: false }));
     }
   };
 
   const licFix = (l: MailService) =>
-    void act(l.id, () => mailApi.services.update(l.id, l.version, { seats_billed: l.seats_used ?? 0 }), 'Licencias cuadradas', `${l.customer?.name ?? l.domain?.name ?? 'Servicio'} · ${l.seats_used ?? 0} licencias`);
+    void act(l.id, () => mailApi.services.update(l.id, l.version, { seats_billed: l.seats_used ?? 0 }), t('seatsFixed'), t('seatsSummary', { who: l.customer?.name ?? l.domain?.name ?? t('serviceFallback'), n: l.seats_used ?? 0 }));
 
-  const sslRenew = (c: SslCertificate) => void act(c.id, () => mailApi.ssl.renew(c.id, c.version), 'Certificado renovado', c.domain?.name ?? c.common_name);
+  const sslRenew = (c: SslCertificate) => void act(c.id, () => mailApi.ssl.renew(c.id, c.version), t('certRenewed'), c.domain?.name ?? c.common_name);
 
   const licCols: Column<MailService>[] = [
-    { key: 'cli', header: 'Cliente', minWidth: 180, render: (l) => customerCell(l.customer), sort: (l) => l.customer?.name },
-    { key: 'prod', header: 'Producto', render: (l) => PROVIDER_LABEL[l.provider_kind] ?? l.provider_kind, sort: (l) => l.provider_kind },
-    { key: 'dom', header: 'Dominio', className: 'mono', render: (l) => l.domain?.name ?? '—', sort: (l) => l.domain?.name },
-    { key: 'as', header: 'Asignadas (consola)', align: 'r', className: 'num', render: (l) => l.seats_used ?? '—', sort: (l) => l.seats_used ?? 0 },
-    { key: 'bi', header: 'Facturadas', align: 'r', className: 'num', render: (l) => l.seats_billed ?? '—', sort: (l) => l.seats_billed ?? 0 },
+    { key: 'cli', header: t('colCustomer'), minWidth: 180, render: (l) => customerCell(l.customer), sort: (l) => l.customer?.name },
+    { key: 'prod', header: t('colProduct'), render: (l) => (l.provider_kind === 'other' ? t('providerOther') : PROVIDER_LABEL[l.provider_kind] ?? l.provider_kind), sort: (l) => l.provider_kind },
+    { key: 'dom', header: t('colDomain'), className: 'mono', render: (l) => l.domain?.name ?? '—', sort: (l) => l.domain?.name },
+    { key: 'as', header: t('colAssigned'), align: 'r', className: 'num', render: (l) => l.seats_used ?? '—', sort: (l) => l.seats_used ?? 0 },
+    { key: 'bi', header: t('colBilled'), align: 'r', className: 'num', render: (l) => l.seats_billed ?? '—', sort: (l) => l.seats_billed ?? 0 },
     {
       key: 'd',
-      header: 'Diferencia',
+      header: t('colDiff'),
       sort: (l) => l.seats_difference ?? 0,
       render: (l) => {
         const d = l.seats_difference ?? 0;
         if (d > 0)
           return (
             <Chip kind="danger" icon="tri">
-              +{d} sin facturar
+              {t('unbilled', { n: d })}
             </Chip>
           );
-        if (d < 0) return <Chip kind="warn">{-d} facturadas de más</Chip>;
+        if (d < 0) return <Chip kind="warn">{t('overbilled', { n: -d })}</Chip>;
         return (
           <Chip kind="ok" icon="check">
-            Cuadra
+            {t('matches')}
           </Chip>
         );
       },
@@ -137,13 +255,13 @@ export default function CorreoView({ param }: ViewProps) {
       ? [
           {
             key: 'act',
-            header: 'Acciones',
+            header: t('colActions'),
             align: 'r' as const,
             render: (l: MailService) => {
               const d = l.seats_difference ?? 0;
               return d ? (
-                <BusyButton busy={busy[l.id]} busyText="Guardando…" onClick={() => licFix(l)}>
-                  {d > 0 ? 'Facturar diferencia' : 'Ajustar facturación'}
+                <BusyButton busy={busy[l.id]} busyText={t('saving')} onClick={() => licFix(l)}>
+                  {d > 0 ? t('billDiff') : t('adjustBilling')}
                 </BusyButton>
               ) : null;
             },
@@ -153,12 +271,12 @@ export default function CorreoView({ param }: ViewProps) {
   ];
 
   const sslCols: Column<SslCertificate>[] = [
-    { key: 'd', header: 'Dominio', className: 'mono strong', render: (c) => c.common_name || c.domain?.name || '—', sort: (c) => c.common_name || c.domain?.name },
-    { key: 'cli', header: 'Cliente', render: (c) => customerCell(c.customer), sort: (c) => c.customer?.name },
-    { key: 'type', header: 'Tipo', className: 'nw', render: (c) => SSL_KIND_LABEL[c.kind] ?? c.kind, sort: (c) => c.kind },
+    { key: 'd', header: t('colDomain'), className: 'mono strong', render: (c) => c.common_name || c.domain?.name || '—', sort: (c) => c.common_name || c.domain?.name },
+    { key: 'cli', header: t('colCustomer'), render: (c) => customerCell(c.customer), sort: (c) => c.customer?.name },
+    { key: 'type', header: t('colType'), className: 'nw', render: (c) => (SSL_KIND_KEY[c.kind] ? t(SSL_KIND_KEY[c.kind]) : c.kind), sort: (c) => c.kind },
     {
       key: 'exp',
-      header: 'Vence',
+      header: t('colExpires'),
       className: 'nw num',
       sort: (c) => c.expires_at ?? '',
       render: (c) => (
@@ -167,16 +285,16 @@ export default function CorreoView({ param }: ViewProps) {
         </>
       ),
     },
-    { key: 'auto', header: 'Renovación automática', render: (c) => (c.auto_renew ? <Chip kind="ok">Sí</Chip> : <Chip kind="warn">No · manual</Chip>), sort: (c) => (c.auto_renew ? 1 : 0) },
+    { key: 'auto', header: t('colAutoRenew'), render: (c) => (c.auto_renew ? <Chip kind="ok">{t('yes')}</Chip> : <Chip kind="warn">{t('noManual')}</Chip>), sort: (c) => (c.auto_renew ? 1 : 0) },
     ...(can('mail.ssl_certificate.update')
       ? [
           {
             key: 'act',
-            header: 'Acciones',
+            header: t('colActions'),
             align: 'r' as const,
             render: (c: SslCertificate) => (
-              <BusyButton busy={busy[c.id]} busyText="Renovando…" icon="refresh" onClick={() => sslRenew(c)}>
-                {c.auto_renew ? 'Forzar renovación' : 'Renovar e instalar'}
+              <BusyButton busy={busy[c.id]} busyText={t('renewing')} icon="refresh" onClick={() => sslRenew(c)}>
+                {c.auto_renew ? t('forceRenew') : t('renewInstall')}
               </BusyButton>
             ),
           },
@@ -189,54 +307,54 @@ export default function CorreoView({ param }: ViewProps) {
     r.error ? (
       <div className="card-b">
         <Note kind="warn" icon="tri" role="alert">
-          No se pudo cargar {what}: {errorText(r.error)}{' '}
-          <button type="button" className="btn sm" onClick={r.reload}>Reintentar</button>
+          {t('loadFailed', { what, error: errorText(r.error) })}{' '}
+          <button type="button" className="btn sm" onClick={r.reload}>{t('retry')}</button>
         </Note>
       </div>
     ) : null;
 
   return (
     <>
-      <PageHead crumbs={[['Infraestructura', 'infra'], ['Correo y SSL', 'correo']]} title="Correo y SSL" sub="Licencias de Google Workspace y Microsoft 365 asignadas frente a facturadas, y certificados por vencer." />
+      <PageHead crumbs={[[t('crumbInfra'), 'infra'], [t('title'), 'correo']]} title={t('title')} sub={t('sub')} />
       {denied ? (
-        <EmptyState title="Sin permiso" text="Su usuario no tiene permiso para ver el módulo Correo y SSL." icon="lock" />
+        <EmptyState title={t('noPermTitle')} text={t('noPermText')} icon="lock" />
       ) : (
         <>
           {summary.error ? (
             <div className="card" style={{ marginBottom: 16 }}>
-              {failed(summary, 'el resumen')}
+              {failed(summary, t('theSummary'))}
             </div>
           ) : (
             <StatLine
               items={[
-                { label: 'Servicios de correo', value: dash(s?.mail.total), to: 'correo', param: filterParam({ tab: 'lic' }) },
-                { label: 'Con diferencia', value: dash(s?.mail.with_difference), tone: s && s.mail.with_difference ? 'danger' : '', to: 'correo', param: filterParam({ tab: 'lic', dif: '1' }) },
-                { label: 'Certificados por vencer (30 d)', value: dash(s?.ssl.expiring_30d), tone: 'warn', to: 'correo', param: filterParam({ tab: 'ssl', soon: '1' }) },
+                { label: t('statServices'), value: dash(s?.mail.total), to: 'correo', param: filterParam({ tab: 'lic' }) },
+                { label: t('statDiff'), value: dash(s?.mail.with_difference), tone: s && s.mail.with_difference ? 'danger' : '', to: 'correo', param: filterParam({ tab: 'lic', dif: '1' }) },
+                { label: t('statExpiring'), value: dash(s?.ssl.expiring_30d), tone: 'warn', to: 'correo', param: filterParam({ tab: 'ssl', soon: '1' }) },
               ]}
             />
           )}
           <section className="card">
             <Tabs<Tab>
-              label="Secciones"
+              label={t('sections')}
               value={tab}
               onChange={setTab}
               tabs={[
-                { id: 'lic', label: 'Licencias de correo', count: s?.mail.total },
-                { id: 'ssl', label: 'Certificados SSL', count: s?.ssl.total },
+                { id: 'lic', label: t('tabLic'), count: s?.mail.total },
+                { id: 'ssl', label: t('tabSsl'), count: s?.ssl.total },
               ]}
             />
-            <div role="tabpanel" aria-label={tab === 'lic' ? 'Licencias de correo' : 'Certificados SSL'}>
+            <div role="tabpanel" aria-label={tab === 'lic' ? t('tabLic') : t('tabSsl')}>
               {tab === 'lic' ? (
                 <>
                   <div className="toolbar" style={{ padding: '8px 16px' }}>
                     <label className="check">
                       <input type="checkbox" checked={difOnly} onChange={(e) => { setDifOnly(e.target.checked); setLicCursor(null); }} />
-                      Solo con diferencia
+                      {t('onlyDiff')}
                     </label>
                   </div>
-                  {failed(lic, 'las licencias') ??
+                  {failed(lic, t('theLicenses')) ??
                     (!lic.data && lic.loading ? (
-                      <div className="card-b">Cargando licencias…</div>
+                      <div className="card-b">{t('loadingLicenses')}</div>
                     ) : (
                       <>
                         <DataTable key="lic" columns={licCols} rows={lic.data?.data ?? []} rowKey={(l) => l.id} empty={<NoRows />} />
@@ -249,12 +367,12 @@ export default function CorreoView({ param }: ViewProps) {
                   <div className="toolbar" style={{ padding: '8px 16px' }}>
                     <label className="check">
                       <input type="checkbox" checked={soonOnly} onChange={(e) => { setSoonOnly(e.target.checked); setSslCursor(null); }} />
-                      Vencen en 30 días
+                      {t('expiring30')}
                     </label>
                   </div>
-                  {failed(ssl, 'los certificados') ??
+                  {failed(ssl, t('theCerts')) ??
                     (!ssl.data && ssl.loading ? (
-                      <div className="card-b">Cargando certificados…</div>
+                      <div className="card-b">{t('loadingCerts')}</div>
                     ) : (
                       <>
                         <DataTable key="ssl" columns={sslCols} rows={ssl.data?.data ?? []} rowKey={(c) => c.id} defaultSort={{ key: 'exp', dir: 1 }} empty={<NoRows />} />

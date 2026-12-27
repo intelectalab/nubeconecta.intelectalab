@@ -5,6 +5,8 @@
  * aquí solo se muestra un subtotal estimado sin IGV. Idempotency-Key obligatoria,
  * renovada tras cualquier 4xx. Errores 422 por línea (items.N.plan_id).
  */
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { currentPrice, cycleLabel, isProblem, newIdempotencyKey, type Currency, type Customer, type Order, type Plan, type Product } from '@hub/api';
 import { Modal } from '../../../components/Modal';
@@ -14,6 +16,95 @@ import { CustomerSearch } from '../clientes/CustomerSearch';
 import { errorText, fieldErrors, moneyMinor, useLoad } from '../clientes/shared';
 import { catalogApi } from '../catalogo/shared';
 import { ordersApi } from './shared';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'order-form';
+i18n.addResourceBundle('es', NS, {
+  others: 'Otros',
+  needCustomer: 'Elija un cliente.',
+  needPlan: 'Agregue al menos un plan.',
+  needQty: 'Indique una cantidad mayor que 0.',
+  needDomain: 'Indique el dominio del hosting (ej. midominio.com).',
+  checkFields: 'Revise los campos marcados.',
+  reloadOrder: '{{error}} Recargue la ficha del pedido e inténtelo de nuevo.',
+  editTitle: 'Editar pedido {{number}}',
+  newTitle: 'Nuevo pedido',
+  sub: 'El precio y los totales con IGV los calcula el sistema.',
+  customer: 'Cliente *',
+  currency: 'Moneda *',
+  pen: 'Soles (S/)',
+  usd: 'Dólares (US$)',
+  lines: 'Líneas',
+  catalogError: 'No se pudo cargar el catálogo:',
+  noPlans: 'No hay planes activos para la marca de este cliente.',
+  planN: 'Plan {{n}}',
+  choosePlan: 'Elija un plan…',
+  chooseCustomerFirst: 'Primero elija el cliente',
+  noPrice: 'sin precio en {{currency}}',
+  setupFee: '+ instalación {{amount}}',
+  hours: 'Horas',
+  quantity: 'Cantidad',
+  removeLine: 'Quitar línea {{n}}',
+  domain: 'Dominio *',
+  domainPh: 'midominio.com',
+  domainHint: 'El dominio con el que se creará la cuenta de hosting.',
+  addLine: 'Agregar línea',
+  calculating: 'Calculando…',
+  subtotal: 'Subtotal:',
+  tax: 'IGV ({{rate}}%):',
+  total: 'Total:',
+  estimated: 'Subtotal estimado:',
+  previewFailed: 'No se pudo calcular el total; se validará al guardar.',
+  notes: 'Notas',
+  cancel: 'Cancelar',
+  saving: 'Guardando…',
+  creating: 'Creando…',
+  saveChanges: 'Guardar cambios',
+  create: 'Crear pedido',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  others: 'Other',
+  needCustomer: 'Choose a customer.',
+  needPlan: 'Add at least one plan.',
+  needQty: 'Enter a quantity greater than 0.',
+  needDomain: 'Enter the hosting domain (e.g. mydomain.com).',
+  checkFields: 'Check the highlighted fields.',
+  reloadOrder: '{{error}} Reload the order and try again.',
+  editTitle: 'Edit order {{number}}',
+  newTitle: 'New order',
+  sub: 'The system calculates the price and totals including IGV.',
+  customer: 'Customer *',
+  currency: 'Currency *',
+  pen: 'Soles (S/)',
+  usd: 'US dollars (US$)',
+  lines: 'Lines',
+  catalogError: 'Could not load the catalog:',
+  noPlans: 'There are no active plans for this customer\'s brand.',
+  planN: 'Plan {{n}}',
+  choosePlan: 'Choose a plan…',
+  chooseCustomerFirst: 'Choose the customer first',
+  noPrice: 'no price in {{currency}}',
+  setupFee: '+ setup fee {{amount}}',
+  hours: 'Hours',
+  quantity: 'Quantity',
+  removeLine: 'Remove line {{n}}',
+  domain: 'Domain *',
+  domainPh: 'mydomain.com',
+  domainHint: 'The domain the hosting account will be created with.',
+  addLine: 'Add line',
+  calculating: 'Calculating…',
+  subtotal: 'Subtotal:',
+  tax: 'IGV ({{rate}}%):',
+  total: 'Total:',
+  estimated: 'Estimated subtotal:',
+  previewFailed: 'Could not calculate the total; it will be validated on save.',
+  notes: 'Notes',
+  cancel: 'Cancel',
+  saving: 'Saving…',
+  creating: 'Creating…',
+  saveChanges: 'Save changes',
+  create: 'Create order',
+}, true, true);
 
 interface Line {
   key: number;
@@ -40,6 +131,7 @@ async function loadAllActiveProducts(brandId: string): Promise<Product[]> {
 }
 
 export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order }: { onClose: () => void; onSaved: (o: Order) => void; onConflict?: () => void; initialCustomer?: Customer; order?: Order }) {
+  const { t } = useTranslation(NS);
   const [customer, setCustomer] = useState<Customer | null>(initialCustomer ?? null);
   const [currency, setCurrency] = useState<Currency>(order?.currency ?? initialCustomer?.currency ?? 'PEN');
   const [notes, setNotes] = useState(order?.notes ?? '');
@@ -69,13 +161,13 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
   const plansBySector = useMemo(() => {
     const map = new Map<string, { plan: Plan; product: Product }[]>();
     for (const x of plans) {
-      const sector = x.product.category?.name ?? 'Otros';
+      const sector = x.product.category?.name ?? t('others');
       const bucket = map.get(sector) ?? [];
       bucket.push(x);
       map.set(sector, bucket);
     }
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], 'es'));
-  }, [plans]);
+  }, [plans, t]);
 
   const estimate = lines.reduce((a, l) => {
     const x = byId(l.plan_id);
@@ -117,23 +209,23 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!customer) {
-      setErrs({ customer_id: 'Elija un cliente.' });
+      setErrs({ customer_id: t('needCustomer') });
       return;
     }
     const items = lines.filter((l) => l.plan_id);
     if (!items.length) {
-      setErrs({ 'items.0.plan_id': 'Agregue al menos un plan.' });
+      setErrs({ 'items.0.plan_id': t('needPlan') });
       return;
     }
     const badQty = items.filter((l) => !(Number(l.quantity.replace(',', '.')) > 0));
     if (badQty.length) {
-      setErrs(Object.fromEntries(badQty.map((l) => [`line.${l.key}.quantity`, 'Indique una cantidad mayor que 0.'])));
+      setErrs(Object.fromEntries(badQty.map((l) => [`line.${l.key}.quantity`, t('needQty')])));
       return;
     }
     const needsDomain = (l: Line) => byId(l.plan_id)?.product.requires_domain === true;
     const noDomain = items.filter((l) => needsDomain(l) && !(l.domain ?? '').trim());
     if (noDomain.length) {
-      setErrs(Object.fromEntries(noDomain.map((l) => [`line.${l.key}.domain`, 'Indique el dominio del hosting (ej. midominio.com).'])));
+      setErrs(Object.fromEntries(noDomain.map((l) => [`line.${l.key}.domain`, t('needDomain')])));
       return;
     }
     setBusy(true);
@@ -157,7 +249,7 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
       }
       setErrs(out);
       if (order && isProblem(e) && e.status === 409) onConflict?.();
-      setMsg(isProblem(e) && e.status === 422 ? 'Revise los campos marcados.' : isProblem(e) && e.status === 409 ? `${errorText(e)} Recargue la ficha del pedido e inténtelo de nuevo.` : errorText(e));
+      setMsg(isProblem(e) && e.status === 422 ? t('checkFields') : isProblem(e) && e.status === 409 ? t('reloadOrder', { error: errorText(e) }) : errorText(e));
     } finally {
       setBusy(false);
     }
@@ -166,12 +258,12 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
   const err = (k: string) => (errs[k] ? <span className="err">{errs[k]}</span> : null);
 
   return (
-    <Modal open onClose={onClose} title={order ? `Editar pedido ${order.number}` : 'Nuevo pedido'} sub="El precio y los totales con IGV los calcula el sistema." wide bare>
+    <Modal open onClose={onClose} title={order ? t('editTitle', { number: order.number }) : t('newTitle')} sub={t('sub')} wide bare>
       <form onSubmit={(e) => void submit(e)} noValidate style={{ display: 'contents' }}>
         <div className="modal-b">
           <div className="form-grid">
             <CustomerSearch
-              label="Cliente *"
+              label={t('customer')}
               value={customer?.id ?? order?.customer_id ?? ''}
               activeOnly
               disabled={!!order}
@@ -185,22 +277,22 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
               error={err('customer_id')}
             />
             <label className="field" htmlFor="of-cur">
-              Moneda *
+              {t('currency')}
               <select className="select" id="of-cur" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
-                <option value="PEN">Soles (S/)</option>
-                <option value="USD">Dólares (US$)</option>
+                <option value="PEN">{t('pen')}</option>
+                <option value="USD">{t('usd')}</option>
               </select>
               {err('currency')}
             </label>
           </div>
 
-          <h3 style={{ margin: '16px 0 8px' }}>Líneas</h3>
+          <h3 style={{ margin: '16px 0 8px' }}>{t('lines')}</h3>
           {customer && prods.error ? (
             <Note kind="warn" icon="tri">
-              No se pudo cargar el catálogo: {errorText(prods.error)}
+              {t('catalogError')} {errorText(prods.error)}
             </Note>
           ) : null}
-          {customer && !prods.loading && !plans.length ? <Note icon="info">No hay planes activos para la marca de este cliente.</Note> : null}
+          {customer && !prods.loading && !plans.length ? <Note icon="info">{t('noPlans')}</Note> : null}
           <div style={{ display: 'grid', gap: 8 }}>
             {lines.map((l, i) => {
               const x = byId(l.plan_id);
@@ -209,38 +301,38 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
               return (
                 <div key={l.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 110px auto', gap: 8, alignItems: 'start' }}>
                   <label className="field" htmlFor={`of-pl-${l.key}`}>
-                    Plan {i + 1}
+                    {t('planN', { n: i + 1 })}
                     <select className="select" id={`of-pl-${l.key}`} value={l.plan_id} disabled={!customer} aria-invalid={!!errs[`line.${l.key}.plan_id`]} onChange={(e) => setLine(l.key, { plan_id: e.target.value })}>
-                      <option value="">{customer ? 'Elija un plan…' : 'Primero elija el cliente'}</option>
+                      <option value="">{customer ? t('choosePlan') : t('chooseCustomerFirst')}</option>
                       {plansBySector.map(([sector, items]) => (
                         <optgroup key={sector} label={sector}>
                           {items.map(({ plan, product }) => {
                             const p = currentPrice(plan, currency);
                             return (
                               <option key={plan.id} value={plan.id} disabled={!p}>
-                                {product.name} · {plan.name} ({cycleLabel(plan)}) — {p ? moneyMinor(p.price_minor, currency) : `sin precio en ${currency}`}
+                                {product.name} · {plan.name} ({cycleLabel(plan)}) — {p ? moneyMinor(p.price_minor, currency) : t('noPrice', { currency })}
                               </option>
                             );
                           })}
                         </optgroup>
                       ))}
                     </select>
-                    {price?.setup_fee_minor ? <small className="hint">+ instalación {moneyMinor(price.setup_fee_minor, currency)}</small> : null}
+                    {price?.setup_fee_minor ? <small className="hint">{t('setupFee', { amount: moneyMinor(price.setup_fee_minor, currency) })}</small> : null}
                     {err(`line.${l.key}.plan_id`)}
                   </label>
                   <label className="field" htmlFor={`of-q-${l.key}`}>
-                    {hourly ? 'Horas' : 'Cantidad'}
+                    {hourly ? t('hours') : t('quantity')}
                     <input className="input" id={`of-q-${l.key}`} inputMode="decimal" value={l.quantity} aria-invalid={!!errs[`line.${l.key}.quantity`]} onChange={(e) => setLine(l.key, { quantity: e.target.value })} />
                     {err(`line.${l.key}.quantity`)}
                   </label>
-                  <button type="button" className="btn sm" style={{ marginTop: 22 }} aria-label={`Quitar línea ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((y) => y.key !== l.key))}>
+                  <button type="button" className="btn sm" style={{ marginTop: 22 }} aria-label={t('removeLine', { n: i + 1 })} disabled={lines.length === 1} onClick={() => setLines((ls) => ls.filter((y) => y.key !== l.key))}>
                     <Icon name="x" size="sm" />
                   </button>
                   {x?.product.requires_domain ? (
                     <label className="field" htmlFor={`of-dom-${l.key}`} style={{ gridColumn: '1 / -1' }}>
-                      Dominio *
-                      <input className="input" id={`of-dom-${l.key}`} placeholder="midominio.com" autoComplete="off" value={l.domain ?? ''} aria-invalid={!!errs[`line.${l.key}.domain`]} onChange={(e) => setLine(l.key, { domain: e.target.value })} />
-                      <small className="hint">El dominio con el que se creará la cuenta de hosting.</small>
+                      {t('domain')}
+                      <input className="input" id={`of-dom-${l.key}`} placeholder={t('domainPh')} autoComplete="off" value={l.domain ?? ''} aria-invalid={!!errs[`line.${l.key}.domain`]} onChange={(e) => setLine(l.key, { domain: e.target.value })} />
+                      <small className="hint">{t('domainHint')}</small>
                       {err(`line.${l.key}.domain`)}
                     </label>
                   ) : null}
@@ -252,16 +344,16 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
             <button type="button" className="btn sm" disabled={!customer} onClick={() => setLines((ls) => [...ls, { key: seq.current++, plan_id: '', quantity: '1' }])}>
               <Icon name="plus" size="sm" />
-              Agregar línea
+              {t('addLine')}
             </button>
             <span className="sub" aria-live="polite">
-              {previewLoading ? <span>Calculando… </span> : null}
-              {preview ? <>Subtotal: <b>{moneyMinor(preview.subtotal_minor, currency)}</b> · IGV ({Number(preview.tax_rate_percent)}%): <b>{moneyMinor(preview.tax_minor, currency)}</b> · Total: <b>{moneyMinor(preview.total_minor, currency)}</b></> : <>Subtotal estimado: <b>{moneyMinor(estimate, currency)}</b></>}
+              {previewLoading ? <span>{t('calculating')} </span> : null}
+              {preview ? <>{t('subtotal')} <b>{moneyMinor(preview.subtotal_minor, currency)}</b> · {t('tax', { rate: Number(preview.tax_rate_percent) })} <b>{moneyMinor(preview.tax_minor, currency)}</b> · {t('total')} <b>{moneyMinor(preview.total_minor, currency)}</b></> : <>{t('estimated')} <b>{moneyMinor(estimate, currency)}</b></>}
             </span>
           </div>
-          {previewFailed ? <small className="hint">No se pudo calcular el total; se validará al guardar.</small> : null}
+          {previewFailed ? <small className="hint">{t('previewFailed')}</small> : null}
           <label className="field full" htmlFor="of-notes" style={{ marginTop: 12 }}>
-            Notas
+            {t('notes')}
             <textarea className="input" id="of-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
           <div className="err" role="alert">
@@ -270,10 +362,10 @@ export function OrderForm({ onClose, onSaved, onConflict, initialCustomer, order
         </div>
         <div className="modal-f">
           <button type="button" className="btn" onClick={onClose}>
-            Cancelar
+            {t('cancel')}
           </button>
           <button className="btn primary" type="submit" disabled={busy || !customer}>
-            {busy ? (order ? 'Guardando…' : 'Creando…') : (order ? 'Guardar cambios' : 'Crear pedido')}
+            {busy ? (order ? t('saving') : t('creating')) : (order ? t('saveChanges') : t('create'))}
           </button>
         </div>
       </form>

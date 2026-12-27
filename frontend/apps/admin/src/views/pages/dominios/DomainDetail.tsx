@@ -2,22 +2,207 @@
  * Detalle de un dominio (panel lateral) con contactos editables por rol
  * (registrant / admin / tech / billing) contra la API real de M-DOM.
  */
+import { Trans, useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { DOMAIN_CONTACT_ROLES, isProblem, type Domain, type DomainContact, type DomainContactInput, type DomainContactRole, type DomainHolder, type DomainStatus, type DomainUpdateInput } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { hub } from '../../../auth/client';
 import { Modal, Sheet } from '../../../components/Modal';
 import { Chip, DayChip, Kv, Note } from '../../../components/ui';
-import { COUNTRY_OPTIONS, errorText, fDateTime, fieldErrors, useCan, useLoad } from '../clientes/shared';
+import { countryOptions, errorText, fDateTime, fieldErrors, useCan, useLoad } from '../clientes/shared';
 import { CustomerField, RegistrarField } from './DomainFields';
-import { CONTACT_ROLE_LABEL, DOMAIN_STATUS_LABEL, domainsApi, fDay, HOLDER_LABEL, useRegistrarAccounts } from './shared';
+import { contactRoleLabel, domainStatusLabel, domainsApi, fDay, holderLabel, useRegistrarAccounts } from './shared';
 
-const yn = (b: boolean) => (b ? 'Sí' : 'No');
+const NS = 'domain-detail';
+i18n.addResourceBundle('es', NS, {
+  yes: 'Sí',
+  no: 'No',
+  deleteDomain: 'Eliminar dominio',
+  deleteDomainBody: '¿Eliminar el dominio <b>{{name}}</b>? Esta acción no se puede deshacer.',
+  delete: 'Eliminar',
+  edit: 'Editar',
+  domainDeleted: 'Dominio eliminado',
+  domainDeleteFailed: 'No se pudo eliminar el dominio',
+  domain: 'Dominio',
+  subtitle: '{{status}} · Titular: {{holder}}',
+  loadFailed: 'No se pudo cargar el dominio:',
+  retry: 'Reintentar',
+  loadingDomain: 'Cargando dominio…',
+  registrar: 'Registrador',
+  customer: 'Cliente',
+  service: 'Servicio',
+  registered: 'Registrado',
+  expiresReal: 'Vence (real)',
+  expiresCommercial: 'Vence (comercial)',
+  daysLeft: 'Días restantes',
+  autoRenew: 'Renovación automática',
+  transferLock: 'Bloqueo de transferencia',
+  whoisPrivacy: 'Privacidad WHOIS',
+  lastSync: 'Última sincronización',
+  mail_other: 'Otro',
+  mailStatus_active: 'Activo',
+  mailStatus_suspended: 'Suspendido',
+  mailStatus_pending: 'Pendiente',
+  mailStatus_cancelled: 'Cancelado',
+  mailStatus_canceled: 'Cancelado',
+  ssl_valid: 'Válido',
+  ssl_expiring: 'Por vencer',
+  ssl_expired: 'Vencido',
+  ssl_revoked: 'Revocado',
+  ssl_unknown: 'Desconocido',
+  mail: 'Correos',
+  loading: 'Cargando…',
+  noMail: 'Sin servicios de correo para este dominio.',
+  mailboxes_one: '{{count}} buzón',
+  mailboxes_other: '{{count}} buzones',
+  mailboxesUnknown: 'Buzones: —',
+  inUse: '· {{n}} en uso',
+  renews: 'Renueva {{date}}',
+  sslTitle: 'Certificados SSL',
+  noSsl: 'Sin certificados SSL para este dominio.',
+  wildcard: 'comodín',
+  noIssuer: 'Emisor —',
+  names: '· {{n}} nombres',
+  expires: 'Vence {{date}}',
+  maxNs: 'Máximo {{max}} nameservers.',
+  domainUpdated: 'Dominio actualizado',
+  domainConflict: 'Dominio modificado por otra persona',
+  reloaded: 'Se recargó el detalle; vuelva a intentarlo.',
+  checkFields: 'Revise los campos marcados.',
+  editDomain: 'Editar dominio',
+  holder: 'Titular',
+  holderCustomer: 'Cliente',
+  holderCompany: 'Empresa',
+  status: 'Estado',
+  nameserversLabel: 'Nameservers (uno por línea, máx. {{max}})',
+  cancel: 'Cancelar',
+  saving: 'Guardando…',
+  save: 'Guardar',
+  deleteContact: 'Eliminar contacto',
+  deleteContactBody: '¿Eliminar el contacto {{role}} <b>{{name}}</b>? Esta acción no se puede deshacer.',
+  contactDeleted: 'Contacto eliminado',
+  contactDeleteFailed: 'No se pudo eliminar el contacto',
+  contacts: 'Contactos',
+  add: 'Agregar',
+  synced: 'Sincronizado con el registrador',
+  noContact: 'Sin contacto registrado.',
+  completeNameEmail: 'Complete el nombre y el correo.',
+  contactUpdated: 'Contacto actualizado',
+  contactAdded: 'Contacto agregado',
+  contactConflict: 'Contacto modificado por otra persona',
+  editContact: 'Editar contacto',
+  addContact: 'Agregar contacto',
+  role: 'Rol',
+  nameReq: 'Nombre*',
+  emailReq: 'Correo*',
+  phone: 'Teléfono',
+  company: 'Empresa',
+  address: 'Dirección',
+  address2: 'Dirección (línea 2)',
+  city: 'Ciudad',
+  region: 'Región / estado',
+  postal: 'Código postal',
+  country: 'País',
+});
+i18n.addResourceBundle('en', NS, {
+  yes: 'Yes',
+  no: 'No',
+  deleteDomain: 'Delete domain',
+  deleteDomainBody: 'Delete the domain <b>{{name}}</b>? This action cannot be undone.',
+  delete: 'Delete',
+  edit: 'Edit',
+  domainDeleted: 'Domain deleted',
+  domainDeleteFailed: 'Could not delete the domain',
+  domain: 'Domain',
+  subtitle: '{{status}} · Holder: {{holder}}',
+  loadFailed: 'Could not load the domain:',
+  retry: 'Retry',
+  loadingDomain: 'Loading domain…',
+  registrar: 'Registrar',
+  customer: 'Customer',
+  service: 'Service',
+  registered: 'Registered',
+  expiresReal: 'Expires (registry)',
+  expiresCommercial: 'Expires (commercial)',
+  daysLeft: 'Days remaining',
+  autoRenew: 'Auto-renewal',
+  transferLock: 'Transfer lock',
+  whoisPrivacy: 'WHOIS privacy',
+  lastSync: 'Last synced',
+  mail_other: 'Other',
+  mailStatus_active: 'Active',
+  mailStatus_suspended: 'Suspended',
+  mailStatus_pending: 'Pending',
+  mailStatus_cancelled: 'Cancelled',
+  mailStatus_canceled: 'Cancelled',
+  ssl_valid: 'Valid',
+  ssl_expiring: 'Expiring soon',
+  ssl_expired: 'Expired',
+  ssl_revoked: 'Revoked',
+  ssl_unknown: 'Unknown',
+  mail: 'Email',
+  loading: 'Loading…',
+  noMail: 'No email services for this domain.',
+  mailboxes_one: '{{count}} mailbox',
+  mailboxes_other: '{{count}} mailboxes',
+  mailboxesUnknown: 'Mailboxes: —',
+  inUse: '· {{n}} in use',
+  renews: 'Renews {{date}}',
+  sslTitle: 'SSL certificates',
+  noSsl: 'No SSL certificates for this domain.',
+  wildcard: 'wildcard',
+  noIssuer: 'Issuer —',
+  names: '· {{n}} names',
+  expires: 'Expires {{date}}',
+  maxNs: 'Maximum {{max}} nameservers.',
+  domainUpdated: 'Domain updated',
+  domainConflict: 'Domain modified by someone else',
+  reloaded: 'The details were reloaded; please try again.',
+  checkFields: 'Check the highlighted fields.',
+  editDomain: 'Edit domain',
+  holder: 'Holder',
+  holderCustomer: 'Customer',
+  holderCompany: 'Company',
+  status: 'Status',
+  nameserversLabel: 'Nameservers (one per line, max. {{max}})',
+  cancel: 'Cancel',
+  saving: 'Saving…',
+  save: 'Save',
+  deleteContact: 'Delete contact',
+  deleteContactBody: 'Delete the {{role}} contact <b>{{name}}</b>? This action cannot be undone.',
+  contactDeleted: 'Contact deleted',
+  contactDeleteFailed: 'Could not delete the contact',
+  contacts: 'Contacts',
+  add: 'Add',
+  synced: 'Synced with the registrar',
+  noContact: 'No contact registered.',
+  completeNameEmail: 'Enter the name and email.',
+  contactUpdated: 'Contact updated',
+  contactAdded: 'Contact added',
+  contactConflict: 'Contact modified by someone else',
+  editContact: 'Edit contact',
+  addContact: 'Add contact',
+  role: 'Role',
+  nameReq: 'Name*',
+  emailReq: 'Email*',
+  phone: 'Phone',
+  company: 'Company',
+  address: 'Address',
+  address2: 'Address (line 2)',
+  city: 'City',
+  region: 'Region / state',
+  postal: 'Postal code',
+  country: 'Country',
+});
+
+const yn = (b: boolean) => i18n.t(b ? `${NS}:yes` : `${NS}:no`);
 
 const MAX_NS = 13;
-const STATUSES = Object.keys(DOMAIN_STATUS_LABEL) as DomainStatus[];
+const STATUSES = Object.keys(domainStatusLabel()) as DomainStatus[];
 
 export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const { t } = useTranslation(NS);
   const res = useLoad(() => domainsApi.get(id), [id]);
   const { dialogs, toast } = useApp();
   const can = useCan();
@@ -28,22 +213,22 @@ export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: 
 
   const remove = (dom: Domain) =>
     dialogs.confirm({
-      title: 'Eliminar dominio',
+      title: t('deleteDomain'),
       body: (
         <p style={{ margin: 0 }}>
-          ¿Eliminar el dominio <b>{dom.name}</b>? Esta acción no se puede deshacer.
+          <Trans t={t} i18nKey="deleteDomainBody" values={{ name: dom.name }} components={{ b: <b /> }} />
         </p>
       ),
-      okLabel: 'Eliminar',
+      okLabel: t('delete'),
       danger: true,
       onOk: () => {
         domainsApi.remove(dom.id).then(
           () => {
-            toast('Dominio eliminado', dom.name);
+            toast(t('domainDeleted'), dom.name);
             onChanged();
             onClose();
           },
-          (e: unknown) => toast('No se pudo eliminar el dominio', errorText(e), 'err'),
+          (e: unknown) => toast(t('domainDeleteFailed'), errorText(e), 'err'),
         );
       },
     });
@@ -51,13 +236,13 @@ export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: 
   const footer =
     d && (canUpdate || canDelete) ? (
       <>
-        {canDelete ? <button type="button" className="btn" onClick={() => remove(d)}>Eliminar</button> : null}
-        {canUpdate ? <button type="button" className="btn primary" onClick={() => setEditing(true)}>Editar</button> : null}
+        {canDelete ? <button type="button" className="btn" onClick={() => remove(d)}>{t('delete')}</button> : null}
+        {canUpdate ? <button type="button" className="btn primary" onClick={() => setEditing(true)}>{t('edit')}</button> : null}
       </>
     ) : undefined;
 
   return (
-    <Sheet open onClose={onClose} title={d?.name ?? 'Dominio'} sub={d ? `${DOMAIN_STATUS_LABEL[d.status]} · Titular: ${HOLDER_LABEL[d.holder]}` : undefined} footer={footer}>
+    <Sheet open onClose={onClose} title={d?.name ?? t('domain')} sub={d ? t('subtitle', { status: domainStatusLabel()[d.status], holder: holderLabel()[d.holder] }) : undefined} footer={footer}>
       {d && editing ? (
         <DomainEditForm
           domain={d}
@@ -75,28 +260,28 @@ export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: 
       ) : null}
       {res.error ? (
         <Note kind="warn" icon="tri" role="alert">
-          No se pudo cargar el dominio: {errorText(res.error)}{' '}
-          <button type="button" className="btn sm" onClick={res.reload}>Reintentar</button>
+          {t('loadFailed')} {errorText(res.error)}{' '}
+          <button type="button" className="btn sm" onClick={res.reload}>{t('retry')}</button>
         </Note>
       ) : !d ? (
-        <p className="sub">Cargando dominio…</p>
+        <p className="sub">{t('loadingDomain')}</p>
       ) : (
         <>
           <Kv
             items={[
-              ['Registrador', d.registrar ? `${d.registrar.name} · ${d.registrar.account_label}` : '—'],
-              ['Cliente', d.customer ? `${d.customer.name} (${d.customer.code})` : '—'],
-              ['Servicio', d.service ? `${d.service.label} (${d.service.code})` : '—'],
-              ['Registrado', fDay(d.registered_at)],
-              ['Vence (real)', fDay(d.registry_expires_at)],
-              ['Vence (comercial)', fDay(d.commercial_due_date)],
-              ['Días restantes', d.days_remaining === null ? '—' : String(d.days_remaining)],
-              ['Renovación automática', yn(d.auto_renew)],
-              ['Bloqueo de transferencia', yn(d.lock)],
+              [t('registrar'), d.registrar ? `${d.registrar.name} · ${d.registrar.account_label}` : '—'],
+              [t('customer'), d.customer ? `${d.customer.name} (${d.customer.code})` : '—'],
+              [t('service'), d.service ? `${d.service.label} (${d.service.code})` : '—'],
+              [t('registered'), fDay(d.registered_at)],
+              [t('expiresReal'), fDay(d.registry_expires_at)],
+              [t('expiresCommercial'), fDay(d.commercial_due_date)],
+              [t('daysLeft'), d.days_remaining === null ? '—' : String(d.days_remaining)],
+              [t('autoRenew'), yn(d.auto_renew)],
+              [t('transferLock'), yn(d.lock)],
               ['DNSSEC', yn(d.dnssec)],
-              ['Privacidad WHOIS', yn(d.privacy)],
+              [t('whoisPrivacy'), yn(d.privacy)],
               ['Nameservers', d.nameservers.length ? <span className="mono">{d.nameservers.join(', ')}</span> : '—'],
-              ['Última sincronización', fDateTime(d.last_synced_at)],
+              [t('lastSync'), fDateTime(d.last_synced_at)],
             ]}
           />
           {d.contacts === undefined ? null : (
@@ -116,13 +301,12 @@ export function DomainDetail({ id, onClose, onChanged }: { id: string; onClose: 
   );
 }
 
-const MAIL_PROVIDER_LABEL: Record<string, string> = { cpanel: 'cPanel', google_workspace: 'Google Workspace', microsoft_365: 'Microsoft 365', other: 'Otro' };
-const MAIL_STATUS_LABEL: Record<string, string> = { active: 'Activo', suspended: 'Suspendido', pending: 'Pendiente', cancelled: 'Cancelado', canceled: 'Cancelado' };
+const MAIL_PROVIDER_LABEL: Record<string, string> = { cpanel: 'cPanel', google_workspace: 'Google Workspace', microsoft_365: 'Microsoft 365' };
 const SSL_STATUS_CHIP: Record<string, 'ok' | 'warn' | 'danger' | 'outline'> = { valid: 'ok', expiring: 'warn', expired: 'danger', revoked: 'danger', unknown: 'outline' };
-const SSL_STATUS_LABEL: Record<string, string> = { valid: 'Válido', expiring: 'Por vencer', expired: 'Vencido', revoked: 'Revocado', unknown: 'Desconocido' };
 
 /** Correos y certificados SSL asociados al dominio (solo lectura; cada bloque según permiso). */
 function DomainMailSsl({ domainId }: { domainId: string }) {
+  const { t } = useTranslation(NS);
   const can = useCan();
   const canMail = can('mail.mail_service.view');
   const canSsl = can('mail.ssl_certificate.view');
@@ -136,23 +320,23 @@ function DomainMailSsl({ domainId }: { domainId: string }) {
     <>
       {canMail ? (
         <section style={{ marginTop: 20 }}>
-          <h3 className="sec" style={{ margin: '0 0 8px' }}>Correos</h3>
+          <h3 className="sec" style={{ margin: '0 0 8px' }}>{t('mail')}</h3>
           {mail.loading && !mail.data ? (
-            <p className="sub">Cargando…</p>
+            <p className="sub">{t('loading')}</p>
           ) : !mailRows.length ? (
-            <p className="sub">Sin servicios de correo para este dominio.</p>
+            <p className="sub">{t('noMail')}</p>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {mailRows.map((m) => (
                 <div key={m.id} className="card">
                   <div className="card-b" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                     <div>
-                      <b>{MAIL_PROVIDER_LABEL[m.provider_kind] ?? m.provider_kind}</b>{m.plan ? <span className="sub"> · {m.plan}</span> : null}
-                      <div className="sub">{m.mailboxes_count != null ? `${m.mailboxes_count} buzones` : 'Buzones: —'}{m.seats_used != null ? ` · ${m.seats_used} en uso` : ''}</div>
+                      <b>{m.provider_kind === 'other' ? t('mail_other') : MAIL_PROVIDER_LABEL[m.provider_kind] ?? m.provider_kind}</b>{m.plan ? <span className="sub"> · {m.plan}</span> : null}
+                      <div className="sub">{m.mailboxes_count != null ? t('mailboxes', { count: m.mailboxes_count }) : t('mailboxesUnknown')}{m.seats_used != null ? ` ${t('inUse', { n: m.seats_used })}` : ''}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <Chip kind={m.status === 'active' ? 'ok' : 'warn'}>{MAIL_STATUS_LABEL[m.status] ?? m.status}</Chip>
-                      {m.renewal_date ? <div className="sub">Renueva {fDay(m.renewal_date)} {m.days_to_renewal != null ? <DayChip n={m.days_to_renewal} /> : null}</div> : null}
+                      <Chip kind={m.status === 'active' ? 'ok' : 'warn'}>{t(`mailStatus_${m.status}`, { defaultValue: m.status })}</Chip>
+                      {m.renewal_date ? <div className="sub">{t('renews', { date: fDay(m.renewal_date) })} {m.days_to_renewal != null ? <DayChip n={m.days_to_renewal} /> : null}</div> : null}
                     </div>
                   </div>
                 </div>
@@ -163,23 +347,23 @@ function DomainMailSsl({ domainId }: { domainId: string }) {
       ) : null}
       {canSsl ? (
         <section style={{ marginTop: 20 }}>
-          <h3 className="sec" style={{ margin: '0 0 8px' }}>Certificados SSL</h3>
+          <h3 className="sec" style={{ margin: '0 0 8px' }}>{t('sslTitle')}</h3>
           {ssl.loading && !ssl.data ? (
-            <p className="sub">Cargando…</p>
+            <p className="sub">{t('loading')}</p>
           ) : !sslRows.length ? (
-            <p className="sub">Sin certificados SSL para este dominio.</p>
+            <p className="sub">{t('noSsl')}</p>
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {sslRows.map((c) => (
                 <div key={c.id} className="card">
                   <div className="card-b" style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                     <div>
-                      <b className="mono">{c.common_name}</b> {c.is_wildcard ? <Chip kind="outline">comodín</Chip> : null}
-                      <div className="sub">{c.issuer ?? 'Emisor —'}{c.covered_names.length > 1 ? ` · ${c.covered_names.length} nombres` : ''}</div>
+                      <b className="mono">{c.common_name}</b> {c.is_wildcard ? <Chip kind="outline">{t('wildcard')}</Chip> : null}
+                      <div className="sub">{c.issuer ?? t('noIssuer')}{c.covered_names.length > 1 ? ` ${t('names', { n: c.covered_names.length })}` : ''}</div>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <Chip kind={SSL_STATUS_CHIP[c.status] ?? 'outline'}>{SSL_STATUS_LABEL[c.status] ?? c.status}</Chip>
-                      {c.expires_at ? <div className="sub">Vence {fDay(c.expires_at)} {c.days_remaining != null ? <DayChip n={c.days_remaining} /> : null}</div> : null}
+                      <Chip kind={SSL_STATUS_CHIP[c.status] ?? 'outline'}>{t(`ssl_${c.status}`, { defaultValue: c.status })}</Chip>
+                      {c.expires_at ? <div className="sub">{t('expires', { date: fDay(c.expires_at) })} {c.days_remaining != null ? <DayChip n={c.days_remaining} /> : null}</div> : null}
                     </div>
                   </div>
                 </div>
@@ -193,6 +377,7 @@ function DomainMailSsl({ domainId }: { domainId: string }) {
 }
 
 function DomainEditForm({ domain, onClose, onSaved, onConflict }: { domain: Domain; onClose: () => void; onSaved: () => void; onConflict: () => void }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const registrars = useRegistrarAccounts();
   const [holder, setHolder] = useState<DomainHolder>(domain.holder);
@@ -216,7 +401,7 @@ function DomainEditForm({ domain, onClose, onSaved, onConflict }: { domain: Doma
     setErrs({});
     const nameservers = ns.split(/[\s,]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
     if (nameservers.length > MAX_NS) {
-      setErrs({ nameservers: `Máximo ${MAX_NS} nameservers.` });
+      setErrs({ nameservers: t('maxNs', { max: MAX_NS }) });
       return;
     }
     const input: DomainUpdateInput = {
@@ -235,16 +420,16 @@ function DomainEditForm({ domain, onClose, onSaved, onConflict }: { domain: Doma
     setBusy(true);
     try {
       await domainsApi.update(domain.id, domain.version, input);
-      toast('Dominio actualizado', domain.name);
+      toast(t('domainUpdated'), domain.name);
       onSaved();
     } catch (e) {
       if (isProblem(e) && e.code === 'version_conflict') {
-        toast('Dominio modificado por otra persona', 'Se recargó el detalle; vuelva a intentarlo.', 'info');
+        toast(t('domainConflict'), t('reloaded'), 'info');
         onConflict();
         onClose();
       } else {
         setErrs(fieldErrors(e));
-        setMessage(isProblem(e) && e.status === 422 ? 'Revise los campos marcados.' : errorText(e));
+        setMessage(isProblem(e) && e.status === 422 ? t('checkFields') : errorText(e));
       }
     } finally {
       setBusy(false);
@@ -253,41 +438,41 @@ function DomainEditForm({ domain, onClose, onSaved, onConflict }: { domain: Doma
 
   const err = (k: string) => (errs[k] ? <span className="err" role="alert">{errs[k]}</span> : null);
   return (
-    <Modal open wide onClose={onClose} title="Editar dominio" sub={domain.name} bare>
+    <Modal open wide onClose={onClose} title={t('editDomain')} sub={domain.name} bare>
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
         <div className="form-grid">
-          <label className="field">Titular
+          <label className="field">{t('holder')}
             <select className="select" value={holder} onChange={(e) => setHolder(e.target.value as DomainHolder)}>
-              <option value="customer">Cliente</option>
-              <option value="company">Empresa</option>
+              <option value="customer">{t('holderCustomer')}</option>
+              <option value="company">{t('holderCompany')}</option>
             </select>
             {err('holder')}
           </label>
-          <label className="field">Estado
+          <label className="field">{t('status')}
             <select className="select" value={status} onChange={(e) => setStatus(e.target.value as DomainStatus)}>
-              {STATUSES.map((s) => <option key={s} value={s}>{DOMAIN_STATUS_LABEL[s]}</option>)}
+              {STATUSES.map((s) => <option key={s} value={s}>{domainStatusLabel()[s]}</option>)}
             </select>
             {err('status')}
           </label>
           <CustomerField value={customer} onChange={setCustomer} error={err('customer_id')} />
           <RegistrarField value={account} onChange={setAccount} registrars={registrars} error={err('provider_account_id')} />
-          <label className="field">Registrado<input className="input" type="date" value={registered} onChange={(e) => setRegistered(e.target.value)} />{err('registered_at')}</label>
-          <label className="field">Vence (real)<input className="input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />{err('registry_expires_at')}</label>
-          <label className="field full">Nameservers (uno por línea, máx. {MAX_NS})
+          <label className="field">{t('registered')}<input className="input" type="date" value={registered} onChange={(e) => setRegistered(e.target.value)} />{err('registered_at')}</label>
+          <label className="field">{t('expiresReal')}<input className="input" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />{err('registry_expires_at')}</label>
+          <label className="field full">{t('nameserversLabel', { max: MAX_NS })}
             <textarea className="input mono" rows={4} value={ns} onChange={(e) => setNs(e.target.value)} />
             {err('nameservers')}
           </label>
           <div className="field full" style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-            <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Renovación automática</label>
-            <label className="check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> Bloqueo de transferencia</label>
+            <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> {t('autoRenew')}</label>
+            <label className="check"><input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} /> {t('transferLock')}</label>
             <label className="check"><input type="checkbox" checked={dnssec} onChange={(e) => setDnssec(e.target.checked)} /> DNSSEC</label>
-            <label className="check"><input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} /> Privacidad WHOIS</label>
+            <label className="check"><input type="checkbox" checked={privacy} onChange={(e) => setPrivacy(e.target.checked)} /> {t('whoisPrivacy')}</label>
           </div>
         </div>
         <div className="err" role="alert">{message}</div>
         <div className="modal-f">
-          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? t('saving') : t('save')}</button>
         </div>
       </form>
     </Modal>
@@ -300,6 +485,7 @@ function addressText(c: DomainContact): string {
 }
 
 function Contacts({ domain, contacts, reload }: { domain: Domain; contacts: DomainContact[]; reload: () => void }) {
+  const { t } = useTranslation(NS);
   const { dialogs, toast } = useApp();
   const can = useCan();
   const canEdit = can('domains.domain_contact.update');
@@ -307,28 +493,28 @@ function Contacts({ domain, contacts, reload }: { domain: Domain; contacts: Doma
 
   const remove = (c: DomainContact) =>
     dialogs.confirm({
-      title: 'Eliminar contacto',
+      title: t('deleteContact'),
       body: (
         <p style={{ margin: 0 }}>
-          ¿Eliminar el contacto {CONTACT_ROLE_LABEL[c.role].toLowerCase()} <b>{c.name}</b>? Esta acción no se puede deshacer.
+          <Trans t={t} i18nKey="deleteContactBody" values={{ role: contactRoleLabel()[c.role].toLowerCase(), name: c.name }} components={{ b: <b /> }} />
         </p>
       ),
-      okLabel: 'Eliminar',
+      okLabel: t('delete'),
       danger: true,
       onOk: () => {
         domainsApi.removeContact(domain.id, c.id).then(
           () => {
-            toast('Contacto eliminado', c.name);
+            toast(t('contactDeleted'), c.name);
             reload();
           },
-          (e: unknown) => toast('No se pudo eliminar el contacto', errorText(e), 'err'),
+          (e: unknown) => toast(t('contactDeleteFailed'), errorText(e), 'err'),
         );
       },
     });
 
   return (
     <section style={{ marginTop: 20 }}>
-      <h3 className="sec" style={{ margin: '0 0 8px' }}>Contactos</h3>
+      <h3 className="sec" style={{ margin: '0 0 8px' }}>{t('contacts')}</h3>
       <div style={{ display: 'grid', gap: 10 }}>
         {DOMAIN_CONTACT_ROLES.map((role) => {
           const list = contacts.filter((c) => c.role === role);
@@ -336,8 +522,8 @@ function Contacts({ domain, contacts, reload }: { domain: Domain; contacts: Doma
             <div key={role} className="card">
               <div className="card-b" style={{ display: 'grid', gap: 8 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <b>{CONTACT_ROLE_LABEL[role]}</b>
-                  {canEdit && !list.length ? <button type="button" className="btn sm" onClick={() => setForm({ contact: null, role })}>Agregar</button> : null}
+                  <b>{contactRoleLabel()[role]}</b>
+                  {canEdit && !list.length ? <button type="button" className="btn sm" onClick={() => setForm({ contact: null, role })}>{t('add')}</button> : null}
                 </div>
                 {list.length ? (
                   list.map((c) => (
@@ -345,17 +531,17 @@ function Contacts({ domain, contacts, reload }: { domain: Domain; contacts: Doma
                       <div>{c.name}{c.company ? <span className="sub"> · {c.company}</span> : null}</div>
                       <div className="sub">{c.email}{c.phone ? ` · ${c.phone}` : ''}</div>
                       {addressText(c) ? <div className="sub">{addressText(c)}</div> : null}
-                      {c.synced_at ? <div><Chip kind="outline">Sincronizado con el registrador</Chip></div> : null}
+                      {c.synced_at ? <div><Chip kind="outline">{t('synced')}</Chip></div> : null}
                       {canEdit ? (
                         <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                          <button type="button" className="btn sm" onClick={() => setForm({ contact: c, role: c.role })}>Editar</button>
-                          <button type="button" className="btn sm" onClick={() => remove(c)}>Eliminar</button>
+                          <button type="button" className="btn sm" onClick={() => setForm({ contact: c, role: c.role })}>{t('edit')}</button>
+                          <button type="button" className="btn sm" onClick={() => remove(c)}>{t('delete')}</button>
                         </div>
                       ) : null}
                     </div>
                   ))
                 ) : (
-                  <span className="sub">Sin contacto registrado.</span>
+                  <span className="sub">{t('noContact')}</span>
                 )}
               </div>
             </div>
@@ -380,6 +566,7 @@ function Contacts({ domain, contacts, reload }: { domain: Domain; contacts: Doma
 }
 
 function ContactForm({ domainId, contact, role: initialRole, onClose, onSaved, onConflict }: { domainId: string; contact: DomainContact | null; role: DomainContactRole; onClose: () => void; onSaved: () => void; onConflict: () => void }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const a = contact?.address ?? {};
   const [role, setRole] = useState<DomainContactRole>(initialRole);
@@ -403,7 +590,7 @@ function ContactForm({ domainId, contact, role: initialRole, onClose, onSaved, o
     setMessage('');
     setErrs({});
     if (!name.trim() || !email.trim()) {
-      setMessage('Complete el nombre y el correo.');
+      setMessage(t('completeNameEmail'));
       return;
     }
     const input: DomainContactInput = {
@@ -418,16 +605,16 @@ function ContactForm({ domainId, contact, role: initialRole, onClose, onSaved, o
     try {
       if (contact) await domainsApi.updateContact(domainId, contact.id, contact.version, input);
       else await domainsApi.createContact(domainId, input);
-      toast(contact ? 'Contacto actualizado' : 'Contacto agregado', input.name);
+      toast(contact ? t('contactUpdated') : t('contactAdded'), input.name);
       onSaved();
     } catch (e) {
       if (isProblem(e) && e.code === 'version_conflict') {
-        toast('Contacto modificado por otra persona', 'Se recargó el detalle; vuelva a intentarlo.', 'info');
+        toast(t('contactConflict'), t('reloaded'), 'info');
         onConflict();
         onClose();
       } else {
         setErrs(fieldErrors(e));
-        setMessage(isProblem(e) && e.status === 422 ? 'Revise los campos marcados.' : errorText(e));
+        setMessage(isProblem(e) && e.status === 422 ? t('checkFields') : errorText(e));
       }
     } finally {
       setBusy(false);
@@ -436,37 +623,37 @@ function ContactForm({ domainId, contact, role: initialRole, onClose, onSaved, o
 
   const err = (k: string) => (errs[k] ? <span className="err" role="alert">{errs[k]}</span> : null);
   return (
-    <Modal open wide onClose={onClose} title={contact ? 'Editar contacto' : 'Agregar contacto'} sub={CONTACT_ROLE_LABEL[role]} bare>
+    <Modal open wide onClose={onClose} title={contact ? t('editContact') : t('addContact')} sub={contactRoleLabel()[role]} bare>
       <form className="modal-b" onSubmit={(e) => void submit(e)}>
         <div className="form-grid">
-          <label className="field">Rol
+          <label className="field">{t('role')}
             <select className="select" value={role} onChange={(e) => setRole(e.target.value as DomainContactRole)}>
-              {DOMAIN_CONTACT_ROLES.map((r) => <option key={r} value={r}>{CONTACT_ROLE_LABEL[r]}</option>)}
+              {DOMAIN_CONTACT_ROLES.map((r) => <option key={r} value={r}>{contactRoleLabel()[r]}</option>)}
             </select>
             {err('role')}
           </label>
-          <label className="field">Nombre*<input className="input" required value={name} onChange={(e) => setName(e.target.value)} />{err('name')}</label>
-          <label className="field">Correo*<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />{err('email')}</label>
-          <label className="field">Teléfono<input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />{err('phone')}</label>
-          <label className="field full">Empresa<input className="input" value={company} onChange={(e) => setCompany(e.target.value)} />{err('company')}</label>
-          <label className="field full">Dirección<input className="input" value={line1} onChange={(e) => setLine1(e.target.value)} />{err('address.line1')}</label>
-          <label className="field full">Dirección (línea 2)<input className="input" value={line2} onChange={(e) => setLine2(e.target.value)} />{err('address.line2')}</label>
-          <label className="field">Ciudad<input className="input" value={city} onChange={(e) => setCity(e.target.value)} />{err('address.city')}</label>
-          <label className="field">Región / estado<input className="input" value={state} onChange={(e) => setState(e.target.value)} />{err('address.state')}</label>
-          <label className="field">Código postal<input className="input" value={postal} onChange={(e) => setPostal(e.target.value)} />{err('address.postal_code')}</label>
-          <label className="field">País
+          <label className="field">{t('nameReq')}<input className="input" required value={name} onChange={(e) => setName(e.target.value)} />{err('name')}</label>
+          <label className="field">{t('emailReq')}<input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />{err('email')}</label>
+          <label className="field">{t('phone')}<input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />{err('phone')}</label>
+          <label className="field full">{t('company')}<input className="input" value={company} onChange={(e) => setCompany(e.target.value)} />{err('company')}</label>
+          <label className="field full">{t('address')}<input className="input" value={line1} onChange={(e) => setLine1(e.target.value)} />{err('address.line1')}</label>
+          <label className="field full">{t('address2')}<input className="input" value={line2} onChange={(e) => setLine2(e.target.value)} />{err('address.line2')}</label>
+          <label className="field">{t('city')}<input className="input" value={city} onChange={(e) => setCity(e.target.value)} />{err('address.city')}</label>
+          <label className="field">{t('region')}<input className="input" value={state} onChange={(e) => setState(e.target.value)} />{err('address.state')}</label>
+          <label className="field">{t('postal')}<input className="input" value={postal} onChange={(e) => setPostal(e.target.value)} />{err('address.postal_code')}</label>
+          <label className="field">{t('country')}
             <select className="select" value={country} onChange={(e) => setCountry(e.target.value)}>
               <option value="">—</option>
-              {COUNTRY_OPTIONS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
-              {country && !COUNTRY_OPTIONS.some(([c]) => c === country) ? <option value={country}>{country}</option> : null}
+              {countryOptions().map(([c, n]) => <option key={c} value={c}>{n}</option>)}
+              {country && !countryOptions().some(([c]) => c === country) ? <option value={country}>{country}</option> : null}
             </select>
             {err('address.country')}
           </label>
         </div>
         <div className="err" role="alert">{message}</div>
         <div className="modal-f">
-          <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className="btn" onClick={onClose}>{t('cancel')}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{busy ? t('saving') : t('save')}</button>
         </div>
       </form>
     </Modal>

@@ -3,6 +3,8 @@
  * (formPreview) y contacto (contactPreview). Prototipo l.2434-2468 y l.3256-3280.
  */
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
 import {
@@ -13,10 +15,149 @@ import { GENPROD } from '../comercial/catalogData';
 import { MwBar, MwPlanCard } from './shared';
 import { prodById, scValues, srvList, type Prod, type ScVals } from './wpData';
 
+const NS = 'web-config-previews';
+i18n.addResourceBundle('es', NS, {
+  attachFile: 'Adjuntar archivo',
+  notRobot: 'No soy un robot',
+  send: 'Enviar',
+  phones: 'Teléfonos',
+  write: 'Escribir',
+  email: 'Correo',
+  addressHours: 'Dirección y horario',
+  productNotFound: 'Producto no encontrado.',
+  perMonth: '/mes',
+  perYear: '/año',
+  requestQuote: 'Solicitar cotización',
+  order: 'Contratar',
+  addedToCart: 'Agregado al carrito (vista previa)',
+  cartDetail: '{{id}} · {{n}} complementos · {{os}}',
+  minCpu: 'CPU mín.',
+  minRam: 'RAM mín.',
+  any: 'Cualquiera',
+  location: 'Ubicación',
+  allLocations: 'Todas',
+  server: 'Servidor',
+  disk: 'Disco',
+  price: 'Precio',
+  configure: 'Configurar',
+  noServers: 'Ningún servidor cumple los filtros.',
+  configureName: 'Configurar {{name}}',
+  os: 'Sistema operativo',
+  winLicense: 'Windows Server 2022 (+ licencia)',
+  totalYearly: 'Total anual',
+  totalMonthly: 'Total mensual',
+  addToCart: 'Agregar al carrito',
+  noProducts: 'No hay productos publicados en esta categoría para la marca.',
+  space: 'Espacio',
+  transfer: 'Transferencia',
+  unlimited: 'Ilimitada',
+  mails: 'Correos',
+  noComparable: 'Elija una categoría con recursos comparables (hosting, reseller o VPS).',
+  extension: 'Extensión',
+  registration: 'Registro',
+  renewal: 'Renovación',
+  sampleDomain: 'tuempresa',
+  legalMeta: 'Versión {{v}} · vigente desde {{date}}',
+  olderVersions: 'ver versiones anteriores',
+  legalSample: '1. Alcance… 2. Obligaciones… 3. Pagos…',
+  complaintsBook: 'Libro de Reclamaciones',
+  virtualSheet: 'Hoja virtual N.°',
+  fullName: 'Nombre completo',
+  idDoc: 'DNI / CE',
+  claimType: 'Reclamo ○ Queja ○',
+  detail: 'Detalle',
+  sendSheet: 'Enviar hoja',
+  howManySites: '¿Cuántos sitios web necesitas?',
+  oneSite: '1 sitio',
+  twoToFive: '2 a 5',
+  moreThanFive: 'Más de 5',
+  stHosting: 'Hosting compartido',
+  stMail: 'Correo',
+  stVps: 'VPS',
+  stPanel: 'Panel y portal',
+  stDns: 'DNS',
+  operational: 'Operativo',
+  degraded: 'Degradado',
+  uptimeDays: '% en {{n}} días',
+  countdown: '{{d}} días · 14 h · 32 min',
+  viewOffer: 'Ver oferta',
+  soles: 'S/ Soles',
+  dollars: 'US$ Dólares',
+});
+i18n.addResourceBundle('en', NS, {
+  attachFile: 'Attach file',
+  notRobot: 'I\'m not a robot',
+  send: 'Send',
+  phones: 'Phones',
+  write: 'Message us',
+  email: 'Email',
+  addressHours: 'Address and opening hours',
+  productNotFound: 'Product not found.',
+  perMonth: '/mo',
+  perYear: '/yr',
+  requestQuote: 'Request a quote',
+  order: 'Order now',
+  addedToCart: 'Added to cart (preview)',
+  cartDetail: '{{id}} · {{n}} add-ons · {{os}}',
+  minCpu: 'Min. CPU',
+  minRam: 'Min. RAM',
+  any: 'Any',
+  location: 'Location',
+  allLocations: 'All',
+  server: 'Server',
+  disk: 'Disk',
+  price: 'Price',
+  configure: 'Configure',
+  noServers: 'No servers match the filters.',
+  configureName: 'Configure {{name}}',
+  os: 'Operating system',
+  winLicense: 'Windows Server 2022 (+ license)',
+  totalYearly: 'Yearly total',
+  totalMonthly: 'Monthly total',
+  addToCart: 'Add to cart',
+  noProducts: 'There are no published products in this category for the brand.',
+  space: 'Storage',
+  transfer: 'Bandwidth',
+  unlimited: 'Unlimited',
+  mails: 'Email accounts',
+  noComparable: 'Choose a category with comparable resources (hosting, reseller or VPS).',
+  extension: 'Extension',
+  registration: 'Registration',
+  renewal: 'Renewal',
+  sampleDomain: 'yourcompany',
+  legalMeta: 'Version {{v}} · effective from {{date}}',
+  olderVersions: 'see previous versions',
+  legalSample: '1. Scope… 2. Obligations… 3. Payments…',
+  complaintsBook: 'Complaints Book',
+  virtualSheet: 'Online form No.',
+  fullName: 'Full name',
+  idDoc: 'National ID / Foreign ID',
+  claimType: 'Claim ○ Complaint ○',
+  detail: 'Details',
+  sendSheet: 'Submit form',
+  howManySites: 'How many websites do you need?',
+  oneSite: '1 site',
+  twoToFive: '2 to 5',
+  moreThanFive: 'More than 5',
+  stHosting: 'Shared hosting',
+  stMail: 'Email',
+  stVps: 'VPS',
+  stPanel: 'Panel and portal',
+  stDns: 'DNS',
+  operational: 'Operational',
+  degraded: 'Degraded',
+  uptimeDays: '% over {{n}} days',
+  countdown: '{{d}} days · 14 h · 32 min',
+  viewOffer: 'View offer',
+  soles: 'S/ Soles (PEN)',
+  dollars: 'US$ Dollars',
+});
+
 const s = (v: unknown): string => (v == null ? '' : String(v));
 
 /* ---------- Formulario ---------- */
 export function FormPreview({ f, brand = 'nc' }: { f: WebForm; brand?: BrandId }) {
+  const { t } = useTranslation(NS);
   const B = mwBtnCls(brand);
   return (
     <>
@@ -36,13 +177,13 @@ export function FormPreview({ f, brand = 'nc' }: { f: WebForm; brand?: BrandId }
             <span key={k} className={`mw-in${/mensaje|descrip/.test(x.l.toLowerCase()) ? ' tall' : ''}`}>
               {x.l}
               {x.req ? ' *' : ''}
-              {x.t === 'Lista' ? ' ▾' : x.t === 'Archivo' ? ' · Adjuntar archivo' : ''}
+              {x.t === 'Lista' ? ' ▾' : x.t === 'Archivo' ? ` · ${t('attachFile')}` : ''}
             </span>
           ),
         )}
         {f.consent ? <small className="mw-mut">☐ {f.consentTxt}</small> : null}
-        {f.captcha ? <span className="mw-captcha">☐ No soy un robot</span> : null}
-        <span className={B}>Enviar</span>
+        {f.captcha ? <span className="mw-captcha">☐ {t('notRobot')}</span> : null}
+        <span className={B}>{t('send')}</span>
       </div>
     </>
   );
@@ -50,13 +191,14 @@ export function FormPreview({ f, brand = 'nc' }: { f: WebForm; brand?: BrandId }
 
 /* ---------- Contacto ---------- */
 export function ContactPreview({ brand, show = 'todo' }: { brand: BrandId; show?: string }) {
+  const { t } = useTranslation(NS);
   const c = CONTACT[brand];
   const m = show || 'todo';
   return (
     <div className="mw-contact">
       {m === 'todo' || m === 'telefonos' ? (
         <div>
-          <small className="mw-mut">Teléfonos</small>
+          <small className="mw-mut">{t('phones')}</small>
           <b>{c.tel}</b>
           {c.tel2 ? <span>{c.tel2}</span> : null}
         </div>
@@ -65,19 +207,19 @@ export function ContactPreview({ brand, show = 'todo' }: { brand: BrandId; show?
         <div>
           <small className="mw-mut">WhatsApp</small>
           <b>{c.wa}</b>
-          <span className={`${mwBtnCls(brand)} sm`}>Escribir</span>
+          <span className={`${mwBtnCls(brand)} sm`}>{t('write')}</span>
         </div>
       ) : null}
       {m === 'todo' ? (
         <div>
-          <small className="mw-mut">Correo</small>
+          <small className="mw-mut">{t('email')}</small>
           <b>{c.mail}</b>
           <span>{c.mail2}</span>
         </div>
       ) : null}
       {m === 'todo' || m === 'direccion' ? (
         <div>
-          <small className="mw-mut">Dirección y horario</small>
+          <small className="mw-mut">{t('addressHours')}</small>
           <b>{c.dir}</b>
           <span>{c.hor}</span>
         </div>
@@ -101,11 +243,12 @@ const fmtCur = (pen: number, usd: number, mon: string) => (mon === 'USD' ? money
 const scMoney = (pen: number, mon: string) => (mon === 'USD' ? moneyRaw(pen / TC, 'USD') : moneyRaw(pen, 'PEN'));
 
 function ProdCard({ pr, v, b }: { pr: Prod | null; v: ScVals; b: BrandId }) {
-  if (!pr) return <p className="mw-mut">Producto no encontrado.</p>;
+  const { t } = useTranslation(NS);
+  if (!pr) return <p className="mw-mut">{t('productNotFound')}</p>;
   const an = v.ciclo === 'anual';
   if (pr.kind === 'hp') {
     const x = pr.x;
-    return <MwPlanCard brand={b} p={{ ...x, p: { PEN: { m: an ? x.p.PEN.a : x.p.PEN.m, a: x.p.PEN.a } } }} per={an ? '/año' : '/mes'} />;
+    return <MwPlanCard brand={b} p={{ ...x, p: { PEN: { m: an ? x.p.PEN.a : x.p.PEN.m, a: x.p.PEN.a } } }} per={an ? t('perYear') : t('perMonth')} />;
   }
   const name = pr.x.name;
   const price = pr.kind === 'vp' ? pr.x.p.m : pr.x.price;
@@ -117,10 +260,10 @@ function ProdCard({ pr, v, b }: { pr: Prod | null; v: ScVals; b: BrandId }) {
       <div className="mw-price">
         <span>S/</span>
         {NF2.format(price)}
-        <small>{pr.kind === 'gp' ? ' · ' + pr.x.cy.toLowerCase() : '/mes'}</small>
+        <small>{pr.kind === 'gp' ? ' · ' + pr.x.cy.toLowerCase() : t('perMonth')}</small>
       </div>
       <small className="mw-mut">{sub}</small>
-      <span className={mwBtnCls(b)}>{cot ? 'Solicitar cotización' : 'Contratar'}</span>
+      <span className={mwBtnCls(b)}>{cot ? t('requestQuote') : t('order')}</span>
     </div>
   );
 }
@@ -145,6 +288,7 @@ interface SrvState {
   os: string;
 }
 function Servers({ v, b }: { v: ScVals; b: BrandId }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const [F, setF] = useViewState<SrvState>('wp.srv', { cpu: 0, ram: 0, loc: '', cfg: null, add: [], os: 'Ubuntu 24.04' });
   const all = srvList(s(v.tipo), s(v.ids));
@@ -155,35 +299,35 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
   const addP = (p: number) => (an ? p * 12 : p);
   const cfg = v.configurador && F.cfg ? l.find((x) => x.id === F.cfg) : undefined;
   const mon = s(v.moneda);
-  const cart = (id: string) => toast('Agregado al carrito (vista previa)', `${id} · ${F.add.length} complementos · ${F.os}`);
+  const cart = (id: string) => toast(t('addedToCart'), t('cartDetail', { id, n: F.add.length, os: F.os }));
   return (
     <>
       {v.filtros ? (
         <div className="srv-f">
           <label>
-            CPU mín.
+            {t('minCpu')}
             <select className="select" value={F.cpu} onChange={(e) => setF({ ...F, cpu: +e.target.value })}>
               {[0, 2, 4, 8].map((n) => (
                 <option key={n} value={n}>
-                  {n ? n + ' vCPU' : 'Cualquiera'}
+                  {n ? n + ' vCPU' : t('any')}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            RAM mín.
+            {t('minRam')}
             <select className="select" value={F.ram} onChange={(e) => setF({ ...F, ram: +e.target.value })}>
               {[0, 4, 8, 16, 32].map((n) => (
                 <option key={n} value={n}>
-                  {n ? n + ' GB' : 'Cualquiera'}
+                  {n ? n + ' GB' : t('any')}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Ubicación
+            {t('location')}
             <select className="select" value={F.loc} onChange={(e) => setF({ ...F, loc: e.target.value })}>
-              <option value="">Todas</option>
+              <option value="">{t('allLocations')}</option>
               {locs.map((x) => (
                 <option key={x}>{x}</option>
               ))}
@@ -195,12 +339,12 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
         <table className="mw-cmp srv-t">
           <thead>
             <tr>
-              <th>Servidor</th>
+              <th>{t('server')}</th>
               <th>CPU</th>
               <th>RAM</th>
-              <th>Disco</th>
-              <th>Ubicación</th>
-              <th>Precio</th>
+              <th>{t('disk')}</th>
+              <th>{t('location')}</th>
+              <th>{t('price')}</th>
               <th />
             </tr>
           </thead>
@@ -216,16 +360,16 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
                 <td>{x.loc}</td>
                 <td>
                   <b>{scMoney(base(x), mon)}</b>
-                  {an ? '/año' : '/mes'}
+                  {an ? t('perYear') : t('perMonth')}
                 </td>
                 <td>
                   {v.configurador ? (
                     <button type="button" className="mw-b o sm" aria-pressed={F.cfg === x.id} onClick={() => setF({ ...F, cfg: F.cfg === x.id ? null : x.id })}>
-                      Configurar
+                      {t('configure')}
                     </button>
                   ) : (
                     <button type="button" className={`${mwBtnCls(b)} sm`} onClick={() => cart(x.id)}>
-                      Contratar
+                      {t('order')}
                     </button>
                   )}
                 </td>
@@ -234,16 +378,16 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
           </tbody>
         </table>
       ) : (
-        <p className="mw-mut">Ningún servidor cumple los filtros.</p>
+        <p className="mw-mut">{t('noServers')}</p>
       )}
       {cfg ? (
         <div className="srv-cfg">
-          <h4 className="mw-h">Configurar {cfg.name}</h4>
+          <h4 className="mw-h">{t('configureName', { name: cfg.name })}</h4>
           <label>
-            Sistema operativo
+            {t('os')}
             <select className="select" value={F.os} onChange={(e) => setF({ ...F, os: e.target.value })}>
               {['Ubuntu 24.04', 'AlmaLinux 9', 'Debian 12', 'Windows Server 2022 (+ licencia)'].map((o) => (
-                <option key={o}>{o}</option>
+                <option key={o} value={o}>{o.startsWith('Windows') ? t('winLicense') : o}</option>
               ))}
             </select>
           </label>
@@ -256,11 +400,11 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
             ))}
           </div>
           <div className="srv-tot">
-            <span>Total {an ? 'anual' : 'mensual'}</span>
-            <b>{scMoney(base(cfg) + F.add.reduce((t, i) => t + addP(ADDONS[i].p), 0) + (F.os.startsWith('Windows') ? (an ? 210 * 12 : 210) : 0), mon)}</b>
+            <span>{an ? t('totalYearly') : t('totalMonthly')}</span>
+            <b>{scMoney(base(cfg) + F.add.reduce((sum, i) => sum + addP(ADDONS[i].p), 0) + (F.os.startsWith('Windows') ? (an ? 210 * 12 : 210) : 0), mon)}</b>
           </div>
           <button type="button" className={mwBtnCls(b)} onClick={() => cart(cfg.id)}>
-            Agregar al carrito
+            {t('addToCart')}
           </button>
         </div>
       ) : null}
@@ -269,6 +413,7 @@ function Servers({ v, b }: { v: ScVals; b: BrandId }) {
 }
 
 export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; brand: BrandId }) {
+  const { t } = useTranslation(NS);
   const v = scValues(name, vals);
   const b = brand;
   const B = mwBtnCls(b);
@@ -283,7 +428,7 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
         ))}
       </div>
     ) : (
-      <p className="mw-mut">No hay productos publicados en esta categoría para la marca.</p>
+      <p className="mw-mut">{t('noProducts')}</p>
     );
   } else if (name === 'hub_plan')
     h = (
@@ -296,10 +441,10 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
       .filter((p): p is Exclude<Prod, { kind: 'gp' }> => p.kind !== 'gp')
       .slice(0, 4);
     const rows: [string, (p: Exclude<Prod, { kind: 'gp' }>) => string][] = [
-      ['Espacio', (p) => p.x.disk + ' GB'],
-      ['Transferencia', (p) => (p.kind === 'hp' ? (p.x.bw ? p.x.bw + ' GB' : 'Ilimitada') : p.x.tr ? p.x.tr + ' TB' : 'Ilimitada')],
-      ['Correos', (p) => (p.kind === 'hp' ? String(p.x.mails) : '—')],
-      ['Precio', (p) => (p.kind === 'hp' ? fmtCur(p.x.p.PEN.m, p.x.p.USD.m, s(v.moneda)) : moneyRaw(p.x.p.m, 'PEN'))],
+      [t('space'), (p) => p.x.disk + ' GB'],
+      [t('transfer'), (p) => (p.kind === 'hp' ? (p.x.bw ? p.x.bw + ' GB' : t('unlimited')) : p.x.tr ? p.x.tr + ' TB' : t('unlimited'))],
+      [t('mails'), (p) => (p.kind === 'hp' ? String(p.x.mails) : '—')],
+      [t('price'), (p) => (p.kind === 'hp' ? fmtCur(p.x.p.PEN.m, p.x.p.USD.m, s(v.moneda)) : moneyRaw(p.x.p.m, 'PEN'))],
     ];
     h = l.length ? (
       <table className="mw-cmp">
@@ -323,7 +468,7 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
         </tbody>
       </table>
     ) : (
-      <p className="mw-mut">Elija una categoría con recursos comparables (hosting, reseller o VPS).</p>
+      <p className="mw-mut">{t('noComparable')}</p>
     );
   } else if (name === 'hub_paquete') {
     const x = BUNDLES.find((y) => y.id === v.id) || BUNDLES[0];
@@ -339,32 +484,32 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
         <div className="mw-price">
           <span>S/</span>
           {NF2.format(x.price)}
-          <small>/año</small>
+          <small>{t('perYear')}</small>
         </div>
         <s className="mw-mut">S/ {NF2.format(x.list)}</s>
-        <span className={B}>Contratar</span>
+        <span className={B}>{t('order')}</span>
       </div>
     );
   } else if (name === 'hub_dominios') {
     const ex = s(v.extensiones).split(',').map((x) => x.trim());
-    const pr = (t: (typeof TLDS)[number]) => (v.moneda === 'USD' ? moneyRaw(t.pUSD, 'USD') : moneyRaw(t.pPEN, 'PEN'));
+    const pr = (d: (typeof TLDS)[number]) => (v.moneda === 'USD' ? moneyRaw(d.pUSD, 'USD') : moneyRaw(d.pPEN, 'PEN'));
     h = (
       <table className="mw-cmp">
         <thead>
           <tr>
-            <th>Extensión</th>
-            {v.mostrar !== 'renovacion' ? <th>Registro</th> : null}
-            {v.mostrar !== 'registro' ? <th>Renovación</th> : null}
+            <th>{t('extension')}</th>
+            {v.mostrar !== 'renovacion' ? <th>{t('registration')}</th> : null}
+            {v.mostrar !== 'registro' ? <th>{t('renewal')}</th> : null}
           </tr>
         </thead>
         <tbody>
-          {TLDS.filter((t) => ex.includes(t.tld) && t.online).map((t) => (
-            <tr key={t.tld}>
+          {TLDS.filter((d) => ex.includes(d.tld) && d.online).map((d) => (
+            <tr key={d.tld}>
               <td>
-                <b>{t.tld}</b>
+                <b>{d.tld}</b>
               </td>
-              {v.mostrar !== 'renovacion' ? <td>{pr(t)}</td> : null}
-              {v.mostrar !== 'registro' ? <td>{pr(t)}</td> : null}
+              {v.mostrar !== 'renovacion' ? <td>{pr(d)}</td> : null}
+              {v.mostrar !== 'registro' ? <td>{pr(d)}</td> : null}
             </tr>
           ))}
         </tbody>
@@ -374,17 +519,17 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
     h = (
       <>
         <div className="mw-search">
-          <span className="mw-in">tuempresa</span>
+          <span className="mw-in">{t('sampleDomain')}</span>
           <span className={B}>{s(v.boton)}</span>
         </div>
         <div className="mw-tlds">
           {s(v.extensiones)
             .split(',')
             .map((x) => {
-              const t = TLDS.find((y) => y.tld === x.trim());
-              return t ? (
-                <span key={t.tld}>
-                  {t.tld} <b>S/ {NF0.format(t.pPEN)}</b>
+              const d = TLDS.find((y) => y.tld === x.trim());
+              return d ? (
+                <span key={d.tld}>
+                  {d.tld} <b>S/ {NF0.format(d.pPEN)}</b>
                 </span>
               ) : null;
             })}
@@ -409,32 +554,32 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
       <>
         <h3 className="mw-h">{d.n}</h3>
         <small className="mw-mut">
-          Versión {d.v} · vigente desde {fD(d.vig)}
+          {t('legalMeta', { v: d.v, date: fD(d.vig) })}
           {v.version === 'todas' ? (
             <>
               {' · '}
-              <a className="mw-link">ver versiones anteriores</a>
+              <a className="mw-link">{t('olderVersions')}</a>
             </>
           ) : null}
         </small>
         <p>{d.txt.split('\n')[0]}</p>
-        <p className="mw-mut">1. Alcance… 2. Obligaciones… 3. Pagos…</p>
+        <p className="mw-mut">{t('legalSample')}</p>
       </>
     );
   } else if (name === 'hub_libro_reclamaciones') {
     const m = s(v.marca) as BrandId;
     h = (
       <>
-        <h3 className="mw-h">Libro de Reclamaciones</h3>
+        <h3 className="mw-h">{t('complaintsBook')}</h3>
         <small className="mw-mut">
-          {BR[m].n} · Hoja virtual N.° {m.toUpperCase()}-2026-000xxx
+          {BR[m].n} · {t('virtualSheet')} {m.toUpperCase()}-2026-000xxx
         </small>
         <div className="mw-form">
-          <span className="mw-in">Nombre completo</span>
-          <span className="mw-in">DNI / CE</span>
-          <span className="mw-in">Reclamo ○ Queja ○</span>
-          <span className="mw-in tall">Detalle</span>
-          <span className={mwBtnCls(m)}>Enviar hoja</span>
+          <span className="mw-in">{t('fullName')}</span>
+          <span className="mw-in">{t('idDoc')}</span>
+          <span className="mw-in">{t('claimType')}</span>
+          <span className="mw-in tall">{t('detail')}</span>
+          <span className={mwBtnCls(m)}>{t('sendSheet')}</span>
         </div>
       </>
     );
@@ -448,11 +593,11 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
             </span>
           ))}
         </div>
-        <h3 className="mw-h">¿Cuántos sitios web necesitas?</h3>
+        <h3 className="mw-h">{t('howManySites')}</h3>
         <div className="mw-search">
-          <span className="mw-b o">1 sitio</span>
-          <span className="mw-b o">2 a 5</span>
-          <span className="mw-b o">Más de 5</span>
+          <span className="mw-b o">{t('oneSite')}</span>
+          <span className="mw-b o">{t('twoToFive')}</span>
+          <span className="mw-b o">{t('moreThanFive')}</span>
         </div>
       </>
     );
@@ -461,20 +606,21 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
       <ul className="mw-status">
         {(
           [
-            ['Hosting compartido', 'ok'],
-            ['Correo', 'ok'],
-            ['VPS', 'ok'],
-            ['Panel y portal', 'ok'],
-            ['DNS', 'warn'],
-          ] as [string, string][]
+            // El primer valor es el nombre interno que filtra por grupo; el tercero, la clave visible.
+            ['Hosting compartido', 'ok', t('stHosting')],
+            ['Correo', 'ok', t('stMail')],
+            ['VPS', 'ok', t('stVps')],
+            ['Panel y portal', 'ok', t('stPanel')],
+            ['DNS', 'warn', t('stDns')],
+          ] as [string, string, string][]
         )
           .filter((x) => v.grupo === 'todos' || norm(x[0]).includes(s(v.grupo)))
-          .map(([s2, k]) => (
+          .map(([s2, k, label]) => (
             <li key={s2}>
               <i className={k} />
-              {s2}
+              {label}
               <span className="mw-mut">
-                {k === 'ok' ? 'Operativo' : 'Degradado'} · {k === 'ok' ? '99.98' : '99.71'} % en {+s(v.historial) || 30} días
+                {k === 'ok' ? t('operational') : t('degraded')} · {k === 'ok' ? '99.98' : '99.71'} {t('uptimeDays', { n: +s(v.historial) || 30 })}
               </span>
             </li>
           ))}
@@ -486,8 +632,8 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
     h = (
       <div className="mw-promo">
         <b className="mw-h">{p[1]}</b>
-        {v.cuenta_regresiva ? <span className="mw-cd">{d} días · 14 h · 32 min</span> : null}
-        <span className={B}>Ver oferta</span>
+        {v.cuenta_regresiva ? <span className="mw-cd">{t('countdown', { d })}</span> : null}
+        <span className={B}>{t('viewOffer')}</span>
       </div>
     );
   } else
@@ -499,7 +645,7 @@ export function ScPreview({ name, vals, brand }: { name: string; vals: ScVals; b
         </div>
       ) : (
         <span className="mw-in" style={{ maxWidth: 140 }}>
-          {v.predeterminada === 'PEN' ? 'S/ Soles' : 'US$ Dólares'} ▾
+          {v.predeterminada === 'PEN' ? t('soles') : t('dollars')} ▾
         </span>
       );
   const host = (WPS.find((x) => x.brand === b) || WPS[0]).host;

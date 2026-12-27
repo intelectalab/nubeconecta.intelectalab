@@ -5,6 +5,8 @@
  * Reusa la API real: settings.get (definición + overrides), settings.put (alta/edición) y settings.remove (quita el override).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { isProblem, type SettingDetail, type SettingOverride, type SettingScope, type SettingValue } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { Sheet } from '../../../components/Modal';
@@ -14,22 +16,109 @@ import { Icon } from '../../../components/Icon';
 import { CustomerSearch } from '../clientes/CustomerSearch';
 import { errorText, hub, settingsApi, useCan } from './shared';
 
+const NS = 'config-scope-overrides';
+i18n.addResourceBundle('es', NS, {
+  scopeBrand: 'Marca',
+  scopeProduct: 'Producto',
+  scopeCustomer: 'Cliente',
+  scopeContract: 'Contrato',
+  sourceGlobal: 'Valor global',
+  sourceDefault: 'Valor por defecto',
+  sourceUndefined: 'Sin definir',
+  yes: 'Sí',
+  no: 'No',
+  confirmRemove: '¿Quitar la excepción de {{scope}} «{{name}}»? El valor volverá a heredarse.',
+  removed: 'Excepción eliminada',
+  removeFailed: 'No se pudo eliminar',
+  checkData: 'Revise los datos.',
+  colScope: 'Ámbito',
+  colEntity: 'Entidad',
+  colValue: 'Valor',
+  colActions: 'Acciones',
+  removeAria: 'Quitar excepción {{scope}}',
+  sheetTitle: 'Ajustes por ámbito · {{label}}',
+  effective: 'Efectivo: {{value}} ({{source}})',
+  retry: 'Reintentar',
+  onlyGlobal: 'Este ajuste solo admite valor global; no se puede variar por ámbito.',
+  overrides: 'Excepciones',
+  caption: 'Excepciones por ámbito',
+  emptyTitle: 'Sin excepciones',
+  emptyText: 'Todas las marcas, productos y clientes heredan el valor global.',
+  readOnly: 'Solo lectura: requiere {{permission}}.',
+  invalidJson: 'JSON inválido.',
+  saved: 'Excepción guardada',
+  invalidData: 'Revise los datos (valor o entidad no válidos).',
+  addTitle: 'Agregar excepción',
+  pickBrand: 'Elija una marca…',
+  pickProduct: 'Elija un producto…',
+  contractPh: 'UUID del contrato',
+  valueForScope: 'Valor para este ámbito',
+  on: 'Activado',
+  off: 'Desactivado',
+  saving: 'Guardando…',
+  saveOverride: 'Guardar excepción',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  scopeBrand: 'Brand',
+  scopeProduct: 'Product',
+  scopeCustomer: 'Customer',
+  scopeContract: 'Contract',
+  sourceGlobal: 'Global value',
+  sourceDefault: 'Default value',
+  sourceUndefined: 'Not set',
+  yes: 'Yes',
+  no: 'No',
+  confirmRemove: 'Remove the {{scope}} override “{{name}}”? The value will be inherited again.',
+  removed: 'Override removed',
+  removeFailed: 'Could not remove',
+  checkData: 'Check the data.',
+  colScope: 'Scope',
+  colEntity: 'Entity',
+  colValue: 'Value',
+  colActions: 'Actions',
+  removeAria: 'Remove {{scope}} override',
+  sheetTitle: 'Settings by scope · {{label}}',
+  effective: 'Effective: {{value}} ({{source}})',
+  retry: 'Retry',
+  onlyGlobal: 'This setting only accepts a global value; it cannot vary by scope.',
+  overrides: 'Overrides',
+  caption: 'Overrides by scope',
+  emptyTitle: 'No overrides',
+  emptyText: 'All brands, products and customers inherit the global value.',
+  readOnly: 'Read-only: requires {{permission}}.',
+  invalidJson: 'Invalid JSON.',
+  saved: 'Override saved',
+  invalidData: 'Check the data (invalid value or entity).',
+  addTitle: 'Add override',
+  pickBrand: 'Choose a brand…',
+  pickProduct: 'Choose a product…',
+  contractPh: 'Contract UUID',
+  valueForScope: 'Value for this scope',
+  on: 'On',
+  off: 'Off',
+  saving: 'Saving…',
+  saveOverride: 'Save override',
+}, true, true);
+const tr = (key: string): string => i18n.t(key, { ns: NS });
+
 /** Niveles gestionables desde este panel (el global se edita en el campo principal). */
-const SCOPE_LABELS: Record<Exclude<SettingScope, 'global'>, string> = {
-  brand: 'Marca',
-  product: 'Producto',
-  customer: 'Cliente',
-  contract: 'Contrato',
-};
-const SOURCE_LABELS: Record<string, string> = {
-  global: 'Valor global', default: 'Valor por defecto', brand: 'Marca', product: 'Producto', customer: 'Cliente', contract: 'Contrato', undefined: 'Sin definir',
-};
+const scopeLabels = (): Record<Exclude<SettingScope, 'global'>, string> => ({
+  brand: tr('scopeBrand'),
+  product: tr('scopeProduct'),
+  customer: tr('scopeCustomer'),
+  contract: tr('scopeContract'),
+});
+const sourceLabels = (): Record<string, string> => ({
+  global: tr('sourceGlobal'), default: tr('sourceDefault'), brand: tr('scopeBrand'), product: tr('scopeProduct'), customer: tr('scopeCustomer'), contract: tr('scopeContract'), undefined: tr('sourceUndefined'),
+});
+// El motivo se guarda en el backend (bitácora): no depende del idioma de la interfaz.
+const REASON_SCOPE: Record<Exclude<SettingScope, 'global'>, string> = { brand: 'Marca', product: 'Producto', customer: 'Cliente', contract: 'Contrato' };
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.trim());
 
 /** Representación legible de un valor de ajuste para la tabla de overrides. */
 function showValue(v: SettingValue, type: string, enumLabels?: Record<string, string>): string {
   if (v === null || v === undefined) return '—';
-  if (type === 'boolean') return v === true ? 'Sí' : 'No';
+  if (type === 'boolean') return v === true ? tr('yes') : tr('no');
   if (type === 'enum') return enumLabels?.[String(v)] ?? String(v);
   if (type === 'json' || typeof v === 'object') return JSON.stringify(v);
   return String(v);
@@ -48,6 +137,7 @@ export function ScopeOverridesSheet({
   onClose: () => void;
   onChanged?: () => void;
 }) {
+  const { t } = useTranslation(NS);
   const { toast, brandNames } = useApp();
   const can = useCan();
   const [detail, setDetail] = useState<SettingDetail | null>(null);
@@ -106,47 +196,47 @@ export function ScopeOverridesSheet({
   const scopeName = (o: SettingOverride) => (o.scope_id ? names[o.scope_id] ?? `${o.scope_id.slice(0, 8)}…` : '—');
 
   const remove = async (o: SettingOverride) => {
-    if (!window.confirm(`¿Quitar la excepción de ${SCOPE_LABELS[o.scope_type as Exclude<SettingScope, 'global'>]} «${scopeName(o)}»? El valor volverá a heredarse.`)) return;
+    if (!window.confirm(t('confirmRemove', { scope: scopeLabels()[o.scope_type as Exclude<SettingScope, 'global'>], name: scopeName(o) }))) return;
     try {
       await settingsApi.settings.remove(settingKey, o.scope_type, o.scope_id ?? undefined, o.version);
-      toast('Excepción eliminada', label);
+      toast(t('removed'), label);
       await load();
       onChanged?.();
     } catch (e) {
-      toast('No se pudo eliminar', isProblem(e) && e.status === 422 ? 'Revise los datos.' : errorText(e), 'err');
+      toast(t('removeFailed'), isProblem(e) && e.status === 422 ? t('checkData') : errorText(e), 'err');
       if (isProblem(e) && e.status === 409) void load();
     }
   };
 
   const columns: Column<SettingOverride>[] = [
-    { key: 's', header: 'Ámbito', render: (o) => <Chip kind="info">{SCOPE_LABELS[o.scope_type as Exclude<SettingScope, 'global'>] ?? o.scope_type}</Chip> },
-    { key: 'n', header: 'Entidad', render: (o) => scopeName(o) },
-    { key: 'v', header: 'Valor', className: 'strong', render: (o) => showValue(o.value, detail?.type ?? 'string', enumLabels) },
+    { key: 's', header: t('colScope'), render: (o) => <Chip kind="info">{scopeLabels()[o.scope_type as Exclude<SettingScope, 'global'>] ?? o.scope_type}</Chip> },
+    { key: 'n', header: t('colEntity'), render: (o) => scopeName(o) },
+    { key: 'v', header: t('colValue'), className: 'strong', render: (o) => showValue(o.value, detail?.type ?? 'string', enumLabels) },
     ...(editable
-      ? [{ key: 'a', header: 'Acciones', render: (o: SettingOverride) => <button type="button" className="btn sm" onClick={() => void remove(o)} aria-label={`Quitar excepción ${SCOPE_LABELS[o.scope_type as Exclude<SettingScope, 'global'>]}`}><Icon name="trash" size="sm" /></button> }]
+      ? [{ key: 'a', header: t('colActions'), render: (o: SettingOverride) => <button type="button" className="btn sm" onClick={() => void remove(o)} aria-label={t('removeAria', { scope: scopeLabels()[o.scope_type as Exclude<SettingScope, 'global'>] })}><Icon name="trash" size="sm" /></button> }]
       : []),
   ];
 
   return (
-    <Sheet open onClose={onClose} title={`Ajustes por ámbito · ${label}`} sub={detail ? <Chip kind="info">{`Efectivo: ${showValue(detail.effective.value, detail.type, enumLabels)} (${SOURCE_LABELS[detail.effective.source] ?? detail.effective.source})`}</Chip> : undefined}>
+    <Sheet open onClose={onClose} title={t('sheetTitle', { label })} sub={detail ? <Chip kind="info">{t('effective', { value: showValue(detail.effective.value, detail.type, enumLabels), source: sourceLabels()[detail.effective.source] ?? detail.effective.source })}</Chip> : undefined}>
       {loading ? (
         <Skeleton rows={4} />
       ) : err ? (
         <Note kind="warn" icon="tri" role="alert">
-          {err} <button type="button" className="btn sm" onClick={() => void load()}>Reintentar</button>
+          {err} <button type="button" className="btn sm" onClick={() => void load()}>{t('retry')}</button>
         </Note>
       ) : !detail ? null : (
         <>
           <p className="sub" style={{ marginTop: 0 }}>{detail.description}</p>
           {scopes.length === 0 ? (
-            <Note icon="info">Este ajuste solo admite valor global; no se puede variar por ámbito.</Note>
+            <Note icon="info">{t('onlyGlobal')}</Note>
           ) : (
             <>
-              <h3 style={{ margin: '12px 0 8px' }}>Excepciones</h3>
+              <h3 style={{ margin: '12px 0 8px' }}>{t('overrides')}</h3>
               {overrides.length ? (
-                <DataTable rows={overrides} rowKey={(o) => `${o.scope_type}:${o.scope_id}`} columns={columns} caption="Excepciones por ámbito" />
+                <DataTable rows={overrides} rowKey={(o) => `${o.scope_type}:${o.scope_id}`} columns={columns} caption={t('caption')} />
               ) : (
-                <EmptyState title="Sin excepciones" text="Todas las marcas, productos y clientes heredan el valor global." icon="layers" />
+                <EmptyState title={t('emptyTitle')} text={t('emptyText')} icon="layers" />
               )}
               {editable ? (
                 <AddOverride
@@ -161,7 +251,7 @@ export function ScopeOverridesSheet({
                   }}
                 />
               ) : (
-                <Note kind="warn" icon="lock" style={{ marginTop: 12 }}>Solo lectura: requiere {detail.edit_permission}.</Note>
+                <Note kind="warn" icon="lock" style={{ marginTop: 12 }}>{t('readOnly', { permission: detail.edit_permission })}</Note>
               )}
             </>
           )}
@@ -187,6 +277,7 @@ function AddOverride({
   enumLabels?: Record<string, string>;
   onSaved: () => Promise<void>;
 }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const [scope, setScope] = useState<Exclude<SettingScope, 'global'>>(scopes[0]);
   const [scopeId, setScopeId] = useState('');
@@ -206,20 +297,20 @@ function AddOverride({
       try {
         v = JSON.parse(jsonText) as SettingValue;
       } catch {
-        setErr('JSON inválido.');
+        setErr(t('invalidJson'));
         return;
       }
     }
     setBusy(true);
     setErr('');
     try {
-      await settingsApi.settings.put(detail.key, { scope_type: scope, scope_id: scopeId.trim(), value: v, reason: `Excepción por ${SCOPE_LABELS[scope]}` });
-      toast('Excepción guardada', `${SCOPE_LABELS[scope]} · ${detail.key}`);
+      await settingsApi.settings.put(detail.key, { scope_type: scope, scope_id: scopeId.trim(), value: v, reason: `Excepción por ${REASON_SCOPE[scope]}` });
+      toast(t('saved'), `${scopeLabels()[scope]} · ${detail.key}`);
       resetId();
       idemReset.current += 1;
       await onSaved();
     } catch (e) {
-      setErr(isProblem(e) && e.status === 422 ? 'Revise los datos (valor o entidad no válidos).' : errorText(e));
+      setErr(isProblem(e) && e.status === 422 ? t('invalidData') : errorText(e));
     } finally {
       setBusy(false);
     }
@@ -227,7 +318,7 @@ function AddOverride({
 
   return (
     <div className="card" style={{ marginTop: 16, padding: 12 }}>
-      <h4 style={{ margin: '0 0 8px' }}>Agregar excepción</h4>
+      <h4 style={{ margin: '0 0 8px' }}>{t('addTitle')}</h4>
       {err ? (
         <Note kind="warn" icon="tri" role="alert" style={{ marginBottom: 8 }}>
           {err}
@@ -236,28 +327,28 @@ function AddOverride({
       <div className="form-grid">
         {scopes.length > 1 ? (
           <label className="field">
-            Ámbito
-            <Select value={scope} onChange={(v) => { setScope(v as Exclude<SettingScope, 'global'>); resetId(); }} options={scopes.map((s): [string, string] => [s, SCOPE_LABELS[s]])} />
+            {t('colScope')}
+            <Select value={scope} onChange={(v) => { setScope(v as Exclude<SettingScope, 'global'>); resetId(); }} options={scopes.map((s): [string, string] => [s, scopeLabels()[s]])} />
           </label>
         ) : null}
         <div className="field">
-          {SCOPE_LABELS[scope]}
+          {scopeLabels()[scope]}
           {scope === 'brand' ? (
-            <Select value={scopeId} onChange={setScopeId} options={[['', 'Elija una marca…'], ...brands]} />
+            <Select value={scopeId} onChange={setScopeId} options={[['', t('pickBrand')], ...brands]} />
           ) : scope === 'product' ? (
-            <Select value={scopeId} onChange={setScopeId} options={[['', 'Elija un producto…'], ...products]} />
+            <Select value={scopeId} onChange={setScopeId} options={[['', t('pickProduct')], ...products]} />
           ) : scope === 'customer' ? (
             <CustomerSearch value={scopeId} onChange={(id) => setScopeId(id ?? '')} />
           ) : (
-            <input className="input" value={scopeId} placeholder="UUID del contrato" onChange={(e) => setScopeId(e.target.value)} />
+            <input className="input" value={scopeId} placeholder={t('contractPh')} onChange={(e) => setScopeId(e.target.value)} />
           )}
         </div>
       </div>
       <label className="field full" style={{ marginTop: 8 }}>
-        Valor para este ámbito
+        {t('valueForScope')}
         {detail.type === 'boolean' ? (
           <Switch checked={value === true} onChange={(v) => setValue(v)}>
-            {value === true ? 'Activado' : 'Desactivado'}
+            {value === true ? t('on') : t('off')}
           </Switch>
         ) : detail.type === 'enum' ? (
           <Select value={String(value ?? '')} onChange={(v) => setValue(v === '' ? null : v)} options={[['', '—'], ...(detail.enum_values ?? []).map((v): [string, string] => [v, enumLabels?.[v] ?? v])]} />
@@ -270,7 +361,7 @@ function AddOverride({
         )}
       </label>
       <button type="button" className="btn primary" style={{ marginTop: 8 }} disabled={!idValid || busy} onClick={() => void save()}>
-        {busy ? 'Guardando…' : 'Guardar excepción'}
+        {busy ? t('saving') : t('saveOverride')}
       </button>
     </div>
   );

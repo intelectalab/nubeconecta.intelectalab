@@ -5,6 +5,8 @@
  * en modo demo (VITE_DEMO=1) sigue con los datos de ejemplo.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import CustomerList from './clientes/CustomerList';
 import { LIVE } from './clientes/shared';
 import { useActions } from '../../app/actions';
@@ -15,8 +17,81 @@ import type { ViewProps } from '../../app/routes';
 import { DataTable, type Column } from '../../components/DataTable';
 import { Icon } from '../../components/Icon';
 import { BrandSelect, BrandTag, ClientLink, EmptyState, PageHead, SearchBox, Select, StatLine, StatusChip, Toolbar } from '../../components/ui';
-import { BR, COUNTRIES, fClients, iso, NF0, norm, plural, saldo, toPEN, TODAY } from '../../data';
+import { BR, COUNTRIES, fClients, iso, NF0, norm, saldo, toPEN, TODAY } from '../../data';
 import type { Client } from '../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'clientes-view';
+i18n.addResourceBundle('es', NS, {
+  state_Activo: 'Activo',
+  state_Moroso: 'Moroso',
+  state_Suspendido: 'Suspendido',
+  state_Inactivo: 'Inactivo',
+  states_Activo: 'Activos',
+  states_Moroso: 'Morosos',
+  states_Suspendido: 'Suspendidos',
+  states_Inactivo: 'Inactivos',
+  exportDone: 'Exportación generada',
+  exportDoneText: '{{n}} clientes · {{file}} (simulado)',
+  colCustomer: 'Cliente',
+  brand: 'Marca',
+  country: 'País',
+  status: 'Estado',
+  services: 'Servicios',
+  balance: 'Saldo',
+  owner: 'Ejecutivo',
+  crumbOps: 'Operación',
+  title: 'Clientes',
+  sub: '{{n}} clientes · {{brands}} · un solo RUC emisor',
+  fourBrands: '4 marcas',
+  export: 'Exportar',
+  newCustomer: 'Nuevo cliente',
+  statMrr: 'MRR promedio',
+  resultCount_one: '{{count}} resultado',
+  resultCount_other: '{{count}} resultados',
+  searchPh: 'Nombre, RUC, código o correo…',
+  searchLabel: 'Buscar clientes',
+  allStatuses: 'Todos los estados',
+  allCountries: 'Todos los países',
+  emptyFiltered: 'Sin clientes que coincidan',
+  emptyFilteredText: 'Ajuste la búsqueda o limpie los filtros.',
+  clearFilters: 'Limpiar filtros',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  state_Activo: 'Active',
+  state_Moroso: 'Delinquent',
+  state_Suspendido: 'Suspended',
+  state_Inactivo: 'Inactive',
+  states_Activo: 'Active',
+  states_Moroso: 'Delinquent',
+  states_Suspendido: 'Suspended',
+  states_Inactivo: 'Inactive',
+  exportDone: 'Export generated',
+  exportDoneText: '{{n}} customers · {{file}} (simulated)',
+  colCustomer: 'Customer',
+  brand: 'Brand',
+  country: 'Country',
+  status: 'Status',
+  services: 'Services',
+  balance: 'Balance',
+  owner: 'Account executive',
+  crumbOps: 'Operations',
+  title: 'Customers',
+  sub: '{{n}} customers · {{brands}} · a single issuing RUC',
+  fourBrands: '4 brands',
+  export: 'Export',
+  newCustomer: 'New customer',
+  statMrr: 'Average MRR',
+  resultCount_one: '{{count}} result',
+  resultCount_other: '{{count}} results',
+  searchPh: 'Name, RUC, code or email…',
+  searchLabel: 'Search customers',
+  allStatuses: 'All statuses',
+  allCountries: 'All countries',
+  emptyFiltered: 'No matching customers',
+  emptyFilteredText: 'Adjust the search or clear the filters.',
+  clearFilters: 'Clear filters',
+}, true, true);
 
 const PER = 25;
 const STATES = ['Activo', 'Moroso', 'Suspendido', 'Inactivo'] as const;
@@ -51,6 +126,7 @@ function ClientesLive({ param }: { param?: string | null }) {
 }
 
 function ClientesDemoView({ param }: { param?: string | null }) {
+  const { t } = useTranslation(NS);
   const { brand, brandName, dataVersion, toast } = useApp();
   const m = useMoney();
   const act = useActions();
@@ -87,14 +163,14 @@ function ClientesDemoView({ param }: { param?: string | null }) {
     setPais('');
     setPage(0);
   };
-  const exportCsv = () => toast('Exportación generada', `${rows.length} clientes · clientes_${iso(TODAY)}.csv (simulado)`);
+  const exportCsv = () => toast(t('exportDone'), t('exportDoneText', { n: rows.length, file: `clientes_${iso(TODAY)}.csv` }));
 
   const avg = all.reduce((a, c) => a + toPEN(c.mrr, c.cur), 0) / Math.max(1, all.length);
 
   const columns: Column<Client>[] = [
     {
       key: 'name',
-      header: 'Cliente',
+      header: t('colCustomer'),
       minWidth: 220,
       sort: (c) => c.name,
       render: (c) => (
@@ -106,14 +182,14 @@ function ClientesDemoView({ param }: { param?: string | null }) {
         </>
       ),
     },
-    { key: 'brand', header: 'Marca', sort: (c) => BR[c.brand].n, render: (c) => <BrandTag brand={c.brand} /> },
-    { key: 'country', header: 'País', className: 'nw', sort: (c) => c.country, render: (c) => c.country },
-    { key: 'status', header: 'Estado', sort: (c) => c.status, render: (c) => <StatusChip status={c.status} /> },
-    { key: 'svc', header: 'Servicios', align: 'r', className: 'num', sort: (c) => c.services.filter((s) => s.st !== 'Cancelado').length, render: (c) => c.services.filter((s) => s.st !== 'Cancelado').length },
+    { key: 'brand', header: t('brand'), sort: (c) => BR[c.brand].n, render: (c) => <BrandTag brand={c.brand} /> },
+    { key: 'country', header: t('country'), className: 'nw', sort: (c) => c.country, render: (c) => c.country },
+    { key: 'status', header: t('status'), sort: (c) => c.status, render: (c) => <StatusChip status={c.status} /> },
+    { key: 'svc', header: t('services'), align: 'r', className: 'num', sort: (c) => c.services.filter((s) => s.st !== 'Cancelado').length, render: (c) => c.services.filter((s) => s.st !== 'Cancelado').length },
     { key: 'mrr', header: 'MRR', align: 'r', sort: (c) => toPEN(c.mrr, c.cur), render: (c) => m.money(c.mrr, c.cur) },
     {
       key: 'bal',
-      header: 'Saldo',
+      header: t('balance'),
       align: 'r',
       sort: (c) => toPEN(balOf(c), c.cur),
       render: (c) => {
@@ -127,47 +203,47 @@ function ClientesDemoView({ param }: { param?: string | null }) {
         );
       },
     },
-    { key: 'exec', header: 'Ejecutivo', className: 'nw', sort: (c) => c.exec, render: (c) => c.exec },
+    { key: 'exec', header: t('owner'), className: 'nw', sort: (c) => c.exec, render: (c) => c.exec },
   ];
 
   return (
     <>
       <PageHead
-        crumbs={[['Operación', 'clientes'], ['Clientes']]}
-        title="Clientes"
-        sub={`${NF0.format(all.length)} clientes · ${brand === 'all' ? '4 marcas' : brandName(brand)} · un solo RUC emisor`}
+        crumbs={[[t('crumbOps'), 'clientes'], [t('title')]]}
+        title={t('title')}
+        sub={t('sub', { n: NF0.format(all.length), brands: brand === 'all' ? t('fourBrands') : brandName(brand) })}
         actions={
           <>
             <button type="button" className="btn" onClick={exportCsv}>
               <Icon name="download" size="sm" />
-              Exportar
+              {t('export')}
             </button>
             <button type="button" className="btn primary" onClick={act.newClient}>
               <Icon name="plus" size="sm" />
-              Nuevo cliente
+              {t('newCustomer')}
             </button>
           </>
         }
       />
       <div className="card" style={{ marginBottom: 16 }}>
-        <StatLine items={[...STATES.map((s) => ({ label: `${s}s`, value: NF0.format(all.filter((c) => c.status === s).length), to: 'clientes' as const, param: filterParam({ st: s }) })), { label: 'MRR promedio', value: m.money(avg, 'PEN'), to: 'clientes' as const, param: filterParam({ st: 'Activo' }) }]} />
+        <StatLine items={[...STATES.map((s) => ({ label: t(`states_${s}`), value: NF0.format(all.filter((c) => c.status === s).length), to: 'clientes' as const, param: filterParam({ st: s }) })), { label: t('statMrr'), value: m.money(avg, 'PEN'), to: 'clientes' as const, param: filterParam({ st: 'Activo' }) }]} />
       </div>
       <section className="card">
-        <Toolbar count={plural(rows.length, 'resultado', 'resultados')}>
-          <SearchBox value={q} onChange={upd(setQ)} placeholder="Nombre, RUC, código o correo…" label="Buscar clientes" />
+        <Toolbar count={t('resultCount', { count: rows.length })}>
+          <SearchBox value={q} onChange={upd(setQ)} placeholder={t('searchPh')} label={t('searchLabel')} />
           <BrandSelect />
-          <Select value={st} onChange={upd(setSt)} label="Estado" options={[['', 'Todos los estados'], ...STATES.map((s): [string, string] => [s, s])]} />
-          <Select value={pais} onChange={upd(setPais)} label="País" options={[['', 'Todos los países'], ...COUNTRIES.map((c): [string, string] => [c[0], c[0]])]} />
+          <Select value={st} onChange={upd(setSt)} label={t('status')} options={[['', t('allStatuses')], ...STATES.map((s): [string, string] => [s, t(`state_${s}`)])]} />
+          <Select value={pais} onChange={upd(setPais)} label={t('country')} options={[['', t('allCountries')], ...COUNTRIES.map((c): [string, string] => [c[0], c[0]])]} />
         </Toolbar>
         {rows.length ? (
           <DataTable columns={columns} rows={rows} rowKey={(c) => c.id} pageSize={PER} page={pg} onPage={setPage} />
         ) : (
           <EmptyState
-            title="Sin clientes que coincidan"
-            text="Ajuste la búsqueda o limpie los filtros."
+            title={t('emptyFiltered')}
+            text={t('emptyFilteredText')}
             action={
               <button type="button" className="btn sm" onClick={clear}>
-                Limpiar filtros
+                {t('clearFilters')}
               </button>
             }
           />

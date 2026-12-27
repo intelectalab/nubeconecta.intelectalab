@@ -1,5 +1,6 @@
 import { newIdempotencyKey, toQuery, type EmailOutcome, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
+import { apiLabels } from './labels';
 
 /** M-SAL: CRM básico (/api/v1/admin/leads) y «Convertir en prospecto» de la bandeja de solicitudes web. */
 export type LeadStatus = 'open' | 'won' | 'lost';
@@ -7,15 +8,8 @@ export type StageOutcome = 'open' | 'won' | 'lost';
 export type LeadActivityType = 'call' | 'whatsapp' | 'email' | 'meeting' | 'note' | 'follow_up';
 export type StageChangeSource = 'board_drag' | 'form' | 'created' | 'conversion' | 'automation' | 'api';
 
-export const LEAD_STATUS_LABELS: Record<LeadStatus, string> = { open: 'Abierto', won: 'Ganado', lost: 'Perdido' };
-export const LEAD_ACTIVITY_LABELS: Record<LeadActivityType, string> = {
-  call: 'Llamada',
-  whatsapp: 'WhatsApp',
-  email: 'Correo',
-  meeting: 'Reunión',
-  note: 'Nota',
-  follow_up: 'Seguimiento',
-};
+export const LEAD_STATUS_LABELS = apiLabels<LeadStatus>('leadStatus', ['open', 'won', 'lost']);
+export const LEAD_ACTIVITY_LABELS = apiLabels<LeadActivityType>('leadActivity', ['call', 'whatsapp', 'email', 'meeting', 'note', 'follow_up']);
 
 export interface PipelineStage {
   id: string;
@@ -147,9 +141,7 @@ export interface ConvertLeadInput {
 }
 
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
-export const QUOTE_STATUS_LABELS: Record<QuoteStatus, string> = {
-  draft: 'Borrador', sent: 'Enviada', accepted: 'Aceptada', rejected: 'Rechazada', expired: 'Vencida',
-};
+export const QUOTE_STATUS_LABELS = apiLabels<QuoteStatus>('quoteStatus', ['draft', 'sent', 'accepted', 'rejected', 'expired']);
 export type QuoteCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual' | 'biennial' | 'triennial';
 export interface QuoteItem {
   id: string;
@@ -238,13 +230,9 @@ export interface QuoteSummary { total: number; draft: number; sent: number; acce
 
 /** §30 Proyectos a medida: propuestas de proyecto (`quotes.kind = project`, RN-SAL-012). Requieren la función `custom_projects`. */
 export type PhaseActivation = 'always' | 'on_trigger' | 'optional';
-export const PHASE_ACTIVATION_LABELS: Record<PhaseActivation, string> = {
-  always: 'Siempre', on_trigger: 'Al cumplirse una condición', optional: 'Opcional',
-};
+export const PHASE_ACTIVATION_LABELS = apiLabels<PhaseActivation>('phaseActivation', ['always', 'on_trigger', 'optional']);
 export type ClauseKind = 'includes' | 'excludes' | 'assumption' | 'clarification' | 'condition';
-export const CLAUSE_KIND_LABELS: Record<ClauseKind, string> = {
-  includes: 'Incluye', excludes: 'No incluye', assumption: 'Supuesto', clarification: 'Aclaración', condition: 'Condición',
-};
+export const CLAUSE_KIND_LABELS = apiLabels<ClauseKind>('clauseKind', ['includes', 'excludes', 'assumption', 'clarification', 'condition']);
 export type ScenarioPeriod = 'monthly' | 'one_time';
 export interface MoneyValue { amount_minor: number; currency: string }
 

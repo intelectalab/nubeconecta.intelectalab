@@ -7,6 +7,8 @@
  */
 import { useCreateIntent } from '../../../app/useCreateIntent';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS, isProblem, newIdempotencyKey, ORDER_STATUS_LABELS, SERVICE_STATUS_LABELS, type Order, type OrderFilters, type OrderStatus } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
@@ -23,9 +25,155 @@ import { OrderForm } from './OrderForm';
 import { DomainRegistrations } from './DomainRegistrations';
 import { ORDER_CHIP, ordersApi } from './shared';
 
+const NS = 'order-list';
+i18n.addResourceBundle('es', NS, {
+  colOrder: 'Pedido',
+  colCustomer: 'Cliente',
+  colDetail: 'Detalle',
+  status: 'Estado',
+  total: 'Total',
+  created: 'Creado',
+  sub: 'Ventas registradas por el equipo comercial',
+  newOrder: 'Nuevo pedido',
+  statOrders: 'Pedidos',
+  statManualReview: 'Revisión manual',
+  statProvisioning: 'Aprovisionando',
+  statFailed: 'Fallidos',
+  statActive: 'Activos',
+  loading: 'Cargando…',
+  onPage: '{{n}} en esta página',
+  searchLabel: 'Buscar pedidos',
+  searchPh: 'N.º de pedido o cliente…',
+  allStatuses: 'Todos los estados',
+  currency: 'Moneda',
+  allCurrencies: 'Todas las monedas',
+  soles: 'Soles',
+  dollars: 'Dólares',
+  from: 'Desde',
+  to: 'Hasta',
+  sort: 'Orden',
+  sortNewest: 'Más recientes',
+  sortOldest: 'Más antiguos',
+  sortTotal: 'Mayor total',
+  sortNumber: 'Número',
+  loadError: 'No se pudo cargar el listado:',
+  retry: 'Reintentar',
+  emptyFilteredTitle: 'Sin pedidos que coincidan',
+  emptyTitle: 'Aún no hay pedidos',
+  emptyFilteredText: 'Ajuste los filtros.',
+  emptyText: 'Cree el primer pedido para un cliente.',
+  clearFilters: 'Limpiar filtros',
+  caption: 'Pedidos',
+  prev: 'Anterior',
+  next: 'Siguiente',
+  toastCreated: 'Pedido creado',
+  reasonRequired: 'Indique el motivo de la anulación.',
+  toastApproved: 'Pedido aprobado',
+  toastCancelled: 'Pedido anulado',
+  orderTitleNumber: 'Pedido {{number}}',
+  orderTitle: 'Pedido',
+  edit: 'Editar',
+  cancelOrder: 'Anular',
+  processing: 'Procesando…',
+  approve: 'Aprobar pedido',
+  toastUpdated: 'Pedido actualizado',
+  channel: 'Canal',
+  channelOnline: 'En línea',
+  channelSales: 'Comercial',
+  approved: 'Aprobado',
+  lines: 'Líneas',
+  linesCaption: 'Líneas del pedido',
+  description: 'Descripción',
+  exportNoTax: 'Exportación · sin IGV',
+  qty: 'Cant.',
+  price: 'Precio',
+  amount: 'Importe',
+  subtotal: 'Subtotal',
+  cancelReason: 'Motivo de la anulación *',
+  back: 'Volver',
+  confirmCancel: 'Confirmar anulación',
+  outputsTitle: 'Generado al aprobar',
+  service: 'Servicio',
+  noServices: 'Sin servicios generados.',
+  noInvoice: 'Sin comprobante generado.',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  colOrder: 'Order',
+  colCustomer: 'Customer',
+  colDetail: 'Details',
+  status: 'Status',
+  total: 'Total',
+  created: 'Created',
+  sub: 'Sales recorded by the sales team',
+  newOrder: 'New order',
+  statOrders: 'Orders',
+  statManualReview: 'Manual review',
+  statProvisioning: 'Provisioning',
+  statFailed: 'Failed',
+  statActive: 'Active',
+  loading: 'Loading…',
+  onPage: '{{n}} on this page',
+  searchLabel: 'Search orders',
+  searchPh: 'Order no. or customer…',
+  allStatuses: 'All statuses',
+  currency: 'Currency',
+  allCurrencies: 'All currencies',
+  soles: 'Soles',
+  dollars: 'US dollars',
+  from: 'From',
+  to: 'To',
+  sort: 'Sort',
+  sortNewest: 'Newest',
+  sortOldest: 'Oldest',
+  sortTotal: 'Highest total',
+  sortNumber: 'Number',
+  loadError: 'The list could not be loaded:',
+  retry: 'Retry',
+  emptyFilteredTitle: 'No matching orders',
+  emptyTitle: 'No orders yet',
+  emptyFilteredText: 'Adjust the filters.',
+  emptyText: 'Create the first order for a customer.',
+  clearFilters: 'Clear filters',
+  caption: 'Orders',
+  prev: 'Previous',
+  next: 'Next',
+  toastCreated: 'Order created',
+  reasonRequired: 'Enter the reason for cancelling.',
+  toastApproved: 'Order approved',
+  toastCancelled: 'Order cancelled',
+  orderTitleNumber: 'Order {{number}}',
+  orderTitle: 'Order',
+  edit: 'Edit',
+  cancelOrder: 'Cancel order',
+  processing: 'Processing…',
+  approve: 'Approve order',
+  toastUpdated: 'Order updated',
+  channel: 'Channel',
+  channelOnline: 'Online',
+  channelSales: 'Sales team',
+  approved: 'Approved',
+  lines: 'Lines',
+  linesCaption: 'Order lines',
+  description: 'Description',
+  exportNoTax: 'Export · no IGV',
+  qty: 'Qty',
+  price: 'Price',
+  amount: 'Amount',
+  subtotal: 'Subtotal',
+  cancelReason: 'Reason for cancelling *',
+  back: 'Back',
+  confirmCancel: 'Confirm cancellation',
+  outputsTitle: 'Created on approval',
+  service: 'Service',
+  noServices: 'No services created.',
+  noInvoice: 'No receipt document created.',
+}, true, true);
+
 const PER = 25;
 
 export default function OrderList({ param }: { param?: string | null }) {
+  const { t } = useTranslation(NS);
+  const { t: tc } = useTranslation();
   const { toast } = useApp();
   const can = useCan();
   const [q, setQ] = useViewState('ped.api.q', '');
@@ -67,7 +215,7 @@ export default function OrderList({ param }: { param?: string | null }) {
   const columns: Column<Order>[] = [
     {
       key: 'n',
-      header: 'Pedido',
+      header: t('colOrder'),
       className: 'nw',
       render: (o) => (
         <button type="button" className="rowlink mono" style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setOpenId(o.id)}>
@@ -77,7 +225,7 @@ export default function OrderList({ param }: { param?: string | null }) {
     },
     {
       key: 'c',
-      header: 'Cliente',
+      header: t('colCustomer'),
       minWidth: 200,
       render: (o) =>
         o.customer ? (
@@ -91,23 +239,23 @@ export default function OrderList({ param }: { param?: string | null }) {
           '—'
         ),
     },
-    { key: 'i', header: 'Detalle', render: (o) => <span className="sub">{o.items.filter((i) => i.config?.kind !== 'setup_fee').map((i) => i.description).join(' · ') || '—'}</span> },
-    { key: 's', header: 'Estado', render: (o) => <Chip kind={ORDER_CHIP[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Chip> },
-    { key: 't', header: 'Total', align: 'r', className: 'nw strong', render: (o) => moneyMinor(o.total_minor, o.currency) },
-    { key: 'd', header: 'Creado', className: 'nw', render: (o) => fDateTime(o.created_at) },
+    { key: 'i', header: t('colDetail'), render: (o) => <span className="sub">{o.items.filter((i) => i.config?.kind !== 'setup_fee').map((i) => i.description).join(' · ') || '—'}</span> },
+    { key: 's', header: t('status'), render: (o) => <Chip kind={ORDER_CHIP[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Chip> },
+    { key: 't', header: t('total'), align: 'r', className: 'nw strong', render: (o) => moneyMinor(o.total_minor, o.currency) },
+    { key: 'd', header: t('created'), className: 'nw', render: (o) => fDateTime(o.created_at) },
   ];
 
   return (
     <>
       <PageHead
-        crumbs={[['Operación', 'pedidos'], ['Pedidos']]}
-        title="Pedidos"
-        sub="Ventas registradas por el equipo comercial"
+        crumbs={[[tc('nav.groups.Operación'), 'pedidos'], [tc('nav.routes.pedidos')]]}
+        title={tc('nav.routes.pedidos')}
+        sub={t('sub')}
         actions={
           can('orders.order.create') ? (
             <button type="button" className="btn primary" onClick={() => setCreating(true)}>
               <Icon name="plus" size="sm" />
-              Nuevo pedido
+              {t('newOrder')}
             </button>
           ) : null
         }
@@ -115,42 +263,42 @@ export default function OrderList({ param }: { param?: string | null }) {
       {s ? (
         <StatLine
           items={[
-            { label: 'Pedidos', value: s.total, to: 'pedidos', param: filterParam({}) },
-            { label: 'Revisión manual', value: s.manual_review, tone: 'warn', to: 'pedidos', param: filterParam({ st: 'manual_review' }) },
-            { label: 'Aprovisionando', value: s.provisioning, tone: 'info', to: 'pedidos', param: filterParam({ st: 'provisioning' }) },
-            { label: 'Fallidos', value: s.failed, tone: 'danger', to: 'pedidos', param: filterParam({ st: 'failed' }) },
-            { label: 'Activos', value: s.active, tone: 'ok', to: 'pedidos', param: filterParam({ st: 'active' }) },
+            { label: t('statOrders'), value: s.total, to: 'pedidos', param: filterParam({}) },
+            { label: t('statManualReview'), value: s.manual_review, tone: 'warn', to: 'pedidos', param: filterParam({ st: 'manual_review' }) },
+            { label: t('statProvisioning'), value: s.provisioning, tone: 'info', to: 'pedidos', param: filterParam({ st: 'provisioning' }) },
+            { label: t('statFailed'), value: s.failed, tone: 'danger', to: 'pedidos', param: filterParam({ st: 'failed' }) },
+            { label: t('statActive'), value: s.active, tone: 'ok', to: 'pedidos', param: filterParam({ st: 'active' }) },
           ]}
         />
       ) : null}
       <section className="card">
-        <Toolbar count={res.loading ? 'Cargando…' : `${rows.length}${meta?.has_more ? '+' : ''} en esta página`}>
-          <SearchBox value={q} onChange={upd(setQ)} label="Buscar pedidos" placeholder="N.º de pedido o cliente…" />
-          <Select value={st} onChange={upd(setSt)} label="Estado" options={[['', 'Todos los estados'], ...(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((s): [string, string] => [s, ORDER_STATUS_LABELS[s]])]} />
-          <Select value={cur} onChange={upd(setCur)} label="Moneda" options={[['', 'Todas las monedas'], ['PEN', 'Soles'], ['USD', 'Dólares']]} />
+        <Toolbar count={res.loading ? t('loading') : t('onPage', { n: `${rows.length}${meta?.has_more ? '+' : ''}` })}>
+          <SearchBox value={q} onChange={upd(setQ)} label={t('searchLabel')} placeholder={t('searchPh')} />
+          <Select value={st} onChange={upd(setSt)} label={t('status')} options={[['', t('allStatuses')], ...(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map((s): [string, string] => [s, ORDER_STATUS_LABELS[s]])]} />
+          <Select value={cur} onChange={upd(setCur)} label={t('currency')} options={[['', t('allCurrencies')], ['PEN', t('soles')], ['USD', t('dollars')]]} />
           <label className="sub" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            Desde
+            {t('from')}
             <input className="input" type="date" value={from} onChange={(e) => upd(setFrom)(e.target.value)} />
           </label>
           <label className="sub" style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            Hasta
+            {t('to')}
             <input className="input" type="date" value={to} onChange={(e) => upd(setTo)(e.target.value)} />
           </label>
-          <Select value={sort} onChange={upd(setSort)} label="Orden" options={[['-created_at', 'Más recientes'], ['created_at', 'Más antiguos'], ['-total_minor', 'Mayor total'], ['number', 'Número']]} />
+          <Select value={sort} onChange={upd(setSort)} label={t('sort')} options={[['-created_at', t('sortNewest')], ['created_at', t('sortOldest')], ['-total_minor', t('sortTotal')], ['number', t('sortNumber')]]} />
         </Toolbar>
         {res.error ? (
           <div className="card-b">
             <Note kind="warn" icon="tri" role="alert">
-              No se pudo cargar el listado: {errorText(res.error)}{' '}
+              {t('loadError')} {errorText(res.error)}{' '}
               <button type="button" className="btn sm" onClick={res.reload}>
-                Reintentar
+                {t('retry')}
               </button>
             </Note>
           </div>
         ) : !res.loading && !rows.length ? (
           <EmptyState
-            title={filtered ? 'Sin pedidos que coincidan' : 'Aún no hay pedidos'}
-            text={filtered ? 'Ajuste los filtros.' : 'Cree el primer pedido para un cliente.'}
+            title={filtered ? t('emptyFilteredTitle') : t('emptyTitle')}
+            text={filtered ? t('emptyFilteredText') : t('emptyText')}
             action={
               filtered ? (
                 <button
@@ -165,21 +313,21 @@ export default function OrderList({ param }: { param?: string | null }) {
                     setCursor(null);
                   }}
                 >
-                  Limpiar filtros
+                  {t('clearFilters')}
                 </button>
               ) : undefined
             }
           />
         ) : (
           <>
-            <DataTable columns={columns} rows={rows} rowKey={(o) => o.id} caption="Pedidos" />
+            <DataTable columns={columns} rows={rows} rowKey={(o) => o.id} caption={t('caption')} />
             <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn sm" disabled={res.loading || !meta?.prev_cursor} onClick={() => setCursor(meta?.prev_cursor ?? null)}>
                 <Icon name="cl" size="sm" />
-                Anterior
+                {t('prev')}
               </button>
               <button type="button" className="btn sm" disabled={res.loading || !meta?.next_cursor} onClick={() => setCursor(meta?.next_cursor ?? null)}>
-                Siguiente
+                {t('next')}
                 <Icon name="cr" size="sm" />
               </button>
             </div>
@@ -191,7 +339,7 @@ export default function OrderList({ param }: { param?: string | null }) {
           onClose={() => setCreating(false)}
           onSaved={(o) => {
             setCreating(false);
-            toast('Pedido creado', `${o.number} · ${moneyMinor(o.total_minor, o.currency)}`);
+            toast(t('toastCreated'), `${o.number} · ${moneyMinor(o.total_minor, o.currency)}`);
             res.reload();
             summary.reload();
             setOpenId(o.id);
@@ -205,6 +353,7 @@ export default function OrderList({ param }: { param?: string | null }) {
 
 /** Ficha del pedido: líneas, totales del backend y transiciones permitidas. */
 function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const res = useLoad(() => ordersApi.get(id), [id]);
@@ -219,7 +368,7 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
   const run = async (kind: 'approve' | 'cancel') => {
     if (!o) return;
     if (kind === 'cancel' && !reason.trim()) {
-      setMsg('Indique el motivo de la anulación.');
+      setMsg(t('reasonRequired'));
       return;
     }
     setBusy(true);
@@ -228,7 +377,7 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
       const next = kind === 'approve' ? await ordersApi.approve(o.id, o.version, idem.current.approve) : await ordersApi.cancel(o.id, reason.trim(), o.version, idem.current.cancel);
       res.setData(next);
       setCancelling(false);
-      toast(kind === 'approve' ? 'Pedido aprobado' : 'Pedido anulado', next.number);
+      toast(kind === 'approve' ? t('toastApproved') : t('toastCancelled'), next.number);
       onChanged();
     } catch (e) {
       if (isProblem(e) && e.status >= 400 && e.status < 500) idem.current[kind] = newIdempotencyKey();
@@ -247,22 +396,22 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
     <Sheet
       open
       onClose={onClose}
-      title={o ? `Pedido ${o.number}` : 'Pedido'}
+      title={o ? t('orderTitleNumber', { number: o.number }) : t('orderTitle')}
       sub={o ? <Chip kind={ORDER_CHIP[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Chip> : undefined}
       footer={
         canApprove || canCancel || (!!o && o.status === 'draft' && can('orders.order.update')) ? (
           <>
             {!!o && o.status === 'draft' && can('orders.order.update') ? (
-              <button type="button" className="btn" disabled={busy} onClick={() => setEditing(true)}>Editar</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => setEditing(true)}>{t('edit')}</button>
             ) : null}
             {canCancel && !cancelling ? (
               <button type="button" className="btn" disabled={busy} onClick={() => setCancelling(true)}>
-                Anular
+                {t('cancelOrder')}
               </button>
             ) : null}
             {canApprove ? (
               <button type="button" className="btn primary" disabled={busy} onClick={() => void run('approve')}>
-                {busy ? 'Procesando…' : 'Aprobar pedido'}
+                {busy ? t('processing') : t('approve')}
               </button>
             ) : null}
           </>
@@ -278,7 +427,7 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
             setEditing(false);
             res.setData(updated);
             onChanged();
-            toast('Pedido actualizado', `${updated.number} · ${moneyMinor(updated.total_minor, updated.currency)}`);
+            toast(t('toastUpdated'), `${updated.number} · ${moneyMinor(updated.total_minor, updated.currency)}`);
           }}
         />
       ) : null}
@@ -287,36 +436,36 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
           {errorText(res.error)}
         </Note>
       ) : !o ? (
-        <p className="sub">Cargando…</p>
+        <p className="sub">{t('loading')}</p>
       ) : (
         <>
           <Kv
             items={[
-              ['Cliente', o.customer ? <a href={href('cliente', o.customer.id)}>{displayName(o.customer)}</a> : '—'],
-              ['Canal', o.channel === 'online' ? 'En línea' : 'Comercial'],
-              ['Moneda', o.currency],
-              ['Creado', fDateTime(o.created_at)],
-              ['Aprobado', o.approved_at ? fDateTime(o.approved_at) : '—'],
+              [t('colCustomer'), o.customer ? <a href={href('cliente', o.customer.id)}>{displayName(o.customer)}</a> : '—'],
+              [t('channel'), o.channel === 'online' ? t('channelOnline') : t('channelSales')],
+              [t('currency'), o.currency],
+              [t('created'), fDateTime(o.created_at)],
+              [t('approved'), o.approved_at ? fDateTime(o.approved_at) : '—'],
             ]}
           />
-          <h3 style={{ margin: '16px 0 8px' }}>Líneas</h3>
+          <h3 style={{ margin: '16px 0 8px' }}>{t('lines')}</h3>
           <DataTable
             rows={lines}
             rowKey={(i) => i.id}
-            caption="Líneas del pedido"
+            caption={t('linesCaption')}
             columns={[
-              { key: 'd', header: 'Descripción', render: (i) => (<>{i.description}{i.config?.tax?.treatment === 'export' ? <div className="sub">Exportación · sin IGV</div> : null}</>) },
-              { key: 'q', header: 'Cant.', align: 'r', className: 'num', render: (i) => Number(i.quantity).toLocaleString('es-PE') },
-              { key: 'u', header: 'Precio', align: 'r', className: 'nw', render: (i) => moneyMinor(i.unit_price_minor, i.currency) },
-              { key: 'a', header: 'Importe', align: 'r', className: 'nw strong', render: (i) => moneyMinor(i.amount_minor, i.currency) },
+              { key: 'd', header: t('description'), render: (i) => (<>{i.description}{i.config?.tax?.treatment === 'export' ? <div className="sub">{t('exportNoTax')}</div> : null}</>) },
+              { key: 'q', header: t('qty'), align: 'r', className: 'num', render: (i) => Number(i.quantity).toLocaleString('es-PE') },
+              { key: 'u', header: t('price'), align: 'r', className: 'nw', render: (i) => moneyMinor(i.unit_price_minor, i.currency) },
+              { key: 'a', header: t('amount'), align: 'r', className: 'nw strong', render: (i) => moneyMinor(i.amount_minor, i.currency) },
             ]}
           />
           <Kv
             style={{ marginTop: 12 }}
             items={[
-              ['Subtotal', moneyMinor(o.subtotal_minor, o.currency)],
+              [t('subtotal'), moneyMinor(o.subtotal_minor, o.currency)],
               [`IGV${o.tax_rate_percent ? ` (${Number(o.tax_rate_percent)} %)` : ''}`, moneyMinor(o.tax_minor, o.currency)],
-              [<b key="t">Total</b>, <b key="v">{moneyMinor(o.total_minor, o.currency)}</b>],
+              [<b key="t">{t('total')}</b>, <b key="v">{moneyMinor(o.total_minor, o.currency)}</b>],
             ]}
           />
           {o.notes ? (
@@ -328,14 +477,14 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
           {o.status !== 'draft' && lines.some((l) => ['register_domain', 'transfer_domain'].includes(String(l.config?.kind))) ? <DomainRegistrations orderId={o.id} onChanged={onChanged} /> : null}
           {cancelling ? (
             <label className="field full" htmlFor="os-reason" style={{ marginTop: 12 }}>
-              Motivo de la anulación *
+              {t('cancelReason')}
               <textarea className="input" id="os-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
               <span style={{ display: 'flex', gap: 8, marginTop: 6 }}>
                 <button type="button" className="btn sm" onClick={() => setCancelling(false)}>
-                  Volver
+                  {t('back')}
                 </button>
                 <button type="button" className="btn sm danger" disabled={busy} onClick={() => void run('cancel')}>
-                  Confirmar anulación
+                  {t('confirmCancel')}
                 </button>
               </span>
             </label>
@@ -351,6 +500,7 @@ function OrderSheet({ id, onClose, onChanged }: { id: string; onClose: () => voi
 
 /** Servicios y comprobante generados al aprobar el pedido (filter[order_id]). */
 function OrderOutputs({ orderId }: { orderId: string }) {
+  const { t } = useTranslation(NS);
   const can = useCan();
   const canSrv = can('services.service.view');
   const canInv = can('billing.invoice.view');
@@ -359,18 +509,18 @@ function OrderOutputs({ orderId }: { orderId: string }) {
   if (!canSrv && !canInv) return null;
   return (
     <>
-      <h3 style={{ margin: '16px 0 8px' }}>Generado al aprobar</h3>
+      <h3 style={{ margin: '16px 0 8px' }}>{t('outputsTitle')}</h3>
       {srv.error || inv.error ? (
         <Note kind="warn" icon="tri" role="alert">
           {errorText(srv.error ?? inv.error)}
         </Note>
       ) : srv.loading || inv.loading ? (
-        <p className="sub">Cargando…</p>
+        <p className="sub">{t('loading')}</p>
       ) : (
         <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>
           {(srv.data ?? []).map((s) => (
             <li key={s.id}>
-              Servicio <a href={href('servicios', s.id)}>{s.code} · {s.label}</a> <Chip kind={SERVICE_CHIP[s.status]}>{SERVICE_STATUS_LABELS[s.status]}</Chip>
+              {t('service')} <a href={href('servicios', s.id)}>{s.code} · {s.label}</a> <Chip kind={SERVICE_CHIP[s.status]}>{SERVICE_STATUS_LABELS[s.status]}</Chip>
             </li>
           ))}
           {(inv.data ?? []).map((i) => (
@@ -378,8 +528,8 @@ function OrderOutputs({ orderId }: { orderId: string }) {
               {INVOICE_TYPE_LABELS[i.type]} <a href={href('facturas', i.id)}>{invoiceNumber(i)}</a> · {moneyMinor(i.total_minor, i.currency)} <Chip kind={INVOICE_CHIP[i.status]}>{INVOICE_STATUS_LABELS[i.status]}</Chip>
             </li>
           ))}
-          {canSrv && !srv.data?.length ? <li className="sub">Sin servicios generados.</li> : null}
-          {canInv && !inv.data?.length ? <li className="sub">Sin comprobante generado.</li> : null}
+          {canSrv && !srv.data?.length ? <li className="sub">{t('noServices')}</li> : null}
+          {canInv && !inv.data?.length ? <li className="sub">{t('noInvoice')}</li> : null}
           {/* TODO(cobranza): pago del pedido y su validación. */}
         </ul>
       )}

@@ -2,9 +2,155 @@
  * Mapa de servicios de la ficha 360 (projectsOf y mapSvg del prototipo, l.1718-1760).
  */
 import type { KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { ICONS } from '../../../components/Icon';
 import { addD, diffD, fD, TODAY } from '../../../data';
 import type { Client, Cur } from '../../../data';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'op-client-map';
+i18n.addResourceBundle('es', NS, {
+  perMonth: '{{v}}/mes',
+  contaboVps: 'VPS Contabo',
+  perYear: '{{v}}/año',
+  included: 'Incluido',
+  expiresReal: 'Vence (real)',
+  expiresCom: 'Vence (comercial)',
+  holder: 'Titular',
+  company: 'Empresa',
+  client: 'Cliente',
+  domain: 'Dominio',
+  managedDns: 'DNS administrado',
+  p1Name: 'Web de turismo',
+  p1Desc: 'Sitio público, reservas en línea y comunicaciones',
+  awsOneZone: 'AWS · 1 zona',
+  queriesMonth: 'Consultas/mes',
+  records: 'Registros',
+  health: 'Salud',
+  cdn: 'Red de distribución (CDN)',
+  trafficMonth: 'Tráfico/mes',
+  cacheHits: 'Aciertos de caché',
+  mainPop: 'PoP principal',
+  cpanelMail: 'Correo cPanel',
+  corpMail: 'Correo corporativo',
+  mailboxes: 'Buzones',
+  usage: 'Uso',
+  mxRecords: 'Registros MX',
+  vps: 'Servidor virtual (VPS)',
+  disk: 'Disco',
+  website: 'Sitio web',
+  siteBlog: 'Sitio público + blog',
+  onVps: 'En VPS Contabo',
+  plugins: 'Plugins',
+  pluginsValue: '23 (2 por actualizar)',
+  lastBackup: 'Último backup',
+  loadTime: 'Tiempo de carga',
+  bookingEngine: 'Motor de reservas',
+  bookingSystem: 'Sistema de reservas',
+  customLaravel: 'Sistema a medida (Laravel)',
+  internalTeam: 'Equipo interno · en VPS',
+  jobQueue: 'Cola de trabajos',
+  pendingJobs: '312 pendientes',
+  version: 'Versión',
+  ticket: 'Ticket',
+  bulkMail: 'Envío de correos masivos',
+  mailingTx: 'Mailing y transaccional',
+  sendsMonth: 'Envíos/mes',
+  deliverability: 'Entregabilidad',
+  bounces: 'Rebotes',
+  origin: 'origen',
+  p2Desc: 'Colaboración y correo del equipo administrativo',
+  sharedZone: 'AWS · zona compartida',
+  mailCollab: 'Correo y colaboración',
+  licenses: 'Licencias',
+  storage: 'Almacenamiento',
+  servers: 'Servidores',
+  own: 'Propio',
+  webHosting: 'Alojamiento web',
+  virtualServer: 'Servidor virtual',
+  plan: 'Plan',
+  cycle: 'Ciclo',
+  expires: 'Vence',
+  presence: 'Presencia web',
+  contracted: 'Componentes contratados',
+  stOk: 'operativo',
+  stWarn: 'requiere atención',
+  stDanger: 'con incidencia',
+  diagramLabel: 'Diagrama de componentes del proyecto {{name}}',
+  nodeLabel: '{{title}}, estado {{status}}',
+});
+i18n.addResourceBundle('en', NS, {
+  perMonth: '{{v}}/mo',
+  contaboVps: 'Contabo VPS',
+  perYear: '{{v}}/yr',
+  included: 'Included',
+  expiresReal: 'Expires (actual)',
+  expiresCom: 'Expires (commercial)',
+  holder: 'Holder',
+  company: 'Company',
+  client: 'Customer',
+  domain: 'Domain',
+  managedDns: 'Managed DNS',
+  p1Name: 'Tourism website',
+  p1Desc: 'Public site, online bookings and communications',
+  awsOneZone: 'AWS · 1 zone',
+  queriesMonth: 'Queries/month',
+  records: 'Records',
+  health: 'Health',
+  cdn: 'Content delivery network (CDN)',
+  trafficMonth: 'Traffic/month',
+  cacheHits: 'Cache hit rate',
+  mainPop: 'Main PoP',
+  cpanelMail: 'cPanel email',
+  corpMail: 'Business email',
+  mailboxes: 'Mailboxes',
+  usage: 'Usage',
+  mxRecords: 'MX records',
+  vps: 'Virtual server (VPS)',
+  disk: 'Disk',
+  website: 'Website',
+  siteBlog: 'Public site + blog',
+  onVps: 'On Contabo VPS',
+  plugins: 'Plugins',
+  pluginsValue: '23 (2 to update)',
+  lastBackup: 'Last backup',
+  loadTime: 'Load time',
+  bookingEngine: 'Booking engine',
+  bookingSystem: 'Booking system',
+  customLaravel: 'Custom system (Laravel)',
+  internalTeam: 'In-house team · on VPS',
+  jobQueue: 'Job queue',
+  pendingJobs: '312 pending',
+  version: 'Version',
+  ticket: 'Ticket',
+  bulkMail: 'Bulk email sending',
+  mailingTx: 'Mailing and transactional',
+  sendsMonth: 'Sends/month',
+  deliverability: 'Deliverability',
+  bounces: 'Bounces',
+  origin: 'origin',
+  p2Desc: 'Collaboration and email for the admin team',
+  sharedZone: 'AWS · shared zone',
+  mailCollab: 'Email and collaboration',
+  licenses: 'Licenses',
+  storage: 'Storage',
+  servers: 'Servers',
+  own: 'Own',
+  webHosting: 'Web hosting',
+  virtualServer: 'Virtual server',
+  plan: 'Plan',
+  cycle: 'Cycle',
+  expires: 'Expires',
+  presence: 'Web presence',
+  contracted: 'Contracted components',
+  stOk: 'operational',
+  stWarn: 'needs attention',
+  stDanger: 'has an incident',
+  diagramLabel: 'Component diagram for project {{name}}',
+  nodeLabel: '{{title}}, status {{status}}',
+});
+const tx = (key: string, opts?: Record<string, unknown>): string => String(i18n.t(`${NS}:${key}`, opts ?? {}));
 
 export type MapSt = 'ok' | 'warn' | 'danger';
 export interface MapNode {
@@ -32,27 +178,27 @@ export function projectsOf(c: Client, money: (v: number, c: Cur) => string): Map
   if (c.id === 'CL-1001')
     return [
       {
-        n: 'Web de turismo',
-        d: 'Sitio público, reservas en línea y comunicaciones',
+        n: tx('p1Name'),
+        d: tx('p1Desc'),
         nodes: [
-          { k: 'dom', col: 0, row: 1, ic: 'globe', t: 'andestravel.pe', cli: 'Dominio', sub: 'PoloDomains', prov: 'PoloDomains', st: 'ok', info: [['Vence (real)', fD(addD(TODAY, 156))], ['Vence (comercial)', fD(addD(TODAY, 141))], ['Titular', 'Empresa']], cost: 'US$ 2.90/mes', price: 'S/ 129/año' },
-          { k: 'dns', col: 1, row: 1, ic: 'net', t: 'DNS Route 53', cli: 'DNS administrado', sub: 'AWS · 1 zona', prov: 'AWS', st: 'ok', info: [['Consultas/mes', '2.1 M'], ['Registros', '34'], ['Salud', 'OK']], cost: 'US$ 1.35/mes', price: 'S/ 8/mes' },
-          { k: 'cdn', col: 2, row: 0, ic: 'layers', t: 'CDN Bunny.net', cli: 'Red de distribución (CDN)', sub: 'Pull zone andestravel', prov: 'Bunny.net', st: 'ok', info: [['Tráfico/mes', '184 GB'], ['Aciertos de caché', '93 %'], ['PoP principal', 'Lima']], cost: 'US$ 1.84/mes', price: 'S/ 25/mes' },
-          { k: 'mail', col: 2, row: 2, ic: 'mail', t: 'Correo cPanel', cli: 'Correo corporativo', sub: 'BH-RES-02', prov: 'BanaHosting (reseller)', st: 'ok', info: [['Buzones', '18'], ['Uso', '7.4 / 20 GB'], ['Registros MX', 'OK']], cost: 'US$ 1.10/mes', price: 'S/ 349/año' },
-          { k: 'vps', col: 3, row: 0, ic: 'cpu', t: 'VPS Contabo', cli: 'Servidor virtual (VPS)', sub: 'Cloud VPS 20 · 6 vCPU', prov: 'Contabo', st: 'ok', info: [['CPU', '38 %'], ['RAM', '7.1 / 12 GB'], ['Disco', '61 %'], ['IP', '203.0.113.201']], cost: 'US$ 9.50/mes', price: 'S/ 180/mes' },
-          { k: 'wp', col: 4, row: 0, ic: 'box', t: 'WordPress 6.6', cli: 'Sitio web', sub: 'Sitio público + blog', prov: 'En VPS Contabo', st: 'ok', info: [['Plugins', '23 (2 por actualizar)'], ['Último backup', '08/10 02:00'], ['Tiempo de carga', '1.4 s']], cost: 'Incluido', price: 'Incluido' },
-          { k: 'app', col: 4, row: 1, ic: 'code', t: 'Motor de reservas', cli: 'Sistema de reservas', sub: 'Sistema a medida (Laravel)', prov: 'Equipo interno · en VPS', st: 'warn', info: [['Cola de trabajos', '312 pendientes'], ['Versión', '2.8.1'], ['Ticket', 'TK-26410']], cost: '6 h/mes', price: 'S/ 540/mes' },
-          { k: 'mkt', col: 4, row: 2, ic: 'send', t: 'Elastic Email', cli: 'Envío de correos masivos', sub: 'Mailing y transaccional', prov: 'Elastic Email', st: 'ok', info: [['Envíos/mes', '12,400'], ['Entregabilidad', '98.6 %'], ['Rebotes', '0.9 %']], cost: 'US$ 6.20/mes', price: 'S/ 85/mes' },
+          { k: 'dom', col: 0, row: 1, ic: 'globe', t: 'andestravel.pe', cli: tx('domain'), sub: 'PoloDomains', prov: 'PoloDomains', st: 'ok', info: [[tx('expiresReal'), fD(addD(TODAY, 156))], [tx('expiresCom'), fD(addD(TODAY, 141))], [tx('holder'), tx('company')]], cost: tx('perMonth', { v: 'US$ 2.90' }), price: tx('perYear', { v: 'S/ 129' }) },
+          { k: 'dns', col: 1, row: 1, ic: 'net', t: 'DNS Route 53', cli: tx('managedDns'), sub: tx('awsOneZone'), prov: 'AWS', st: 'ok', info: [[tx('queriesMonth'), '2.1 M'], [tx('records'), '34'], [tx('health'), 'OK']], cost: tx('perMonth', { v: 'US$ 1.35' }), price: tx('perMonth', { v: 'S/ 8' }) },
+          { k: 'cdn', col: 2, row: 0, ic: 'layers', t: 'CDN Bunny.net', cli: tx('cdn'), sub: 'Pull zone andestravel', prov: 'Bunny.net', st: 'ok', info: [[tx('trafficMonth'), '184 GB'], [tx('cacheHits'), '93 %'], [tx('mainPop'), 'Lima']], cost: tx('perMonth', { v: 'US$ 1.84' }), price: tx('perMonth', { v: 'S/ 25' }) },
+          { k: 'mail', col: 2, row: 2, ic: 'mail', t: tx('cpanelMail'), cli: tx('corpMail'), sub: 'BH-RES-02', prov: 'BanaHosting (reseller)', st: 'ok', info: [[tx('mailboxes'), '18'], [tx('usage'), '7.4 / 20 GB'], [tx('mxRecords'), 'OK']], cost: tx('perMonth', { v: 'US$ 1.10' }), price: tx('perYear', { v: 'S/ 349' }) },
+          { k: 'vps', col: 3, row: 0, ic: 'cpu', t: tx('contaboVps'), cli: tx('vps'), sub: 'Cloud VPS 20 · 6 vCPU', prov: 'Contabo', st: 'ok', info: [['CPU', '38 %'], ['RAM', '7.1 / 12 GB'], [tx('disk'), '61 %'], ['IP', '203.0.113.201']], cost: tx('perMonth', { v: 'US$ 9.50' }), price: tx('perMonth', { v: 'S/ 180' }) },
+          { k: 'wp', col: 4, row: 0, ic: 'box', t: 'WordPress 6.6', cli: tx('website'), sub: tx('siteBlog'), prov: tx('onVps'), st: 'ok', info: [[tx('plugins'), tx('pluginsValue')], [tx('lastBackup'), '08/10 02:00'], [tx('loadTime'), '1.4 s']], cost: tx('included'), price: tx('included') },
+          { k: 'app', col: 4, row: 1, ic: 'code', t: tx('bookingEngine'), cli: tx('bookingSystem'), sub: tx('customLaravel'), prov: tx('internalTeam'), st: 'warn', info: [[tx('jobQueue'), tx('pendingJobs')], [tx('version'), '2.8.1'], [tx('ticket'), 'TK-26410']], cost: tx('perMonth', { v: '6 h' }), price: tx('perMonth', { v: 'S/ 540' }) },
+          { k: 'mkt', col: 4, row: 2, ic: 'send', t: 'Elastic Email', cli: tx('bulkMail'), sub: tx('mailingTx'), prov: 'Elastic Email', st: 'ok', info: [[tx('sendsMonth'), '12,400'], [tx('deliverability'), '98.6 %'], [tx('bounces'), '0.9 %']], cost: tx('perMonth', { v: 'US$ 6.20' }), price: tx('perMonth', { v: 'S/ 85' }) },
         ],
-        edges: [['dom', 'dns', 'NS'], ['dns', 'cdn', 'CNAME'], ['dns', 'mail', 'MX'], ['cdn', 'vps', 'origen'], ['vps', 'wp', ''], ['vps', 'app', ''], ['app', 'mkt', 'SMTP']],
+        edges: [['dom', 'dns', 'NS'], ['dns', 'cdn', 'CNAME'], ['dns', 'mail', 'MX'], ['cdn', 'vps', tx('origin')], ['vps', 'wp', ''], ['vps', 'app', ''], ['app', 'mkt', 'SMTP']],
       },
       {
-        n: 'Correo corporativo',
-        d: 'Colaboración y correo del equipo administrativo',
+        n: tx('corpMail'),
+        d: tx('p2Desc'),
         nodes: [
-          { k: 'd2', col: 0, row: 0, ic: 'globe', t: 'andestravelexperience.com', cli: 'Dominio', sub: 'Namecheap', prov: 'Namecheap', st: 'warn', info: [['Vence (real)', fD(addD(TODAY, 19))], ['Vence (comercial)', fD(addD(TODAY, 4))], ['Titular', 'Cliente']], cost: 'US$ 0.95/mes', price: 'S/ 69/año' },
-          { k: 'dn2', col: 1, row: 0, ic: 'net', t: 'DNS Route 53', cli: 'DNS administrado', sub: 'AWS · zona compartida', prov: 'AWS', st: 'ok', info: [['Registros', '12']], cost: 'US$ 0.50/mes', price: 'Incluido' },
-          { k: 'gw', col: 2, row: 0, ic: 'mail', t: 'Google Workspace', cli: 'Correo y colaboración', sub: 'Business Starter × 14', prov: 'Google Workspace', st: 'ok', info: [['Licencias', '14 / 14'], ['Almacenamiento', '148 / 420 GB'], ['SPF/DKIM', 'OK']], cost: 'US$ 100.80/mes', price: 'S/ 378/mes' },
+          { k: 'd2', col: 0, row: 0, ic: 'globe', t: 'andestravelexperience.com', cli: tx('domain'), sub: 'Namecheap', prov: 'Namecheap', st: 'warn', info: [[tx('expiresReal'), fD(addD(TODAY, 19))], [tx('expiresCom'), fD(addD(TODAY, 4))], [tx('holder'), tx('client')]], cost: tx('perMonth', { v: 'US$ 0.95' }), price: tx('perYear', { v: 'S/ 69' }) },
+          { k: 'dn2', col: 1, row: 0, ic: 'net', t: 'DNS Route 53', cli: tx('managedDns'), sub: tx('sharedZone'), prov: 'AWS', st: 'ok', info: [[tx('records'), '12']], cost: tx('perMonth', { v: 'US$ 0.50' }), price: tx('included') },
+          { k: 'gw', col: 2, row: 0, ic: 'mail', t: 'Google Workspace', cli: tx('mailCollab'), sub: 'Business Starter × 14', prov: 'Google Workspace', st: 'ok', info: [[tx('licenses'), '14 / 14'], [tx('storage'), '148 / 420 GB'], ['SPF/DKIM', 'OK']], cost: tx('perMonth', { v: 'US$ 100.80' }), price: tx('perMonth', { v: 'S/ 378' }) },
         ],
         edges: [['d2', 'dn2', 'NS'], ['dn2', 'gw', 'MX']],
       },
@@ -62,14 +208,14 @@ export function projectsOf(c: Client, money: (v: number, c: Cur) => string): Map
   const dm = c.domains[0];
   const host = c.services.find((s) => s.t === 'Hosting cPanel' || s.t === 'VPS administrado');
   if (dm) {
-    ns.push({ k: 'd', col: 0, row: 1, ic: 'globe', t: dm.d, cli: 'Dominio', sub: dm.reg, prov: dm.reg, st: diffD(dm.real, TODAY) < 15 ? 'warn' : 'ok', info: [['Vence (real)', fD(dm.real)], ['Vence (comercial)', fD(dm.com)], ['Titular', dm.tit]], cost: 'US$ 1.10/mes', price: 'S/ 79/año' });
-    ns.push({ k: 'n', col: 1, row: 1, ic: 'net', t: 'DNS', cli: 'DNS administrado', sub: dm.ns, prov: dm.ns === 'Route 53' ? 'AWS' : dm.ns === 'Bunny DNS' ? 'Bunny.net' : 'Propio', st: 'ok', info: [['Servidores', dm.ns]], cost: '—', price: 'Incluido' });
+    ns.push({ k: 'd', col: 0, row: 1, ic: 'globe', t: dm.d, cli: tx('domain'), sub: dm.reg, prov: dm.reg, st: diffD(dm.real, TODAY) < 15 ? 'warn' : 'ok', info: [[tx('expiresReal'), fD(dm.real)], [tx('expiresCom'), fD(dm.com)], [tx('holder'), dm.tit]], cost: tx('perMonth', { v: 'US$ 1.10' }), price: tx('perYear', { v: 'S/ 79' }) });
+    ns.push({ k: 'n', col: 1, row: 1, ic: 'net', t: 'DNS', cli: tx('managedDns'), sub: dm.ns, prov: dm.ns === 'Route 53' ? 'AWS' : dm.ns === 'Bunny DNS' ? 'Bunny.net' : tx('own'), st: 'ok', info: [[tx('servers'), dm.ns]], cost: '—', price: tx('included') });
     es.push(['d', 'n', 'NS']);
   }
   if (host) {
     ns.push({
-      k: 'h', col: 2, row: 1, ic: host.ic, t: host.t, cli: host.t === 'Hosting cPanel' ? 'Alojamiento web' : 'Servidor virtual', sub: host.node || host.plan, prov: host.prov, st: host.st === 'Activo' ? 'ok' : 'danger',
-      info: [['Plan', host.plan], ['Ciclo', host.cy], ['Vence', fD(host.due)]], cost: host.node && host.node.startsWith('BH') ? 'US$ 0.57/mes' : 'US$ 3.20/mes', price: money(host.price, host.cur),
+      k: 'h', col: 2, row: 1, ic: host.ic, t: host.t, cli: host.t === 'Hosting cPanel' ? tx('webHosting') : tx('virtualServer'), sub: host.node || host.plan, prov: host.prov, st: host.st === 'Activo' ? 'ok' : 'danger',
+      info: [[tx('plan'), host.plan], [tx('cycle'), host.cy], [tx('expires'), fD(host.due)]], cost: host.node && host.node.startsWith('BH') ? tx('perMonth', { v: 'US$ 0.57' }) : tx('perMonth', { v: 'US$ 3.20' }), price: money(host.price, host.cur),
     });
     if (dm) es.push(['n', 'h', 'A']);
   }
@@ -77,15 +223,15 @@ export function projectsOf(c: Client, money: (v: number, c: Cur) => string): Map
   c.services
     .filter((s) => s !== host)
     .forEach((s) => {
-      ns.push({ k: 's' + r, col: 3, row: r, ic: s.ic, t: s.t, cli: s.t, sub: s.plan, prov: s.prov, st: s.st === 'Activo' ? 'ok' : 'danger', info: [['Ciclo', s.cy], ['Vence', fD(s.due)]], cost: '—', price: money(s.price, s.cur) });
+      ns.push({ k: 's' + r, col: 3, row: r, ic: s.ic, t: s.t, cli: s.t, sub: s.plan, prov: s.prov, st: s.st === 'Activo' ? 'ok' : 'danger', info: [[tx('cycle'), s.cy], [tx('expires'), fD(s.due)]], cost: '—', price: money(s.price, s.cur) });
       es.push([host ? 'h' : dm ? 'n' : 's0', 's' + r, s.t.includes('Workspace') || s.t.includes('365') ? 'MX' : '']);
       r++;
     });
   if (!ns.length) return [];
-  return [{ n: 'Presencia web', d: 'Componentes contratados', nodes: ns, edges: es.filter((e) => e[0] !== e[1]) }];
+  return [{ n: tx('presence'), d: tx('contracted'), nodes: ns, edges: es.filter((e) => e[0] !== e[1]) }];
 }
 
-const stLabel = (s: MapSt) => (s === 'ok' ? 'operativo' : s === 'warn' ? 'requiere atención' : 'con incidencia');
+const stLabel = (s: MapSt) => tx(s === 'ok' ? 'stOk' : s === 'warn' ? 'stWarn' : 'stDanger');
 const tr = (t: string, m: number) => (t.length > m ? t.slice(0, m - 1) + '…' : t);
 const isDom = (k: string) => k === 'dom' || k === 'd' || k === 'd2';
 
@@ -99,6 +245,7 @@ function nodeSub(n: MapNode, clientView: boolean) {
 type SvgIcon = (p: Record<string, unknown>) => JSX.Element;
 
 export function MapSvg({ p, sel, clientView, onSel }: { p: MapProject; sel: string | null; clientView: boolean; onSel: (k: string) => void }) {
+  const { t } = useTranslation(NS);
   const W = 160, H = 62, CW = 218, RH = 96, P = 20;
   const maxC = Math.max(...p.nodes.map((n) => n.col));
   const maxR = Math.max(2, ...p.nodes.map((n) => n.row));
@@ -112,7 +259,7 @@ export function MapSvg({ p, sel, clientView, onSel }: { p: MapProject; sel: stri
     }
   };
   return (
-    <svg viewBox={`0 0 ${vw} ${vh}`} role="group" aria-label={`Diagrama de componentes del proyecto ${p.n}`} style={{ minWidth: Math.min(820, vw), maxWidth: vw * 1.25, width: '100%' }}>
+    <svg viewBox={`0 0 ${vw} ${vh}`} role="group" aria-label={t('diagramLabel', { name: p.n })} style={{ minWidth: Math.min(820, vw), maxWidth: vw * 1.25, width: '100%' }}>
       <defs>
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 10 5 0 10z" fill="var(--brand-line)" />
@@ -155,7 +302,7 @@ export function MapSvg({ p, sel, clientView, onSel }: { p: MapProject; sel: stri
         const sub = nodeSub(n, clientView);
         const Ic = ((ICONS as Record<string, unknown>)[n.ic] || ICONS.dot) as SvgIcon;
         return (
-          <g key={n.k} className={`mnode${sel === n.k ? ' sel' : ''}`} tabIndex={0} role="button" aria-pressed={sel === n.k} aria-label={`${title}${sub ? ', ' + sub : ''}, estado ${stLabel(n.st)}`} onClick={() => onSel(n.k)} onKeyDown={(e) => onKey(e, n.k)}>
+          <g key={n.k} className={`mnode${sel === n.k ? ' sel' : ''}`} tabIndex={0} role="button" aria-pressed={sel === n.k} aria-label={t('nodeLabel', { title: `${title}${sub ? ', ' + sub : ''}`, status: stLabel(n.st) })} onClick={() => onSel(n.k)} onKeyDown={(e) => onKey(e, n.k)}>
             <title>{`${n.t} — ${n.sub}`}</title>
             <rect className="box" x={x} y={y} width={W} height={H} rx={9} />
             <Ic className="ic" x={x + 10} y={y + 11} width={20} height={20} aria-hidden="true" focusable="false" />

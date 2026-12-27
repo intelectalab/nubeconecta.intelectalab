@@ -1,15 +1,11 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { CursorPage, ListParams } from './customers';
+import { apiLabels } from './labels';
 
 /** M-WCN: bandeja «Solicitudes web» (/api/v1/admin/web-connector/form-submissions). */
 export type WebSubmissionStatus = 'received' | 'routed' | 'failed' | 'spam';
 
-export const WEB_SUBMISSION_STATUS_LABELS: Record<WebSubmissionStatus, string> = {
-  received: 'Nueva',
-  routed: 'Derivada',
-  failed: 'Falló la derivación',
-  spam: 'Spam',
-};
+export const WEB_SUBMISSION_STATUS_LABELS = apiLabels<WebSubmissionStatus>('webSubmissionStatus', ['received', 'routed', 'failed', 'spam']);
 
 export interface WebSubmissionPayload {
   name?: string;

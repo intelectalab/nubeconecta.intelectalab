@@ -4,6 +4,8 @@
  * shortcodes y reclamos, y navega con parámetro (ver contrato de rutas).
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../i18n';
 import { isProblem, type SearchHit } from '@hub/api';
 import { DEMO_MODE, hub } from '../auth/client';
 import { Icon } from '../components/Icon';
@@ -15,7 +17,7 @@ import { SCDEF } from '../data/web';
 import { useSession } from '../auth/session';
 import { useActions } from './actions';
 import { useApp } from './context';
-import { DESKS, TOOL_HELP } from './desks';
+import { DESKS, toolHelp } from './desks';
 import { useWorkspace } from './workspace';
 import { GROUPS, ROUTE_META, ROUTE_IDS, type RouteId } from './routeMeta';
 
@@ -45,6 +47,7 @@ export function Palette({ open, onClose }: { open: boolean; onClose: () => void 
 
 function PaletteInner({ onClose }: { onClose: () => void }) {
   const { brand, cur, allowed, navigate, dataVersion } = useApp();
+  const { t: tp } = useTranslation();
   const act = useActions();
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
@@ -74,24 +77,24 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
   const items = useMemo<PalItem[]>(() => {
     const n = norm(q).trim();
     const go = (r: RouteId, p?: string) => () => navigate(r, p);
-    const scr = ROUTE_IDS.filter((k) => !ROUTE_META[k].hidden && allowed(k) && (!n || (!DEMO_MODE && norm(TOOL_HELP[k] ?? '').includes(n)) || norm(ROUTE_META[k].t).includes(n) || norm(ROUTE_META[k].g).includes(n)))
+    const scr = ROUTE_IDS.filter((k) => !ROUTE_META[k].hidden && allowed(k) && (!n || (!DEMO_MODE && norm(toolHelp(k) ?? '').includes(n)) || norm(ROUTE_META[k].t).includes(n) || norm(ROUTE_META[k].g).includes(n)))
       .sort((a, b) => GROUPS.indexOf(ROUTE_META[a].g) - GROUPS.indexOf(ROUTE_META[b].g))
-      .map((k) => ({ g: 'Pantallas', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: (DEMO_MODE ? null : TOOL_HELP[k]) ?? ROUTE_META[k].g, run: go(k) }));
+      .map((k) => ({ g: 'Pantallas', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: (DEMO_MODE ? null : toolHelp(k)) ?? ROUTE_META[k].g, run: go(k) }));
     if (!DEMO_MODE) {
       const seen = new Set<string>();
       const acts = DESKS.flatMap((d) => d.actions)
         .filter((a) => {
-          if (!n || seen.has(a.t) || !allowed(a.r) || (a.perm && !user.permissions.includes(a.perm)) || !norm(`${a.t} ${a.s}`).includes(n)) return false;
+          if (!n || seen.has(a.t) || !allowed(a.r) || (a.perm && !user.permissions.includes(a.perm)) || !norm(`${tp(a.t)} ${tp(a.s)}`).includes(n)) return false;
           seen.add(a.t);
           return true;
         })
         .slice(0, 4)
-        .map((a) => ({ g: 'Acciones', ic: a.ic, t: a.t, s: a.s, run: go(a.r, a.p) }));
+        .map((a) => ({ g: 'Acciones', ic: a.ic, t: tp(a.t), s: tp(a.s), run: go(a.r, a.p) }));
       const hits = (term.length >= 2 ? found.hits : [])
         .filter((h) => allowed(HIT[h.type].r))
         .map((h) => ({ g: HIT[h.type].g, ic: HIT[h.type].ic, t: h.title, s: h.subtitle, run: go(HIT[h.type].r, HIT[h.type].id ? h.id : undefined) }))
         .sort((x, y) => Object.values(HIT).findIndex((v) => v.g === x.g) - Object.values(HIT).findIndex((v) => v.g === y.g));
-      const mine = pins.map((k) => ({ g: 'Mi trabajo', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: TOOL_HELP[k] ?? ROUTE_META[k].g, run: go(k) }));
+      const mine = pins.map((k) => ({ g: 'Mi trabajo', ic: ROUTE_META[k].ic, t: ROUTE_META[k].t, s: toolHelp(k) ?? ROUTE_META[k].g, run: go(k) }));
       return n ? [...acts, ...hits, ...scr.slice(0, 6).map((x) => ({ ...x, g: 'Herramientas' }))] : mine;
     }
     const groups: PalItem[][] = [scr.slice(0, n ? 6 : 10)];
@@ -152,7 +155,7 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
     }
     return groups.flat();
     // dataVersion invalida resultados tras cambios en los datos
-  }, [q, brand, cur, allowed, navigate, act, dataVersion, found, term, pins, user.permissions]);
+  }, [q, brand, cur, allowed, navigate, act, dataVersion, found, term, pins, user.permissions, tp, i18n.language]);
 
   const run = (it: PalItem | undefined) => {
     if (!it) return;

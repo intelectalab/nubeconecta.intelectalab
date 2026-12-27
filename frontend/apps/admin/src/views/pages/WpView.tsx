@@ -4,6 +4,8 @@
  * Parámetros: #wp/<pestaña> o #wp/generador/<shortcode>.
  */
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
 import { useViewState } from '../../app/storage';
@@ -18,11 +20,42 @@ import WpFormularios from './web-config/WpFormularios';
 import { WpContacto, WpLegales } from './web-config/WpContactoLegales';
 import type { ScVals } from './web-config/wpData';
 
+const NS = 'wp-view';
+i18n.addResourceBundle('es', NS, {
+  sub: 'Conecta tu sitio web y genera los bloques que muestran datos del sistema (planes, precios, formularios) en tus páginas.',
+  sections: 'Secciones de WordPress',
+  tabs: {
+    sitios: 'Sitios conectados',
+    plantillas: 'Plantillas de sitio',
+    instalaciones: 'Instalar plantilla',
+    generador: 'Generador de bloques',
+    widget: 'Widget embebible',
+    formularios: 'Formularios',
+    contacto: 'Contacto por marca',
+    legales: 'Documentos legales',
+  },
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  sub: 'Connect your website and generate the blocks that show system data (plans, prices, forms) on your pages.',
+  sections: 'WordPress sections',
+  tabs: {
+    sitios: 'Connected sites',
+    plantillas: 'Site templates',
+    instalaciones: 'Install template',
+    generador: 'Block generator',
+    widget: 'Embeddable widget',
+    formularios: 'Forms',
+    contacto: 'Contact by brand',
+    legales: 'Legal documents',
+  },
+}, true, true);
+
 type Tab = 'sitios' | 'plantillas' | 'instalaciones' | 'generador' | 'widget' | 'formularios' | 'contacto' | 'legales';
 const TABS: Tab[] = ['sitios', 'plantillas', 'instalaciones', 'generador', 'widget', 'formularios', 'contacto', 'legales'];
-const TAB_LABEL: Record<Tab, string> = { widget: 'Widget embebible', sitios: 'Sitios conectados', plantillas: 'Plantillas de sitio', instalaciones: 'Instalar plantilla', generador: 'Generador de bloques', formularios: 'Formularios', contacto: 'Contacto por marca', legales: 'Documentos legales' };
 
 export default function WpView({ param }: ViewProps) {
+  const { t } = useTranslation(NS);
+  const { t: tc } = useTranslation();
   const { brand } = useApp();
   const gb: BrandId = brand === 'all' ? 'nc' : brand;
   const [tab, setTab] = useViewState<Tab>('wp.tab', 'sitios');
@@ -51,27 +84,27 @@ export default function WpView({ param }: ViewProps) {
   return (
     <>
       <PageHead
-        crumbs={[['Web', 'wp'], ['Tu web', 'wp']]}
-        title="Tu web"
-        sub="Conecta tu sitio web y genera los bloques que muestran datos del sistema (planes, precios, formularios) en tus páginas."
+        crumbs={[[tc('nav.groups.Web'), 'wp'], [tc('nav.routes.wp'), 'wp']]}
+        title={tc('nav.routes.wp')}
+        sub={t('sub')}
       />
       <section className="card">
         <Tabs<Tab>
-          label="Secciones de WordPress"
+          label={t('sections')}
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: 'sitios', label: 'Sitios conectados', count: nSites ?? undefined },
-            { id: 'plantillas', label: 'Plantillas de sitio' },
-            { id: 'instalaciones', label: 'Instalar plantilla' },
-            { id: 'generador', label: 'Generador de bloques', count: Object.keys(SCDEF).length },
-            { id: 'widget', label: 'Widget embebible' },
-            { id: 'formularios', label: 'Formularios' },
-            { id: 'contacto', label: 'Contacto por marca' },
-            { id: 'legales', label: 'Documentos legales' },
+            { id: 'sitios', label: t('tabs.sitios'), count: nSites ?? undefined },
+            { id: 'plantillas', label: t('tabs.plantillas') },
+            { id: 'instalaciones', label: t('tabs.instalaciones') },
+            { id: 'generador', label: t('tabs.generador'), count: Object.keys(SCDEF).length },
+            { id: 'widget', label: t('tabs.widget') },
+            { id: 'formularios', label: t('tabs.formularios') },
+            { id: 'contacto', label: t('tabs.contacto') },
+            { id: 'legales', label: t('tabs.legales') },
           ]}
         />
-        <div role="tabpanel" aria-label={TAB_LABEL[tab]}>
+        <div role="tabpanel" aria-label={t(`tabs.${tab}`)}>
           {tab === 'sitios' ? <WpSitios onCount={setNSites} /> : null}
           {tab === 'plantillas' ? <WpPlantillas /> : null}
           {tab === 'instalaciones' ? <WpInstalaciones /> : null}

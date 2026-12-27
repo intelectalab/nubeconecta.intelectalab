@@ -7,6 +7,7 @@
  */
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { API_LABELS, setApiLabelTranslator } from '@hub/api';
 import { es } from './locales/es';
 import { en } from './locales/en';
 
@@ -62,5 +63,10 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   returnNull: false,
 });
+
+// Etiquetas del paquete @hub/api (estados de pedidos, comprobantes, etc.).
+i18n.addResourceBundle('es', 'api', API_LABELS.es, true, true);
+i18n.addResourceBundle('en', 'api', API_LABELS.en, true, true);
+setApiLabelTranslator((key) => i18n.t(key));
 
 export default i18n;

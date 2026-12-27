@@ -10,6 +10,8 @@
  * (la lista de servicios por estado), sin regresionar la UX.
  */
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import {
   SERVICE_MAP_DEPENDENCY_LABELS,
   SERVICE_MAP_ENV_LABELS,
@@ -22,6 +24,50 @@ import { Chip, EmptyState, Note } from '../../../components/ui';
 import { hub } from '../../../auth/client';
 import { fDate, useLoad } from '../clientes/shared';
 import { MapSvg, type MapNode, type MapProject } from './clientMap';
+
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'op-service-map';
+i18n.addResourceBundle('es', NS, {
+  stActive: 'Activo',
+  stInactive: 'Inactivo',
+  stArchived: 'Archivado',
+  type: 'Tipo',
+  environment: 'Entorno',
+  sync: 'Sincronización',
+  syncApi: 'Automática (API)',
+  syncManual: 'Manual',
+  visible: 'Visible al cliente',
+  yes: 'Sí',
+  no: 'No',
+  lastReview: 'Última revisión',
+  usage: 'Uso',
+  internalNote: 'Nota interna',
+  loading: 'Cargando mapa de servicios…',
+  note: 'Mapa topológico de los componentes de cada proyecto del cliente. Haga clic en un componente para ver su detalle.',
+  emptyTitle: 'Proyecto sin componentes',
+  emptyText: 'Aún no se registraron componentes en este proyecto.',
+});
+i18n.addResourceBundle('en', NS, {
+  stActive: 'Active',
+  stInactive: 'Inactive',
+  stArchived: 'Archived',
+  type: 'Type',
+  environment: 'Environment',
+  sync: 'Sync',
+  syncApi: 'Automatic (API)',
+  syncManual: 'Manual',
+  visible: 'Visible to customer',
+  yes: 'Yes',
+  no: 'No',
+  lastReview: 'Last review',
+  usage: 'Usage',
+  internalNote: 'Internal note',
+  loading: 'Loading service map…',
+  note: 'Topology map of the components in each of the customer\'s projects. Click a component to see its details.',
+  emptyTitle: 'Project without components',
+  emptyText: 'No components have been registered in this project yet.',
+});
+const tr = (key: string): string => String(i18n.t(`${NS}:${key}`));
 
 const KIND_ICON: Record<ServiceMapComponentKind, string> = {
   server: 'server',
@@ -41,22 +87,22 @@ const KIND_ICON: Record<ServiceMapComponentKind, string> = {
   other: 'dot',
 };
 
-const PROJECT_STATUS_LABELS: Record<ServiceMapProject['status'], string> = {
-  active: 'Activo',
-  inactive: 'Inactivo',
-  archived: 'Archivado',
+const PROJECT_STATUS_KEYS: Record<ServiceMapProject['status'], string> = {
+  active: 'stActive',
+  inactive: 'stInactive',
+  archived: 'stArchived',
 };
 
 /** Pares etiqueta/valor para el panel de detalle del componente seleccionado. */
 function componentInfo(c: ServiceMapComponent): [string, string][] {
-  const info: [string, string][] = [['Tipo', SERVICE_MAP_KIND_LABELS[c.kind]]];
-  if (c.environment) info.push(['Entorno', SERVICE_MAP_ENV_LABELS[c.environment]]);
-  info.push(['Sincronización', c.sync_mode === 'api' ? 'Automática (API)' : 'Manual']);
-  info.push(['Visible al cliente', c.visible_to_customer ? 'Sí' : 'No']);
-  if (c.last_reviewed_at) info.push(['Última revisión', fDate(c.last_reviewed_at)]);
-  if (c.usage_info) info.push(['Uso', c.usage_info]);
+  const info: [string, string][] = [[tr('type'), SERVICE_MAP_KIND_LABELS[c.kind]]];
+  if (c.environment) info.push([tr('environment'), SERVICE_MAP_ENV_LABELS[c.environment]]);
+  info.push([tr('sync'), c.sync_mode === 'api' ? tr('syncApi') : tr('syncManual')]);
+  info.push([tr('visible'), c.visible_to_customer ? tr('yes') : tr('no')]);
+  if (c.last_reviewed_at) info.push([tr('lastReview'), fDate(c.last_reviewed_at)]);
+  if (c.usage_info) info.push([tr('usage'), c.usage_info]);
   for (const m of c.metrics) info.push([m.metric, `${m.value}${m.unit ? ' ' + m.unit : ''}`]);
-  if (c.notes_internal) info.push(['Nota interna', c.notes_internal]);
+  if (c.notes_internal) info.push([tr('internalNote'), c.notes_internal]);
   return info;
 }
 
@@ -119,10 +165,11 @@ export function layoutProject(project: ServiceMapProject): MapProject {
 }
 
 export function CustomerServiceMapLive({ customerId, fallback }: { customerId: string; fallback: ReactNode }) {
+  const { t } = useTranslation(NS);
   const res = useLoad(() => hub.serviceMap.forCustomer(customerId), [customerId]);
   const [sel, setSel] = useState<string | null>(null);
 
-  if (res.loading) return <section className="card"><div className="card-b">Cargando mapa de servicios…</div></section>;
+  if (res.loading) return <section className="card"><div className="card-b">{t('loading')}</div></section>;
   // 403 (sin permiso) o 404 o cualquier error → la lista por estado sigue siendo útil.
   if (res.error) return <>{fallback}</>;
 
@@ -134,18 +181,18 @@ export function CustomerServiceMapLive({ customerId, fallback }: { customerId: s
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Note icon="info">Mapa topológico de los componentes de cada proyecto del cliente. Haga clic en un componente para ver su detalle.</Note>
+      <Note icon="info">{t('note')}</Note>
       {maps.map((m, i) => (
         <section className="card" key={projects[i].id}>
           <div className="card-h" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <h2 className="sec">{m.n}</h2>
-            {projects[i].status !== 'active' ? <Chip>{PROJECT_STATUS_LABELS[projects[i].status]}</Chip> : null}
+            {projects[i].status !== 'active' ? <Chip>{t(PROJECT_STATUS_KEYS[projects[i].status])}</Chip> : null}
           </div>
           <div className="card-b" style={{ overflowX: 'auto' }}>
             {m.d ? <p className="sub" style={{ marginTop: 0 }}>{m.d}</p> : null}
             {m.nodes.length
               ? <MapSvg p={m} sel={sel} clientView={false} onSel={(k) => setSel((s) => (s === k ? null : k))} />
-              : <EmptyState title="Proyecto sin componentes" text="Aún no se registraron componentes en este proyecto." />}
+              : <EmptyState title={t('emptyTitle')} text={t('emptyText')} />}
           </div>
         </section>
       ))}

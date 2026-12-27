@@ -6,20 +6,11 @@
  */
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { Currency, CursorPage, ListParams } from './customers';
+import { apiLabels } from './labels';
 
 export type OrderStatus = 'draft' | 'approved' | 'payment_validated' | 'provisioning' | 'testing' | 'active' | 'manual_review' | 'failed' | 'cancelled';
 
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  draft: 'Borrador',
-  approved: 'Aprobado',
-  payment_validated: 'Pago validado',
-  provisioning: 'Aprovisionando',
-  testing: 'En pruebas',
-  active: 'Activo',
-  manual_review: 'Revisión manual',
-  failed: 'Fallido',
-  cancelled: 'Anulado',
-};
+export const ORDER_STATUS_LABELS = apiLabels<OrderStatus>('orderStatus', ['draft', 'approved', 'payment_validated', 'provisioning', 'testing', 'active', 'manual_review', 'failed', 'cancelled']);
 
 export interface OrderItem {
   id: string;

@@ -1,4 +1,5 @@
 import type { HttpClient } from './http';
+import { apiLabels } from './labels';
 
 /**
  * M-MAP (mapa de servicios del cliente): /api/v1/admin/customers/{id}/service-map.
@@ -64,40 +65,11 @@ export interface ServiceMapProject {
   dependencies: ServiceMapDependency[];
 }
 
-export const SERVICE_MAP_KIND_LABELS: Record<ServiceMapComponentKind, string> = {
-  server: 'Servidor',
-  hosting: 'Alojamiento',
-  domain: 'Dominio',
-  dns: 'DNS',
-  cdn: 'CDN',
-  email: 'Correo',
-  bulk_email: 'Correo masivo',
-  ssl_certificate: 'Certificado SSL',
-  database: 'Base de datos',
-  storage: 'Almacenamiento',
-  wordpress_site: 'Sitio WordPress',
-  custom_system: 'Sistema a medida',
-  moodle_platform: 'Aula Moodle',
-  license: 'Licencia',
-  other: 'Otro',
-};
+export const SERVICE_MAP_KIND_LABELS = apiLabels<ServiceMapComponentKind>('serviceMapKind', ['server', 'hosting', 'domain', 'dns', 'cdn', 'email', 'bulk_email', 'ssl_certificate', 'database', 'storage', 'wordpress_site', 'custom_system', 'moodle_platform', 'license', 'other']);
 
-export const SERVICE_MAP_DEPENDENCY_LABELS: Record<ServiceMapDependencyKind, string> = {
-  hosted_on: 'alojado en',
-  depends_on: 'depende de',
-  resolves_via: 'resuelve vía',
-  delivers_via: 'entrega vía',
-  sends_via: 'envía vía',
-  secured_by: 'protegido por',
-  other: '',
-};
+export const SERVICE_MAP_DEPENDENCY_LABELS = apiLabels<ServiceMapDependencyKind>('serviceMapDependency', ['hosted_on', 'depends_on', 'resolves_via', 'delivers_via', 'sends_via', 'secured_by', 'other']);
 
-export const SERVICE_MAP_ENV_LABELS: Record<ServiceMapEnvironment, string> = {
-  production: 'Producción',
-  staging: 'Staging',
-  testing: 'Pruebas',
-  development: 'Desarrollo',
-};
+export const SERVICE_MAP_ENV_LABELS = apiLabels<ServiceMapEnvironment>('serviceMapEnv', ['production', 'staging', 'testing', 'development']);
 
 export function createServiceMapApi(http: HttpClient) {
   return {

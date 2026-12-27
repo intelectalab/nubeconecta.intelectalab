@@ -5,6 +5,9 @@
  * Respeta el filtro global de marca y la moneda de visualización.
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import i18n from '../../i18n';
 import { api, type Attention, type Cashflow, type CashflowSeries, type DashboardSummary, type HostingNode } from '@hub/api';
 import { useApp, useMoney } from '../../app/context';
 import { useSession } from '../../auth/session';
@@ -27,6 +30,191 @@ import type { MoneyPair, Sev } from '../../data';
 import { useWidth } from './operacion-kpi/charts';
 import { errorText, LIVE, useCan, useLoad, type Loadable } from './clientes/shared';
 
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'inicio-view';
+i18n.addResourceBundle('es', NS, {
+  ticketsSla_one: '{{count}} ticket fuera de SLA',
+  ticketsSla_other: '{{count}} tickets fuera de SLA',
+  attend: 'Atender',
+  payments_one: '{{count}} pago por validar',
+  payments_other: '{{count}} pagos por validar',
+  validate: 'Validar',
+  domains_one: '{{count}} dominio expira en ≤ 7 días sin renovación automática',
+  domains_other: '{{count}} dominios expiran en ≤ 7 días sin renovación automática',
+  renew: 'Renovar',
+  invoices_one: '{{count}} comprobante vence hoy',
+  invoices_other: '{{count}} comprobantes vencen hoy',
+  review: 'Revisar',
+  followups_one: '{{count}} seguimiento comercial para hoy',
+  followups_other: '{{count}} seguimientos comerciales para hoy',
+  openCrm: 'Abrir CRM',
+  morning: 'Buenos días',
+  afternoon: 'Buenas tardes',
+  evening: 'Buenas noches',
+  crumbOps: 'Operación',
+  crumbSummary: 'Resumen del día',
+  matters_one: '{{count}} asunto requiere atención',
+  matters_other: '{{count}} asuntos requieren atención',
+  opsSummary: 'Resumen operativo',
+  collectionsTray: 'Bandeja de cobranza',
+  newCompany: 'Nueva empresa',
+  newCustomer: 'Nuevo cliente',
+  kpiLoadError: 'No se pudieron cargar las KPI:',
+  retry: 'Reintentar',
+  kpiAria: 'Indicadores clave',
+  mrrLabel: 'Ingresos recurrentes (MRR)',
+  mrrMeta: 'Ingreso recurrente mensual',
+  receivable: 'Por cobrar',
+  overdueMeta: 'Vencido: {{amount}}',
+  due30: 'Vencen en 30 días',
+  servicesUnit: 'servicios',
+  subscriptions: 'Suscripciones',
+  openTickets: 'Tickets abiertos',
+  outOfSla: '{{n}} fuera de SLA',
+  allInSla: 'Todos dentro de SLA',
+  unassigned: '{{n}} sin asignar',
+  nodeUsage: 'Uso de nodos de hosting',
+  averageSmall: 'promedio',
+  noNodesMeta: 'Sin nodos registrados',
+  hotNodes_one: '{{count}} nodo sobre 85 %',
+  hotNodes_other: '{{count}} nodos sobre 85 %',
+  noCritical: 'Sin nodos críticos',
+  nodes_one: '{{count}} nodo',
+  nodes_other: '{{count}} nodos',
+  attentionTitle: 'Atención hoy',
+  bySeverity: 'ordenado por severidad',
+  attentionError: 'No se pudo cargar la atención:',
+  noInfoTitle: 'Sin información',
+  noInfoText: 'Su rol no incluye ninguna de las fuentes de atención.',
+  nothingUrgent: 'Nada urgente por hoy.',
+  capacityTitle: 'Capacidad de nodos',
+  loadError: 'No se pudo cargar:',
+  noNodesTitle: 'Sin nodos',
+  noNodesText: 'No hay nodos de hosting registrados.',
+  ownVps: 'VPS propio',
+  reseller: 'reseller',
+  seeInfra: 'Ver infraestructura',
+  renewalsTitle: 'Renovaciones próximas',
+  next30: 'próximos 30 días',
+  noRenewalsTitle: 'Sin renovaciones',
+  noRenewalsText: 'No hay renovaciones en los próximos 30 días.',
+  colDate: 'Fecha',
+  colConcept: 'Concepto',
+  colCustomer: 'Cliente',
+  colAmount: 'Monto',
+  colDue: 'Plazo',
+  seeAllDue: 'Ver todos los vencimientos',
+  moreNumbers: 'Más cifras',
+  accounts: '{{used}}/{{limit}} cuentas',
+  noMetrics: 'Sin métricas de capacidad',
+  chartTitle: 'Facturado vs. cobrado',
+  last12: 'últimos 12 meses',
+  inCurrency: ' · en {{symbol}}',
+  billed: 'Facturado',
+  collected: 'Cobrado',
+  cashflowError: 'No se pudo cargar el flujo de caja:',
+  noMovesTitle: 'Sin movimientos en el periodo',
+  noMovesText: 'No hay facturación ni cobros en los últimos 12 meses.',
+  collectionRate: 'El último mes está en curso. Tasa de cobro de los {{n}} meses cerrados:',
+  byMethod: 'Cobrado por medio de pago',
+  noPayments: 'Sin cobros este mes',
+  chartAria: 'Gráfico de barras y línea: facturado y cobrado por mes',
+  tipBilled: 'Facturado: {{amount}}',
+  tipCollected: 'Cobrado: {{amount}}',
+  tipRate: 'Tasa: {{rate}} %',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  ticketsSla_one: '{{count}} ticket past SLA',
+  ticketsSla_other: '{{count}} tickets past SLA',
+  attend: 'Handle',
+  payments_one: '{{count}} payment to validate',
+  payments_other: '{{count}} payments to validate',
+  validate: 'Validate',
+  domains_one: '{{count}} domain expires in ≤ 7 days without auto-renewal',
+  domains_other: '{{count}} domains expire in ≤ 7 days without auto-renewal',
+  renew: 'Renew',
+  invoices_one: '{{count}} invoice due today',
+  invoices_other: '{{count}} invoices due today',
+  review: 'Review',
+  followups_one: '{{count}} sales follow-up for today',
+  followups_other: '{{count}} sales follow-ups for today',
+  openCrm: 'Open CRM',
+  morning: 'Good morning',
+  afternoon: 'Good afternoon',
+  evening: 'Good evening',
+  crumbOps: 'Operations',
+  crumbSummary: 'Daily summary',
+  matters_one: '{{count}} item needs attention',
+  matters_other: '{{count}} items need attention',
+  opsSummary: 'Operations summary',
+  collectionsTray: 'Collections inbox',
+  newCompany: 'New company',
+  newCustomer: 'New customer',
+  kpiLoadError: 'Could not load the KPIs:',
+  retry: 'Retry',
+  kpiAria: 'Key indicators',
+  mrrLabel: 'Recurring revenue (MRR)',
+  mrrMeta: 'Monthly recurring revenue',
+  receivable: 'Receivable',
+  overdueMeta: 'Overdue: {{amount}}',
+  due30: 'Due in 30 days',
+  servicesUnit: 'services',
+  subscriptions: 'Subscriptions',
+  openTickets: 'Open tickets',
+  outOfSla: '{{n}} past SLA',
+  allInSla: 'All within SLA',
+  unassigned: '{{n}} unassigned',
+  nodeUsage: 'Hosting node usage',
+  averageSmall: 'average',
+  noNodesMeta: 'No nodes registered',
+  hotNodes_one: '{{count}} node above 85 %',
+  hotNodes_other: '{{count}} nodes above 85 %',
+  noCritical: 'No critical nodes',
+  nodes_one: '{{count}} node',
+  nodes_other: '{{count}} nodes',
+  attentionTitle: 'Needs attention today',
+  bySeverity: 'sorted by severity',
+  attentionError: 'Could not load the attention list:',
+  noInfoTitle: 'No information',
+  noInfoText: 'Your role does not include any of the attention sources.',
+  nothingUrgent: 'Nothing urgent for today.',
+  capacityTitle: 'Node capacity',
+  loadError: 'Could not load:',
+  noNodesTitle: 'No nodes',
+  noNodesText: 'There are no hosting nodes registered.',
+  ownVps: 'Own VPS',
+  reseller: 'reseller',
+  seeInfra: 'View infrastructure',
+  renewalsTitle: 'Upcoming renewals',
+  next30: 'next 30 days',
+  noRenewalsTitle: 'No renewals',
+  noRenewalsText: 'There are no renewals in the next 30 days.',
+  colDate: 'Date',
+  colConcept: 'Item',
+  colCustomer: 'Customer',
+  colAmount: 'Amount',
+  colDue: 'Time left',
+  seeAllDue: 'View all due dates',
+  moreNumbers: 'More figures',
+  accounts: '{{used}}/{{limit}} accounts',
+  noMetrics: 'No capacity metrics',
+  chartTitle: 'Billed vs. collected',
+  last12: 'last 12 months',
+  inCurrency: ' · in {{symbol}}',
+  billed: 'Billed',
+  collected: 'Collected',
+  cashflowError: 'Could not load the cash flow:',
+  noMovesTitle: 'No activity in this period',
+  noMovesText: 'There is no billing or collection in the last 12 months.',
+  collectionRate: 'The latest month is still in progress. Collection rate for the {{n}} closed months:',
+  byMethod: 'Collected by payment method',
+  noPayments: 'No collections this month',
+  chartAria: 'Bar and line chart: billed and collected by month',
+  tipBilled: 'Billed: {{amount}}',
+  tipCollected: 'Collected: {{amount}}',
+  tipRate: 'Rate: {{rate}} %',
+}, true, true);
+
 interface Att {
   sev: Sev;
   n: number;
@@ -43,6 +231,7 @@ const COB_PRONTO = LIVE ? 'antiguedad' : 'pronto';
 
 export default function InicioView(_props: ViewProps) {
   const { brand, brandName, navigate, dataVersion } = useApp();
+  const { t } = useTranslation(NS);
   const session = useSession();
   const user = session.user;
   // El operador solo-SaaS gestiona a sus inquilinos en "Cuentas de la plataforma", no en "Clientes".
@@ -87,16 +276,16 @@ export default function InicioView(_props: ViewProps) {
     const d = attention.data;
     if (!d) return [];
     const a: Att[] = [];
-    const add = (v: number | undefined, sev: Sev, t: (n: number) => string, r: RouteId, cta: string, p?: string) => {
-      if (v !== undefined && v > 0) a.push({ sev, n: v, t: t(v), r, p, cta });
+    const add = (v: number | undefined, sev: Sev, key: string, r: RouteId, cta: string, p?: string) => {
+      if (v !== undefined && v > 0) a.push({ sev, n: v, t: t(key, { count: v }), r, p, cta });
     };
-    add(d.tickets_overdue_sla, 'critica', (n) => `${n} ${n === 1 ? 'ticket fuera' : 'tickets fuera'} de SLA`, 'tickets', 'Atender', filterParam({ status: 'open' }));
-    add(d.payments_to_validate, 'alta', (n) => `${n} ${n === 1 ? 'pago por validar' : 'pagos por validar'}`, 'cobranza', 'Validar', 'vouchers');
-    add(d.domains_expiring_7d, 'alta', (n) => `${n} ${n === 1 ? 'dominio expira' : 'dominios expiran'} en ≤ 7 días sin renovación automática`, 'dominios', 'Renovar', filterParam({ d30: '1' }));
-    add(d.invoices_due_today, 'media', (n) => `${n} ${n === 1 ? 'comprobante vence' : 'comprobantes vencen'} hoy`, 'cobranza', 'Revisar', COB_PRONTO);
-    add(d.sales_followups_today, 'baja', (n) => `${n} ${n === 1 ? 'seguimiento comercial' : 'seguimientos comerciales'} para hoy`, 'crm', 'Abrir CRM', filterParam({ st: 'open' }));
+    add(d.tickets_overdue_sla, 'critica', 'ticketsSla', 'tickets', t('attend'), filterParam({ status: 'open' }));
+    add(d.payments_to_validate, 'alta', 'payments', 'cobranza', t('validate'), 'vouchers');
+    add(d.domains_expiring_7d, 'alta', 'domains', 'dominios', t('renew'), filterParam({ d30: '1' }));
+    add(d.invoices_due_today, 'media', 'invoices', 'cobranza', t('review'), COB_PRONTO);
+    add(d.sales_followups_today, 'baja', 'followups', 'crm', t('openCrm'), filterParam({ st: 'open' }));
     return a.sort((x, y) => SEV[x.sev].r - SEV[y.sev].r);
-  }, [attention.data]);
+  }, [attention.data, t]);
   const pending = att.filter((x) => x.n > 0).length;
 
   const renewalsRes = useLoad(() => (canRenewals ? api.dashboard.renewals() : Promise.resolve([])), [dataVersion, canRenewals]);
@@ -104,16 +293,16 @@ export default function InicioView(_props: ViewProps) {
 
   const fdl = fDL(new Date());
   const hour = new Date().getHours();
-  const greet = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const greet = hour < 12 ? t('morning') : hour < 19 ? t('afternoon') : t('evening');
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
   const vencidoMeta = overdue ? m.dual(overdue, true) : '—';
 
   return (
     <>
       <PageHead
-        crumbs={[['Operación', 'inicio'], ['Resumen del día', 'inicio']]}
+        crumbs={[[t('crumbOps'), 'inicio'], [t('crumbSummary'), 'inicio']]}
         title={`${greet}, ${firstName}`}
-        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brandName(brand)} · ${LIVE ? desk.goal : attention.data ? `${pending} ${pending === 1 ? 'asunto requiere' : 'asuntos requieren'} atención` : 'Resumen operativo'}`}
+        sub={`${fdl[0].toUpperCase() + fdl.slice(1)} · ${brandName(brand)} · ${LIVE ? i18n.t(desk.goal) : attention.data ? t('matters', { count: pending }) : t('opsSummary')}`}
         actions={
           <>
             {/* Con datos reales, los accesos salen del escritorio de cada rol. */}
@@ -121,17 +310,17 @@ export default function InicioView(_props: ViewProps) {
               <>
                 <button type="button" className="btn" onClick={() => navigate('cobranza')}>
                   <Icon name="wallet" size="sm" />
-                  Bandeja de cobranza
+                  {t('collectionsTray')}
                 </button>
                 {isOperator ? (
                   <button type="button" className="btn primary" onClick={() => navigate('plataforma')}>
                     <Icon name="plus" size="sm" />
-                    Nueva empresa
+                    {t('newCompany')}
                   </button>
                 ) : (
                   <button type="button" className="btn primary" onClick={() => (LIVE ? navigate('clientes', NEW) : act.newClient())}>
                     <Icon name="plus" size="sm" />
-                    Nuevo cliente
+                    {t('newCustomer')}
                   </button>
                 )}
               </>
@@ -142,31 +331,31 @@ export default function InicioView(_props: ViewProps) {
       {isTenant && desk.id === 'admin' ? <TenantOnboarding /> : null}
       {LIVE ? <DeskHome /> : null}
       <MoreNumbers open={desk.id === 'admin'} plain={!LIVE}>
-      {summary.error ? <Note kind="warn" role="alert" style={{ marginBottom: 12 }}>No se pudieron cargar las KPI: {errorText(summary.error)} <button type="button" className="btn sm" onClick={summary.reload}>Reintentar</button></Note> : null}
-      <section className="grid g-kpi" aria-label="Indicadores clave">
-        {!LIVE || summary.data?.mrr ? <KpiCard label="Ingresos recurrentes (MRR)" icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta="Ingreso recurrente mensual" to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} /> : null}
-        {!LIVE || summary.data?.receivable ? <KpiCard label="Por cobrar" icon="wallet" value={receivable ? <DualMoney r={receivable} int twin /> : '—'} meta={<span className="delta-dn">Vencido: {vencidoMeta}</span>} to="cobranza" param={COB_VENCIDAS} /> : null}
+      {summary.error ? <Note kind="warn" role="alert" style={{ marginBottom: 12 }}>{t('kpiLoadError')} {errorText(summary.error)} <button type="button" className="btn sm" onClick={summary.reload}>{t('retry')}</button></Note> : null}
+      <section className="grid g-kpi" aria-label={t('kpiAria')}>
+        {!LIVE || summary.data?.mrr ? <KpiCard label={t('mrrLabel')} icon="activity" value={mrr ? <DualMoney r={mrr} int twin /> : '—'} meta={t('mrrMeta')} to={isOperator ? 'plataforma' : 'clientes'} param={isOperator ? undefined : filterParam({ st: 'active' })} /> : null}
+        {!LIVE || summary.data?.receivable ? <KpiCard label={t('receivable')} icon="wallet" value={receivable ? <DualMoney r={receivable} int twin /> : '—'} meta={<span className="delta-dn">{t('overdueMeta', { amount: vencidoMeta })}</span>} to="cobranza" param={COB_VENCIDAS} /> : null}
         {!LIVE || summary.data?.services_due_30 !== undefined ? (
           <KpiCard
-            label="Vencen en 30 días"
+            label={t('due30')}
             icon="cal"
             value={
               <>
-                {summary.data?.services_due_30 !== undefined ? NF0.format(summary.data.services_due_30) : '—'} <small>servicios</small>
+                {summary.data?.services_due_30 !== undefined ? NF0.format(summary.data.services_due_30) : '—'} <small>{t('servicesUnit')}</small>
               </>
             }
-            meta="Suscripciones"
+            meta={t('subscriptions')}
             to="servicios"
           />
         ) : null}
         {!LIVE || summary.data?.tickets ? (
           <KpiCard
-            label="Tickets abiertos"
+            label={t('openTickets')}
             icon="msg"
             value={summary.data?.tickets ? `${summary.data.tickets.open}` : '—'}
             meta={
               <>
-                {summary.data?.tickets ? <>{summary.data.tickets.overdue_sla ? <span className="delta-dn">{summary.data.tickets.overdue_sla} fuera de SLA</span> : 'Todos dentro de SLA'} · {summary.data.tickets.unassigned} sin asignar</> : '—'}
+                {summary.data?.tickets ? <>{summary.data.tickets.overdue_sla ? <span className="delta-dn">{t('outOfSla', { n: summary.data.tickets.overdue_sla })}</span> : t('allInSla')} · {t('unassigned', { n: summary.data.tickets.unassigned })}</> : '—'}
               </>
             }
             to="tickets"
@@ -175,13 +364,13 @@ export default function InicioView(_props: ViewProps) {
         ) : null}
         {!LIVE || canNodes ? (
           <KpiCard
-            label="Uso de nodos de hosting"
+            label={t('nodeUsage')}
             icon="server"
-            value={D.avg === null ? <>—</> : <>{D.avg} % <small>promedio</small></>}
+            value={D.avg === null ? <>—</> : <>{D.avg} % <small>{t('averageSmall')}</small></>}
             meta={
-              D.count === 0 ? 'Sin nodos registrados' : (
+              D.count === 0 ? t('noNodesMeta') : (
                 <>
-                  {D.hot ? <span className="delta-dn">{D.hot} nodo{D.hot === 1 ? '' : 's'} sobre 85 %</span> : 'Sin nodos críticos'} · {D.count} nodo{D.count === 1 ? '' : 's'}
+                  {D.hot ? <span className="delta-dn">{t('hotNodes', { count: D.hot })}</span> : t('noCritical')} · {t('nodes', { count: D.count })}
                 </>
               )
             }
@@ -195,21 +384,21 @@ export default function InicioView(_props: ViewProps) {
         {LIVE ? null : <section className="card" aria-labelledby="hAtt">
           <div className="card-h">
             <h2 className="sec" id="hAtt">
-              Atención hoy
+              {t('attentionTitle')}
             </h2>
-            <span className="sub">ordenado por severidad</span>
+            <span className="sub">{t('bySeverity')}</span>
           </div>
           {attention.error ? (
             <Note kind="warn" role="alert" style={{ margin: 12 }}>
-              No se pudo cargar la atención: {errorText(attention.error)} <button type="button" className="btn sm" onClick={attention.reload}>Reintentar</button>
+              {t('attentionError')} {errorText(attention.error)} <button type="button" className="btn sm" onClick={attention.reload}>{t('retry')}</button>
             </Note>
           ) : attention.loading && !attention.data ? (
             <p style={{ margin: 16, color: 'var(--muted)' }}>—</p>
           ) : !att.length ? (
-            <EmptyState title="Sin información" text="Su rol no incluye ninguna de las fuentes de atención." />
+            <EmptyState title={t('noInfoTitle')} text={t('noInfoText')} />
           ) : (
             <>
-              {pending === 0 ? <p style={{ margin: '12px 16px 0', color: 'var(--muted)' }}>Nada urgente por hoy.</p> : null}
+              {pending === 0 ? <p style={{ margin: '12px 16px 0', color: 'var(--muted)' }}>{t('nothingUrgent')}</p> : null}
               <ul className="att">
                 {att.map((a) => (
                   <li key={a.r + a.t} className={a.sev} style={a.n === 0 ? { opacity: 0.55 } : undefined}>
@@ -233,7 +422,7 @@ export default function InicioView(_props: ViewProps) {
         {canNodes ? <section className="card" aria-labelledby="hCap">
           <div className="card-h">
             <h2 className="sec" id="hCap">
-              Capacidad de nodos
+              {t('capacityTitle')}
             </h2>
             <Legend
               items={[
@@ -248,9 +437,9 @@ export default function InicioView(_props: ViewProps) {
             {nodesRes.loading && !nodesRes.data ? (
               <p style={{ color: 'var(--muted)' }}>—</p>
             ) : nodesRes.error ? (
-              <Note kind="warn">No se pudo cargar: {errorText(nodesRes.error)} <button type="button" className="btn sm" onClick={nodesRes.reload}>Reintentar</button></Note>
+              <Note kind="warn">{t('loadError')} {errorText(nodesRes.error)} <button type="button" className="btn sm" onClick={nodesRes.reload}>{t('retry')}</button></Note>
             ) : nodes.length === 0 ? (
-              <EmptyState title="Sin nodos" text="No hay nodos de hosting registrados." />
+              <EmptyState title={t('noNodesTitle')} text={t('noNodesText')} />
             ) : (
               nodes.map((n) => (
                 <CapBar
@@ -258,17 +447,17 @@ export default function InicioView(_props: ViewProps) {
                   p={nodePct(n) ?? 0}
                   label={
                     <>
-                      <b className="mono">{n.hostname}</b> <span style={{ color: 'var(--muted)' }}>· {n.kind === 'own_vps' ? 'VPS propio' : 'reseller'}</span>
+                      <b className="mono">{n.hostname}</b> <span style={{ color: 'var(--muted)' }}>· {n.kind === 'own_vps' ? t('ownVps') : t('reseller')}</span>
                     </>
                   }
-                  detail={capDetail(n)}
+                  detail={capDetail(n, t)}
                 />
               ))
             )}
           </div>
           <div className="card-f">
             <a className="btn ghost sm" href="#infra">
-              Ver infraestructura
+              {t('seeInfra')}
               <Icon name="arrow" size="sm" />
             </a>
           </div>
@@ -276,27 +465,27 @@ export default function InicioView(_props: ViewProps) {
         {canRenewals ? <section className="card" aria-labelledby="hRen">
           <div className="card-h">
             <h2 className="sec" id="hRen">
-              Renovaciones próximas
+              {t('renewalsTitle')}
             </h2>
-            <span className="sub">próximos 30 días</span>
+            <span className="sub">{t('next30')}</span>
           </div>
           {renewalsRes.error ? (
-            <Note kind="warn" role="alert" style={{ margin: 12 }}>No se pudo cargar: {errorText(renewalsRes.error)} <button type="button" className="btn sm" onClick={renewalsRes.reload}>Reintentar</button></Note>
+            <Note kind="warn" role="alert" style={{ margin: 12 }}>{t('loadError')} {errorText(renewalsRes.error)} <button type="button" className="btn sm" onClick={renewalsRes.reload}>{t('retry')}</button></Note>
           ) : renewalsRes.loading && !renewalsRes.data ? (
             <p style={{ margin: 16, color: 'var(--muted)' }}>—</p>
           ) : !renewals.length ? (
-            <EmptyState title="Sin renovaciones" text="No hay renovaciones en los próximos 30 días." />
+            <EmptyState title={t('noRenewalsTitle')} text={t('noRenewalsText')} />
           ) : (
             <>
               <div className="tw">
                 <table className="t">
                   <thead>
                     <tr>
-                      <th>Fecha</th>
-                      <th>Concepto</th>
-                      <th>Cliente</th>
-                      <th className="r">Monto</th>
-                      <th className="nw">Plazo</th>
+                      <th>{t('colDate')}</th>
+                      <th>{t('colConcept')}</th>
+                      <th>{t('colCustomer')}</th>
+                      <th className="r">{t('colAmount')}</th>
+                      <th className="nw">{t('colDue')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -318,7 +507,7 @@ export default function InicioView(_props: ViewProps) {
               </div>
               <div className="card-f">
                 <a className="btn ghost sm" href="#dominios">
-                  Ver todos los vencimientos
+                  {t('seeAllDue')}
                   <Icon name="arrow" size="sm" />
                 </a>
               </div>
@@ -333,8 +522,9 @@ export default function InicioView(_props: ViewProps) {
 
 /** Cifras generales: Dirección las ve abiertas; los demás roles las conservan un clic más abajo. */
 function MoreNumbers({ open, plain, children }: { open: boolean; plain: boolean; children: ReactNode }) {
+  const { t } = useTranslation(NS);
   if (plain) return <>{children}</>;
-  return <details className="more-nums" open={open} key={String(open)}><summary>Más cifras</summary>{children}</details>;
+  return <details className="more-nums" open={open} key={String(open)}><summary>{t('moreNumbers')}</summary>{children}</details>;
 }
 
 /** Utilización del nodo: el mayor de cuentas y disco (datos reales de hosting_nodes); null si no hay métricas. */
@@ -345,11 +535,11 @@ function nodePct(n: HostingNode): number | null {
   return pcts.length ? Math.min(100, Math.round(Math.max(...pcts))) : null;
 }
 
-function capDetail(n: HostingNode): string {
+function capDetail(n: HostingNode, t: TFunction): string {
   const parts: string[] = [];
-  if (n.accounts_used != null || n.accounts_limit != null) parts.push(`${n.accounts_used ?? 0}/${n.accounts_limit ?? '∞'} cuentas`);
+  if (n.accounts_used != null || n.accounts_limit != null) parts.push(t('accounts', { used: n.accounts_used ?? 0, limit: n.accounts_limit ?? '∞' }));
   if (n.disk_used_mb != null && n.disk_quota_mb) parts.push(`${Math.round(n.disk_used_mb / 1024)}/${Math.round(n.disk_quota_mb / 1024)} GB`);
-  return parts.join(' · ') || 'Sin métricas de capacidad';
+  return parts.join(' · ') || t('noMetrics');
 }
 
 const fmtCur = (v: number, c: string, int?: boolean): string => (c === 'PEN' || c === 'USD' ? moneyRaw(v, c, int) : `${c} ${NF2.format(v)}`);
@@ -363,6 +553,7 @@ function parseMonth(m: string): [number, number] {
 
 /** Gráfico facturado vs. cobrado (selector de moneda) + cobrado por medio de pago del mes actual. */
 function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
+  const { t } = useTranslation(NS);
   const [sel, setSel] = useState<string | null>(null);
   const cf = cashflow.data;
   const currencies = useMemo(() => {
@@ -385,7 +576,7 @@ function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
     <section className="card" aria-labelledby="hChart">
       <div className="card-h">
         <h2 className="sec" id="hChart">
-          Facturado vs. cobrado <span className="sub">últimos 12 meses{cur ? ` · en ${symOf(cur)}` : ''}</span>
+          {t('chartTitle')} <span className="sub">{t('last12')}{cur ? t('inCurrency', { symbol: symOf(cur) }) : ''}</span>
         </h2>
         <div className="legend">
           {currencies.length > 1
@@ -397,29 +588,29 @@ function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
             : null}
           <span>
             <i style={{ background: 'var(--chart-bar)' }} />
-            Facturado
+            {t('billed')}
           </span>
           <span>
             <i style={{ background: 'var(--chart-line)', height: 3, borderRadius: 2, verticalAlign: 3 }} />
-            Cobrado
+            {t('collected')}
           </span>
         </div>
       </div>
       <div className="card-b">
         {cashflow.error ? (
           <Note kind="warn" role="alert">
-            No se pudo cargar el flujo de caja: {errorText(cashflow.error)} <button type="button" className="btn sm" onClick={cashflow.reload}>Reintentar</button>
+            {t('cashflowError')} {errorText(cashflow.error)} <button type="button" className="btn sm" onClick={cashflow.reload}>{t('retry')}</button>
           </Note>
         ) : !cf ? (
           <p style={{ color: 'var(--muted)' }}>—</p>
         ) : !hasData || !cur ? (
-          <EmptyState title="Sin movimientos en el periodo" text="No hay facturación ni cobros en los últimos 12 meses." />
+          <EmptyState title={t('noMovesTitle')} text={t('noMovesText')} />
         ) : (
           <>
             <BilledChart months={cf.months} billed={billed} collected={coll} currency={cur} />
             {bClosed > 0 ? (
               <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--muted)' }}>
-                El último mes está en curso. Tasa de cobro de los {cf.months.length - 1} meses cerrados:{' '}
+                {t('collectionRate', { n: cf.months.length - 1 })}{' '}
                 <b className="num" style={{ color: 'var(--text)' }}>
                   {((cClosed / bClosed) * 100).toFixed(1)} %
                 </b>
@@ -428,11 +619,11 @@ function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
             ) : null}
             <div style={{ borderTop: '1px solid var(--border)', marginTop: 14, paddingTop: 12 }}>
               <h3 style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                Cobrado por medio de pago{' '}
+                {t('byMethod')}{' '}
                 <span style={{ fontWeight: 500, color: 'var(--muted)', fontFamily: 'var(--f-body)', fontSize: 12 }}>· {last ? `${MESL[last[1]]} ${last[0]}` : ''}</span>
               </h3>
               {!methods.length ? (
-                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>Sin cobros este mes</p>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--muted)' }}>{t('noPayments')}</p>
               ) : (
                 methods.map((x) => {
                   const p = mTotal > 0 ? (x.amount_minor / mTotal) * 100 : 0;
@@ -459,6 +650,7 @@ function CashflowCard({ cashflow }: { cashflow: Loadable<Cashflow | null> }) {
 
 /** Barras (facturado) + línea (cobrado) con tooltip por mes (drawChart). */
 function BilledChart({ months, billed: b, collected: c, currency }: { months: string[]; billed: number[]; collected: number[]; currency: string }) {
+  const { t } = useTranslation(NS);
   const [ref, w] = useWidth<HTMLDivElement>(600);
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
   const W = Math.max(280, w);
@@ -476,7 +668,7 @@ function BilledChart({ months, billed: b, collected: c, currency }: { months: st
   for (let v = 0; v <= ymax + 1e-6; v += nice) ticks.push(v);
   const sym = symOf(currency);
   return (
-    <div className="chart-box" ref={ref} role="img" aria-label="Gráfico de barras y línea: facturado y cobrado por mes">
+    <div className="chart-box" ref={ref} role="img" aria-label={t('chartAria')}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} onMouseLeave={() => setTip(null)}>
         {ticks.map((v) => (
           <g key={v}>
@@ -513,13 +705,13 @@ function BilledChart({ months, billed: b, collected: c, currency }: { months: st
             {MESL[parseMonth(months[tip.i])[1]]} {parseMonth(months[tip.i])[0]}
           </b>
           <br />
-          Facturado: {fmtCur(b[tip.i], currency)}
+          {t('tipBilled', { amount: fmtCur(b[tip.i], currency) })}
           <br />
-          Cobrado: {fmtCur(c[tip.i], currency)}
+          {t('tipCollected', { amount: fmtCur(c[tip.i], currency) })}
           {b[tip.i] > 0 ? (
             <>
               <br />
-              Tasa: {((c[tip.i] / b[tip.i]) * 100).toFixed(1)} %
+              {t('tipRate', { rate: ((c[tip.i] / b[tip.i]) * 100).toFixed(1) })}
             </>
           ) : null}
         </div>

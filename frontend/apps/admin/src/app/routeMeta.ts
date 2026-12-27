@@ -38,7 +38,7 @@ export const ROUTE_META: Record<RouteId, RouteMeta> = {
   clientes: { t: 'Clientes', g: 'Operación', ic: 'users' },
   cliente: { t: 'Ficha del cliente', g: 'Operación', ic: 'user', parent: 'clientes', hidden: true },
   dominios: { t: 'Dominios', g: 'Operación', ic: 'globe' },
-  whois: { t: 'WHOIS de dominios', g: 'Operación', ic: 'search' },
+  whois: { t: 'Buscar dominios', g: 'Operación', ic: 'search' },
   pedidos: { t: 'Pedidos', g: 'Operación', ic: 'box' },
   servicios: { t: 'Servicios', g: 'Operación', ic: 'layers' },
   'solicitudes-servicio': { t: 'Solicitudes de clientes', g: 'Operación', ic: 'inbox' },

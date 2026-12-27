@@ -8,6 +8,8 @@
  * shortcode del catálogo (esta última va con el módulo WebConnector / «Tu web»).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { currentPrice, cycleLabel, isProblem, type Plan, type Product } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { useViewState } from '../../../app/storage';
@@ -23,6 +25,196 @@ import { DomainsPanel } from './Domains';
 import { CouponsPanel } from './Coupons';
 import { catalogApi } from './shared';
 
+const NS = 'catalog-list';
+i18n.addResourceBundle('es', NS, {
+  noCurrentPrice: 'Sin precio vigente',
+  products: 'Productos',
+  serviceTypes: 'Tipos de servicio',
+  domains: 'Dominios',
+  promotions: 'Promociones',
+  oneBrand: 'Una marca',
+  allF: 'Todas',
+  productDeactivated: 'Producto desactivado',
+  productActivated: 'Producto activado',
+  updateFailed: 'No se pudo actualizar',
+  product: 'Producto',
+  brand: 'Marca',
+  sale: 'Venta',
+  online: 'En línea',
+  quote: 'Cotización',
+  byQuote: 'Por cotización',
+  plansPrices: 'Planes y precios vigentes',
+  noPlans: 'Sin planes',
+  status: 'Estado',
+  active: 'Activo',
+  inactive: 'Inactivo',
+  plans: 'Planes',
+  edit: 'Editar',
+  deactivate: 'Desactivar',
+  activate: 'Activar',
+  commercial: 'Comercial',
+  catalog: 'Catálogo',
+  subDomains: 'Productos, tipos de servicio y dominios',
+  subTypes: 'Productos y tipos de servicio',
+  subPromos: 'Cupones y promociones del catálogo',
+  catalogType: 'Tipo de catálogo',
+  productCatalog: 'Catálogo de productos',
+  productCatalogSub: 'Productos, planes y precios en soles y dólares',
+  newProduct: 'Nuevo producto',
+  activeM: 'Activos',
+  inactiveM: 'Inactivos',
+  sellable: 'Vendibles online',
+  categoriesError: 'No se pudieron cargar las categorías: {{error}}',
+  categories: 'Categorías',
+  productCount: '{{n}} productos',
+  searchPh: 'Nombre o código…',
+  searchProducts: 'Buscar productos',
+  activeAndInactive: 'Activos e inactivos',
+  catalogError: 'No se pudo cargar el catálogo: {{error}}',
+  retry: 'Reintentar',
+  noProducts: 'Sin productos',
+  adjustFilters: 'Ajuste la búsqueda o los filtros.',
+  emptyCategory: 'Esta categoría aún no tiene productos.',
+  prev: 'Anterior',
+  next: 'Siguiente',
+  productUpdated: 'Producto actualizado',
+  productCreated: 'Producto creado',
+  planDeactivated: 'Plan desactivado',
+  planActivated: 'Plan activado',
+  planUpdateFailed: 'No se pudo actualizar el plan',
+  addonSaveError: 'No se pudo guardar el complemento. Puede estar duplicado o tener datos no válidos; revise la selección e inténtelo de nuevo.',
+  addonUpdated: 'Complemento actualizado',
+  addonUpdateFailed: 'No se pudo actualizar el complemento',
+  addonAdded: 'Complemento agregado',
+  addonAddFailed: 'No se pudo agregar el complemento',
+  addonRemoved: 'Complemento quitado',
+  addonRemoveFailed: 'No se pudo quitar el complemento',
+  loadingSheet: 'Cargando ficha del producto',
+  billingType: 'Tipo de cobro',
+  recurring: 'Recurrente',
+  oneTime: 'Pago único',
+  requiresContract: 'Requiere contrato',
+  yes: 'Sí',
+  no: 'No',
+  exportNoTax: 'Exportación sin IGV',
+  addons: 'Complementos',
+  addonsError: 'No se pudieron cargar los complementos: {{error}}',
+  loadingAddons: 'Cargando complementos',
+  required: 'Requerido',
+  addonRequired: 'Complemento requerido: {{name}}',
+  remove: 'Quitar',
+  noAddons: 'Sin complementos',
+  noAddonsText: 'Agregue productos que puedan venderse junto con este producto.',
+  searchActivePh: 'Buscar producto activo…',
+  searchAddons: 'Buscar productos complemento',
+  addonProduct: 'Producto complemento',
+  selectProduct: 'Seleccione un producto',
+  noProductsAvailable: 'Sin productos disponibles',
+  loadingAddonProducts: 'Cargando productos complemento',
+  add: 'Agregar',
+  newPlan: 'Nuevo plan',
+  productPlans: 'Planes del producto',
+  plan: 'Plan',
+  cycle: 'Ciclo',
+  noPlansText: 'Cree un plan con su precio para poder venderlo en pedidos.',
+  planUpdated: 'Plan actualizado',
+  planCreated: 'Plan creado',
+});
+i18n.addResourceBundle('en', NS, {
+  noCurrentPrice: 'No current price',
+  products: 'Products',
+  serviceTypes: 'Service types',
+  domains: 'Domains',
+  promotions: 'Promotions',
+  oneBrand: 'One brand',
+  allF: 'All',
+  productDeactivated: 'Product deactivated',
+  productActivated: 'Product activated',
+  updateFailed: 'Could not update',
+  product: 'Product',
+  brand: 'Brand',
+  sale: 'Sales channel',
+  online: 'Online',
+  quote: 'Quote',
+  byQuote: 'By quote',
+  plansPrices: 'Plans and current prices',
+  noPlans: 'No plans',
+  status: 'Status',
+  active: 'Active',
+  inactive: 'Inactive',
+  plans: 'Plans',
+  edit: 'Edit',
+  deactivate: 'Deactivate',
+  activate: 'Activate',
+  commercial: 'Sales',
+  catalog: 'Catalog',
+  subDomains: 'Products, service types and domains',
+  subTypes: 'Products and service types',
+  subPromos: 'Catalog coupons and promotions',
+  catalogType: 'Catalog type',
+  productCatalog: 'Product catalog',
+  productCatalogSub: 'Products, plans and prices in soles and US dollars',
+  newProduct: 'New product',
+  activeM: 'Active',
+  inactiveM: 'Inactive',
+  sellable: 'Sellable online',
+  categoriesError: 'Could not load the categories: {{error}}',
+  categories: 'Categories',
+  productCount: '{{n}} products',
+  searchPh: 'Name or code…',
+  searchProducts: 'Search products',
+  activeAndInactive: 'Active and inactive',
+  catalogError: 'Could not load the catalog: {{error}}',
+  retry: 'Retry',
+  noProducts: 'No products',
+  adjustFilters: 'Adjust the search or filters.',
+  emptyCategory: 'This category has no products yet.',
+  prev: 'Previous',
+  next: 'Next',
+  productUpdated: 'Product updated',
+  productCreated: 'Product created',
+  planDeactivated: 'Plan deactivated',
+  planActivated: 'Plan activated',
+  planUpdateFailed: 'Could not update the plan',
+  addonSaveError: 'The add-on could not be saved. It may be duplicated or contain invalid data; check the selection and try again.',
+  addonUpdated: 'Add-on updated',
+  addonUpdateFailed: 'Could not update the add-on',
+  addonAdded: 'Add-on added',
+  addonAddFailed: 'Could not add the add-on',
+  addonRemoved: 'Add-on removed',
+  addonRemoveFailed: 'Could not remove the add-on',
+  loadingSheet: 'Loading product details',
+  billingType: 'Billing type',
+  recurring: 'Recurring',
+  oneTime: 'One-time payment',
+  requiresContract: 'Requires contract',
+  yes: 'Yes',
+  no: 'No',
+  exportNoTax: 'Export without IGV tax',
+  addons: 'Add-ons',
+  addonsError: 'Could not load the add-ons: {{error}}',
+  loadingAddons: 'Loading add-ons',
+  required: 'Required',
+  addonRequired: 'Required add-on: {{name}}',
+  remove: 'Remove',
+  noAddons: 'No add-ons',
+  noAddonsText: 'Add products that can be sold together with this product.',
+  searchActivePh: 'Search active product…',
+  searchAddons: 'Search add-on products',
+  addonProduct: 'Add-on product',
+  selectProduct: 'Select a product',
+  noProductsAvailable: 'No products available',
+  loadingAddonProducts: 'Loading add-on products',
+  add: 'Add',
+  newPlan: 'New plan',
+  productPlans: 'Product plans',
+  plan: 'Plan',
+  cycle: 'Cycle',
+  noPlansText: 'Create a plan with its price so it can be sold in orders.',
+  planUpdated: 'Plan updated',
+  planCreated: 'Plan created',
+});
+
 const PER = 50;
 
 type CatMode = 'productos' | 'tipos' | 'dominios' | 'promociones';
@@ -32,9 +224,10 @@ const priceText = (pl: Plan) =>
     .map((c) => currentPrice(pl, c))
     .filter((p) => !!p)
     .map((p) => moneyMinor(p!.price_minor, p!.currency))
-    .join(' · ') || 'Sin precio vigente';
+    .join(' · ') || i18n.t('noCurrentPrice', { ns: NS });
 
 export default function CatalogList({ param }: { param?: string | null }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const { brands } = useLookups();
@@ -49,10 +242,10 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [mode, setMode] = useViewState<CatMode>('cat.mode', 'productos');
   const modeTabs: { id: CatMode; label: string }[] = [
-    { id: 'productos', label: 'Productos' },
-    { id: 'tipos', label: 'Tipos de servicio' },
-    { id: 'dominios', label: 'Dominios' },
-    ...(can('billing.coupon.view') ? [{ id: 'promociones' as const, label: 'Promociones' }] : []),
+    { id: 'productos', label: t('products') },
+    { id: 'tipos', label: t('serviceTypes') },
+    { id: 'dominios', label: t('domains') },
+    ...(can('billing.coupon.view') ? [{ id: 'promociones' as const, label: t('promotions') }] : []),
   ];
 
   const cats = useLoad(() => catalogApi.categories.list({ size: 100, sort: 'sort_order' }).then((r) => r.data), []);
@@ -81,16 +274,16 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const sm = summary.data;
   const rows = res.data?.data ?? [];
   const meta = res.data?.meta;
-  const brandName = (id: string | null) => (id ? (brands.find((b) => b.id === id)?.name ?? 'Una marca') : 'Todas');
+  const brandName = (id: string | null) => (id ? (brands.find((b) => b.id === id)?.name ?? t('oneBrand')) : t('allF'));
 
   const toggle = async (p: Product) => {
     setBusyId(p.id);
     try {
       await catalogApi.products.update(p.id, p.version, { is_active: !p.is_active });
-      toast(p.is_active ? 'Producto desactivado' : 'Producto activado', p.name);
+      toast(p.is_active ? t('productDeactivated') : t('productActivated'), p.name);
       res.reload();
     } catch (e) {
-      toast('No se pudo actualizar', errorText(e), 'err');
+      toast(t('updateFailed'), errorText(e), 'err');
       res.reload();
     } finally {
       setBusyId(null);
@@ -103,7 +296,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
   const columns: Column<Product>[] = [
     {
       key: 'name',
-      header: 'Producto',
+      header: t('product'),
       minWidth: 220,
       render: (p) => (
         <>
@@ -116,11 +309,11 @@ export default function CatalogList({ param }: { param?: string | null }) {
         </>
       ),
     },
-    { key: 'brand', header: 'Marca', className: 'nw', render: (p) => brandName(p.brand_id) },
-    { key: 'sale', header: 'Venta', className: 'nw', render: (p) => (p.sellable_online ? <Chip kind="info">En línea</Chip> : <Chip>Cotización</Chip>) },
+    { key: 'brand', header: t('brand'), className: 'nw', render: (p) => brandName(p.brand_id) },
+    { key: 'sale', header: t('sale'), className: 'nw', render: (p) => (p.sellable_online ? <Chip kind="info">{t('online')}</Chip> : <Chip>{t('quote')}</Chip>) },
     {
       key: 'plans',
-      header: 'Planes y precios vigentes',
+      header: t('plansPrices'),
       minWidth: 260,
       render: (p) =>
         p.plans?.length ? (
@@ -132,10 +325,10 @@ export default function CatalogList({ param }: { param?: string | null }) {
             ))}
           </div>
         ) : (
-          <span className="sub">Sin planes</span>
+          <span className="sub">{t('noPlans')}</span>
         ),
     },
-    { key: 'st', header: 'Estado', render: (p) => <Chip kind={p.is_active ? 'ok' : ''}>{p.is_active ? 'Activo' : 'Inactivo'}</Chip> },
+    { key: 'st', header: t('status'), render: (p) => <Chip kind={p.is_active ? 'ok' : ''}>{p.is_active ? t('active') : t('inactive')}</Chip> },
     {
       key: 'act',
       header: '',
@@ -144,15 +337,15 @@ export default function CatalogList({ param }: { param?: string | null }) {
       render: (p) => (
         <span style={{ display: 'inline-flex', gap: 6 }}>
           <button type="button" className="btn sm" onClick={() => setOpenId(p.id)}>
-            Planes
+            {t('plans')}
           </button>
           {canUpdate ? (
             <>
               <button type="button" className="btn sm" onClick={() => setForm({ product: p })}>
-                Editar
+                {t('edit')}
               </button>
               <button type="button" className="btn sm" disabled={busyId === p.id} onClick={() => void toggle(p)}>
-                {p.is_active ? 'Desactivar' : 'Activar'}
+                {p.is_active ? t('deactivate') : t('activate')}
               </button>
             </>
           ) : null}
@@ -161,28 +354,28 @@ export default function CatalogList({ param }: { param?: string | null }) {
     },
   ];
 
-  const tabs = [{ id: '', label: 'Todas' }, ...categories.map((c) => ({ id: c.id, label: c.name }))];
+  const tabs = [{ id: '', label: t('allF') }, ...categories.map((c) => ({ id: c.id, label: c.name }))];
 
   if (mode === 'dominios') {
     return <>
-      <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Productos, tipos de servicio y dominios" />
-      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <PageHead crumbs={[[ t('commercial'), 'catalogo' ], [t('catalog')]]} title={t('catalog')} sub={t('subDomains')} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label={t('catalogType')} style={{ marginBottom: 14 }} />
       <DomainsPanel />
     </>;
   }
 
   if (mode === 'tipos') {
     return <>
-      <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Productos y tipos de servicio" />
-      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <PageHead crumbs={[[ t('commercial'), 'catalogo' ], [t('catalog')]]} title={t('catalog')} sub={t('subTypes')} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label={t('catalogType')} style={{ marginBottom: 14 }} />
       <ServiceTypesPanel />
     </>;
   }
 
   if (mode === 'promociones') {
     return <>
-      <PageHead crumbs={[[ 'Comercial', 'catalogo' ], ['Catálogo']]} title="Catálogo" sub="Cupones y promociones del catálogo" />
-      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <PageHead crumbs={[[ t('commercial'), 'catalogo' ], [t('catalog')]]} title={t('catalog')} sub={t('subPromos')} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label={t('catalogType')} style={{ marginBottom: 14 }} />
       <CouponsPanel />
     </>;
   }
@@ -190,32 +383,32 @@ export default function CatalogList({ param }: { param?: string | null }) {
   return (
     <>
       <PageHead
-        crumbs={[['Comercial', 'catalogo'], ['Catálogo de productos']]}
-        title="Catálogo de productos"
-        sub="Productos, planes y precios en soles y dólares"
+        crumbs={[[t('commercial'), 'catalogo'], [t('productCatalog')]]}
+        title={t('productCatalog')}
+        sub={t('productCatalogSub')}
         actions={
           canCreate ? (
             <button type="button" className="btn primary" disabled={!categories.length} onClick={() => setForm({})}>
               <Icon name="plus" size="sm" />
-              Nuevo producto
+              {t('newProduct')}
             </button>
           ) : null
         }
       />
-      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label="Tipo de catálogo" style={{ marginBottom: 14 }} />
+      <Tabs tabs={modeTabs} value={mode} onChange={setMode} label={t('catalogType')} style={{ marginBottom: 14 }} />
       {sm ? (
         <StatLine
           items={[
-            { label: 'Productos', value: sm.total, to: 'catalogo', param: filterParam({}) },
-            { label: 'Activos', value: sm.active, tone: 'ok', to: 'catalogo', param: filterParam({ active: '1' }) },
-            { label: 'Inactivos', value: sm.inactive, to: 'catalogo', param: filterParam({ active: '0' }) },
-            { label: 'Vendibles online', value: sm.sellable, tone: 'info', to: 'catalogo', param: filterParam({ sellable: '1' }) },
+            { label: t('products'), value: sm.total, to: 'catalogo', param: filterParam({}) },
+            { label: t('activeM'), value: sm.active, tone: 'ok', to: 'catalogo', param: filterParam({ active: '1' }) },
+            { label: t('inactiveM'), value: sm.inactive, to: 'catalogo', param: filterParam({ active: '0' }) },
+            { label: t('sellable'), value: sm.sellable, tone: 'info', to: 'catalogo', param: filterParam({ sellable: '1' }) },
           ]}
         />
       ) : null}
       {cats.error ? (
         <Note kind="warn" icon="tri" role="alert">
-          No se pudieron cargar las categorías: {errorText(cats.error)}
+          {t('categoriesError', { error: errorText(cats.error) })}
         </Note>
       ) : null}
       <Tabs
@@ -225,19 +418,19 @@ export default function CatalogList({ param }: { param?: string | null }) {
           setCat(k);
           setCursor(null);
         }}
-        label="Categorías"
+        label={t('categories')}
         style={{ marginBottom: 14 }}
       />
       <section className="card" aria-busy={res.loading}>
-        <Toolbar count={res.loading ? <Spinner size="sm" /> : `${rows.length}${meta?.has_more ? '+' : ''} productos`}>
+        <Toolbar count={res.loading ? <Spinner size="sm" /> : t('productCount', { n: `${rows.length}${meta?.has_more ? '+' : ''}` })}>
           <SearchBox
             value={q}
             onChange={(v) => {
               setQ(v);
               setCursor(null);
             }}
-            placeholder="Nombre o código…"
-            label="Buscar productos"
+            placeholder={t('searchPh')}
+            label={t('searchProducts')}
           />
           <Select
             value={st}
@@ -245,8 +438,8 @@ export default function CatalogList({ param }: { param?: string | null }) {
               setSt(v);
               setCursor(null);
             }}
-            label="Estado"
-            options={[['', 'Activos e inactivos'], ['1', 'Activos'], ['0', 'Inactivos']]}
+            label={t('status')}
+            options={[['', t('activeAndInactive')], ['1', t('activeM')], ['0', t('inactiveM')]]}
           />
           <Select
             value={sl}
@@ -254,33 +447,33 @@ export default function CatalogList({ param }: { param?: string | null }) {
               setSl(v);
               setCursor(null);
             }}
-            label="Venta"
-            options={[['', 'Todas'], ['1', 'En línea'], ['0', 'Por cotización']]}
+            label={t('sale')}
+            options={[['', t('allF')], ['1', t('online')], ['0', t('byQuote')]]}
           />
         </Toolbar>
         {res.error ? (
           <div className="card-b">
             <Note kind="warn" icon="tri" role="alert">
-              No se pudo cargar el catálogo: {errorText(res.error)}{' '}
+              {t('catalogError', { error: errorText(res.error) })}{' '}
               <button type="button" className="btn sm" onClick={res.reload}>
-                Reintentar
+                {t('retry')}
               </button>
             </Note>
           </div>
         ) : res.loading ? (
           <Skeleton variant="table" rows={6} />
         ) : !rows.length ? (
-          <EmptyState title="Sin productos" text={q || st || sl ? 'Ajuste la búsqueda o los filtros.' : 'Esta categoría aún no tiene productos.'} />
+          <EmptyState title={t('noProducts')} text={q || st || sl ? t('adjustFilters') : t('emptyCategory')} />
         ) : (
           <>
-            <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} caption="Productos" />
+            <DataTable columns={columns} rows={rows} rowKey={(p) => p.id} caption={t('products')} />
             <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn sm" disabled={res.loading || !meta?.prev_cursor} onClick={() => setCursor(meta?.prev_cursor ?? null)}>
                 <Icon name="cl" size="sm" />
-                Anterior
+                {t('prev')}
               </button>
               <button type="button" className="btn sm" disabled={res.loading || !meta?.next_cursor} onClick={() => setCursor(meta?.next_cursor ?? null)}>
-                Siguiente
+                {t('next')}
                 <Icon name="cr" size="sm" />
               </button>
             </div>
@@ -295,7 +488,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
           onClose={() => setForm(null)}
           onSaved={(p) => {
             setForm(null);
-            toast(form.product ? 'Producto actualizado' : 'Producto creado', `${p.name} · ${p.code}`);
+            toast(form.product ? t('productUpdated') : t('productCreated'), `${p.name} · ${p.code}`);
             res.reload();
             if (!form.product) setOpenId(p.id);
           }}
@@ -308,6 +501,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
 
 /** Panel lateral del producto: datos y planes con sus precios vigentes. */
 function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const res = useLoad(() => catalogApi.products.get(id), [id]);
@@ -328,9 +522,9 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
     setBusy(pl.id);
     try {
       await catalogApi.plans.update(pl.id, pl.version, { is_active: !pl.is_active });
-      toast(pl.is_active ? 'Plan desactivado' : 'Plan activado', pl.name);
+      toast(pl.is_active ? t('planDeactivated') : t('planActivated'), pl.name);
     } catch (e) {
-      toast('No se pudo actualizar el plan', errorText(e), 'err');
+      toast(t('planUpdateFailed'), errorText(e), 'err');
     } finally {
       setBusy(null);
       res.reload();
@@ -342,15 +536,15 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
   const canAddon = can('catalog.product.update');
   const addonError = (e: unknown) =>
     isProblem(e) && e.status === 422
-      ? 'No se pudo guardar el complemento. Puede estar duplicado o tener datos no válidos; revise la selección e inténtelo de nuevo.'
+      ? t('addonSaveError')
       : errorText(e);
   const updateAddon = async (addonId: string, version: number, isRequired: boolean) => {
     setBusy(`addon:${addonId}`);
     try {
       await catalogApi.products.addons.update(id, addonId, { is_required: isRequired, version });
-      toast('Complemento actualizado', p?.name ?? '');
+      toast(t('addonUpdated'), p?.name ?? '');
     } catch (e) {
-      toast('No se pudo actualizar el complemento', addonError(e), 'err');
+      toast(t('addonUpdateFailed'), addonError(e), 'err');
     } finally {
       setBusy(null);
       addons.reload();
@@ -363,11 +557,11 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
     setBusy('addon:new');
     try {
       await catalogApi.products.addons.attach(id, { addon_product_id: addonSelection, is_required: false });
-      toast('Complemento agregado', selected?.name ?? '');
+      toast(t('addonAdded'), selected?.name ?? '');
       setAddonSelection('');
       setAddonQuery('');
     } catch (e) {
-      toast('No se pudo agregar el complemento', addonError(e), 'err');
+      toast(t('addonAddFailed'), addonError(e), 'err');
     } finally {
       setBusy(null);
       addons.reload();
@@ -378,9 +572,9 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
     setBusy(`addon:${addonId}`);
     try {
       await catalogApi.products.addons.remove(id, addonId);
-      toast('Complemento quitado', name);
+      toast(t('addonRemoved'), name);
     } catch (e) {
-      toast('No se pudo quitar el complemento', addonError(e), 'err');
+      toast(t('addonRemoveFailed'), addonError(e), 'err');
     } finally {
       setBusy(null);
       addons.reload();
@@ -388,35 +582,35 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
     }
   };
   return (
-    <Sheet open onClose={onClose} title={p?.name ?? 'Producto'} sub={p ? `${p.code} · ${p.category?.name ?? ''}` : undefined}>
+    <Sheet open onClose={onClose} title={p?.name ?? t('product')} sub={p ? `${p.code} · ${p.category?.name ?? ''}` : undefined}>
       {res.error ? (
         <Note kind="warn" icon="tri" role="alert">
           {errorText(res.error)}
         </Note>
       ) : !p ? (
-        <Spinner centered label="Cargando ficha del producto" />
+        <Spinner centered label={t('loadingSheet')} />
       ) : (
         <>
           <Kv
             items={[
-              ['Tipo de cobro', p.billing_type === 'recurring' ? 'Recurrente' : 'Pago único'],
-              ['Venta', p.sellable_online ? 'En línea' : 'Por cotización'],
-              ['Requiere contrato', p.requires_contract ? 'Sí' : 'No'],
-              ['Exportación sin IGV', p.export_eligible ? 'Sí' : 'No'],
-              ['Estado', p.is_active ? 'Activo' : 'Inactivo'],
+              [t('billingType'), p.billing_type === 'recurring' ? t('recurring') : t('oneTime')],
+              [t('sale'), p.sellable_online ? t('online') : t('byQuote')],
+              [t('requiresContract'), p.requires_contract ? t('yes') : t('no')],
+              [t('exportNoTax'), p.export_eligible ? t('yes') : t('no')],
+              [t('status'), p.is_active ? t('active') : t('inactive')],
             ]}
           />
           {p.description ? <p className="sub" style={{ marginTop: 8 }}>{p.description}</p> : null}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '20px 0 8px' }}>
-            <h3 style={{ margin: 0 }}>Complementos</h3>
+            <h3 style={{ margin: 0 }}>{t('addons')}</h3>
           </div>
           {addons.error ? (
             <Note kind="warn" icon="tri" role="alert">
-              No se pudieron cargar los complementos: {errorText(addons.error)}{' '}
-              <button type="button" className="btn sm" onClick={addons.reload}>Reintentar</button>
+              {t('addonsError', { error: errorText(addons.error) })}{' '}
+              <button type="button" className="btn sm" onClick={addons.reload}>{t('retry')}</button>
             </Note>
           ) : addons.loading ? (
-            <Spinner centered label="Cargando complementos" />
+            <Spinner centered label={t('loadingAddons')} />
           ) : addons.data?.length ? (
             <div style={{ display: 'grid', gap: 8 }}>
               {addons.data.map((addon) => {
@@ -425,39 +619,39 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
                   <div key={addon.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, border: '1px solid var(--line)', borderRadius: 8, padding: '9px 12px' }}>
                     <div><b>{name}</b>{addon.addon_product?.code ? <div className="sub mono">{addon.addon_product.code}</div> : null}</div>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-                      <span className="sub">Requerido</span>
-                      <Switch checked={addon.is_required} disabled={!canAddon || busy === `addon:${addon.id}`} label={`Complemento requerido: ${name}`} onChange={(value) => void updateAddon(addon.id, addon.version, value)} />
-                      {canAddon ? <button type="button" className="btn sm" disabled={busy === `addon:${addon.id}`} onClick={() => void removeAddon(addon.id, name)}>Quitar</button> : null}
+                      <span className="sub">{t('required')}</span>
+                      <Switch checked={addon.is_required} disabled={!canAddon || busy === `addon:${addon.id}`} label={t('addonRequired', { name })} onChange={(value) => void updateAddon(addon.id, addon.version, value)} />
+                      {canAddon ? <button type="button" className="btn sm" disabled={busy === `addon:${addon.id}`} onClick={() => void removeAddon(addon.id, name)}>{t('remove')}</button> : null}
                     </div>
                   </div>
                 );
               })}
             </div>
-          ) : <EmptyState title="Sin complementos" text="Agregue productos que puedan venderse junto con este producto." icon="tag" />}
+          ) : <EmptyState title={t('noAddons')} text={t('noAddonsText')} icon="tag" />}
           {canAddon ? (
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
-              <SearchBox value={addonQuery} onChange={(value) => { setAddonQuery(value); setAddonSelection(''); }} placeholder="Buscar producto activo…" label="Buscar productos complemento" />
+              <SearchBox value={addonQuery} onChange={(value) => { setAddonQuery(value); setAddonSelection(''); }} placeholder={t('searchActivePh')} label={t('searchAddons')} />
               <label className="field">
-                Producto complemento
+                {t('addonProduct')}
                 <div className="loading-control">
                   <select className="select" value={addonSelection} disabled={addonProducts.loading || !addonOptions.length} aria-busy={addonProducts.loading} onChange={(e) => setAddonSelection(e.target.value)}>
-                    <option value="">{addonOptions.length ? 'Seleccione un producto' : 'Sin productos disponibles'}</option>
+                    <option value="">{addonOptions.length ? t('selectProduct') : t('noProductsAvailable')}</option>
                     {addonOptions.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name} · {candidate.code}</option>)}
                   </select>
-                  {addonProducts.loading ? <Spinner size="sm" label="Cargando productos complemento" /> : null}
+                  {addonProducts.loading ? <Spinner size="sm" label={t('loadingAddonProducts')} /> : null}
                 </div>
               </label>
               <button type="button" className="btn sm primary" disabled={!addonSelection || busy !== null} onClick={() => void attachAddon()}>
-                <Icon name="plus" size="sm" /> Agregar
+                <Icon name="plus" size="sm" /> {t('add')}
               </button>
             </div>
           ) : null}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '16px 0 8px' }}>
-            <h3 style={{ margin: 0 }}>Planes</h3>
+            <h3 style={{ margin: 0 }}>{t('plans')}</h3>
             {can('catalog.plan.create') ? (
               <button type="button" className="btn sm primary" onClick={() => setPlanForm({})}>
                 <Icon name="plus" size="sm" />
-                Nuevo plan
+                {t('newPlan')}
               </button>
             ) : null}
           </div>
@@ -465,11 +659,11 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
             <DataTable
               rows={p.plans}
               rowKey={(pl) => pl.id}
-              caption="Planes del producto"
+              caption={t('productPlans')}
               columns={[
                 {
                   key: 'n',
-                  header: 'Plan',
+                  header: t('plan'),
                   render: (pl) => (
                     <>
                       <b>{pl.name}</b>
@@ -477,10 +671,10 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
                     </>
                   ),
                 },
-                { key: 'c', header: 'Ciclo', className: 'nw', render: (pl) => cycleLabel(pl) },
+                { key: 'c', header: t('cycle'), className: 'nw', render: (pl) => cycleLabel(pl) },
                 { key: 'pen', header: 'S/', align: 'r', className: 'nw', render: (pl) => { const x = currentPrice(pl, 'PEN'); return x ? moneyMinor(x.price_minor, 'PEN') : '—'; } },
                 { key: 'usd', header: 'US$', align: 'r', className: 'nw', render: (pl) => { const x = currentPrice(pl, 'USD'); return x ? moneyMinor(x.price_minor, 'USD') : '—'; } },
-                { key: 's', header: 'Estado', render: (pl) => <Chip kind={pl.is_active ? 'ok' : ''}>{pl.is_active ? 'Activo' : 'Inactivo'}</Chip> },
+                { key: 's', header: t('status'), render: (pl) => <Chip kind={pl.is_active ? 'ok' : ''}>{pl.is_active ? t('active') : t('inactive')}</Chip> },
                 {
                   key: 'a',
                   header: '',
@@ -490,10 +684,10 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
                     canPlan ? (
                       <span style={{ display: 'inline-flex', gap: 6 }}>
                         <button type="button" className="btn sm" onClick={() => setPlanForm({ plan: pl })}>
-                          Editar
+                          {t('edit')}
                         </button>
                         <button type="button" className="btn sm" disabled={busy === pl.id} onClick={() => void togglePlan(pl)}>
-                          {pl.is_active ? 'Desactivar' : 'Activar'}
+                          {pl.is_active ? t('deactivate') : t('activate')}
                         </button>
                       </span>
                     ) : null,
@@ -501,7 +695,7 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
               ]}
             />
           ) : (
-            <EmptyState title="Sin planes" text="Cree un plan con su precio para poder venderlo en pedidos." icon="tag" />
+            <EmptyState title={t('noPlans')} text={t('noPlansText')} icon="tag" />
           )}
         </>
       )}
@@ -516,7 +710,7 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
           }}
           onSaved={() => {
             setPlanForm(null);
-            toast(planForm.plan ? 'Plan actualizado' : 'Plan creado', p.name);
+            toast(planForm.plan ? t('planUpdated') : t('planCreated'), p.name);
             res.reload();
             onChanged();
           }}

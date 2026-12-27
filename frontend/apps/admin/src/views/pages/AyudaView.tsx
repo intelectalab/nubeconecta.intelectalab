@@ -1,4 +1,6 @@
-﻿import { useState, type FormEvent } from 'react';
+﻿import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { useState, type FormEvent } from 'react';
 import { api, isProblem, type KbArticle, type KbArticleInput, type KbCategory, type KbCategoryInput, type KbStatus, type KbVisibility } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -7,17 +9,174 @@ import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, Toolbar 
 import { RichOut } from '../../components/RichText';
 import { errorText, useLoad } from './clientes/shared';
 
+// Textos propios de la vista, co-ubicados en su espacio de nombres.
+const NS = 'ayuda-view';
+i18n.addResourceBundle('es', NS, {
+  locale: 'es-PE',
+  allVisibility: 'Todas las visibilidades',
+  public: 'Pública',
+  internal: 'Interna',
+  allStatuses: 'Todos los estados',
+  draft: 'Borrador',
+  published: 'Publicado',
+  archived: 'Archivado',
+  noCategory: 'Sin categoría',
+  articleUpdated: 'Artículo actualizado',
+  articleCreated: 'Artículo creado',
+  versionConflict: 'Conflicto de versión',
+  articleSaveFailed: 'No se pudo guardar el artículo',
+  articleConfirm: '¿Eliminar el artículo «{{title}}»? Esta acción no se puede deshacer.',
+  articleDeleted: 'Artículo eliminado',
+  articleDeleteFailed: 'No se pudo eliminar el artículo',
+  categoryUpdated: 'Categoría actualizada',
+  categoryCreated: 'Categoría creada',
+  categorySaveFailed: 'No se pudo guardar la categoría',
+  categoryConfirm: '¿Eliminar la categoría «{{name}}»?',
+  categoryDeleted: 'Categoría eliminada',
+  categoryDeleteFailed: 'No se pudo eliminar la categoría',
+  crumbSupport: 'Soporte',
+  title: 'Centro de ayuda',
+  sub: 'Escriba, ordene y consulte las guías que usa su equipo y sus clientes.',
+  sections: 'Secciones del centro de ayuda',
+  tabArticles: 'Artículos',
+  tabCategories: 'Categorías',
+  tabReader: 'Ver ayuda',
+  articleCount: '{{n}} artículos',
+  searchArticles: 'Buscar artículos',
+  visibility: 'Visibilidad',
+  status: 'Estado',
+  newArticle: 'Nuevo artículo',
+  editArticle: 'Editar artículo',
+  fieldTitle: 'Título',
+  slug: 'Slug',
+  category: 'Categoría',
+  brand: 'Marca',
+  allBrands: 'Todas las marcas',
+  body: 'Cuerpo',
+  saving: 'Guardando…',
+  save: 'Guardar',
+  cancel: 'Cancelar',
+  articlesLoadError: 'No se pudieron cargar los artículos:',
+  retry: 'Reintentar',
+  updated: 'Actualizado {{date}}',
+  edit: 'Editar',
+  delete: 'Borrar',
+  noArticles: 'Sin artículos',
+  noArticlesText: 'Cree un artículo o ajuste los filtros.',
+  categoryCount: '{{n}} categorías',
+  searchCategories: 'Buscar categorías',
+  newCategory: 'Nueva categoría',
+  editCategory: 'Editar categoría',
+  name: 'Nombre',
+  order: 'Orden',
+  categoriesLoadError: 'No se pudieron cargar las categorías:',
+  orderN: 'Orden {{n}}',
+  noCategories: 'Sin categorías',
+  noCategoriesText: 'Cree una categoría para organizar los artículos.',
+  backToHelp: '← Volver al centro de ayuda',
+  moreIn: 'Más en {{name}}',
+  thisSection: 'esta sección',
+  heroTitle: '¿En qué podemos ayudarle?',
+  searchHelp: 'Buscar ayuda',
+  searchHelpPh: 'Busque una guía, un tema o una palabra clave',
+  filterCategory: 'Filtrar por categoría',
+  all: 'Todas',
+  noResults: 'Sin resultados',
+  noResultsText: 'Pruebe con otras palabras o quite el filtro de categoría.',
+  readGuide: 'Leer guía →',
+  prev: 'Anterior',
+  next: 'Siguiente',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  locale: 'en-US',
+  allVisibility: 'All visibilities',
+  public: 'Public',
+  internal: 'Internal',
+  allStatuses: 'All statuses',
+  draft: 'Draft',
+  published: 'Published',
+  archived: 'Archived',
+  noCategory: 'Uncategorized',
+  articleUpdated: 'Article updated',
+  articleCreated: 'Article created',
+  versionConflict: 'Version conflict',
+  articleSaveFailed: 'Could not save the article',
+  articleConfirm: 'Delete the article "{{title}}"? This action cannot be undone.',
+  articleDeleted: 'Article deleted',
+  articleDeleteFailed: 'Could not delete the article',
+  categoryUpdated: 'Category updated',
+  categoryCreated: 'Category created',
+  categorySaveFailed: 'Could not save the category',
+  categoryConfirm: 'Delete the category "{{name}}"?',
+  categoryDeleted: 'Category deleted',
+  categoryDeleteFailed: 'Could not delete the category',
+  crumbSupport: 'Support',
+  title: 'Help center',
+  sub: 'Write, organize and read the guides your team and customers use.',
+  sections: 'Help center sections',
+  tabArticles: 'Articles',
+  tabCategories: 'Categories',
+  tabReader: 'View help',
+  articleCount: '{{n}} articles',
+  searchArticles: 'Search articles',
+  visibility: 'Visibility',
+  status: 'Status',
+  newArticle: 'New article',
+  editArticle: 'Edit article',
+  fieldTitle: 'Title',
+  slug: 'Slug',
+  category: 'Category',
+  brand: 'Brand',
+  allBrands: 'All brands',
+  body: 'Body',
+  saving: 'Saving…',
+  save: 'Save',
+  cancel: 'Cancel',
+  articlesLoadError: 'Could not load the articles:',
+  retry: 'Retry',
+  updated: 'Updated {{date}}',
+  edit: 'Edit',
+  delete: 'Delete',
+  noArticles: 'No articles',
+  noArticlesText: 'Create an article or adjust the filters.',
+  categoryCount: '{{n}} categories',
+  searchCategories: 'Search categories',
+  newCategory: 'New category',
+  editCategory: 'Edit category',
+  name: 'Name',
+  order: 'Order',
+  categoriesLoadError: 'Could not load the categories:',
+  orderN: 'Order {{n}}',
+  noCategories: 'No categories',
+  noCategoriesText: 'Create a category to organize the articles.',
+  backToHelp: '← Back to the help center',
+  moreIn: 'More in {{name}}',
+  thisSection: 'this section',
+  heroTitle: 'How can we help you?',
+  searchHelp: 'Search help',
+  searchHelpPh: 'Search for a guide, topic or keyword',
+  filterCategory: 'Filter by category',
+  all: 'All',
+  noResults: 'No results',
+  noResultsText: 'Try different words or remove the category filter.',
+  readGuide: 'Read guide →',
+  prev: 'Previous',
+  next: 'Next',
+}, true, true);
+const tr = (key: string, opts?: Record<string, unknown>): string => String(i18n.t(key, { ns: NS, ...opts }));
+
 const PAGE_SIZE = 50;
 type Section = 'articles' | 'categories' | 'reader';
 type ArticleDraft = { id?: string; version?: number; title: string; slug: string; body: string; kb_category_id: string; brand_id: string; visibility: KbVisibility; status: KbStatus };
 type CategoryDraft = { id?: string; version?: number; name: string; slug: string; visibility: KbVisibility; sort_order: string };
 const slugify = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const VISIBILITY: [KbVisibility | '', string][] = [['', 'Todas las visibilidades'], ['public', 'Pública'], ['internal', 'Interna']];
-const STATUSES: [KbStatus | '', string][] = [['', 'Todos los estados'], ['draft', 'Borrador'], ['published', 'Publicado'], ['archived', 'Archivado']];
-const visibilityLabel = (value: KbVisibility) => value === 'public' ? 'Pública' : 'Interna';
-const statusLabel = (value: KbStatus) => value === 'draft' ? 'Borrador' : value === 'published' ? 'Publicado' : 'Archivado';
+const visibilityOptions = (): [KbVisibility | '', string][] => [['', tr('allVisibility')], ['public', tr('public')], ['internal', tr('internal')]];
+const statusOptions = (): [KbStatus | '', string][] => [['', tr('allStatuses')], ['draft', tr('draft')], ['published', tr('published')], ['archived', tr('archived')]];
+const visibilityLabel = (value: KbVisibility) => value === 'public' ? tr('public') : tr('internal');
+const statusLabel = (value: KbStatus) => value === 'draft' ? tr('draft') : value === 'published' ? tr('published') : tr('archived');
 
 export default function AyudaView(_props: ViewProps) {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const [section, setSection] = useState<Section>('articles');
   const [query, setQuery] = useState('');
@@ -38,8 +197,8 @@ export default function AyudaView(_props: ViewProps) {
   const categories = categoryList.data?.data ?? [];
   const [readerCat, setReaderCat] = useState('');
   const openArticle = rows.find((article) => article.id === selectedId) ?? null;
-  const readerCategories = [...new Set(rows.map((article) => article.category?.name ?? 'Sin categoría'))];
-  const readerRows = rows.filter((article) => !readerCat || (article.category?.name ?? 'Sin categoría') === readerCat);
+  const readerCategories = [...new Set(rows.map((article) => article.category?.name ?? t('noCategory')))];
+  const readerRows = rows.filter((article) => !readerCat || (article.category?.name ?? t('noCategory')) === readerCat);
   const related = openArticle ? rows.filter((article) => article.id !== openArticle.id && (article.category?.name ?? '') === (openArticle.category?.name ?? '')).slice(0, 3) : [];
 
   const beginNewArticle = () => setArticleDraft({ title: '', slug: '', body: '', kb_category_id: '', brand_id: '', visibility: 'internal', status: 'draft' });
@@ -52,10 +211,10 @@ export default function AyudaView(_props: ViewProps) {
     try {
       if (articleDraft.id) await api.support.kb.articles.update(articleDraft.id, articleDraft.version ?? 0, input);
       else await api.support.kb.articles.create(input);
-      toast(articleDraft.id ? 'Artículo actualizado' : 'Artículo creado', input.title);
+      toast(articleDraft.id ? t('articleUpdated') : t('articleCreated'), input.title);
       setArticleDraft(null); changed();
     } catch (error) {
-      toast(isProblem(error) && error.status === 409 ? 'Conflicto de versión' : 'No se pudo guardar el artículo', errorText(error), 'err');
+      toast(isProblem(error) && error.status === 409 ? t('versionConflict') : t('articleSaveFailed'), errorText(error), 'err');
       if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) {
         if (articleDraft.id) { try { const fresh = await api.support.kb.articles.get(articleDraft.id); editArticle(fresh); } catch { changed(); } }
         changed();
@@ -63,10 +222,10 @@ export default function AyudaView(_props: ViewProps) {
     } finally { setBusy(false); }
   };
   const removeArticle = async (article: KbArticle) => {
-    if (!window.confirm(`¿Eliminar el artículo «${article.title}»? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(t('articleConfirm', { title: article.title }))) return;
     setBusy(true);
-    try { await api.support.kb.articles.remove(article.id, article.version); toast('Artículo eliminado', article.title, 'warn'); changed(); }
-    catch (error) { toast('No se pudo eliminar el artículo', errorText(error), 'err'); if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) { try { await api.support.kb.articles.get(article.id); } catch { /* el registro pudo haber sido eliminado */ } finally { changed(); } } }
+    try { await api.support.kb.articles.remove(article.id, article.version); toast(t('articleDeleted'), article.title, 'warn'); changed(); }
+    catch (error) { toast(t('articleDeleteFailed'), errorText(error), 'err'); if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) { try { await api.support.kb.articles.get(article.id); } catch { /* el registro pudo haber sido eliminado */ } finally { changed(); } } }
     finally { setBusy(false); }
   };
   const editCategory = (category: KbCategory) => setCategoryDraft({ id: category.id, version: category.version, name: category.name, slug: category.slug, visibility: category.visibility, sort_order: String(category.sort_order) });
@@ -78,10 +237,10 @@ export default function AyudaView(_props: ViewProps) {
     try {
       if (categoryDraft.id) await api.support.kb.categories.update(categoryDraft.id, categoryDraft.version ?? 0, input);
       else await api.support.kb.categories.create(input);
-      toast(categoryDraft.id ? 'Categoría actualizada' : 'Categoría creada', input.name);
+      toast(categoryDraft.id ? t('categoryUpdated') : t('categoryCreated'), input.name);
       setCategoryDraft(null); changed();
     } catch (error) {
-      toast(isProblem(error) && error.status === 409 ? 'Conflicto de versión' : 'No se pudo guardar la categoría', errorText(error), 'err');
+      toast(isProblem(error) && error.status === 409 ? t('versionConflict') : t('categorySaveFailed'), errorText(error), 'err');
       if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) {
         if (categoryDraft.id) { try { const fresh = await api.support.kb.categories.get(categoryDraft.id); editCategory(fresh); } catch { changed(); } }
         changed();
@@ -89,97 +248,97 @@ export default function AyudaView(_props: ViewProps) {
     } finally { setBusy(false); }
   };
   const removeCategory = async (category: KbCategory) => {
-    if (!window.confirm(`¿Eliminar la categoría «${category.name}»?`)) return;
+    if (!window.confirm(t('categoryConfirm', { name: category.name }))) return;
     setBusy(true);
-    try { await api.support.kb.categories.remove(category.id, category.version); toast('Categoría eliminada', category.name, 'warn'); changed(); }
-    catch (error) { toast('No se pudo eliminar la categoría', errorText(error), 'err'); if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) { try { await api.support.kb.categories.get(category.id); } catch { /* el registro pudo haber sido eliminado */ } finally { changed(); } } }
+    try { await api.support.kb.categories.remove(category.id, category.version); toast(t('categoryDeleted'), category.name, 'warn'); changed(); }
+    catch (error) { toast(t('categoryDeleteFailed'), errorText(error), 'err'); if (isProblem(error) && (error.status === 409 || error.code === 'version_conflict')) { try { await api.support.kb.categories.get(category.id); } catch { /* el registro pudo haber sido eliminado */ } finally { changed(); } } }
     finally { setBusy(false); }
   };
 
   return <>
     <style>{AYUDA_CSS}</style>
-    <PageHead crumbs={[[ 'Soporte', 'tickets' ], [ 'Centro de ayuda', 'ayuda' ]]} title="Centro de ayuda" sub="Escriba, ordene y consulte las guías que usa su equipo y sus clientes." />
-    <div className="seg" role="tablist" aria-label="Secciones del centro de ayuda">
-      {([['articles', 'Artículos'], ['categories', 'Categorías'], ['reader', 'Ver ayuda']] as [Section, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} aria-pressed={section === id} onClick={() => { setSection(id); setQuery(''); setCursor(null); setCategoryCursor(null); }}>{label}</button>)}
+    <PageHead crumbs={[[ t('crumbSupport'), 'tickets' ], [ t('title'), 'ayuda' ]]} title={t('title')} sub={t('sub')} />
+    <div className="seg" role="tablist" aria-label={t('sections')}>
+      {([['articles', t('tabArticles')], ['categories', t('tabCategories')], ['reader', t('tabReader')]] as [Section, string][]).map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={section === id} aria-pressed={section === id} onClick={() => { setSection(id); setQuery(''); setCursor(null); setCategoryCursor(null); }}>{label}</button>)}
     </div>
 
     {section === 'articles' ? <>
-      <Toolbar count={`${rows.length}${articleList.data?.meta?.has_more ? '+' : ''} artículos`}><SearchBox label="Buscar artículos" placeholder="Buscar artículos" value={query} onChange={(v) => { setQuery(v); setCursor(null); }} />
+      <Toolbar count={t('articleCount', { n: `${rows.length}${articleList.data?.meta?.has_more ? '+' : ''}` })}><SearchBox label={t('searchArticles')} placeholder={t('searchArticles')} value={query} onChange={(v) => { setQuery(v); setCursor(null); }} />
         
-        <Select label="Visibilidad" value={visibility} onChange={(value) => { setVisibility(value as KbVisibility | ''); setCursor(null); }} options={VISIBILITY} />
-        <Select label="Estado" value={status} onChange={(value) => { setStatus(value as KbStatus | ''); setCursor(null); }} options={STATUSES} />
-        <button className="btn primary" type="button" onClick={beginNewArticle}><Icon name="plus" size="sm" /> Nuevo artículo</button>
+        <Select label={t('visibility')} value={visibility} onChange={(value) => { setVisibility(value as KbVisibility | ''); setCursor(null); }} options={visibilityOptions()} />
+        <Select label={t('status')} value={status} onChange={(value) => { setStatus(value as KbStatus | ''); setCursor(null); }} options={statusOptions()} />
+        <button className="btn primary" type="button" onClick={beginNewArticle}><Icon name="plus" size="sm" /> {t('newArticle')}</button>
       </Toolbar>
       {articleDraft ? <form className="card card-b" onSubmit={(event) => void saveArticle(event)} style={{ display: 'grid', gap: 14, marginBottom: 16 }}>
-        <h2 className="sec">{articleDraft.id ? 'Editar artículo' : 'Nuevo artículo'}</h2>
+        <h2 className="sec">{articleDraft.id ? t('editArticle') : t('newArticle')}</h2>
         <div className="form-grid">
-          <label className="field">Título<input className="input" required maxLength={255} value={articleDraft.title} onChange={(e) => setArticleDraft({ ...articleDraft, title: e.target.value, slug: !articleDraft.slug || articleDraft.slug === slugify(articleDraft.title) ? slugify(e.target.value) : articleDraft.slug })} /></label>
-          <label className="field">Slug<input className="input" required maxLength={255} value={articleDraft.slug} onChange={(e) => setArticleDraft({ ...articleDraft, slug: slugify(e.target.value) })} /></label>
-          <label className="field">Categoría<select className="select" value={articleDraft.kb_category_id} onChange={(e) => setArticleDraft({ ...articleDraft, kb_category_id: e.target.value })}><option value="">Sin categoría</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-          <label className="field">Marca<select className="select" value={articleDraft.brand_id} onChange={(e) => setArticleDraft({ ...articleDraft, brand_id: e.target.value })}><option value="">Todas las marcas</option>{(brands.data?.data ?? []).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
-          <label className="field">Visibilidad<select className="select" value={articleDraft.visibility} onChange={(e) => setArticleDraft({ ...articleDraft, visibility: e.target.value as KbVisibility })}><option value="public">Pública</option><option value="internal">Interna</option></select></label>
-          <label className="field">Estado<select className="select" value={articleDraft.status} onChange={(e) => setArticleDraft({ ...articleDraft, status: e.target.value as KbStatus })}><option value="draft">Borrador</option><option value="published">Publicado</option><option value="archived">Archivado</option></select></label>
-          <label className="field full">Cuerpo<textarea className="input" rows={12} value={articleDraft.body} onChange={(e) => setArticleDraft({ ...articleDraft, body: e.target.value })} /></label>
+          <label className="field">{t('fieldTitle')}<input className="input" required maxLength={255} value={articleDraft.title} onChange={(e) => setArticleDraft({ ...articleDraft, title: e.target.value, slug: !articleDraft.slug || articleDraft.slug === slugify(articleDraft.title) ? slugify(e.target.value) : articleDraft.slug })} /></label>
+          <label className="field">{t('slug')}<input className="input" required maxLength={255} value={articleDraft.slug} onChange={(e) => setArticleDraft({ ...articleDraft, slug: slugify(e.target.value) })} /></label>
+          <label className="field">{t('category')}<select className="select" value={articleDraft.kb_category_id} onChange={(e) => setArticleDraft({ ...articleDraft, kb_category_id: e.target.value })}><option value="">{t('noCategory')}</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+          <label className="field">{t('brand')}<select className="select" value={articleDraft.brand_id} onChange={(e) => setArticleDraft({ ...articleDraft, brand_id: e.target.value })}><option value="">{t('allBrands')}</option>{(brands.data?.data ?? []).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
+          <label className="field">{t('visibility')}<select className="select" value={articleDraft.visibility} onChange={(e) => setArticleDraft({ ...articleDraft, visibility: e.target.value as KbVisibility })}><option value="public">{t('public')}</option><option value="internal">{t('internal')}</option></select></label>
+          <label className="field">{t('status')}<select className="select" value={articleDraft.status} onChange={(e) => setArticleDraft({ ...articleDraft, status: e.target.value as KbStatus })}><option value="draft">{t('draft')}</option><option value="published">{t('published')}</option><option value="archived">{t('archived')}</option></select></label>
+          <label className="field full">{t('body')}<textarea className="input" rows={12} value={articleDraft.body} onChange={(e) => setArticleDraft({ ...articleDraft, body: e.target.value })} /></label>
         </div>
-        <div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>{' '}<button className="btn" type="button" disabled={busy} onClick={() => setArticleDraft(null)}>Cancelar</button></div>
+        <div><button className="btn primary" disabled={busy}>{busy ? t('saving') : t('save')}</button>{' '}<button className="btn" type="button" disabled={busy} onClick={() => setArticleDraft(null)}>{t('cancel')}</button></div>
       </form> : null}
       <section aria-busy={articleList.loading}>
-        {articleList.error ? <Note kind="warn" role="alert">No se pudieron cargar los artículos: {errorText(articleList.error)} <button className="btn sm" type="button" onClick={articleList.reload}>Reintentar</button></Note>
+        {articleList.error ? <Note kind="warn" role="alert">{t('articlesLoadError')} {errorText(articleList.error)} <button className="btn sm" type="button" onClick={articleList.reload}>{t('retry')}</button></Note>
           : articleList.loading && !articleList.data ? <Skeleton variant="table" rows={5} />
             : rows.length ? <><ul className="ay-list">{rows.map((article) => <li key={article.id} className="ay-row">
               <div className="ay-row-main">
                 <div className="ay-row-title">{article.title}</div>
-                <div className="ay-row-meta"><span className="ay-cat">{article.category?.name ?? 'Sin categoría'}</span><span aria-hidden="true">·</span><span>{article.brand?.name ?? 'Todas las marcas'}</span><span aria-hidden="true">·</span><span>Actualizado {new Date(article.updated_at).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+                <div className="ay-row-meta"><span className="ay-cat">{article.category?.name ?? t('noCategory')}</span><span aria-hidden="true">·</span><span>{article.brand?.name ?? t('allBrands')}</span><span aria-hidden="true">·</span><span>{t('updated', { date: new Date(article.updated_at).toLocaleDateString(t('locale'), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span></div>
                 <div className="ay-row-slug mono">/{article.slug}</div>
               </div>
               <div className="ay-row-chips"><Chip>{visibilityLabel(article.visibility)}</Chip><Chip kind={article.status === 'published' ? 'ok' : article.status === 'draft' ? 'warn' : 'neutral'}>{statusLabel(article.status)}</Chip></div>
-              <div className="ay-row-actions"><button className="btn sm" type="button" onClick={() => editArticle(article)}>Editar</button><button className="btn sm danger" type="button" disabled={busy} onClick={() => void removeArticle(article)}>Borrar</button></div>
-            </li>)}</ul><Pager meta={articleList.data?.meta ?? { prev_cursor: null, next_cursor: null }} loading={articleList.loading} cursor={cursor} setCursor={setCursor} /></> : <EmptyState title="Sin artículos" text="Cree un artículo o ajuste los filtros." />}
+              <div className="ay-row-actions"><button className="btn sm" type="button" onClick={() => editArticle(article)}>{t('edit')}</button><button className="btn sm danger" type="button" disabled={busy} onClick={() => void removeArticle(article)}>{t('delete')}</button></div>
+            </li>)}</ul><Pager meta={articleList.data?.meta ?? { prev_cursor: null, next_cursor: null }} loading={articleList.loading} cursor={cursor} setCursor={setCursor} /></> : <EmptyState title={t('noArticles')} text={t('noArticlesText')} />}
       </section>
     </> : null}
 
     {section === 'categories' ? <>
-      <Toolbar count={`${categories.length}${categoryList.data?.meta?.has_more ? '+' : ''} categorías`}><SearchBox label="Buscar categorías" placeholder="Buscar categorías" value={query} onChange={(v) => { setQuery(v); setCategoryCursor(null); }} />
+      <Toolbar count={t('categoryCount', { n: `${categories.length}${categoryList.data?.meta?.has_more ? '+' : ''}` })}><SearchBox label={t('searchCategories')} placeholder={t('searchCategories')} value={query} onChange={(v) => { setQuery(v); setCategoryCursor(null); }} />
         
-        <button className="btn primary" type="button" onClick={() => setCategoryDraft({ name: '', slug: '', visibility: 'internal', sort_order: '0' })}><Icon name="plus" size="sm" /> Nueva categoría</button>
+        <button className="btn primary" type="button" onClick={() => setCategoryDraft({ name: '', slug: '', visibility: 'internal', sort_order: '0' })}><Icon name="plus" size="sm" /> {t('newCategory')}</button>
       </Toolbar>
       {categoryDraft ? <form className="card card-b" onSubmit={(event) => void saveCategory(event)} style={{ display: 'grid', gap: 14, marginBottom: 16 }}>
-        <h2 className="sec">{categoryDraft.id ? 'Editar categoría' : 'Nueva categoría'}</h2><div className="form-grid">
-          <label className="field">Nombre<input className="input" required maxLength={255} value={categoryDraft.name} onChange={(e) => setCategoryDraft({ ...categoryDraft, name: e.target.value, slug: !categoryDraft.slug || categoryDraft.slug === slugify(categoryDraft.name) ? slugify(e.target.value) : categoryDraft.slug })} /></label>
-          <label className="field">Slug<input className="input" required maxLength={255} value={categoryDraft.slug} onChange={(e) => setCategoryDraft({ ...categoryDraft, slug: slugify(e.target.value) })} /></label>
-          <label className="field">Visibilidad<select className="select" value={categoryDraft.visibility} onChange={(e) => setCategoryDraft({ ...categoryDraft, visibility: e.target.value as KbVisibility })}><option value="public">Pública</option><option value="internal">Interna</option></select></label>
-          <label className="field">Orden<input className="input" type="number" step="1" value={categoryDraft.sort_order} onChange={(e) => setCategoryDraft({ ...categoryDraft, sort_order: e.target.value })} /></label>
-        </div><div><button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>{' '}<button className="btn" type="button" disabled={busy} onClick={() => setCategoryDraft(null)}>Cancelar</button></div>
+        <h2 className="sec">{categoryDraft.id ? t('editCategory') : t('newCategory')}</h2><div className="form-grid">
+          <label className="field">{t('name')}<input className="input" required maxLength={255} value={categoryDraft.name} onChange={(e) => setCategoryDraft({ ...categoryDraft, name: e.target.value, slug: !categoryDraft.slug || categoryDraft.slug === slugify(categoryDraft.name) ? slugify(e.target.value) : categoryDraft.slug })} /></label>
+          <label className="field">{t('slug')}<input className="input" required maxLength={255} value={categoryDraft.slug} onChange={(e) => setCategoryDraft({ ...categoryDraft, slug: slugify(e.target.value) })} /></label>
+          <label className="field">{t('visibility')}<select className="select" value={categoryDraft.visibility} onChange={(e) => setCategoryDraft({ ...categoryDraft, visibility: e.target.value as KbVisibility })}><option value="public">{t('public')}</option><option value="internal">{t('internal')}</option></select></label>
+          <label className="field">{t('order')}<input className="input" type="number" step="1" value={categoryDraft.sort_order} onChange={(e) => setCategoryDraft({ ...categoryDraft, sort_order: e.target.value })} /></label>
+        </div><div><button className="btn primary" disabled={busy}>{busy ? t('saving') : t('save')}</button>{' '}<button className="btn" type="button" disabled={busy} onClick={() => setCategoryDraft(null)}>{t('cancel')}</button></div>
       </form> : null}
-      <section aria-busy={categoryList.loading}>{categoryList.error ? <Note kind="warn" role="alert">No se pudieron cargar las categorías: {errorText(categoryList.error)} <button className="btn sm" type="button" onClick={categoryList.reload}>Reintentar</button></Note>
+      <section aria-busy={categoryList.loading}>{categoryList.error ? <Note kind="warn" role="alert">{t('categoriesLoadError')} {errorText(categoryList.error)} <button className="btn sm" type="button" onClick={categoryList.reload}>{t('retry')}</button></Note>
         : categoryList.loading && !categoryList.data ? <Skeleton variant="table" rows={4} />
           : categories.length ? <><div className="ay-grid">{categories.map((category) => <article key={category.id} className="ay-card">
             <div className="ay-card-top"><span className="ay-badge" aria-hidden="true">{category.name.trim().charAt(0).toUpperCase() || '#'}</span><Chip>{visibilityLabel(category.visibility)}</Chip></div>
             <h3 className="ay-card-title">{category.name}</h3>
             <div className="ay-row-slug mono">/{category.slug}</div>
-            <div className="ay-card-foot"><span className="ay-row-meta">Orden {category.sort_order}</span><span className="ay-row-actions"><button className="btn sm" type="button" onClick={() => editCategory(category)}>Editar</button><button className="btn sm danger" type="button" disabled={busy} onClick={() => void removeCategory(category)}>Borrar</button></span></div>
-          </article>)}</div><Pager meta={categoryList.data?.meta ?? { prev_cursor: null, next_cursor: null }} loading={categoryList.loading} cursor={categoryCursor} setCursor={setCategoryCursor} /></> : <EmptyState title="Sin categorías" text="Cree una categoría para organizar los artículos." />}</section>
+            <div className="ay-card-foot"><span className="ay-row-meta">{t('orderN', { n: category.sort_order })}</span><span className="ay-row-actions"><button className="btn sm" type="button" onClick={() => editCategory(category)}>{t('edit')}</button><button className="btn sm danger" type="button" disabled={busy} onClick={() => void removeCategory(category)}>{t('delete')}</button></span></div>
+          </article>)}</div><Pager meta={categoryList.data?.meta ?? { prev_cursor: null, next_cursor: null }} loading={categoryList.loading} cursor={categoryCursor} setCursor={setCategoryCursor} /></> : <EmptyState title={t('noCategories')} text={t('noCategoriesText')} />}</section>
     </> : null}
 
     {section === 'reader' ? <div className="ay-reader" aria-busy={articleList.loading}>
       {openArticle ? <div className="ay-read">
-        <button className="btn sm" type="button" onClick={() => setSelectedId(null)}>← Volver al centro de ayuda</button>
+        <button className="btn sm" type="button" onClick={() => setSelectedId(null)}>{t('backToHelp')}</button>
         <article className="ay-paper">
-          <div className="ay-eyebrow">{openArticle.category?.name ?? 'Sin categoría'}</div>
+          <div className="ay-eyebrow">{openArticle.category?.name ?? t('noCategory')}</div>
           <h2 className="ay-title">{openArticle.title}</h2>
-          <div className="ay-row-chips"><Chip>{visibilityLabel(openArticle.visibility)}</Chip>{openArticle.status !== 'published' ? <Chip kind={openArticle.status === 'draft' ? 'warn' : 'neutral'}>{statusLabel(openArticle.status)}</Chip> : null}<span className="ay-row-meta">Actualizado {new Date(openArticle.updated_at).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+          <div className="ay-row-chips"><Chip>{visibilityLabel(openArticle.visibility)}</Chip>{openArticle.status !== 'published' ? <Chip kind={openArticle.status === 'draft' ? 'warn' : 'neutral'}>{statusLabel(openArticle.status)}</Chip> : null}<span className="ay-row-meta">{t('updated', { date: new Date(openArticle.updated_at).toLocaleDateString(t('locale'), { day: 'numeric', month: 'long', year: 'numeric' }) })}</span></div>
           <div className="ay-body"><RichOut html={openArticle.body} /></div>
         </article>
-        {related.length ? <div><div className="ay-eyebrow">Más en {openArticle.category?.name ?? 'esta sección'}</div><div className="ay-grid">{related.map((article) => <ArticleCard key={article.id} article={article} onOpen={() => setSelectedId(article.id)} />)}</div></div> : null}
+        {related.length ? <div><div className="ay-eyebrow">{t('moreIn', { name: openArticle.category?.name ?? t('thisSection') })}</div><div className="ay-grid">{related.map((article) => <ArticleCard key={article.id} article={article} onOpen={() => setSelectedId(article.id)} />)}</div></div> : null}
       </div> : <>
         <div className="ay-hero">
-          <h2 className="ay-hero-title">¿En qué podemos ayudarle?</h2>
-          <input className="input ay-search" aria-label="Buscar ayuda" placeholder="Busque una guía, un tema o una palabra clave" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {readerCategories.length > 1 ? <div className="ay-pills" role="group" aria-label="Filtrar por categoría"><button type="button" className="ay-pill" aria-pressed={!readerCat} onClick={() => setReaderCat('')}>Todas</button>{readerCategories.map((name) => <button key={name} type="button" className="ay-pill" aria-pressed={readerCat === name} onClick={() => setReaderCat(name)}>{name}</button>)}</div> : null}
+          <h2 className="ay-hero-title">{t('heroTitle')}</h2>
+          <input className="input ay-search" aria-label={t('searchHelp')} placeholder={t('searchHelpPh')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          {readerCategories.length > 1 ? <div className="ay-pills" role="group" aria-label={t('filterCategory')}><button type="button" className="ay-pill" aria-pressed={!readerCat} onClick={() => setReaderCat('')}>{t('all')}</button>{readerCategories.map((name) => <button key={name} type="button" className="ay-pill" aria-pressed={readerCat === name} onClick={() => setReaderCat(name)}>{name}</button>)}</div> : null}
         </div>
-        {articleList.error ? <Note kind="warn" role="alert">No se pudieron cargar los artículos: {errorText(articleList.error)} <button className="btn sm" type="button" onClick={articleList.reload}>Reintentar</button></Note>
+        {articleList.error ? <Note kind="warn" role="alert">{t('articlesLoadError')} {errorText(articleList.error)} <button className="btn sm" type="button" onClick={articleList.reload}>{t('retry')}</button></Note>
           : articleList.loading && !articleList.data ? <Skeleton variant="table" rows={4} />
-            : readerRows.length ? <div className="ay-grid">{readerRows.map((article) => <ArticleCard key={article.id} article={article} onOpen={() => setSelectedId(article.id)} />)}</div> : <EmptyState title="Sin resultados" text="Pruebe con otras palabras o quite el filtro de categoría." />}
+            : readerRows.length ? <div className="ay-grid">{readerRows.map((article) => <ArticleCard key={article.id} article={article} onOpen={() => setSelectedId(article.id)} />)}</div> : <EmptyState title={t('noResults')} text={t('noResultsText')} />}
       </>}
     </div> : null}
   </>;
@@ -188,12 +347,13 @@ export default function AyudaView(_props: ViewProps) {
 const excerpt = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
 
 function ArticleCard({ article, onOpen }: { article: KbArticle; onOpen: () => void }) {
+  const { t } = useTranslation(NS);
   const text = excerpt(article.body);
   return <button type="button" className="ay-card ay-card-btn" onClick={onOpen}>
-    <div className="ay-card-top"><span className="ay-badge" aria-hidden="true">{(article.category?.name ?? '?').trim().charAt(0).toUpperCase()}</span><span className="ay-cat">{article.category?.name ?? 'Sin categoría'}</span></div>
+    <div className="ay-card-top"><span className="ay-badge" aria-hidden="true">{(article.category?.name ?? '?').trim().charAt(0).toUpperCase()}</span><span className="ay-cat">{article.category?.name ?? t('noCategory')}</span></div>
     <h3 className="ay-card-title">{article.title}</h3>
     {text ? <p className="ay-excerpt">{text}{text.length >= 150 ? '…' : ''}</p> : null}
-    <span className="ay-more">Leer guía →</span>
+    <span className="ay-more">{t('readGuide')}</span>
   </button>;
 }
 
@@ -236,6 +396,7 @@ const AYUDA_CSS = `
 `;
 
 function Pager({ meta, loading, cursor, setCursor }: { meta: { prev_cursor: string | null; next_cursor: string | null }; loading: boolean; cursor: string | null; setCursor: (value: string | null) => void }) {
+  const { t } = useTranslation(NS);
   if (!meta.prev_cursor && !meta.next_cursor) return null;
-  return <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="btn sm" type="button" disabled={loading || !meta.prev_cursor} onClick={() => setCursor(meta.prev_cursor)}>Anterior</button><button className="btn sm" type="button" disabled={loading || !meta.next_cursor || cursor === meta.next_cursor} onClick={() => setCursor(meta.next_cursor)}>Siguiente</button></div>;
+  return <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button className="btn sm" type="button" disabled={loading || !meta.prev_cursor} onClick={() => setCursor(meta.prev_cursor)}>{t('prev')}</button><button className="btn sm" type="button" disabled={loading || !meta.next_cursor || cursor === meta.next_cursor} onClick={() => setCursor(meta.next_cursor)}>{t('next')}</button></div>;
 }

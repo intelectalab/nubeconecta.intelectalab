@@ -4,6 +4,8 @@
  * (agregar/quitar/reordenar) y guarda contra /api/v1/admin/web-connector/forms.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import {
   type WebForm,
   type WebFormFieldDef,
@@ -21,16 +23,198 @@ import { ScBox } from './shared';
 import { errorText, useCan, useLoad, useLookups } from '../clientes/shared';
 import { hub } from '../../../auth/client';
 
-const TYPE_LABEL: Record<WebFieldType, string> = {
-  text: 'Texto', textarea: 'Área de texto', email: 'Correo', phone: 'Teléfono', select: 'Lista', checkboxes: 'Casillas', file: 'Archivo',
-};
-const TYPES = Object.keys(TYPE_LABEL) as WebFieldType[];
-const MAPS_LABEL: Record<WebFieldMapsTo, string> = { name: 'Nombre', email: 'Correo', phone: 'Teléfono', company: 'Empresa', subject: 'Asunto', message: 'Mensaje' };
-const MAPS = Object.keys(MAPS_LABEL) as WebFieldMapsTo[];
-const DEST_LABEL: Record<WebFormDestination, string> = { lead: 'Prospecto en el CRM', ticket: 'Ticket de soporte', email: 'Correo al responsable' };
-const DESTS = Object.keys(DEST_LABEL) as WebFormDestination[];
-const STATUS_LABEL: Record<WebFormStatus, string> = { draft: 'Borrador', active: 'Activo', inactive: 'Inactivo' };
-const STATUSES = Object.keys(STATUS_LABEL) as WebFormStatus[];
+const NS = 'wp-formularios';
+i18n.addResourceBundle('es', NS, {
+  type_text: 'Texto',
+  type_textarea: 'Área de texto',
+  type_email: 'Correo',
+  type_phone: 'Teléfono',
+  type_select: 'Lista',
+  type_checkboxes: 'Casillas',
+  type_file: 'Archivo',
+  maps_name: 'Nombre',
+  maps_email: 'Correo',
+  maps_phone: 'Teléfono',
+  maps_company: 'Empresa',
+  maps_subject: 'Asunto',
+  maps_message: 'Mensaje',
+  dest_lead: 'Prospecto en el CRM',
+  dest_ticket: 'Ticket de soporte',
+  dest_email: 'Correo al responsable',
+  status_draft: 'Borrador',
+  status_active: 'Activo',
+  status_inactive: 'Inactivo',
+  confirmDelete: '¿Eliminar el formulario «{{name}}»? Esta acción no se puede deshacer.',
+  deleted: 'Formulario eliminado',
+  failed: 'No se pudo',
+  brand: 'Marca',
+  newForm: 'Nuevo formulario',
+  loadError: 'No se pudo cargar:',
+  retry: 'Reintentar',
+  loading: 'Cargando…',
+  noForms: 'Esta marca aún no tiene formularios. Crea el primero con «Nuevo formulario».',
+  fieldsCount: '{{n}} campo(s)',
+  edit: 'Editar',
+  view: 'Ver',
+  remove: 'Quitar',
+  loadingForm: 'Cargando formulario…',
+  errSlug: 'El identificador usa minúsculas, números y guiones (ej. contacto-ventas).',
+  errName: 'Falta el nombre del formulario.',
+  errLabels: 'Hay campos sin etiqueta.',
+  errKey: 'La clave de un campo usa minúsculas, números y guion bajo, y empieza por letra.',
+  errDupKeys: 'Hay claves de campo repetidas.',
+  errOptions: 'Lista y casillas necesitan al menos una opción.',
+  errSuccess: 'Un formulario activo necesita un mensaje de confirmación.',
+  errConsent: 'Con consentimiento obligatorio indica el propósito y el texto de la casilla.',
+  reviewForm: 'Revisa el formulario',
+  saved: 'Formulario guardado',
+  created: 'Formulario creado',
+  saveFailed: 'No se pudo guardar',
+  editForm: 'Editar formulario',
+  close: 'Cerrar',
+  cancel: 'Cancelar',
+  save: 'Guardar',
+  createForm: 'Crear formulario',
+  identifier: 'Identificador (shortcode)',
+  identifierPh: 'contacto-ventas',
+  name: 'Nombre',
+  fields: 'Campos',
+  fieldLabelAria: 'Etiqueta del campo {{n}}',
+  labelPh: 'Etiqueta',
+  fieldKeyAria: 'Clave del campo {{n}}',
+  keyPh: 'clave',
+  fieldTypeAria: 'Tipo del campo {{n}}',
+  fieldMapAria: 'Mapeo del campo {{n}}',
+  noMapping: 'Sin mapeo',
+  required: 'Obligatorio',
+  optionsPh: 'Opciones separadas por comas',
+  fieldOptionsAria: 'Opciones del campo {{n}}',
+  moveUpAria: 'Subir campo {{n}}',
+  moveDownAria: 'Bajar campo {{n}}',
+  removeAria: 'Quitar campo {{n}}',
+  newTypeAria: 'Tipo de campo nuevo',
+  addField: 'Agregar campo',
+  sending: 'Envío',
+  destination: 'Destino',
+  status: 'Estado',
+  notifyEmail: 'Correo de aviso',
+  notifyRequired: '(obligatorio para destino Correo)',
+  optional: '(opcional)',
+  notifyPh: 'web@marca.pe',
+  consentCheck: 'Casilla de consentimiento obligatoria',
+  purpose: 'Propósito',
+  privacy: 'Privacidad',
+  marketing: 'Marketing',
+  consentText: 'Texto del consentimiento',
+  successMsg: 'Mensaje de confirmación',
+  successRequired: '(obligatorio si está activo)',
+  redirect: 'Redirección tras enviar (opcional)',
+  redirectPh: 'https://marca.pe/gracias',
+  shortcode: 'Shortcode',
+  slugFallback: 'identificador',
+  each_lead: 'Cada envío crea un prospecto en el CRM',
+  each_ticket: 'Cada envío crea un ticket de soporte',
+  each_email: 'Cada envío crea un correo de aviso',
+  forBrand: 'para la marca',
+});
+i18n.addResourceBundle('en', NS, {
+  type_text: 'Text',
+  type_textarea: 'Text area',
+  type_email: 'Email',
+  type_phone: 'Phone',
+  type_select: 'Dropdown',
+  type_checkboxes: 'Checkboxes',
+  type_file: 'File',
+  maps_name: 'Name',
+  maps_email: 'Email',
+  maps_phone: 'Phone',
+  maps_company: 'Company',
+  maps_subject: 'Subject',
+  maps_message: 'Message',
+  dest_lead: 'Lead in the CRM',
+  dest_ticket: 'Support ticket',
+  dest_email: 'Email to the person in charge',
+  status_draft: 'Draft',
+  status_active: 'Active',
+  status_inactive: 'Inactive',
+  confirmDelete: 'Delete the form “{{name}}”? This cannot be undone.',
+  deleted: 'Form deleted',
+  failed: 'Something went wrong',
+  brand: 'Brand',
+  newForm: 'New form',
+  loadError: 'Could not load:',
+  retry: 'Retry',
+  loading: 'Loading…',
+  noForms: 'This brand has no forms yet. Create the first one with “New form”.',
+  fieldsCount: '{{n}} field(s)',
+  edit: 'Edit',
+  view: 'View',
+  remove: 'Remove',
+  loadingForm: 'Loading form…',
+  errSlug: 'The identifier uses lowercase letters, numbers and hyphens (e.g. contact-sales).',
+  errName: 'The form name is missing.',
+  errLabels: 'Some fields have no label.',
+  errKey: 'A field key uses lowercase letters, numbers and underscores, and starts with a letter.',
+  errDupKeys: 'There are duplicate field keys.',
+  errOptions: 'Dropdowns and checkboxes need at least one option.',
+  errSuccess: 'An active form needs a confirmation message.',
+  errConsent: 'With required consent, state the purpose and the checkbox text.',
+  reviewForm: 'Check the form',
+  saved: 'Form saved',
+  created: 'Form created',
+  saveFailed: 'Could not save',
+  editForm: 'Edit form',
+  close: 'Close',
+  cancel: 'Cancel',
+  save: 'Save',
+  createForm: 'Create form',
+  identifier: 'Identifier (shortcode)',
+  identifierPh: 'contact-sales',
+  name: 'Name',
+  fields: 'Fields',
+  fieldLabelAria: 'Label of field {{n}}',
+  labelPh: 'Label',
+  fieldKeyAria: 'Key of field {{n}}',
+  keyPh: 'key',
+  fieldTypeAria: 'Type of field {{n}}',
+  fieldMapAria: 'Mapping of field {{n}}',
+  noMapping: 'No mapping',
+  required: 'Required',
+  optionsPh: 'Comma-separated options',
+  fieldOptionsAria: 'Options of field {{n}}',
+  moveUpAria: 'Move field {{n}} up',
+  moveDownAria: 'Move field {{n}} down',
+  removeAria: 'Remove field {{n}}',
+  newTypeAria: 'New field type',
+  addField: 'Add field',
+  sending: 'Submission',
+  destination: 'Destination',
+  status: 'Status',
+  notifyEmail: 'Notification email',
+  notifyRequired: '(required for the Email destination)',
+  optional: '(optional)',
+  notifyPh: 'web@brand.pe',
+  consentCheck: 'Required consent checkbox',
+  purpose: 'Purpose',
+  privacy: 'Privacy',
+  marketing: 'Marketing',
+  consentText: 'Consent text',
+  successMsg: 'Confirmation message',
+  successRequired: '(required when active)',
+  redirect: 'Redirect after submit (optional)',
+  redirectPh: 'https://brand.pe/thanks',
+  shortcode: 'Shortcode',
+  slugFallback: 'identifier',
+  each_lead: 'Each submission creates a lead in the CRM',
+  each_ticket: 'Each submission creates a support ticket',
+  each_email: 'Each submission creates a notification email',
+  forBrand: 'for the brand',
+});
+
+const TYPES: WebFieldType[] = ['text', 'textarea', 'email', 'phone', 'select', 'checkboxes', 'file'];
+const MAPS: WebFieldMapsTo[] = ['name', 'email', 'phone', 'company', 'subject', 'message'];
+const DESTS: WebFormDestination[] = ['lead', 'ticket', 'email'];
+const STATUSES: WebFormStatus[] = ['draft', 'active', 'inactive'];
 
 /** Campo en edición (la etiqueta y las opciones se editan como texto plano en español). */
 interface UField {
@@ -64,6 +248,7 @@ function freshFields(): UField[] {
 }
 
 export default function WpFormularios() {
+  const { t } = useTranslation(NS);
   const { toast } = useApp();
   const can = useCan();
   const canEdit = can('web_connector.form.create') || can('web_connector.form.update');
@@ -79,13 +264,13 @@ export default function WpFormularios() {
   const [editing, setEditing] = useState<WebForm | 'new' | null>(null);
 
   const remove = async (f: WebForm) => {
-    if (!window.confirm(`¿Eliminar el formulario «${f.name}»? Esta acción no se puede deshacer.`)) return;
+    if (!window.confirm(t('confirmDelete', { name: f.name }))) return;
     try {
       await hub.webConnector.forms.remove(f.id);
-      toast('Formulario eliminado');
+      toast(t('deleted'));
       res.reload();
     } catch (e) {
-      toast('No se pudo', errorText(e), 'err');
+      toast(t('failed'), errorText(e), 'err');
     }
   };
 
@@ -93,7 +278,7 @@ export default function WpFormularios() {
     <div className="card-b" style={{ paddingTop: 16 }}>
       <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 14 }}>
         <label className="field" htmlFor="fmB" style={{ minWidth: 200 }}>
-          Marca
+          {t('brand')}
           <select id="fmB" className="select" value={brandId} onChange={(e) => setBrandId(e.target.value)}>
             {brands.map((b) => (
               <option key={b.id} value={b.id}>{b.name}</option>
@@ -103,30 +288,30 @@ export default function WpFormularios() {
         <span style={{ flex: 1 }} />
         {canEdit ? (
           <button type="button" className="btn primary" disabled={!brandId} onClick={() => setEditing('new')}>
-            <Icon name="plus" size="sm" /> Nuevo formulario
+            <Icon name="plus" size="sm" /> {t('newForm')}
           </button>
         ) : null}
       </div>
 
       {res.error ? (
-        <Note kind="warn">No se pudo cargar: {errorText(res.error)} <button type="button" className="btn sm" onClick={res.reload}>Reintentar</button></Note>
+        <Note kind="warn">{t('loadError')} {errorText(res.error)} <button type="button" className="btn sm" onClick={res.reload}>{t('retry')}</button></Note>
       ) : res.loading ? (
-        <p className="sub">Cargando…</p>
+        <p className="sub">{t('loading')}</p>
       ) : forms.length === 0 ? (
-        <p className="sub">Esta marca aún no tiene formularios. Crea el primero con «Nuevo formulario».</p>
+        <p className="sub">{t('noForms')}</p>
       ) : (
         <ul className="rows">
           {forms.map((f) => (
             <li key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div className="grow">
                 <b>{f.name}</b>{' '}
-                <Chip kind={f.status === 'active' ? 'ok' : f.status === 'inactive' ? 'warn' : ''}>{STATUS_LABEL[f.status]}</Chip>{' '}
-                <span className="sub">{DEST_LABEL[f.destination]} · {f.fields_count ?? 0} campo(s)</span>
+                <Chip kind={f.status === 'active' ? 'ok' : f.status === 'inactive' ? 'warn' : ''}>{t(`status_${f.status}`)}</Chip>{' '}
+                <span className="sub">{t(`dest_${f.destination}`)} · {t('fieldsCount', { n: f.fields_count ?? 0 })}</span>
                 <div className="mono" style={{ marginTop: 2 }}>[hub_formulario id="{f.code}"]</div>
               </div>
-              <button type="button" className="btn sm" onClick={() => setEditing(f)}>{canEdit ? 'Editar' : 'Ver'}</button>
+              <button type="button" className="btn sm" onClick={() => setEditing(f)}>{canEdit ? t('edit') : t('view')}</button>
               {can('web_connector.form.delete') ? (
-                <button type="button" className="btn sm danger" onClick={() => void remove(f)}>Quitar</button>
+                <button type="button" className="btn sm danger" onClick={() => void remove(f)}>{t('remove')}</button>
               ) : null}
             </li>
           ))}
@@ -150,6 +335,7 @@ export default function WpFormularios() {
 function FormEditor({ brandId, brandCode, form, readOnly, onClose, onSaved }: {
   brandId: string; brandCode: string; form: WebForm | null; readOnly: boolean; onClose: () => void; onSaved: () => void;
 }) {
+  const { t } = useTranslation(NS);
   const [full, setFull] = useState<WebForm | null>(form && form.fields ? form : null);
   const [loadErr, setLoadErr] = useState('');
   // Carga los campos completos al abrir uno existente (el listado no los trae).
@@ -162,8 +348,8 @@ function FormEditor({ brandId, brandCode, form, readOnly, onClose, onSaved }: {
   const loaded = !form || !!full;
   if (form && !loaded) {
     return (
-      <Modal open onClose={onClose} title="Cargando formulario…">
-        {loadErr ? <Note kind="warn">No se pudo cargar: {loadErr}</Note> : <p className="sub">Cargando…</p>}
+      <Modal open onClose={onClose} title={t('loadingForm')}>
+        {loadErr ? <Note kind="warn">{t('loadError')} {loadErr}</Note> : <p className="sub">{t('loading')}</p>}
       </Modal>
     );
   }
@@ -174,6 +360,7 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
   brandId: string; brandCode: string; form: WebForm | null; readOnly: boolean; onClose: () => void; onSaved: () => void;
 }) {
   const { toast } = useApp();
+  const { t } = useTranslation(NS);
   const [code, setCode] = useState(form?.code ?? '');
   const [name, setName] = useState(form?.name ?? '');
   const [status, setStatus] = useState<WebFormStatus>(form?.status ?? 'draft');
@@ -205,14 +392,14 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
 
   function buildInput(): WebFormInput | string {
     const c = code.trim().toLowerCase();
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c)) return 'El identificador usa minúsculas, números y guiones (ej. contacto-ventas).';
-    if (!name.trim()) return 'Falta el nombre del formulario.';
-    if (fields.some((x) => !x.label.trim())) return 'Hay campos sin etiqueta.';
-    if (fields.some((x) => !/^[a-z][a-z0-9_]*$/.test(x.key))) return 'La clave de un campo usa minúsculas, números y guion bajo, y empieza por letra.';
-    if (new Set(fields.map((x) => x.key)).size !== fields.length) return 'Hay claves de campo repetidas.';
-    if (fields.some((x) => hasOpts(x.type) && !x.options.trim())) return 'Lista y casillas necesitan al menos una opción.';
-    if (status === 'active' && !successMsg.trim()) return 'Un formulario activo necesita un mensaje de confirmación.';
-    if (consent && (!consentText.trim() || !consentPurpose)) return 'Con consentimiento obligatorio indica el propósito y el texto de la casilla.';
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c)) return t('errSlug');
+    if (!name.trim()) return t('errName');
+    if (fields.some((x) => !x.label.trim())) return t('errLabels');
+    if (fields.some((x) => !/^[a-z][a-z0-9_]*$/.test(x.key))) return t('errKey');
+    if (new Set(fields.map((x) => x.key)).size !== fields.length) return t('errDupKeys');
+    if (fields.some((x) => hasOpts(x.type) && !x.options.trim())) return t('errOptions');
+    if (status === 'active' && !successMsg.trim()) return t('errSuccess');
+    if (consent && (!consentText.trim() || !consentPurpose)) return t('errConsent');
 
     const outFields: WebFormFieldDef[] = fields.map((x) => ({
       key: x.key.trim(),
@@ -243,17 +430,17 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
   async function save() {
     const input = buildInput();
     if (typeof input === 'string') {
-      toast('Revisa el formulario', input, 'err');
+      toast(t('reviewForm'), input, 'err');
       return;
     }
     setBusy(true);
     try {
       if (form) await hub.webConnector.forms.update(form.id, form.version, input);
       else await hub.webConnector.forms.create(input);
-      toast(form ? 'Formulario guardado' : 'Formulario creado', `[hub_formulario id="${input.code}"]`);
+      toast(form ? t('saved') : t('created'), `[hub_formulario id="${input.code}"]`);
       onSaved();
     } catch (e) {
-      toast('No se pudo guardar', errorText(e), 'err');
+      toast(t('saveFailed'), errorText(e), 'err');
     } finally {
       setBusy(false);
     }
@@ -264,11 +451,11 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
       open
       wide
       onClose={onClose}
-      title={form ? 'Editar formulario' : 'Nuevo formulario'}
+      title={form ? t('editForm') : t('newForm')}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose}>{readOnly ? 'Cerrar' : 'Cancelar'}</button>
-          {!readOnly ? <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><Icon name="check" size="sm" /> {form ? 'Guardar' : 'Crear formulario'}</button> : null}
+          <button type="button" className="btn" onClick={onClose}>{readOnly ? t('close') : t('cancel')}</button>
+          {!readOnly ? <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><Icon name="check" size="sm" /> {form ? t('save') : t('createForm')}</button> : null}
         </>
       }
     >
@@ -277,44 +464,44 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
             <div className="stack">
               <div className="form-grid">
                 <label className="field" htmlFor="fmCode">
-                  Identificador (shortcode)
-                  <input className="input" id="fmCode" value={code} disabled={!!form || readOnly} placeholder="contacto-ventas" onChange={(e) => setCode(e.target.value)} />
+                  {t('identifier')}
+                  <input className="input" id="fmCode" value={code} disabled={!!form || readOnly} placeholder={t('identifierPh')} onChange={(e) => setCode(e.target.value)} />
                 </label>
                 <label className="field" htmlFor="fmName">
-                  Nombre
+                  {t('name')}
                   <input className="input" id="fmName" value={name} disabled={readOnly} onChange={(e) => setName(e.target.value)} />
                 </label>
               </div>
 
               <div>
-                <h3 className="fs">Campos</h3>
+                <h3 className="fs">{t('fields')}</h3>
                 <ol className="blk-list" ref={listRef}>
                   {fields.map((x, k) => (
                     <li key={k}>
                       <span className="blk-n">{k + 1}</span>
                       <div className="grow">
-                        <input className="input sm" value={x.label} disabled={readOnly} onChange={(e) => setField(k, { label: e.target.value })} aria-label={`Etiqueta del campo ${k + 1}`} placeholder="Etiqueta" />
-                        <input className="input sm" value={x.key} disabled={readOnly} onChange={(e) => setField(k, { key: e.target.value })} aria-label={`Clave del campo ${k + 1}`} placeholder="clave" style={{ maxWidth: 140 }} />
-                        <select className="select sm" value={x.type} disabled={readOnly} onChange={(e) => setField(k, { type: e.target.value as WebFieldType })} aria-label={`Tipo del campo ${k + 1}`}>
-                          {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+                        <input className="input sm" value={x.label} disabled={readOnly} onChange={(e) => setField(k, { label: e.target.value })} aria-label={t('fieldLabelAria', { n: k + 1 })} placeholder={t('labelPh')} />
+                        <input className="input sm" value={x.key} disabled={readOnly} onChange={(e) => setField(k, { key: e.target.value })} aria-label={t('fieldKeyAria', { n: k + 1 })} placeholder={t('keyPh')} style={{ maxWidth: 140 }} />
+                        <select className="select sm" value={x.type} disabled={readOnly} onChange={(e) => setField(k, { type: e.target.value as WebFieldType })} aria-label={t('fieldTypeAria', { n: k + 1 })}>
+                          {TYPES.map((ft) => <option key={ft} value={ft}>{t(`type_${ft}`)}</option>)}
                         </select>
-                        <select className="select sm" value={x.maps_to} disabled={readOnly} onChange={(e) => setField(k, { maps_to: e.target.value as WebFieldMapsTo | '' })} aria-label={`Mapeo del campo ${k + 1}`}>
-                          <option value="">Sin mapeo</option>
-                          {MAPS.map((m) => <option key={m} value={m}>→ {MAPS_LABEL[m]}</option>)}
+                        <select className="select sm" value={x.maps_to} disabled={readOnly} onChange={(e) => setField(k, { maps_to: e.target.value as WebFieldMapsTo | '' })} aria-label={t('fieldMapAria', { n: k + 1 })}>
+                          <option value="">{t('noMapping')}</option>
+                          {MAPS.map((m) => <option key={m} value={m}>→ {t(`maps_${m}`)}</option>)}
                         </select>
                         <label className="check">
                           <input type="checkbox" checked={x.required} disabled={readOnly} onChange={(e) => setField(k, { required: e.target.checked })} />
-                          Obligatorio
+                          {t('required')}
                         </label>
                         {hasOpts(x.type) ? (
-                          <input className="input sm" value={x.options} disabled={readOnly} onChange={(e) => setField(k, { options: e.target.value })} placeholder="Opciones separadas por comas" aria-label={`Opciones del campo ${k + 1}`} />
+                          <input className="input sm" value={x.options} disabled={readOnly} onChange={(e) => setField(k, { options: e.target.value })} placeholder={t('optionsPh')} aria-label={t('fieldOptionsAria', { n: k + 1 })} />
                         ) : null}
                       </div>
                       {!readOnly ? (
                         <>
-                          <button type="button" className="btn sm icon" onClick={() => move(k, -1)} aria-label={`Subir campo ${k + 1}`} disabled={k === 0}><Icon name="cd" size="sm" style={{ transform: 'rotate(180deg)' }} /></button>
-                          <button type="button" className="btn sm icon" onClick={() => move(k, 1)} aria-label={`Bajar campo ${k + 1}`} disabled={k === fields.length - 1}><Icon name="cd" size="sm" /></button>
-                          <button type="button" className="btn sm icon" onClick={() => del(k)} aria-label={`Quitar campo ${k + 1}`} disabled={fields.length <= 1}><Icon name="trash" size="sm" /></button>
+                          <button type="button" className="btn sm icon" onClick={() => move(k, -1)} aria-label={t('moveUpAria', { n: k + 1 })} disabled={k === 0}><Icon name="cd" size="sm" style={{ transform: 'rotate(180deg)' }} /></button>
+                          <button type="button" className="btn sm icon" onClick={() => move(k, 1)} aria-label={t('moveDownAria', { n: k + 1 })} disabled={k === fields.length - 1}><Icon name="cd" size="sm" /></button>
+                          <button type="button" className="btn sm icon" onClick={() => del(k)} aria-label={t('removeAria', { n: k + 1 })} disabled={fields.length <= 1}><Icon name="trash" size="sm" /></button>
                         </>
                       ) : null}
                     </li>
@@ -322,10 +509,10 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
                 </ol>
                 {!readOnly ? (
                   <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                    <select className="select" value={addType} onChange={(e) => setAddType(e.target.value as WebFieldType)} aria-label="Tipo de campo nuevo" style={{ width: 'auto' }}>
-                      {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
+                    <select className="select" value={addType} onChange={(e) => setAddType(e.target.value as WebFieldType)} aria-label={t('newTypeAria')} style={{ width: 'auto' }}>
+                      {TYPES.map((ft) => <option key={ft} value={ft}>{t(`type_${ft}`)}</option>)}
                     </select>
-                    <button type="button" className="btn" onClick={add}><Icon name="plus" size="sm" /> Agregar campo</button>
+                    <button type="button" className="btn" onClick={add}><Icon name="plus" size="sm" /> {t('addField')}</button>
                   </div>
                 ) : null}
               </div>
@@ -334,58 +521,58 @@ function FormEditorBody({ brandId, brandCode, form, readOnly, onClose, onSaved }
             {/* Columna derecha: envío + confirmación */}
             <div className="stack">
               <div className="form-grid">
-                <h3 className="full fs">Envío</h3>
+                <h3 className="full fs">{t('sending')}</h3>
                 <label className="field" htmlFor="fmDest">
-                  Destino
+                  {t('destination')}
                   <select id="fmDest" className="select" value={destination} disabled={readOnly} onChange={(e) => setDestination(e.target.value as WebFormDestination)}>
-                    {DESTS.map((d) => <option key={d} value={d}>{DEST_LABEL[d]}</option>)}
+                    {DESTS.map((d) => <option key={d} value={d}>{t(`dest_${d}`)}</option>)}
                   </select>
                 </label>
                 <label className="field" htmlFor="fmStatus">
-                  Estado
+                  {t('status')}
                   <select id="fmStatus" className="select" value={status} disabled={readOnly} onChange={(e) => setStatus(e.target.value as WebFormStatus)}>
-                    {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                    {STATUSES.map((s) => <option key={s} value={s}>{t(`status_${s}`)}</option>)}
                   </select>
                 </label>
                 <label className="field full" htmlFor="fmNotify">
-                  Correo de aviso {destination === 'email' ? '(obligatorio para destino Correo)' : '(opcional)'}
-                  <input className="input" id="fmNotify" type="email" value={notifyEmail} disabled={readOnly} placeholder="web@marca.pe" onChange={(e) => setNotifyEmail(e.target.value)} />
+                  {t('notifyEmail')} {destination === 'email' ? t('notifyRequired') : t('optional')}
+                  <input className="input" id="fmNotify" type="email" value={notifyEmail} disabled={readOnly} placeholder={t('notifyPh')} onChange={(e) => setNotifyEmail(e.target.value)} />
                 </label>
                 <label className="check full">
                   <input type="checkbox" checked={consent} disabled={readOnly} onChange={(e) => setConsent(e.target.checked)} />
-                  Casilla de consentimiento obligatoria
+                  {t('consentCheck')}
                 </label>
                 {consent ? (
                   <>
                     <label className="field" htmlFor="fmCp">
-                      Propósito
+                      {t('purpose')}
                       <select id="fmCp" className="select" value={consentPurpose} disabled={readOnly} onChange={(e) => setConsentPurpose(e.target.value as 'marketing' | 'privacy')}>
-                        <option value="privacy">Privacidad</option>
-                        <option value="marketing">Marketing</option>
+                        <option value="privacy">{t('privacy')}</option>
+                        <option value="marketing">{t('marketing')}</option>
                       </select>
                     </label>
                     <label className="field full" htmlFor="fmCt">
-                      Texto del consentimiento
+                      {t('consentText')}
                       <input className="input" id="fmCt" value={consentText} disabled={readOnly} onChange={(e) => setConsentText(e.target.value)} />
                     </label>
                   </>
                 ) : null}
                 <label className="field full" htmlFor="fmMsg">
-                  Mensaje de confirmación {status === 'active' ? '(obligatorio si está activo)' : ''}
+                  {t('successMsg')} {status === 'active' ? t('successRequired') : ''}
                   <textarea className="input" id="fmMsg" rows={2} value={successMsg} disabled={readOnly} onChange={(e) => setSuccessMsg(e.target.value)} />
                 </label>
                 <label className="field full" htmlFor="fmRedir">
-                  Redirección tras enviar (opcional)
-                  <input className="input" id="fmRedir" value={redirect} disabled={readOnly} placeholder="https://marca.pe/gracias" onChange={(e) => setRedirect(e.target.value)} />
+                  {t('redirect')}
+                  <input className="input" id="fmRedir" value={redirect} disabled={readOnly} placeholder={t('redirectPh')} onChange={(e) => setRedirect(e.target.value)} />
                 </label>
               </div>
               <div className="field">
-                Shortcode
-                <ScBox code={`[hub_formulario id="${code || 'identificador'}"]`} id="scForm" />
+                {t('shortcode')}
+                <ScBox code={`[hub_formulario id="${code || t('slugFallback')}"]`} id="scForm" />
               </div>
               <Note icon="arrow">
-                Cada envío crea {destination === 'lead' ? 'un prospecto en el CRM' : destination === 'ticket' ? 'un ticket de soporte' : 'un correo de aviso'}
-                {brandCode ? <> para la marca <b>{brandCode}</b></> : null}.
+                {t(`each_${destination}`)}
+                {brandCode ? <> {t('forBrand')} <b>{brandCode}</b></> : null}.
               </Note>
             </div>
           </div>

@@ -9,24 +9,109 @@ import { Icon } from '../../components/Icon';
 import { Note, PageHead, Skeleton, Switch } from '../../components/ui';
 import { hub } from '../../auth/client';
 import { errorText, settingsApi, useCan, useLoad } from './configuracion/shared';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 
+const NS = 'ventas-en-linea';
+i18n.addResourceBundle('es', NS, {
+  sub: 'Prepare el cobro y elija qué pueden hacer sus clientes por su cuenta.',
+  confirmDomains: 'Cada dominio pagado se comprará de verdad en su registrador, con el saldo de su cuenta. ¿Activar?',
+  toastOn: 'Activado',
+  toastOff: 'Desactivado',
+  saveFailed: 'No se pudo guardar',
+  conflict: 'Otra persona lo cambió. Vuelva a intentarlo.',
+  headStart: 'Para empezar a vender',
+  headReady: 'Todo listo para vender',
+  headMissing_one: 'Falta 1 paso para vender',
+  headMissing_other: 'Faltan {{count}} pasos para vender',
+  retry: 'Reintentar',
+  done: ': listo',
+  pending: ': pendiente',
+  resolve: 'Resolver',
+  webTitle: 'En su página web',
+  webSub: 'Vale para «Mi sitio» y para una web propia conectada.',
+  portalTitle: 'En el área de clientes',
+  portalSub: 'Lo que cada cliente puede hacer sin pedir ayuda.',
+  saving: 'Guardando…',
+  on: 'Activado',
+  off: 'Apagado',
+  sellingTitle: 'Vender en línea',
+  sellingHelp: 'Interruptor general. Apagado, nadie puede comprar.',
+  webCheckoutTitle: 'Comprar desde la página web',
+  webCheckoutHelp: 'Los botones «Contratar» abren la compra y cobran con Mercado Pago.',
+  domainsTitle: 'Comprar dominios',
+  domainsHelp: 'El dominio se registra solo cuando el pago se confirma. Es una compra real en su registrador.',
+  purchaseTitle: 'Contratar más servicios',
+  purchaseHelp: 'Ve sus planes y compra con sus datos ya puestos.',
+  renewalTitle: 'Renovar antes del vencimiento',
+  renewalHelp: 'Paga el siguiente periodo por adelantado.',
+  planChangeTitle: 'Cambiar de plan',
+  planChangeHelp: 'Al subir paga la diferencia. Al bajar, el cambio se aplica al vencer.',
+  cancellationTitle: 'Pedir la cancelación',
+  cancellationHelp: 'Usted la confirma en «Solicitudes de clientes».',
+  transferTitle: 'Traer un dominio de otra empresa',
+  transferHelp: 'Antes, cargue el precio de traslado de cada extensión.',
+}, true, true);
+i18n.addResourceBundle('en', NS, {
+  sub: 'Set up payments and choose what your customers can do on their own.',
+  confirmDomains: 'Every paid domain will actually be bought at your registrar, using your account balance. Turn on?',
+  toastOn: 'Turned on',
+  toastOff: 'Turned off',
+  saveFailed: 'Could not save',
+  conflict: 'Someone else changed it. Please try again.',
+  headStart: 'To start selling',
+  headReady: 'All set to sell',
+  headMissing_one: '1 step left before you can sell',
+  headMissing_other: '{{count}} steps left before you can sell',
+  retry: 'Retry',
+  done: ': done',
+  pending: ': pending',
+  resolve: 'Resolve',
+  webTitle: 'On your website',
+  webSub: 'Applies to “My site” and to your own connected website.',
+  portalTitle: 'In the customer area',
+  portalSub: 'What each customer can do without asking for help.',
+  saving: 'Saving…',
+  on: 'On',
+  off: 'Off',
+  sellingTitle: 'Sell online',
+  sellingHelp: 'Main switch. When off, nobody can buy.',
+  webCheckoutTitle: 'Buy from the website',
+  webCheckoutHelp: 'The “Order” buttons open the checkout and charge through Mercado Pago.',
+  domainsTitle: 'Buy domains',
+  domainsHelp: 'The domain is registered only once payment is confirmed. It is a real purchase at your registrar.',
+  purchaseTitle: 'Order more services',
+  purchaseHelp: 'They see your plans and buy with their details already filled in.',
+  renewalTitle: 'Renew before expiry',
+  renewalHelp: 'Pays the next period in advance.',
+  planChangeTitle: 'Change plan',
+  planChangeHelp: 'Upgrading pays the difference. Downgrading applies when the current period ends.',
+  cancellationTitle: 'Request cancellation',
+  cancellationHelp: 'You confirm it under “Customer requests”.',
+  transferTitle: 'Transfer in a domain from another company',
+  transferHelp: 'First, enter the transfer price for each extension.',
+}, true, true);
+
+/** `title`, `sub` y `help` son claves de traducción del espacio de nombres de la vista. */
 interface Option { key: string; title: string; help: string }
 const GROUPS: { title: string; sub: string; options: Option[] }[] = [
-  { title: 'En su página web', sub: 'Vale para «Mi sitio» y para una web propia conectada.', options: [
-    { key: 'orders.online.enabled', title: 'Vender en línea', help: 'Interruptor general. Apagado, nadie puede comprar.' },
-    { key: 'web_connector.embed.checkout_enabled', title: 'Comprar desde la página web', help: 'Los botones «Contratar» abren la compra y cobran con Mercado Pago.' },
-    { key: 'orders.online.domain_purchase_enabled', title: 'Comprar dominios', help: 'El dominio se registra solo cuando el pago se confirma. Es una compra real en su registrador.' },
+  { title: 'webTitle', sub: 'webSub', options: [
+    { key: 'orders.online.enabled', title: 'sellingTitle', help: 'sellingHelp' },
+    { key: 'web_connector.embed.checkout_enabled', title: 'webCheckoutTitle', help: 'webCheckoutHelp' },
+    { key: 'orders.online.domain_purchase_enabled', title: 'domainsTitle', help: 'domainsHelp' },
   ] },
-  { title: 'En el área de clientes', sub: 'Lo que cada cliente puede hacer sin pedir ayuda.', options: [
-    { key: 'portal.actions.purchase.enabled', title: 'Contratar más servicios', help: 'Ve sus planes y compra con sus datos ya puestos.' },
-    { key: 'portal.actions.renewal.enabled', title: 'Renovar antes del vencimiento', help: 'Paga el siguiente periodo por adelantado.' },
-    { key: 'portal.actions.plan_change.enabled', title: 'Cambiar de plan', help: 'Al subir paga la diferencia. Al bajar, el cambio se aplica al vencer.' },
-    { key: 'portal.actions.cancellation.enabled', title: 'Pedir la cancelación', help: 'Usted la confirma en «Solicitudes de clientes».' },
-    { key: 'portal.actions.domain_transfer.enabled', title: 'Traer un dominio de otra empresa', help: 'Antes, cargue el precio de traslado de cada extensión.' },
+  { title: 'portalTitle', sub: 'portalSub', options: [
+    { key: 'portal.actions.purchase.enabled', title: 'purchaseTitle', help: 'purchaseHelp' },
+    { key: 'portal.actions.renewal.enabled', title: 'renewalTitle', help: 'renewalHelp' },
+    { key: 'portal.actions.plan_change.enabled', title: 'planChangeTitle', help: 'planChangeHelp' },
+    { key: 'portal.actions.cancellation.enabled', title: 'cancellationTitle', help: 'cancellationHelp' },
+    { key: 'portal.actions.domain_transfer.enabled', title: 'transferTitle', help: 'transferHelp' },
   ] },
 ];
 
 export default function VentasEnLineaView() {
+  const { t } = useTranslation(NS);
+  const { t: tc } = useTranslation();
   const can = useCan();
   const { toast } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
@@ -35,32 +120,32 @@ export default function VentasEnLineaView() {
   const byKey = new Map((settings.data?.data ?? []).map((s) => [s.key, s]));
 
   const change = async (s: SettingDefinition, title: string, value: boolean) => {
-    if (value && s.key === 'orders.online.domain_purchase_enabled' && !window.confirm('Cada dominio pagado se comprará de verdad en su registrador, con el saldo de su cuenta. ¿Activar?')) return;
+    if (value && s.key === 'orders.online.domain_purchase_enabled' && !window.confirm(t('confirmDomains'))) return;
     setBusy(s.key);
     try {
       await settingsApi.settings.put(s.key, { scope_type: 'global', value, version: s.effective.version ?? undefined });
-      toast(value ? 'Activado' : 'Desactivado', title);
+      toast(value ? t('toastOn') : t('toastOff'), title);
       settings.reload();
       ready.reload();
     } catch (e) {
-      toast('No se pudo guardar', isProblem(e) && e.status === 409 ? 'Otra persona lo cambió. Vuelva a intentarlo.' : errorText(e), 'err');
+      toast(t('saveFailed'), isProblem(e) && e.status === 409 ? t('conflict') : errorText(e), 'err');
       if (isProblem(e) && e.status === 409) settings.reload();
     } finally { setBusy(null); }
   };
 
   const missing = (ready.data?.items ?? []).filter((i) => !i.done).length;
   return <>
-    <PageHead crumbs={[['Configuración', 'ventas-en-linea'], ['Ventas en línea', 'ventas-en-linea']]} title="Ventas en línea" sub="Prepare el cobro y elija qué pueden hacer sus clientes por su cuenta." />
+    <PageHead crumbs={[[tc('nav.groups.Configuración'), 'ventas-en-linea'], [tc('nav.routes.ventas-en-linea'), 'ventas-en-linea']]} title={tc('nav.routes.ventas-en-linea')} sub={t('sub')} />
 
     <section className="card" style={{ marginBottom: 16 }}>
-      <div className="card-h"><h2 className="sec">{!ready.data ? 'Para empezar a vender' : ready.data.ready ? 'Todo listo para vender' : missing === 1 ? 'Falta 1 paso para vender' : `Faltan ${missing} pasos para vender`}</h2></div>
+      <div className="card-h"><h2 className="sec">{!ready.data ? t('headStart') : ready.data.ready ? t('headReady') : t('headMissing', { count: missing })}</h2></div>
       <div className="card-b">
-        {ready.error ? <Note kind="warn" role="alert">{errorText(ready.error)} <button className="btn sm" onClick={ready.reload}>Reintentar</button></Note> : !ready.data ? <Skeleton rows={6} /> : (
+        {ready.error ? <Note kind="warn" role="alert">{errorText(ready.error)} <button className="btn sm" onClick={ready.reload}>{t('retry')}</button></Note> : !ready.data ? <Skeleton rows={6} /> : (
           <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>{ready.data.items.map((i) => (
             <li key={i.key} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '11px 0', borderBottom: '1px solid var(--border)' }}>
               <span style={{ color: i.done ? 'var(--ok)' : 'var(--muted)', display: 'inline-flex' }}><Icon name={i.done ? 'check' : 'clock'} /></span>
-              <span style={{ flex: 1 }}><strong>{i.title}</strong><span className="sr-only">{i.done ? ': listo' : ': pendiente'}</span>{i.done ? null : <small className="sub" style={{ display: 'block' }}>{i.help}</small>}</span>
-              {!i.done && i.screen && i.screen !== 'ventas-en-linea' ? <a className="btn sm" href={`#${i.screen}`}>Resolver</a> : null}
+              <span style={{ flex: 1 }}><strong>{i.title}</strong><span className="sr-only">{i.done ? t('done') : t('pending')}</span>{i.done ? null : <small className="sub" style={{ display: 'block' }}>{i.help}</small>}</span>
+              {!i.done && i.screen && i.screen !== 'ventas-en-linea' ? <a className="btn sm" href={`#${i.screen}`}>{t('resolve')}</a> : null}
             </li>
           ))}</ol>
         )}
@@ -69,16 +154,16 @@ export default function VentasEnLineaView() {
 
     {GROUPS.map((g) => (
       <section className="card" style={{ marginBottom: 16 }} key={g.title}>
-        <div className="card-h"><div><h2 className="sec">{g.title}</h2><small className="sub">{g.sub}</small></div></div>
+        <div className="card-h"><div><h2 className="sec">{t(g.title)}</h2><small className="sub">{t(g.sub)}</small></div></div>
         <div className="card-b">
-          {settings.error ? <Note kind="warn" role="alert">{errorText(settings.error)} <button className="btn sm" onClick={settings.reload}>Reintentar</button></Note> : !settings.data ? <Skeleton rows={g.options.length} /> : g.options.map((o) => {
+          {settings.error ? <Note kind="warn" role="alert">{errorText(settings.error)} <button className="btn sm" onClick={settings.reload}>{t('retry')}</button></Note> : !settings.data ? <Skeleton rows={g.options.length} /> : g.options.map((o) => {
             const s = byKey.get(o.key);
             if (!s) return null;
             const on = (s.effective.value ?? s.default) === true;
             return (
               <div key={o.key} style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', padding: '11px 0', borderBottom: '1px solid var(--border)' }}>
-                <div><strong>{o.title}</strong><small className="sub" style={{ display: 'block' }}>{o.help}</small></div>
-                <Switch checked={on} label={o.title} disabled={busy !== null || !can(s.edit_permission)} onChange={(v) => void change(s, o.title, v)}>{busy === o.key ? 'Guardando…' : on ? 'Activado' : 'Apagado'}</Switch>
+                <div><strong>{t(o.title)}</strong><small className="sub" style={{ display: 'block' }}>{t(o.help)}</small></div>
+                <Switch checked={on} label={t(o.title)} disabled={busy !== null || !can(s.edit_permission)} onChange={(v) => void change(s, t(o.title), v)}>{busy === o.key ? t('saving') : on ? t('on') : t('off')}</Switch>
               </div>
             );
           })}

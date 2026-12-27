@@ -1,18 +1,12 @@
 import { newIdempotencyKey, toQuery, type HttpClient } from './http';
 import type { Currency, CursorPage, ListParams } from './customers';
 import type { ServiceRequest } from './portalStore';
+import { apiLabels } from './labels';
 
 /** M-SRV (franja MVP): /api/v1/admin/services y /api/v1/portal/services. */
 export type ServiceStatus = 'pending' | 'active' | 'suspended' | 'terminated' | 'cancelled' | 'handed_over';
 
-export const SERVICE_STATUS_LABELS: Record<ServiceStatus, string> = {
-  pending: 'Pendiente de aprovisionar',
-  active: 'Activo',
-  suspended: 'Suspendido',
-  terminated: 'Dado de baja',
-  cancelled: 'Cancelado',
-  handed_over: 'Entregado',
-};
+export const SERVICE_STATUS_LABELS = apiLabels<ServiceStatus>('serviceStatus', ['pending', 'active', 'suspended', 'terminated', 'cancelled', 'handed_over']);
 
 export interface Subscription {
   id: string;
