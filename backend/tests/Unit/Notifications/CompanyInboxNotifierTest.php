@@ -4,16 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Notifications;
 
+use App\Modules\Identity\Database\Seeders\IdentitySeeder;
+use App\Modules\Identity\Models\Organization;
 use App\Modules\Notifications\Mail\CompanyInboxMail;
 use App\Modules\Notifications\Services\CompanyInboxNotifier;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 final class CompanyInboxNotifierTest extends TestCase
 {
+    protected bool $seed = true;
+
+    protected string $seeder = IdentitySeeder::class;
+
+    /** Fija la organización operadora, única que usa el buzón global (D-46). */
+    private function opOrg(): void
+    {
+        app(CurrentOrganization::class)->set((string) Organization::query()->operators()->orderBy('created_at')->value('id'));
+    }
+
     public function test_queues_to_the_configured_inbox_with_reply_to(): void
     {
         Mail::fake();
+        $this->opOrg();
         config(['hub.support.company_inbox' => 'empresa@nube.test']);
 
         app(CompanyInboxNotifier::class)->notify('Nuevo ticket TIC-1', ['Cliente: ACME', 'Asunto: Caída'], 'cliente@acme.test');
@@ -38,6 +52,7 @@ final class CompanyInboxNotifierTest extends TestCase
     public function test_body_is_plain_text_and_subject_is_truncated(): void
     {
         Mail::fake();
+        $this->opOrg();
         config(['hub.support.company_inbox' => 'empresa@nube.test']);
 
         app(CompanyInboxNotifier::class)->notify(str_repeat('A', 300), ['Mensaje: hola mundo']);
