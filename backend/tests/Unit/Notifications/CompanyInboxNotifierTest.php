@@ -9,11 +9,14 @@ use App\Modules\Identity\Models\Organization;
 use App\Modules\Notifications\Mail\CompanyInboxMail;
 use App\Modules\Notifications\Services\CompanyInboxNotifier;
 use App\Shared\Organization\CurrentOrganization;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 final class CompanyInboxNotifierTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected bool $seed = true;
 
     protected string $seeder = IdentitySeeder::class;
