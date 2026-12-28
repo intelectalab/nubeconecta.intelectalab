@@ -67,6 +67,53 @@
   var CYCLE = { monthly: 'mes', quarterly: 'trimestre', semiannual: 'semestre', annual: 'año', biennial: '2 años', triennial: '3 años', one_time: 'pago único' };
   function cycleLabel(c) { return CYCLE[c] || c || ''; }
 
+  /* -------- captcha (RN 548): Turnstile / hCaptcha / reCAPTCHA, render explícito --------
+     El sistema expone provider + site_key (def.captcha del formulario, o /status para el
+     Libro). Sin proveedor no se dibuja nada y no se manda token (el backend no bloquea). */
+  var CAPTCHA_SRC = {
+    turnstile: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+    hcaptcha: 'https://js.hcaptcha.com/1/api.js?render=explicit',
+    recaptcha: 'https://www.google.com/recaptcha/api.js?render=explicit'
+  };
+  var captchaScriptP = {};
+  function loadCaptchaScript(provider) {
+    var src = CAPTCHA_SRC[provider];
+    if (!src) return Promise.reject(new Error('captcha no soportado'));
+    if (captchaScriptP[provider]) return captchaScriptP[provider];
+    captchaScriptP[provider] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script'); s.src = src; s.async = true; s.defer = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('no se pudo cargar el captcha')); };
+      document.head.appendChild(s);
+    });
+    return captchaScriptP[provider];
+  }
+  // Dibuja el desafío en 'holder' (ya insertado en el DOM) y devuelve un control { token, reset, active }.
+  function mountCaptcha(holder, cfg) {
+    var ctl = { token: null, active: false, reset: function () {} };
+    if (!cfg || !cfg.provider || cfg.provider === 'none' || !cfg.site_key || !CAPTCHA_SRC[cfg.provider]) return ctl;
+    ctl.active = true;
+    loadCaptchaScript(cfg.provider).then(function () {
+      try {
+        var id;
+        if (cfg.provider === 'turnstile' && window.turnstile) {
+          id = window.turnstile.render(holder, { sitekey: cfg.site_key, callback: function (t) { ctl.token = t; },
+            'error-callback': function () { ctl.token = null; }, 'expired-callback': function () { ctl.token = null; } });
+          ctl.reset = function () { ctl.token = null; try { window.turnstile.reset(id); } catch (e) {} };
+        } else if (cfg.provider === 'hcaptcha' && window.hcaptcha) {
+          id = window.hcaptcha.render(holder, { sitekey: cfg.site_key, callback: function (t) { ctl.token = t; },
+            'expired-callback': function () { ctl.token = null; } });
+          ctl.reset = function () { ctl.token = null; try { window.hcaptcha.reset(id); } catch (e) {} };
+        } else if (cfg.provider === 'recaptcha' && window.grecaptcha && window.grecaptcha.render) {
+          id = window.grecaptcha.render(holder, { sitekey: cfg.site_key, callback: function (t) { ctl.token = t; },
+            'expired-callback': function () { ctl.token = null; } });
+          ctl.reset = function () { ctl.token = null; try { window.grecaptcha.reset(id); } catch (e) {} };
+        }
+      } catch (e) { if (window.console) console.warn('[hub-embed] captcha', e); }
+    }).catch(function (e) { if (window.console) console.warn('[hub-embed] captcha', e); });
+    return ctl;
+  }
+
   var STYLE = [
     ':host{all:initial;display:block;font-family:var(--hub-fuente,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif);color:var(--hub-color-texto,#1f2430);line-height:1.5;box-sizing:border-box}',
     '*,*::before,*::after{box-sizing:border-box}',
@@ -320,20 +367,25 @@
           var cb = el('input'); cb.type = 'checkbox'; cb.required = true; cb.name = '_consent'; cl.appendChild(cb);
           cl.appendChild(document.createTextNode(def.consent.text || 'Acepto el tratamiento de mis datos.')); cf.appendChild(cl); form.appendChild(cf);
         }
+        var capHolder = el('div', 'hub-field'); form.appendChild(capHolder);
+        var cap = mountCaptcha(capHolder, def.captcha);
         var btn = el('button', 'hub-btn', 'Enviar'); btn.type = 'submit'; form.appendChild(btn);
         var note = el('div', 'hub-msg'); form.appendChild(note);
         form.addEventListener('submit', function (ev) {
           ev.preventDefault();
+          if (cap.active && !cap.token) { note.className = 'hub-err'; note.textContent = 'Por favor completa la verificación de seguridad.'; return; }
           var payload = {}; (def.fields || []).forEach(function (f) { var i = form.querySelector('[name="' + f.key + '"]'); if (i) payload[f.key] = i.value; });
           if (def.consent && def.consent.required) payload.consent = !!form.querySelector('[name="_consent"]').checked;
+          if (cap.token) payload.captcha_token = cap.token;
           btn.disabled = true; note.className = 'hub-msg'; note.textContent = 'Enviando…';
           fetch(API + '/forms/' + encodeURIComponent(code) + '/submissions', { method: 'POST', headers: { Authorization: 'Bearer ' + KEY, Accept: 'application/json', 'Content-Type': 'application/json' }, credentials: 'omit', body: JSON.stringify(payload) })
             .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
             .then(function (res) {
               btn.disabled = false;
+              cap.reset();
               if (res.ok) { form.reset(); note.className = 'hub-msg'; note.textContent = def.success_message || '¡Gracias! Hemos recibido tu mensaje.'; }
               else { note.className = 'hub-err'; note.textContent = (res.b && (res.b.detail || res.b.title)) || 'No se pudo enviar el formulario.'; }
-            }).catch(function (e) { btn.disabled = false; note.className = 'hub-err'; note.textContent = 'No se pudo enviar el formulario.'; if (window.console) console.warn('[hub-embed]', e); });
+            }).catch(function (e) { btn.disabled = false; cap.reset(); note.className = 'hub-err'; note.textContent = 'No se pudo enviar el formulario.'; if (window.console) console.warn('[hub-embed]', e); });
         });
         wrap.appendChild(form);
       }).catch(function (e) { fail(wrap, e); });
@@ -454,6 +506,9 @@
       form.appendChild(field('Lo que pides', reqText));
       form.appendChild(hp);
       form.appendChild(el('p', 'hub-tag', 'Tus datos se usan solo para atender tu solicitud (Ley 29733).'));
+      var capHolder = el('div', 'hub-field'); form.appendChild(capHolder);
+      var cap = { active: false, token: null, reset: function () {} };
+      api('/status').then(function (st) { cap = mountCaptcha(capHolder, st && st.captcha); }).catch(function () {});
       var submit = el('button', 'hub-btn', 'Enviar'); submit.type = 'submit'; form.appendChild(submit);
       var msg = el('div'); form.appendChild(msg);
 
@@ -465,6 +520,7 @@
 
       form.addEventListener('submit', function (ev) {
         ev.preventDefault(); msg.innerHTML = '';
+        if (cap.active && !cap.token) { msg.appendChild(el('div', 'hub-err', 'Por favor completa la verificación de seguridad.')); return; }
         var body = {
           complaint_type: typeSel.value, consumer_name: name.value.trim(), consumer_document_type: docSel.value,
           consumer_document_number: docNum.value.trim(), consumer_email: email.value.trim(), consumer_phone: phone.value.trim() || null,
@@ -473,6 +529,7 @@
         };
         var amt = parseFloat(amount.value);
         if (!isNaN(amt) && amt > 0) { body.amount_minor = Math.round(amt * 100); body.currency = currency.value; }
+        if (cap.token) body.captcha_token = cap.token;
         submit.disabled = true; submit.textContent = 'Enviando…';
         post('/complaints', body, { 'Idempotency-Key': uuid() }).then(function (d) {
           wrap.innerHTML = '';
@@ -480,7 +537,7 @@
           card.appendChild(el('h3', 'hub-name', 'Constancia ' + d.code));
           card.appendChild(el('p', null, d.message || 'Hemos recibido tu solicitud.'));
           if (d.due_at) card.appendChild(el('small', 'hub-tag', 'Plazo de respuesta: ' + fmtDate(d.due_at)));
-        }).catch(function (e) { submit.disabled = false; submit.textContent = 'Enviar'; showErrors(e); });
+        }).catch(function (e) { submit.disabled = false; submit.textContent = 'Enviar'; cap.reset(); showErrors(e); });
       });
       wrap.appendChild(form);
 

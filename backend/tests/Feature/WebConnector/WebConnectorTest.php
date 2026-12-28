@@ -1061,6 +1061,11 @@ final class WebConnectorTest extends IdentityTestCase
         $this->assertSame('Caída del servidor web', $status['incidents'][0]['title']);
         $this->assertSame('Resumen público', $status['incidents'][0]['summary']);
 
+        // RN 548: /status expone la config pública del captcha para el Libro/ARCO (sin proveedor → null).
+        $this->assertArrayHasKey('captcha', $status);
+        $this->assertNull($status['captcha']['provider']);
+        $this->assertNull($status['captcha']['site_key']);
+
         // Los nuevos bloques exigen origen permitido como el resto del widget.
         $this->flushHeaders();
         $this->getJson('/api/v1/public/wp/catalog/servers', ['Authorization' => "Bearer {$token}", 'Origin' => 'https://evil.test'])

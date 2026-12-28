@@ -61822,6 +61822,20 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PortalMaintenance'
+        captcha:
+          type: object
+          description: Config pública del captcha para el Libro de Reclamaciones y ARCO (RN 548); provider y site_key nulos si no hay proveedor configurado.
+          properties:
+            provider:
+              type: string
+              nullable: true
+              enum:
+              - turnstile
+              - hcaptcha
+              - recaptcha
+            site_key:
+              type: string
+              nullable: true
     Subscription:
       type: object
       description: Suscripción que factura un servicio.

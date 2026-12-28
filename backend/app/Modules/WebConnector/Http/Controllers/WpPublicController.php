@@ -202,6 +202,8 @@ final class WpPublicController
 
         return $this->cached($request, [
             'status' => $overall,
+            // RN 548: el widget/plugin renderiza el captcha del Libro y ARCO con provider + site_key (null = sin proveedor).
+            'captcha' => ['provider' => $this->captcha->provider(), 'site_key' => $this->captcha->siteKey()],
             'incidents' => $incidents->map(fn ($i) => [
                 'title' => $i->title,
                 'summary' => $i->public_summary,
