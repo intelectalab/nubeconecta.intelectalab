@@ -39,6 +39,7 @@ export const en = {
     resumen: 'Overview',
     servicios: 'My services',
     'servicio-detalle': 'Service detail',
+    contratar: 'Order services',
     dominios: 'Domains',
     facturas: 'Invoices & payments',
     pagar: 'Pay invoices online',

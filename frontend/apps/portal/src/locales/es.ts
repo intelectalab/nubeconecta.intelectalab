@@ -40,6 +40,7 @@ export const es = {
     resumen: 'Resumen',
     servicios: 'Mis servicios',
     'servicio-detalle': 'Detalle de servicio',
+    contratar: 'Contratar',
     dominios: 'Dominios',
     facturas: 'Facturas y pagos',
     pagar: 'Pagar facturas en línea',
