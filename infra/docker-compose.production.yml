@@ -145,6 +145,9 @@ services:
       # Multitenancy: dominio base para subdominios por inquilino (<sub>.<base>).
       # Vacío = resolución por host desactivada. Requiere DNS wildcard + Caddy on-demand.
       HUB_TENANT_BASE_DOMAIN: ${HUB_TENANT_BASE_DOMAIN:-}
+      # Organización por defecto cuando el host no resuelve un inquilino (p. ej. panel/www).
+      # Vacío = la más antigua (la operadora). Fijarla la vuelve explícita (D-53).
+      HUB_ORGANIZATION_ID: ${HUB_ORGANIZATION_ID:-}
       # Tramo 4: servir el sitio comercial PUBLICADO del inquilino en la raíz de su
       # host (en vez de redirigir al panel). Requiere el wildcard ya activo. Reversible.
       HUB_SERVE_TENANT_SITES: ${HUB_SERVE_TENANT_SITES:-}
