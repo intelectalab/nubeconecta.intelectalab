@@ -1625,6 +1625,40 @@
       "origin": "§10, §23"
     },
     {
+      "key": "inventory.storage.quota_alert_percent",
+      "group": "Almacenamiento",
+      "description": "Porcentaje de ocupación de un bucket de almacenamiento de objetos a partir del cual se abre una alerta de cuota (RN-INV-017).",
+      "type": "integer",
+      "default": 90,
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "product"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29",
+      "unit": "percent"
+    },
+    {
+      "key": "inventory.storage.alert_creates_task",
+      "group": "Almacenamiento",
+      "description": "Al abrir una alerta de cuota de almacenamiento, crear además una tarea comercial para ampliar el plan o facturar el excedente (RN-INV-017).",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29"
+    },
+    {
       "key": "cloud.budget_thresholds",
       "group": "Cloud",
       "description": "Umbrales del presupuesto mensual por proyecto cloud que generan alerta.",

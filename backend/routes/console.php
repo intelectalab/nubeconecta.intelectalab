@@ -13,6 +13,7 @@ use App\Modules\Domains\Jobs\ResumeDomainRegistrations;
 use App\Modules\Domains\Jobs\SendDomainExpiryNotices;
 use App\Modules\Domains\Jobs\SyncDomains;
 use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
+use App\Modules\Inventory\Jobs\SyncStorageUsage;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Monitoring\Jobs\SyncBackupRuns;
 use App\Modules\Support\Jobs\CheckComplaintDeadlines;
@@ -53,6 +54,9 @@ Schedule::job(new CheckSlaBreaches, 'default')->everyFifteenMinutes()->onOneServ
 
 // Inventario (M-INV, historia 41): abre/escala/resuelve alertas de saturación de nodos cada hora.
 Schedule::job(new CheckCapacityThresholds, 'default')->hourly()->onOneServer()->withoutOverlapping();
+
+// Inventario (M-INV, historia 526, RN-INV-017): lee el uso real de los buckets de almacenamiento y abre/resuelve la alerta de cuota (inocuo sin cuenta de almacenamiento).
+Schedule::job(new SyncStorageUsage, 'default')->dailyAt('04:40')->onOneServer()->withoutOverlapping();
 
 // Privacidad (Ley 29733): alerta a los responsables cuando una solicitud ARCO está por vencer o venció.
 Schedule::job(new CheckPrivacyRequestDeadlines, 'default')->dailyAt('07:30')->onOneServer()->withoutOverlapping();

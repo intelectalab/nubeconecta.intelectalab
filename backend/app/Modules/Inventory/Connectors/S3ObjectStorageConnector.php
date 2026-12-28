@@ -16,10 +16,9 @@ use Throwable;
  * con x-amz-content-sha256). Credenciales (access key / application key) SOLO
  * desde la Bóveda de la cuenta de la organización; nunca .env, nunca en logs.
  *
- * Tramo 1 (datos + conector): lista y crea buckets. `createScopedKey` (clave
- * limitada, RN-INV-016) y `bucketUsage` (RN-INV-017) llegan en tramos siguientes
- * y aún no se anuncian en capabilities(), de modo que el aprovisionamiento y el
- * medidor de cuota caen a tarea asistida hasta entonces. Nunca lanza.
+ * Lista y crea buckets, crea claves limitadas a un bucket (RN-INV-016, por la
+ * API nativa de B2) y mide el uso de un bucket (RN-INV-017, agregado de
+ * ListObjectsV2). Nunca lanza.
  */
 final class S3ObjectStorageConnector implements ObjectStorageGateway
 {
@@ -43,7 +42,7 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
         if (! $this->isConfigured()) {
             return [];
         }
-        $caps = [self::CAP_LIST, self::CAP_CREATE];
+        $caps = [self::CAP_LIST, self::CAP_CREATE, self::CAP_USAGE];
         // La clave limitada a un bucket solo está implementada para Backblaze B2 (API nativa).
         if ($this->isBackblaze()) {
             $caps[] = self::CAP_CREATE_KEY;
@@ -149,8 +148,38 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
     /** @return array{ok: bool, used_bytes?: int, object_count?: int, error?: string} */
     public function bucketUsage(string $bucket): array
     {
-        // Pendiente (Tramo 3): medición de uso (agregado de ListObjectsV2 o métricas del proveedor).
-        return ['ok' => false, 'error' => 'storage_usage_pending'];
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'El conector de almacenamiento de objetos no está configurado.'];
+        }
+        $bucket = trim($bucket);
+        if ($bucket === '') {
+            return ['ok' => false, 'error' => 'Falta el nombre del bucket.'];
+        }
+        $used = 0;
+        $count = 0;
+        $token = null;
+        // Agregado por ListObjectsV2 paginado (any S3-compatible); tope defensivo de páginas.
+        for ($page = 1; $page <= 1000; $page++) {
+            $query = ['list-type' => '2', 'max-keys' => '1000'];
+            if (is_string($token) && $token !== '') {
+                $query['continuation-token'] = $token;
+            }
+            $r = $this->send('GET', '/'.$bucket, '', $query);
+            if (! ($r['ok'] ?? false)) {
+                return ['ok' => false, 'error' => $r['error'] ?? 'No se pudo leer el uso del bucket.'];
+            }
+            foreach ($this->listOf(data_get($r['data'] ?? [], 'Contents')) as $object) {
+                $used += (int) $this->scalar(data_get($object, 'Size'));
+                $count++;
+            }
+            $truncated = filter_var($this->scalar(data_get($r['data'] ?? [], 'IsTruncated')), FILTER_VALIDATE_BOOLEAN);
+            $token = $this->scalar(data_get($r['data'] ?? [], 'NextContinuationToken'));
+            if (! $truncated || $token === '') {
+                break;
+            }
+        }
+
+        return ['ok' => true, 'used_bytes' => $used, 'object_count' => $count];
     }
 
     private function isBackblaze(): bool
@@ -223,17 +252,18 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
      *
      * @return array{ok: bool, data?: array<string, mixed>, error?: string}
      */
-    private function send(string $method, string $path, string $body = ''): array
+    private function send(string $method, string $path, string $body = '', array $query = []): array
     {
         try {
             $endpoint = rtrim($this->str('endpoint'), '/');
             $host = (string) parse_url($endpoint, PHP_URL_HOST);
             $amzDate = gmdate('Ymd\THis\Z');
             $payloadHash = $body === '' ? self::EMPTY_SHA256 : hash('sha256', $body);
-            $headers = $this->sign($method, $path, $host, $payloadHash, $amzDate);
+            $canonicalQuery = $this->canonicalQuery($query);
+            $headers = $this->sign($method, $path, $canonicalQuery, $host, $payloadHash, $amzDate);
 
             $request = $this->http()->withHeaders($headers);
-            $url = $endpoint.$path;
+            $url = $endpoint.$path.($canonicalQuery !== '' ? '?'.$canonicalQuery : '');
             $response = match (strtoupper($method)) {
                 'PUT' => $request->withBody($body, 'application/xml')->put($url),
                 default => $request->get($url),
@@ -258,14 +288,14 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
      *
      * @return array<string, string>
      */
-    private function sign(string $method, string $path, string $host, string $payloadHash, string $amzDate): array
+    private function sign(string $method, string $path, string $canonicalQuery, string $host, string $payloadHash, string $amzDate): array
     {
         $dateStamp = substr($amzDate, 0, 8);
         $region = $this->str('region');
 
         $canonicalHeaders = "host:{$host}\nx-amz-content-sha256:{$payloadHash}\nx-amz-date:{$amzDate}\n";
         $signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
-        $canonicalRequest = strtoupper($method)."\n{$path}\n\n{$canonicalHeaders}\n{$signedHeaders}\n{$payloadHash}";
+        $canonicalRequest = strtoupper($method)."\n{$path}\n{$canonicalQuery}\n{$canonicalHeaders}\n{$signedHeaders}\n{$payloadHash}";
 
         $scope = "{$dateStamp}/{$region}/".self::SERVICE.'/aws4_request';
         $stringToSign = "AWS4-HMAC-SHA256\n{$amzDate}\n{$scope}\n".hash('sha256', $canonicalRequest);
@@ -314,9 +344,42 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
         if (! is_array($node) || ! isset($node['Bucket'])) {
             return [];
         }
-        $item = $node['Bucket'];
 
-        return array_is_list($item) ? $item : [$item];
+        return $this->listOf($node['Bucket']);
+    }
+
+    /**
+     * Normaliza un nodo XML que puede venir como uno solo (assoc) o como lista.
+     *
+     * @return list<mixed>
+     */
+    private function listOf(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_is_list($value) ? $value : [$value];
+    }
+
+    /**
+     * Cadena de consulta canónica SigV4: claves y valores codificados RFC3986 y
+     * ordenados por clave. Vacía si no hay parámetros.
+     *
+     * @param  array<string, scalar>  $query
+     */
+    private function canonicalQuery(array $query): string
+    {
+        if ($query === []) {
+            return '';
+        }
+        $pairs = [];
+        foreach ($query as $key => $value) {
+            $pairs[] = rawurlencode((string) $key).'='.rawurlencode((string) $value);
+        }
+        sort($pairs);
+
+        return implode('&', $pairs);
     }
 
     private function scalar(mixed $value): string

@@ -12,9 +12,9 @@ use Tests\TestCase;
 
 /**
  * Conector de almacenamiento de objetos S3-compatible (historia 526): capacidades,
- * firma SigV4 (REST, con x-amz-content-sha256), listado y creación de buckets, y
- * fallo cerrado. createScopedKey/bucketUsage aún no se anuncian (tramos 2/3). Solo
- * con Http::fake: no toca ningún proveedor real.
+ * firma SigV4 (REST, con x-amz-content-sha256), listado y creación de buckets,
+ * clave limitada por la API nativa de B2, medición de uso (ListObjectsV2) y fallo
+ * cerrado. Solo con Http::fake: no toca ningún proveedor real.
  */
 final class S3ObjectStorageConnectorTest extends TestCase
 {
@@ -44,7 +44,7 @@ final class S3ObjectStorageConnectorTest extends TestCase
     {
         $this->assertSame([], (new S3ObjectStorageConnector([]))->capabilities());
         $this->assertSame([], (new S3ObjectStorageConnector(['access_key_id' => 'x', 'secret_access_key' => 'y', 'region' => 'r']))->capabilities()); // falta endpoint
-        $this->assertSame([ObjectStorageGateway::CAP_LIST, ObjectStorageGateway::CAP_CREATE], $this->connector()->capabilities());
+        $this->assertSame([ObjectStorageGateway::CAP_LIST, ObjectStorageGateway::CAP_CREATE, ObjectStorageGateway::CAP_USAGE], $this->connector()->capabilities());
     }
 
     public function test_list_buckets_parses_xml_and_signs_sigv4(): void
@@ -83,13 +83,45 @@ final class S3ObjectStorageConnectorTest extends TestCase
         });
     }
 
-    public function test_scoped_key_and_usage_are_not_yet_advertised(): void
+    public function test_scoped_key_not_advertised_outside_backblaze(): void
     {
         $caps = $this->connector()->capabilities();
         $this->assertNotContains(ObjectStorageGateway::CAP_CREATE_KEY, $caps);
-        $this->assertNotContains(ObjectStorageGateway::CAP_USAGE, $caps);
         $this->assertFalse($this->connector()->createScopedKey('respaldos', 'svc')['ok']);
-        $this->assertFalse($this->connector()->bucketUsage('respaldos')['ok']);
+    }
+
+    public function test_bucket_usage_aggregates_paginated_list_objects_v2(): void
+    {
+        $page1 = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+          <Name>respaldos</Name>
+          <IsTruncated>true</IsTruncated>
+          <NextContinuationToken>TOK+2/a=</NextContinuationToken>
+          <Contents><Key>a.bin</Key><Size>100</Size></Contents>
+          <Contents><Key>b.bin</Key><Size>250</Size></Contents>
+        </ListBucketResult>
+        XML;
+        $page2 = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+          <Name>respaldos</Name>
+          <IsTruncated>false</IsTruncated>
+          <Contents><Key>c.bin</Key><Size>650</Size></Contents>
+        </ListBucketResult>
+        XML;
+        Http::fake(['s3.us-west-004.test/*' => Http::sequence()
+            ->push($page1, 200, ['Content-Type' => 'application/xml'])
+            ->push($page2, 200, ['Content-Type' => 'application/xml']),
+        ]);
+
+        $r = $this->connector()->bucketUsage('respaldos');
+
+        $this->assertTrue($r['ok']);
+        $this->assertSame(1000, $r['used_bytes']);
+        $this->assertSame(3, $r['object_count']);
+        // La segunda página llevó el token de continuación en la cadena de consulta firmada.
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'continuation-token=TOK%2B2%2Fa%3D'));
     }
 
     public function test_backblaze_advertises_scoped_key_and_creates_it_natively(): void
