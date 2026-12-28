@@ -118,6 +118,24 @@ final class TenantPortalLinkTest extends IdentityTestCase
         $this->assertStringStartsWith('https://panel.nubeconecta.com/portal/#/activar?token=', $invite['link']);
     }
 
+    /**
+     * Sin dominio propio verificado pero CON subdominio del inquilino, el enlace usa el
+     * portal de SU subdominio (`<sub>.<base_domain>/portal`), no el host global: así el
+     * enlace es siempre el de la organización del cliente.
+     */
+    public function test_invitation_link_uses_the_tenant_subdomain_when_there_is_no_custom_domain(): void
+    {
+        config(['hub.tenancy.base_domain' => 'nubeconecta.com']);
+        $account = $this->makeTenant();
+        DB::table('organizations')->where('id', $account->tenant_organization_id)->update(['subdomain' => 'mihosting']);
+        $user = $this->customerOf($account);
+
+        Mail::fake();
+        $invite = app(PortalCredentialService::class)->issueInvitation($user);
+
+        $this->assertStringStartsWith('https://mihosting.nubeconecta.com/portal/#/activar?token=', $invite['link']);
+    }
+
     public function test_a_tenant_portal_domain_never_leaks_into_another_tenant_link(): void
     {
         $a = $this->makeTenant();

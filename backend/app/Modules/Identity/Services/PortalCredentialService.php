@@ -110,18 +110,40 @@ final class PortalCredentialService
     }
 
     /**
-     * URL base del portal para los enlaces del correo de un cliente: el dominio propio
-     * de portal del inquilino (W6) si está verificado y activo, o null para que el enlace
-     * caiga al host global de plataforma (`hub.portal.url`). Nunca aplica a staff/panel.
+     * URL base del portal para los enlaces del correo de un cliente, SIEMPRE de SU
+     * organización para que el enlace sea el del portal de ese inquilino y no cruce a
+     * otro:
+     *   1) dominio propio de portal verificado del inquilino (W6), si lo tiene; o
+     *   2) su subdominio `<subdomain>.<base_domain>` conservando la ruta del portal
+     *      (p. ej. `/portal`), si hay dominio base de inquilinos configurado; o
+     *   3) null, para que el enlace caiga al host global de plataforma (`hub.portal.url`)
+     *      —caso del operador y de inquilinos sin subdominio ni dominio propio—.
+     * Nunca aplica a staff/panel.
      */
     private function portalBaseUrl(User $user): ?string
     {
         if ($user->organization_id === null) {
             return null;
         }
-        $host = TenantDomainHostResolver::activePortalHostForOrganization((string) $user->organization_id);
+        $orgId = (string) $user->organization_id;
 
-        return $host !== null ? 'https://'.$host : null;
+        $custom = TenantDomainHostResolver::activePortalHostForOrganization($orgId);
+        if ($custom !== null) {
+            return 'https://'.$custom;
+        }
+
+        $base = strtolower(trim((string) config('hub.tenancy.base_domain', '')));
+        if ($base !== '') {
+            $subdomain = DB::table('organizations')->where('id', $orgId)
+                ->whereNull('deleted_at')->where('status', 'active')->value('subdomain');
+            if (is_string($subdomain) && $subdomain !== '') {
+                $path = (string) parse_url((string) config('hub.portal.url'), PHP_URL_PATH);
+
+                return 'https://'.$subdomain.'.'.$base.$path;
+            }
+        }
+
+        return null;
     }
 
     private static function mask(string $email): string
