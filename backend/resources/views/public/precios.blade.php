@@ -96,7 +96,8 @@
 
     {{-- PRICING-WIRE-START: planes reales desde saas_plans; si no hay, cae al diseño estático --}}
     @if(!empty($plans) && $plans->isNotEmpty())
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch max-w-[1240px] mx-auto">
+    @php($planCount = $plans->count())
+    <div class="grid grid-cols-1 sm:grid-cols-2 {{ $planCount >= 4 ? 'lg:grid-cols-4' : ($planCount === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2') }} gap-6 items-stretch mx-auto {{ $planCount <= 3 ? 'max-w-[1040px]' : 'max-w-[1240px]' }}">
         @foreach($plans as $plan)
         @php $featured = $loop->iteration === 2; @endphp
         <div class="relative flex flex-col justify-between p-8 bg-surface-container-lowest rounded-2xl {{ $featured ? 'shadow-xl ring-2 ring-primary-container' : 'shadow-sm hover:shadow-md' }} transition-all duration-200">

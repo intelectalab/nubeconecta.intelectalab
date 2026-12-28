@@ -447,7 +447,7 @@ export function FeaturesModal({ tenant, onClose, onSaved }: { tenant: Tenant; on
 
   return (
     <Modal open bare onClose={onClose} title={t('featuresTitle')} sub={tenant.name}>
-      <div className="form-b" style={{ display: 'grid', gap: 6 }}>
+      <div className="modal-b" style={{ gap: 6 }}>
         <Note>{t('featuresNote')}</Note>
         {assignableFeatures(active).map((code) => {
           const on = active.includes(code);

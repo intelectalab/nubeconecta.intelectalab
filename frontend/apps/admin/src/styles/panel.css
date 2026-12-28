@@ -421,6 +421,7 @@ a.rowlink:hover,button.rowlink:hover,a.rowlink:focus-visible,button.rowlink:focu
 /* popovers, modal, toast, palette */
 .pop{position:absolute;top:calc(100% + 6px);right:0;width:min(380px,calc(100vw - 24px));background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-pop);z-index:70;display:none;overflow:hidden}
 .pop.open{display:block}
+@media (max-width:480px){.pop{position:fixed;top:calc(var(--toph) + env(safe-area-inset-top) + 6px);left:12px;right:12px;width:auto}}
 .pop-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
 .pop-h b{font-family:var(--f-head);font-size:14px}
 .pop-list{max-height:min(60vh,420px);overflow:auto;list-style:none;margin:0;padding:0}
