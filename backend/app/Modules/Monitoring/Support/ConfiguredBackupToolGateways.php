@@ -47,7 +47,7 @@ final class ConfiguredBackupToolGateways implements BackupToolGateways
             return null;
         }
         $cfg = (array) config('hub.provisioning.backup', []);
-        $base = ['verify_tls' => $cfg['verify_tls'] ?? true, 'timeout' => $cfg['timeout'] ?? 20];
+        $base = ['verify_tls' => $cfg['verify_tls'] ?? true, 'timeout' => $cfg['timeout'] ?? 20, 'allow_trigger' => $cfg['allow_trigger'] ?? false];
 
         return match ($account->tool) {
             'cpanel_backup' => new CpanelBackupConnector(array_merge($base, $creds)),

@@ -12,20 +12,22 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Adaptador REAL hacia la herramienta de respaldos de un nodo cPanel/WHM. Trae ya
- * el andamiaje de HTTP (host, token, verificación TLS, llamada que nunca lanza),
- * igual que WhmConnector, para enchufarlo cuando se confirme QUÉ herramienta corre
- * el nodo (JetBackup vs. backup de cPanel) y haya credenciales en la Bóveda.
+ * Adaptador REAL hacia el respaldo de un nodo cPanel/WHM. Lee los puntos de
+ * restauración de un usuario cPanel por el paso a UAPI de WHM
+ * (`/json-api/cpanel` → módulo `Backup`, apiversion 3) con cabecera
+ * "Authorization: whm USER:TOKEN"; las credenciales salen de la Bóveda de la
+ * cuenta de proveedor (nunca de .env). Es de SOLO LECTURA salvo `triggerBackup`,
+ * que escribe en el nodo y por eso solo se ofrece (capacidad `trigger`) cuando el
+ * operador lo habilita con `hub.provisioning.backup.allow_trigger`.
  *
- * Mientras no se confirme el endpoint, es de SOLO LECTURA y declara sin capacidades
- * (`capabilities()` vacío): el llamador lo trata como «sin API» y cae a modo manual
- * / tarea asistida, de modo que nunca ejecuta nada en un servidor real por error.
- * Rellenar `listBackups()` (y, si se habilita, `triggerBackup()`) con el endpoint
- * real del nodo es lo único que falta; el resto del mecanismo ya está construido.
+ * Nunca lanza: ante no configurado, red caída o respuesta inesperada devuelve
+ * `ok=false` y el llamador cae a tarea asistida. Si el nodo corre JetBackup en vez
+ * del respaldo de cPanel, su API va en un conector aparte (`JetBackupConnector`);
+ * este cubre el respaldo nativo de cPanel/WHM.
  */
 final class CpanelBackupConnector implements BackupToolGateway
 {
-    /** @param array<string, mixed> $config host, token, verify_tls, timeout (de hub.provisioning.backup + Bóveda) */
+    /** @param array<string, mixed> $config host, username, token, verify_tls, timeout, allow_trigger (de hub.provisioning.backup + Bóveda) */
     public function __construct(private readonly array $config) {}
 
     public function isConfigured(): bool
@@ -35,28 +37,153 @@ final class CpanelBackupConnector implements BackupToolGateway
 
     public function capabilities(): array
     {
-        // Hasta confirmar la API del nodo no se declara ninguna capacidad: así el
-        // sincronizador y el disparo caen a tarea asistida en vez de llamar a ciegas.
-        return [];
+        if (! $this->isConfigured()) {
+            return [];
+        }
+        // Leer es seguro; disparar (escritura en el nodo) solo si el operador lo habilita.
+        return filter_var($this->config['allow_trigger'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            ? ['list', 'trigger']
+            : ['list'];
     }
 
     public function listBackups(string $target): array
     {
-        // TODO (al confirmar la herramienta del nodo): mapear `$target` al usuario
-        // cPanel y leer sus puntos de restauración (p. ej. UAPI Backup::list_backups
-        // o la API de JetBackup), devolviéndolos como {external_id,status,started_at,…}.
-        unset($target);
+        $target = trim($target);
+        if ($target === '') {
+            return ['ok' => false, 'error' => 'backup_no_target'];
+        }
+        $result = $this->uapi($target, 'list_backups');
+        if (! ($result['ok'] ?? false)) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'backup_list_failed'];
+        }
+        $data = $this->uapiData($result['raw'] ?? []);
+        if ($data === null) {
+            return ['ok' => false, 'error' => 'backup_list_unexpected'];
+        }
 
-        return ['ok' => false, 'error' => 'backup_connector_pending'];
+        $backups = [];
+        foreach ($data as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $ext = $this->firstString($row, ['backup_id', 'backupID', 'id', 'backup_point', 'file', 'fileName']);
+            $startedAt = $this->normalizeTime($this->firstString($row, ['localtime', 'time', 'date', 'created', 'started_at', 'mtime']));
+            if ($ext === '' || $startedAt === null) {
+                continue;
+            }
+            $location = $this->firstString($row, ['file', 'path', 'location', 'fileName']);
+            $size = $this->firstNumeric($row, ['size', 'size_bytes', 'bytes']);
+            $backups[] = array_filter([
+                'external_id' => $ext,
+                // list_backups solo devuelve copias ya completadas.
+                'status' => 'succeeded',
+                'started_at' => $startedAt,
+                'size_bytes' => $size,
+                'location' => $location !== '' ? $location : null,
+            ], static fn ($v) => $v !== null);
+        }
+
+        return ['ok' => true, 'backups' => $backups];
     }
 
     public function triggerBackup(string $target): array
     {
-        // TODO: disparar el respaldo del objetivo solo cuando la capacidad 'trigger'
-        // esté habilitada y confirmada para este nodo.
-        unset($target);
+        $target = trim($target);
+        if ($target === '') {
+            return ['ok' => false, 'error' => 'backup_no_target'];
+        }
+        $result = $this->uapi($target, 'fullbackup_to_homedir');
+        if (! ($result['ok'] ?? false)) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'backup_trigger_failed'];
+        }
+        if ((int) data_get($result['raw'] ?? [], 'result.status', data_get($result['raw'] ?? [], 'cpanelresult.status', 0)) !== 1) {
+            return ['ok' => false, 'error' => 'backup_trigger_rejected'];
+        }
+        // El respaldo completo corre asíncrono y la API no da un id estable: se
+        // sintetiza uno único por disparo para seguir la corrida bajo demanda.
+        $data = (array) ($this->uapiData($result['raw'] ?? []) ?? []);
+        $ext = $this->firstString(is_array($data[0] ?? null) ? $data[0] : $data, ['backup_id', 'id', 'pid']);
 
-        return ['ok' => false, 'error' => 'backup_connector_pending'];
+        return [
+            'ok' => true,
+            'external_id' => $ext !== '' ? $ext : 'ondemand-'.$target.'-'.now()->format('YmdHis'),
+            'started_at' => now()->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Paso a UAPI de WHM para un usuario cPanel (módulo Backup, apiversion 3).
+     *
+     * @return array{ok: bool, raw?: array<string, mixed>, error?: string}
+     */
+    private function uapi(string $user, string $func): array
+    {
+        return $this->call('json-api/cpanel', [
+            'cpanel_jsonapi_user' => $user,
+            'cpanel_jsonapi_apiversion' => 3,
+            'cpanel_jsonapi_module' => 'Backup',
+            'cpanel_jsonapi_func' => $func,
+        ]);
+    }
+
+    /**
+     * Extrae la lista `data` de la respuesta UAPI, tolerando las dos formas que
+     * devuelve WHM (`result.data` en v3, `cpanelresult.data` en el paso clásico).
+     * Devuelve null si la API reportó un error lógico o la forma es inesperada.
+     *
+     * @param  array<string, mixed>  $raw
+     * @return list<mixed>|null
+     */
+    private function uapiData(array $raw): ?array
+    {
+        $data = data_get($raw, 'result.data', data_get($raw, 'cpanelresult.data'));
+
+        return is_array($data) ? array_values($data) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  list<string>  $keys
+     */
+    private function firstString(array $row, array $keys): string
+    {
+        foreach ($keys as $key) {
+            if (isset($row[$key]) && is_scalar($row[$key]) && trim((string) $row[$key]) !== '') {
+                return trim((string) $row[$key]);
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  list<string>  $keys
+     */
+    private function firstNumeric(array $row, array $keys): ?int
+    {
+        foreach ($keys as $key) {
+            if (isset($row[$key]) && is_numeric($row[$key])) {
+                return (int) $row[$key];
+            }
+        }
+
+        return null;
+    }
+
+    /** Normaliza una marca de tiempo (epoch o texto) a ISO-8601, o null si no se entiende. */
+    private function normalizeTime(string $raw): ?string
+    {
+        if ($raw === '') {
+            return null;
+        }
+        try {
+            return ctype_digit($raw)
+                ? \Illuminate\Support\Carbon::createFromTimestamp((int) $raw)->toIso8601String()
+                : \Illuminate\Support\Carbon::parse($raw)->toIso8601String();
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

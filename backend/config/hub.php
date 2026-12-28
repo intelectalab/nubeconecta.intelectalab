@@ -271,6 +271,10 @@ return [
             'simulate_points' => (int) env('HUB_BACKUP_SIMULATE_POINTS', 7),
             'verify_tls' => (bool) env('HUB_BACKUP_VERIFY_TLS', true),
             'timeout' => (int) env('HUB_BACKUP_TIMEOUT', 20),
+            // Disparar respaldos reales (escritura en el nodo) solo cuando el operador
+            // lo habilita expresamente. Apagado = el conector solo lee; disparar cae a
+            // tarea asistida. Leer copias es seguro y no depende de esta bandera.
+            'allow_trigger' => (bool) env('HUB_BACKUP_ALLOW_TRIGGER', false),
         ],
     ],
 

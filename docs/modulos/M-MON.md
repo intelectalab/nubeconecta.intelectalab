@@ -265,4 +265,4 @@ Solo se monitorean objetivos autorizados y registrados en el inventario. Los afe
 - `maintenance_windows.status`: `scheduled`, `in_progress`, `completed`, `cancelled`.
 - `backup_runs.status`: `running`, `succeeded`, `failed`, `partial`.
 - `incidents.severity`: reusa los valores de `tickets.priority`.
-- Pendiente (historia 546): Ejecución automática de respaldos por la API del nodo (cPanel/JetBackup) — conector real detrás del auto-sync (hoy stub `CpanelBackupConnector`), con credenciales desde la Bóveda y `HUB_BACKUP_DRIVER=live`.
+- Historia 546 (hecha): Ejecución automática de respaldos por la API del nodo — `CpanelBackupConnector` real lee las copias de un usuario cPanel por el paso a UAPI de WHM (`list_backups`) y, solo si el operador habilita `hub.provisioning.backup.allow_trigger`, dispara (`fullbackup_to_homedir`); credenciales desde la Bóveda de la cuenta de proveedor y `HUB_BACKUP_DRIVER=live`. De SOLO LECTURA por defecto y a prueba de fallos (nunca lanza; cae a tarea asistida). Si el nodo corre JetBackup en vez del respaldo nativo, su API va en un `JetBackupConnector` aparte (pendiente hasta que un cliente lo pida).

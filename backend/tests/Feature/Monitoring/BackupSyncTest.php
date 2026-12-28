@@ -7,6 +7,7 @@ namespace Tests\Feature\Monitoring;
 use App\Models\User;
 use App\Modules\Identity\Services\Totp;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -99,6 +100,43 @@ final class BackupSyncTest extends IdentityTestCase
         $this->assertEqualsCanonicalizing(['list', 'trigger'], json_decode((string) DB::table('backup_tool_accounts')->where('id', $account)->value('capabilities'), true));
         $this->assertSame(2, DB::table('sync_runs')->where('kind', 'backups')->count());
         $this->assertNull(app(\App\Shared\Audit\AuditLogger::class)->verify());
+    }
+
+    public function test_live_connector_reads_real_backups_and_reconciles_idempotently(): void
+    {
+        config(['hub.provisioning.backup.driver' => 'live']);
+        // Credencial de la Bóveda de la cuenta de proveedor (host/usuario/token del nodo), nunca de .env.
+        app(\App\Modules\Vault\Services\VaultService::class)->storeConnectorCredentials(
+            'provider_account', $this->providerAccount, 'whm', 'Respaldo nodo 1',
+            ['host' => 'nodo1.ejemplo.pe', 'username' => 'root', 'token' => 'TK'],
+        );
+        // Cuenta cPanel con username: es el objetivo del respaldo.
+        $acctResource = (string) Str::uuid();
+        DB::table('resources')->insert(['id' => $acctResource, 'organization_id' => $this->org, 'type' => 'hosting_account', 'name' => 'cuenta cliente', 'status' => 'active']);
+        DB::table('hosting_accounts')->insert([
+            'id' => (string) Str::uuid(), 'organization_id' => $this->org, 'hosting_node_id' => $this->nodeId,
+            'resource_id' => $acctResource, 'username' => 'clienteabc', 'primary_domain' => 'clienteabc.pe', 'status' => 'active',
+        ]);
+        $account = $this->makeApiAccount();
+        $this->policy($acctResource, 'Respaldo cuenta cliente');
+
+        Http::fake(['nodo1.ejemplo.pe:2087/*' => Http::response(['result' => ['status' => 1, 'data' => [
+            ['backup_id' => 'bk-1', 'localtime' => '2026-12-20 03:00:00', 'size' => 1024, 'file' => '/backup/clienteabc/bk-1'],
+            ['backup_id' => 'bk-2', 'localtime' => '2026-12-21 03:00:00', 'size' => 2048, 'file' => '/backup/clienteabc/bk-2'],
+        ]]])]);
+
+        $first = $this->postJson("/api/v1/admin/backup-tool-accounts/{$account}/sync")->assertOk()->json('data');
+        $this->assertSame(2, $first['created']);
+        $this->assertSame(2, DB::table('backup_runs')->where('backup_tool_account_id', $account)->count());
+
+        // Idempotente por (cuenta, external_id): re-sincronizar no duplica.
+        $second = $this->postJson("/api/v1/admin/backup-tool-accounts/{$account}/sync")->assertOk()->json('data');
+        $this->assertSame(0, $second['created']);
+        $this->assertSame(2, DB::table('backup_runs')->where('backup_tool_account_id', $account)->count());
+
+        // Sin allow_trigger, el conector real solo declara 'list'.
+        $this->assertEqualsCanonicalizing(['list'], json_decode((string) DB::table('backup_tool_accounts')->where('id', $account)->value('capabilities'), true));
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'cpanel_jsonapi_user=clienteabc'));
     }
 
     public function test_sync_does_nothing_without_api(): void
