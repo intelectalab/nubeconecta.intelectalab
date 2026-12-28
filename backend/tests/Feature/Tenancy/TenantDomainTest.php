@@ -89,8 +89,14 @@ final class TenantDomainTest extends IdentityTestCase
         $this->assertSame('www.sumarca.pe', $data['hostname']);
         $this->assertSame('pending_dns', $data['status']);
         $records = collect($data['dns_records']);
-        $this->assertSame($account->subdomain.'.nubeconecta.com', $records->firstWhere('type', 'CNAME')['value']);
-        $this->assertStringStartsWith('nubeconecta-verify=', $records->firstWhere('type', 'TXT')['value']);
+        $cname = $records->firstWhere('type', 'CNAME');
+        $txt = $records->firstWhere('type', 'TXT');
+        $this->assertSame($account->subdomain.'.nubeconecta.com', $cname['value']);
+        // El CNAME va en el hostname; el TXT en `_nubeconecta-verify.<hostname>` para que
+        // ambos puedan convivir en cualquier proveedor de DNS (RFC: CNAME no admite vecinos).
+        $this->assertSame('www.sumarca.pe', $cname['name']);
+        $this->assertSame('_nubeconecta-verify.www.sumarca.pe', $txt['name']);
+        $this->assertStringStartsWith('nubeconecta-verify=', $txt['value']);
         $this->assertDatabaseHas('tenant_domains', [
             'id' => $data['id'], 'organization_id' => $account->tenant_organization_id,
             'hostname' => 'www.sumarca.pe', 'kind' => 'custom_portal', 'status' => 'pending_dns', 'ssl_status' => 'pending',

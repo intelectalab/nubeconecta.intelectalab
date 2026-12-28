@@ -32,7 +32,8 @@ final class TenantDomainResource extends JsonResource
             // Instrucciones de DNS que el inquilino debe crear para verificar su dominio propio.
             'dns_records' => $custom ? [
                 ['type' => 'CNAME', 'name' => $this->hostname, 'value' => $this->dns_target],
-                ['type' => 'TXT', 'name' => $this->hostname, 'value' => 'nubeconecta-verify='.$this->verification_token],
+                // El TXT va en una subetiqueta propia para poder convivir con el CNAME.
+                ['type' => 'TXT', 'name' => TenantDomain::VERIFY_TXT_PREFIX.$this->hostname, 'value' => TenantDomain::VERIFY_TXT_VALUE_PREFIX.$this->verification_token],
             ] : [],
         ];
     }

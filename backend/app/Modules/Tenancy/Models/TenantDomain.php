@@ -22,6 +22,16 @@ class TenantDomain extends Model
     public const STATUSES = ['pending_dns', 'verifying', 'active', 'failed', 'removed'];
     public const SSL_STATUSES = ['pending', 'issued', 'failed'];
 
+    /**
+     * Subetiqueta del registro TXT de verificación (p. ej. `_nubeconecta-verify.panel.tu.com`).
+     * Va en un nombre propio, no en el hostname, para no chocar con el CNAME del dominio
+     * (por RFC un nombre con CNAME no admite otros registros; algunos DNS lo rechazan).
+     */
+    public const VERIFY_TXT_PREFIX = '_nubeconecta-verify.';
+
+    /** Prefijo del VALOR del TXT: `nubeconecta-verify=<token>`. */
+    public const VERIFY_TXT_VALUE_PREFIX = 'nubeconecta-verify=';
+
     protected $table = 'tenant_domains';
 
     protected $fillable = [

@@ -43,8 +43,10 @@ final class TenantDomainVerifier
 
         $token = (string) $domain->verification_token;
         $txtOk = false;
-        foreach ($this->dns->txtRecords($domain->hostname) as $txt) {
-            if (str_contains($txt, 'nubeconecta-verify='.$token)) {
+        // El TXT vive en `_nubeconecta-verify.<hostname>`, no en el hostname, para que
+        // pueda convivir con el CNAME del dominio en cualquier proveedor de DNS.
+        foreach ($this->dns->txtRecords(TenantDomain::VERIFY_TXT_PREFIX.$domain->hostname) as $txt) {
+            if (str_contains($txt, TenantDomain::VERIFY_TXT_VALUE_PREFIX.$token)) {
                 $txtOk = true;
                 break;
             }
