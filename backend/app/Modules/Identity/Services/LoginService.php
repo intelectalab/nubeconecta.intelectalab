@@ -28,10 +28,12 @@ final class LoginService
         // La auditoría del fallo se confirma aunque la petición termine en error.
         $result = DB::transaction(function () use ($email, $password): User|string {
             /** @var User|null $user */
-            // Multitenancy Fase 1 (Opción A): se busca el correo en TODAS las
-            // organizaciones (sin el filtro global). El correo es único en todo el
-            // sistema, así que identifica al usuario y de ahí sale su inquilino.
-            $user = User::query()->withoutGlobalScope('organization')->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->lockForUpdate()->first();
+            // Login por organización (D-53): se busca el correo DENTRO de la organización
+            // del host (la que fijó ResolveTenantFromHost; el host del operador cae en la
+            // operadora por defecto). Así el mismo correo puede ser cuenta de varios
+            // inquilinos y cada quien entra por el link de SU organización, sin cruces.
+            // El scope global de organización hace el filtro; no se usa withoutGlobalScope.
+            $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->lockForUpdate()->first();
 
             if ($user === null) {
                 Hash::check($password, self::dummyHash()); // mismo costo que un usuario real: no enumera

@@ -50,8 +50,10 @@ final class PortalCredentialService
     /** La respuesta HTTP es genérica: nada de aquí revela si el correo existe. */
     public function requestPasswordReset(string $email): void
     {
-        // Clientes (portal) y personal (panel): id y correo son globales. El enlace del
-        // correo apunta al destino correcto según el tipo de usuario.
+        // Por organización (D-53): se busca el usuario DENTRO de la organización del host
+        // (el scope global de organización lo filtra). Así el "olvidé mi contraseña" de un
+        // correo que existe en varias organizaciones resuelve al usuario del inquilino por
+        // cuyo dominio se pide, y el enlace apunta al destino correcto según el tipo.
         $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower(trim($email))])->whereIn('type', ['customer', 'staff'])->first();
         if ($user === null || ! $user->isActive()) {
             return;

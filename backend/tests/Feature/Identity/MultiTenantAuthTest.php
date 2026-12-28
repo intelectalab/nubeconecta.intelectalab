@@ -8,15 +8,19 @@ use App\Models\User;
 use App\Modules\Identity\Database\Seeders\IdentitySeeder;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Identity\Models\Role;
+use App\Modules\Identity\Services\LoginService;
 use App\Modules\Identity\Services\Totp;
 use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Multitenancy Fase 1 (Opción A). Con dos inquilinos:
- * - el login identifica al inquilino a partir del correo (sin subdominio);
+ * Login y correo por organización (D-53). Con dos inquilinos:
+ * - el login busca el correo DENTRO de la organización del host (cada cuenta entra
+ *   por el link de SU organización; el host del operador cae en la operadora);
  * - cada petición autenticada queda aislada a la organización de su usuario;
- * - el correo es único en todo el sistema.
+ * - el mismo correo puede tener una cuenta en varias organizaciones (único por org,
+ *   no global).
  */
 final class MultiTenantAuthTest extends IdentityTestCase
 {
@@ -45,20 +49,32 @@ final class MultiTenantAuthTest extends IdentityTestCase
         $this->app->forgetScopedInstances();
     }
 
-    public function test_login_resolves_tenant_from_email_across_organizations(): void
+    public function test_login_is_scoped_to_the_organization_of_the_host(): void
     {
-        // El usuario de Org B no está en la organización por defecto; sin la Opción A
-        // el login no lo encontraría (quedaría scopeado a Org A) y respondería 422.
-        $this->postJson('/api/v1/auth/login', ['email' => strtoupper($this->userB->email), 'password' => self::PASSWORD])
-            ->assertOk()
-            ->assertJsonPath('data.mfa_required', true);
+        $login = app(LoginService::class);
 
-        $this->postJson('/api/v1/auth/mfa/verify', ['method' => 'totp', 'code' => Totp::code($this->userB->mfa_secret)])
-            ->assertOk()
-            ->assertJsonPath('data.user.id', $this->userB->id)
-            ->assertJsonPath('data.user.email', $this->userB->email);
+        // En el contexto de Org B (el host de su inquilino) entra el usuario de Org B.
+        app(CurrentOrganization::class)->set($this->orgB->id);
+        $this->assertSame($this->userB->id, $login->attempt(strtoupper($this->userB->email), self::PASSWORD)->id);
 
-        // Y la sesión opera dentro de Org B: solo ve a los usuarios de su inquilino.
+        // En el contexto de Org A (operadora por defecto) entra el usuario de Org A.
+        app(CurrentOrganization::class)->set((string) $this->userA->organization_id);
+        $this->assertSame($this->userA->id, $login->attempt($this->userA->email, self::PASSWORD)->id);
+    }
+
+    public function test_login_from_another_orgs_host_does_not_reach_the_account(): void
+    {
+        // Desde el contexto de Org A, el correo del usuario de Org B no se encuentra:
+        // la cuenta solo entra por el host de SU organización (sin cruces).
+        app(CurrentOrganization::class)->set((string) $this->userA->organization_id);
+        $this->expectException(ValidationException::class);
+        app(LoginService::class)->attempt($this->userB->email, self::PASSWORD);
+    }
+
+    public function test_an_authenticated_session_is_isolated_to_its_tenant(): void
+    {
+        // Tras autenticar en Org B, la sesión solo ve a los usuarios de su inquilino.
+        $this->actingAs($this->userB);
         $this->getJson('/api/v1/admin/users')
             ->assertOk()
             ->assertJsonFragment(['email' => $this->userB->email])
@@ -90,12 +106,25 @@ final class MultiTenantAuthTest extends IdentityTestCase
         $this->getJson('/api/v1/admin/users/'.$this->userB->id)->assertNotFound();
     }
 
-    public function test_email_is_unique_across_the_whole_system(): void
+    public function test_the_same_email_can_have_an_account_in_several_organizations(): void
     {
+        // El mismo correo que el usuario de Org A puede ser cuenta en Org B (único por
+        // organización, no global): un cliente puede estar suscrito a varios inquilinos.
+        User::factory()
+            ->state(['organization_id' => $this->orgB->id, 'type' => 'customer', 'email' => $this->userA->email])
+            ->create();
+
+        $this->assertSame(2, User::query()->withoutGlobalScope('organization')
+            ->whereRaw('lower(email) = ?', [mb_strtolower($this->userA->email)])->count());
+    }
+
+    public function test_the_same_email_twice_in_one_organization_is_rejected(): void
+    {
+        // Dentro de la MISMA organización el correo sigue siendo único (users_org_email_uq).
         $this->expectException(QueryException::class);
 
         User::factory()
-            ->state(['organization_id' => $this->orgB->id, 'type' => 'staff', 'email' => $this->userA->email])
+            ->state(['organization_id' => (string) $this->userA->organization_id, 'type' => 'staff', 'email' => $this->userA->email])
             ->create();
     }
 

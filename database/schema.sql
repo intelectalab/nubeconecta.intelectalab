@@ -140,11 +140,11 @@ CREATE TABLE users (
     CHECK ((mfa_method IS NULL) = (mfa_enabled_at IS NULL)),
     CHECK (mfa_method IS DISTINCT FROM 'totp' OR mfa_secret IS NOT NULL)
 );
+-- Correo único POR ORGANIZACIÓN (D-53): el mismo correo puede tener cuenta en
+-- varios inquilinos; el login resuelve la organización por el host del inquilino
+-- (ResolveTenantFromHost). Se retiró el índice único GLOBAL de correo de la
+-- "Multitenancy Fase 1 / Opción A", que CLAUDE.md manda no reintroducir.
 CREATE UNIQUE INDEX users_org_email_uq ON users (organization_id, lower(email)) WHERE deleted_at IS NULL;
--- Multitenancy Fase 1 (Opción A): el correo es único en TODO el sistema, no solo
--- por organización. Permite resolver el inquilino desde el correo en el login
--- (sin subdominio). Un mismo correo no puede pertenecer a dos inquilinos.
-CREATE UNIQUE INDEX users_global_email_uq ON users (lower(email)) WHERE deleted_at IS NULL;
 CREATE INDEX ON users (organization_id, type, status);
 COMMENT ON TABLE users IS 'Usuarios del personal y de clientes (portal). Segundo factor por aplicación TOTP o por código al correo, obligatorio u opcional según la política de seguridad administrable (security.*).';
 

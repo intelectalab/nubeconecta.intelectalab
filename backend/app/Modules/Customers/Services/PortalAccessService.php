@@ -43,9 +43,12 @@ final class PortalAccessService
             $role = Role::query()->where('code', $roleCode)->where('audience', 'customer')->firstOrFail();
             $user = $contact->user_id ? User::query()->find($contact->user_id) : null;
             if ($user === null) {
+                // Por organización (D-53): el correo es único DENTRO de la organización, no
+                // global. Solo se bloquea si ya es usuario en ESTA organización (coincide con
+                // el índice users_org_email_uq); el mismo correo puede tener cuenta en otra.
                 $taken = User::query()->whereRaw('lower(email) = ?', [mb_strtolower($contact->email)])->exists();
                 if ($taken) {
-                    throw ProblemException::validation(['email' => ['Ese correo ya es usuario del sistema.']]);
+                    throw ProblemException::validation(['email' => ['Ese correo ya tiene acceso al portal en esta organización.']]);
                 }
                 $user = new User;
                 $user->forceFill([
