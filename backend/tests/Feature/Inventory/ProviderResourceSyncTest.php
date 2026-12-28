@@ -8,6 +8,9 @@ use App\Models\User;
 use App\Modules\Inventory\Contracts\HostingAccountLister;
 use App\Modules\Inventory\Contracts\ServerLister;
 use App\Modules\Inventory\Services\ProviderResourceSyncService;
+use App\Modules\Providers\Jobs\SyncProviderResources;
+use App\Modules\Providers\Services\ProviderIntegrationManager;
+use App\Shared\Organization\CurrentOrganization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\Feature\Identity\IdentityTestCase;
@@ -252,5 +255,61 @@ final class ProviderResourceSyncTest extends IdentityTestCase
         $this->assertNotNull($resourceId);
         $this->assertDatabaseHas('object_storage_buckets', ['resource_id' => $resourceId, 'bucket_name' => 'respaldos', 'region' => 'us-west-004']);
         $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
+    }
+
+    public function test_scheduled_job_syncs_enabled_resource_accounts_and_skips_disabled_and_registrar(): void
+    {
+        // Cuenta WHM activa: la sincroniza el job.
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'WHM', 'name' => 'cPanel/WHM', 'type' => 'hosting'])->assertCreated()->json('data');
+        $enabled = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Servidor principal'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$enabled['id']}/integration", [
+            'version' => $enabled['version'],
+            'connector' => 'whm',
+            'connector_enabled' => true,
+            'credentials' => ['host' => 'whm.example.com', 'username' => 'root', 'token' => 'WHM-TOKEN-XYZ'],
+        ])->assertOk();
+
+        // Segunda cuenta WHM con el conector DESACTIVADO: el job la salta (filtro connector_enabled).
+        $disabled = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Servidor en pausa'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$disabled['id']}/integration", [
+            'version' => $disabled['version'],
+            'connector' => 'whm',
+            'connector_enabled' => false,
+            'credentials' => ['host' => 'whm2.example.com', 'username' => 'root', 'token' => 'WHM-TOKEN-OFF'],
+        ])->assertOk();
+
+        // Cuenta de registrador activa: NO va en RESOURCE_CONNECTORS (dominios tienen su propio job).
+        $registrarProvider = $this->postJson('/api/v1/admin/providers', ['code' => 'NC', 'name' => 'Namecheap', 'type' => 'registrar'])->assertCreated()->json('data');
+        $registrar = $this->postJson("/api/v1/admin/providers/{$registrarProvider['id']}/accounts", ['label' => 'Cuenta Namecheap'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$registrar['id']}/integration", [
+            'version' => $registrar['version'],
+            'connector' => 'simulated_registrar',
+            'connector_enabled' => true,
+        ])->assertOk();
+
+        Http::fake([
+            'whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['acct' => [
+                ['user' => 'cli1', 'domain' => 'uno.pe', 'suspended' => 0],
+                ['user' => 'cli2', 'domain' => 'dos.pe', 'suspended' => 0],
+            ]]]),
+            // Si el job tocara por error la cuenta desactivada o el registrador, estas respuestas delatarían el fallo.
+            'whm2.example.com:2087/*' => Http::response(['metadata' => ['result' => 0, 'reason' => 'no debió llamarse']], 500),
+        ]);
+
+        $totals = (new SyncProviderResources)->handle(app(ProviderIntegrationManager::class), app(CurrentOrganization::class));
+
+        // Solo la cuenta WHM activa se sincronizó.
+        $this->assertSame(1, $totals['accounts']);
+        $this->assertSame(2, $totals['created']);
+        $this->assertSame(0, $totals['failed']);
+
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $enabled['id'])->where('type', 'hosting_account')->count());
+        $this->assertNotNull(DB::table('provider_accounts')->where('id', $enabled['id'])->value('last_synced_at'));
+
+        // La cuenta desactivada y el registrador no se tocaron.
+        $this->assertSame(0, DB::table('resources')->where('provider_account_id', $disabled['id'])->count());
+        $this->assertNull(DB::table('provider_accounts')->where('id', $disabled['id'])->value('last_synced_at'));
+        $this->assertSame(0, DB::table('resources')->where('provider_account_id', $registrar['id'])->count());
+        $this->assertNull(DB::table('provider_accounts')->where('id', $registrar['id'])->value('last_synced_at'));
     }
 }

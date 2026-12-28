@@ -32,6 +32,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class ProviderIntegrationManager
 {
+    /**
+     * Conectores cuya sincronización concilia inventario de infraestructura en `resources`
+     * (hosting, servidores, buckets). Los registradores (dominios) NO van aquí: tienen su
+     * propio job (SyncDomains). Lo usa el sync automático periódico (SyncProviderResources).
+     */
+    public const RESOURCE_CONNECTORS = ['whm', 'contabo', 'digitalocean', 'aws', 's3'];
+
     public function __construct(
         private readonly VaultService $vault,
         private readonly RegistrarSyncService $registrarSync,

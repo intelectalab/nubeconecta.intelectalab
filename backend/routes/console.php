@@ -16,6 +16,7 @@ use App\Modules\Inventory\Jobs\CheckCapacityThresholds;
 use App\Modules\Inventory\Jobs\SyncStorageUsage;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
 use App\Modules\Monitoring\Jobs\SyncBackupRuns;
+use App\Modules\Providers\Jobs\SyncProviderResources;
 use App\Modules\Support\Jobs\CheckComplaintDeadlines;
 use App\Modules\Tenancy\Jobs\CheckTenantDomains;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
@@ -72,6 +73,10 @@ Schedule::job(new SyncBackupRuns, 'default')->hourly()->onOneServer()->withoutOv
 
 // Sincronización de dominios con el registrador (solo lectura): vencimiento, bloqueo y nameservers.
 Schedule::job(new SyncDomains, 'default')->dailyAt('05:30')->onOneServer()->withoutOverlapping();
+
+// Inventario de infraestructura (solo lectura): concilia `resources` (hosting/servidores/buckets)
+// de las cuentas de proveedor con conector de recursos activo. Dominios van en SyncDomains.
+Schedule::job(new SyncProviderResources, 'default')->everySixHours()->onOneServer()->withoutOverlapping();
 
 // Renovación interna (RN-DOM-018): renueva los dominios cuya fecha comercial ya cubre la real, sin factura al cliente.
 Schedule::job(new RenewCoveredDomains, 'default')->dailyAt('05:45')->onOneServer()->withoutOverlapping();
