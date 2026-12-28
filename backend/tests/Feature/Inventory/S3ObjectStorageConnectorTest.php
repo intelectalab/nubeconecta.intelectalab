@@ -92,6 +92,26 @@ final class S3ObjectStorageConnectorTest extends TestCase
         $this->assertFalse($this->connector()->bucketUsage('respaldos')['ok']);
     }
 
+    public function test_backblaze_advertises_scoped_key_and_creates_it_natively(): void
+    {
+        $b2 = $this->connector(['endpoint' => 'https://s3.us-west-004.backblazeb2.com']);
+        $this->assertContains(ObjectStorageGateway::CAP_CREATE_KEY, $b2->capabilities());
+
+        Http::fake([
+            'api.backblazeb2.com/b2api/v2/b2_authorize_account' => Http::response(['authorizationToken' => 'authtok', 'apiUrl' => 'https://api005.backblazeb2.com', 'accountId' => 'acct1']),
+            'api005.backblazeb2.com/b2api/v2/b2_list_buckets' => Http::response(['buckets' => [['bucketId' => 'bkt1', 'bucketName' => 'respaldos']]]),
+            'api005.backblazeb2.com/b2api/v2/b2_create_key' => Http::response(['applicationKeyId' => 'K005abc', 'applicationKey' => 'SECRETO', 'keyName' => 'svc-abc']),
+        ]);
+
+        $r = $b2->createScopedKey('respaldos', 'svc-abc');
+
+        $this->assertTrue($r['ok']);
+        $this->assertSame('K005abc', $r['key_id']);
+        $this->assertSame('SECRETO', $r['secret']);
+        // La clave se emitió limitada al bucketId encontrado.
+        Http::assertSent(fn ($req) => str_ends_with($req->url(), 'b2_create_key') && ($req->data()['bucketId'] ?? '') === 'bkt1');
+    }
+
     public function test_fails_closed_when_unconfigured_unreachable_or_rejected(): void
     {
         $this->assertFalse((new S3ObjectStorageConnector([]))->listBuckets()['ok']);

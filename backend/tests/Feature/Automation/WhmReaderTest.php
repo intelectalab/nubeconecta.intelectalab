@@ -9,6 +9,7 @@ use App\Modules\Automation\Services\Readers\WhmReader;
 use App\Modules\Inventory\Connectors\WhmConnector;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Contracts\WhmGateway;
+use App\Modules\Inventory\Contracts\ObjectStorageGateway;
 use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Shared\Http\Problem\ProblemException;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +56,11 @@ final class WhmReaderTest extends TestCase
             }
 
             public function vpsForOrg(string $organizationId): ?VpsGateway
+            {
+                return null;
+            }
+
+            public function objectStorageForOrg(string $organizationId): ?ObjectStorageGateway
             {
                 return null;
             }
@@ -123,6 +129,11 @@ final class WhmReaderTest extends TestCase
             }
 
             public function vpsForOrg(string $organizationId): ?VpsGateway
+            {
+                return null;
+            }
+
+            public function objectStorageForOrg(string $organizationId): ?ObjectStorageGateway
             {
                 return null;
             }

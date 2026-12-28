@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Services\Support;
 
 use App\Modules\Inventory\Connectors\ContaboConnector;
+use App\Modules\Inventory\Connectors\S3ObjectStorageConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
+use App\Modules\Inventory\Contracts\ObjectStorageGateway;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Providers\Contracts\OrgConnectorCredentials;
@@ -47,6 +49,20 @@ final class VaultConnectorGateways implements OrgConnectorGateways
         return new ContaboConnector(array_merge([
             'token_url' => $cfg['token_url'] ?? '',
             'api_url' => $cfg['api_url'] ?? '',
+            'verify_tls' => $cfg['verify_tls'] ?? true,
+            'timeout' => $cfg['timeout'] ?? 20,
+        ], $creds));
+    }
+
+    public function objectStorageForOrg(string $organizationId): ?ObjectStorageGateway
+    {
+        $creds = $this->credentials->forOrganization($organizationId, 's3');
+        if ($creds === null) {
+            return null;
+        }
+        $cfg = (array) config('hub.provisioning.storage.s3', []);
+
+        return new S3ObjectStorageConnector(array_merge([
             'verify_tls' => $cfg['verify_tls'] ?? true,
             'timeout' => $cfg['timeout'] ?? 20,
         ], $creds));

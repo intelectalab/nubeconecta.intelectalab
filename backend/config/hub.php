@@ -291,6 +291,9 @@ return [
         // credenciales y el endpoint NO van aquí: salen de la Bóveda de la cuenta
         // de la organización. Solo config no secreta. Inerte por defecto.
         'storage' => [
+            // Horas de validez del enlace de un uso con que se entrega la clave del
+            // bucket al cliente (RN-INV-016). Parámetro técnico de entrega segura.
+            'key_link_ttl_hours' => (int) env('OBJECT_STORAGE_KEY_LINK_TTL_HOURS', 72),
             's3' => [
                 'verify_tls' => (bool) env('OBJECT_STORAGE_VERIFY_TLS', true),
                 'timeout' => (int) env('OBJECT_STORAGE_TIMEOUT', 20),

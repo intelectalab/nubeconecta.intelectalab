@@ -40,7 +40,16 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
     /** @return list<string> */
     public function capabilities(): array
     {
-        return $this->isConfigured() ? [self::CAP_LIST, self::CAP_CREATE] : [];
+        if (! $this->isConfigured()) {
+            return [];
+        }
+        $caps = [self::CAP_LIST, self::CAP_CREATE];
+        // La clave limitada a un bucket solo está implementada para Backblaze B2 (API nativa).
+        if ($this->isBackblaze()) {
+            $caps[] = self::CAP_CREATE_KEY;
+        }
+
+        return $caps;
     }
 
     /**
@@ -93,12 +102,48 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
         return ['ok' => true, 'external_id' => $name];
     }
 
-    /** @return array{ok: bool, key_id?: string, secret?: string, error?: string} */
+    /**
+     * Crea una clave limitada a un bucket. Implementado para Backblaze B2 por su
+     * API nativa (b2_authorize_account → b2_list_buckets → b2_create_key); en B2 la
+     * clave maestra no sirve para la API S3, por eso se entrega una clave propia del
+     * bucket (RN-INV-016). Para otros proveedores aún no está (capacidad no anunciada).
+     *
+     * @return array{ok: bool, key_id?: string, secret?: string, error?: string}
+     */
     public function createScopedKey(string $bucket, string $label): array
     {
-        // Pendiente (Tramo 2): clave limitada al bucket. No se anuncia la capacidad,
-        // así el aprovisionamiento cae a tarea asistida en vez de llamar a ciegas.
-        return ['ok' => false, 'error' => 'storage_scoped_key_pending'];
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'El conector de almacenamiento de objetos no está configurado.'];
+        }
+        if (! $this->isBackblaze()) {
+            return ['ok' => false, 'error' => 'storage_scoped_key_pending'];
+        }
+        try {
+            $auth = $this->b2Authorize();
+            if ($auth === null) {
+                return ['ok' => false, 'error' => 'No se pudo autenticar con Backblaze B2.'];
+            }
+            $bucketId = $this->b2BucketId($auth, $bucket);
+            if ($bucketId === null) {
+                return ['ok' => false, 'error' => 'No se encontró el bucket en Backblaze B2.'];
+            }
+            $response = $this->b2Request($auth['apiUrl'].'/b2api/v2/b2_create_key', $auth['token'], [
+                'accountId' => $auth['accountId'],
+                'capabilities' => ['listBuckets', 'listFiles', 'readFiles', 'writeFiles', 'deleteFiles'],
+                'keyName' => $this->b2KeyName($label),
+                'bucketId' => $bucketId,
+            ]);
+            $json = $response->json();
+            if (! $response->successful() || ! is_array($json) || ($json['applicationKey'] ?? '') === '') {
+                return ['ok' => false, 'error' => $this->b2Error($response->status(), $json)];
+            }
+
+            return ['ok' => true, 'key_id' => (string) ($json['applicationKeyId'] ?? ''), 'secret' => (string) $json['applicationKey']];
+        } catch (Throwable $e) {
+            Log::warning('object_storage.b2_key_failed', ['exception' => $e::class]);
+
+            return ['ok' => false, 'error' => 'No se pudo crear la clave en Backblaze B2.'];
+        }
     }
 
     /** @return array{ok: bool, used_bytes?: int, object_count?: int, error?: string} */
@@ -106,6 +151,71 @@ final class S3ObjectStorageConnector implements ObjectStorageGateway
     {
         // Pendiente (Tramo 3): medición de uso (agregado de ListObjectsV2 o métricas del proveedor).
         return ['ok' => false, 'error' => 'storage_usage_pending'];
+    }
+
+    private function isBackblaze(): bool
+    {
+        return str_contains(strtolower((string) parse_url($this->str('endpoint'), PHP_URL_HOST)), 'backblazeb2.com');
+    }
+
+    /**
+     * Autentica en la API nativa de Backblaze B2 (keyID:applicationKey = las mismas
+     * credenciales S3). La clave nunca se registra.
+     *
+     * @return array{token: string, apiUrl: string, accountId: string}|null
+     */
+    private function b2Authorize(): ?array
+    {
+        $response = $this->http()
+            ->withBasicAuth($this->str('access_key_id'), $this->str('secret_access_key'))
+            ->get('https://api.backblazeb2.com/b2api/v2/b2_authorize_account');
+        $json = $response->json();
+        if (! $response->successful() || ! is_array($json) || ($json['authorizationToken'] ?? '') === '') {
+            return null;
+        }
+
+        return [
+            'token' => (string) $json['authorizationToken'],
+            'apiUrl' => rtrim((string) ($json['apiUrl'] ?? ''), '/'),
+            'accountId' => (string) ($json['accountId'] ?? ''),
+        ];
+    }
+
+    /** @param array{token: string, apiUrl: string, accountId: string} $auth */
+    private function b2BucketId(array $auth, string $bucket): ?string
+    {
+        $response = $this->b2Request($auth['apiUrl'].'/b2api/v2/b2_list_buckets', $auth['token'], [
+            'accountId' => $auth['accountId'],
+            'bucketName' => $bucket,
+        ]);
+        $json = $response->json();
+        if (! $response->successful() || ! is_array($json)) {
+            return null;
+        }
+        $id = data_get($json, 'buckets.0.bucketId');
+
+        return is_string($id) && $id !== '' ? $id : null;
+    }
+
+    /** @param array<string, mixed> $body */
+    private function b2Request(string $url, string $token, array $body): \Illuminate\Http\Client\Response
+    {
+        return $this->http()->withHeaders(['Authorization' => $token])->asJson()->post($url, $body);
+    }
+
+    /** Nombre de clave válido en B2 (alfanumérico y guiones, máx. 100). */
+    private function b2KeyName(string $label): string
+    {
+        $name = (string) preg_replace('/[^A-Za-z0-9-]/', '-', $label);
+
+        return substr(trim($name, '-') ?: 'hub-key', 0, 100);
+    }
+
+    private function b2Error(int $status, mixed $json): string
+    {
+        $message = is_array($json) ? trim((string) ($json['message'] ?? '')) : '';
+
+        return 'Backblaze B2 respondió HTTP '.$status.($message !== '' ? ": {$message}" : '.');
     }
 
     /**

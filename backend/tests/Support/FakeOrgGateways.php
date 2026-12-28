@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\Inventory\Contracts\ObjectStorageGateway;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Contracts\WhmGateway;
 use App\Modules\Services\Contracts\OrgConnectorGateways;
@@ -17,6 +18,7 @@ final class FakeOrgGateways implements OrgConnectorGateways
     public function __construct(
         private readonly ?WhmGateway $whm = null,
         private readonly ?VpsGateway $vps = null,
+        private readonly ?ObjectStorageGateway $objectStorage = null,
     ) {}
 
     public function whmForOrg(string $organizationId): ?WhmGateway
@@ -27,5 +29,10 @@ final class FakeOrgGateways implements OrgConnectorGateways
     public function vpsForOrg(string $organizationId): ?VpsGateway
     {
         return $this->vps;
+    }
+
+    public function objectStorageForOrg(string $organizationId): ?ObjectStorageGateway
+    {
+        return $this->objectStorage;
     }
 }

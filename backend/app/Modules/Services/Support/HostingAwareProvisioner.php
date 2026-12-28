@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Services\Support;
 
 use App\Modules\Catalog\Models\HostingPackageSpec;
+use App\Modules\Catalog\Models\StoragePlanSpec;
 use App\Modules\Catalog\Models\VpsPlanSpec;
 use App\Modules\Services\Contracts\ServiceProvisioner;
 use App\Modules\Services\Models\Service;
@@ -25,6 +26,7 @@ final class HostingAwareProvisioner implements ServiceProvisioner
         private readonly ManualProvisioner $manual,
         private readonly WhmProvisioner $whm,
         private readonly VpsProvisioner $vps,
+        private readonly ?StorageProvisioner $storage = null,
     ) {}
 
     public function provision(Service $service): array
@@ -32,8 +34,19 @@ final class HostingAwareProvisioner implements ServiceProvisioner
         if ($this->isContaboVps($service)) {
             return $this->vps->provision($service);
         }
+        if ($this->storage !== null && $this->isObjectStorage($service)) {
+            return $this->storage->provision($service);
+        }
 
         return $this->isWhmHosting($service) ? $this->whm->provision($service) : $this->manual->provision($service);
+    }
+
+    private function isObjectStorage(Service $service): bool
+    {
+        // El marcador es la ficha StoragePlanSpec del producto (historia 526). Si la
+        // organización no tiene cuenta de almacenamiento, StorageProvisioner cae a manual.
+        return $service->product_id !== null
+            && StoragePlanSpec::query()->where('product_id', $service->product_id)->exists();
     }
 
     private function isContaboVps(Service $service): bool

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Services\Contracts;
 
+use App\Modules\Inventory\Contracts\ObjectStorageGateway;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use App\Modules\Inventory\Contracts\WhmGateway;
 
@@ -19,4 +20,6 @@ interface OrgConnectorGateways
     public function whmForOrg(string $organizationId): ?WhmGateway;
 
     public function vpsForOrg(string $organizationId): ?VpsGateway;
+
+    public function objectStorageForOrg(string $organizationId): ?ObjectStorageGateway;
 }
