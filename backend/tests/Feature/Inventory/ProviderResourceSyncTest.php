@@ -198,4 +198,32 @@ final class ProviderResourceSyncTest extends IdentityTestCase
         $this->assertSame('stopped', DB::table('resources')->where('provider_account_id', $account['id'])->where('external_id', '222')->value('status'));
         $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
     }
+
+    public function test_aws_sync_endpoint_imports_instances_through_the_manager(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'AWS', 'name' => 'Amazon Web Services', 'type' => 'cloud'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Cuenta AWS'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'aws',
+            'connector_enabled' => true,
+            'credentials' => ['access_key_id' => 'AKIAEXAMPLE', 'secret_access_key' => 'secretkey', 'region' => 'us-east-1'],
+        ])->assertOk();
+
+        config(['hub.provisioning.vps.aws.endpoint' => 'https://ec2.aws.test']);
+        Http::fake(['ec2.aws.test' => Http::response(
+            '<DescribeInstancesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><reservationSet><item><instancesSet>'
+            .'<item><instanceId>i-111</instanceId><instanceType>t3.micro</instanceType><instanceState><name>running</name></instanceState><ipAddress>54.1.2.3</ipAddress><tagSet><item><key>Name</key><value>web-1</value></item></tagSet></item>'
+            .'<item><instanceId>i-222</instanceId><instanceType>t3.small</instanceType><instanceState><name>stopped</name></instanceState></item>'
+            .'</instancesSet></item></reservationSet></DescribeInstancesResponse>',
+            200, ['Content-Type' => 'text/xml'],
+        )]);
+
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")->assertOk();
+
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account['id'])->where('type', 'server')->count());
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account['id'], 'type' => 'server', 'external_id' => 'i-111', 'name' => 'web-1', 'status' => 'active', 'sync_mode' => 'api']);
+        $this->assertSame('stopped', DB::table('resources')->where('provider_account_id', $account['id'])->where('external_id', 'i-222')->value('status'));
+        $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
+    }
 }

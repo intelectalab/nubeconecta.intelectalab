@@ -274,6 +274,18 @@ return [
                 'verify_tls' => (bool) env('DIGITALOCEAN_VERIFY_TLS', true),
                 'timeout' => (int) env('DIGITALOCEAN_TIMEOUT', 20),
             ],
+            // AWS EC2 (historia 525, §29). Las credenciales (access key) NO van
+            // aquí: salen de la Bóveda de la cuenta de la organización (con su
+            // región). Solo config no secreta + predeterminados de creación.
+            // `endpoint` vacío = endpoint regional estándar. Inerte por defecto.
+            'aws' => [
+                'endpoint' => env('AWS_EC2_ENDPOINT', ''),
+                'default_image' => env('AWS_EC2_DEFAULT_IMAGE', ''), // AMI id (por región)
+                'default_size' => env('AWS_EC2_DEFAULT_SIZE', 't3.micro'),
+                'default_user' => env('AWS_EC2_DEFAULT_USER', 'root'),
+                'verify_tls' => (bool) env('AWS_EC2_VERIFY_TLS', true),
+                'timeout' => (int) env('AWS_EC2_TIMEOUT', 20),
+            ],
         ],
         // Respaldos automáticos (lectura por API de la herramienta del nodo). Driver
         // 'manual' por defecto (inocuo: nada se sincroniza aunque el job corra).

@@ -40,6 +40,7 @@ final class ProviderConnectorCatalog
             'whm' => ['types' => ['hosting'], 'kind' => 'whm', 'fields' => ['host', 'username', 'token']],
             'contabo' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['client_id', 'client_secret', 'api_user', 'api_password']],
             'digitalocean' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['token']],
+            'aws' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['access_key_id', 'secret_access_key', 'region']],
             'mercadopago' => ['types' => ['payment'], 'kind' => 'api_token', 'fields' => ['access_token', 'webhook_secret']],
             'elastic_email' => ['types' => ['email', 'bulk_email'], 'kind' => 'api_token', 'fields' => ['username', 'password']],
             'nubefact' => ['types' => ['einvoice'], 'kind' => 'api_token', 'fields' => ['ruc', 'route_url', 'token']],

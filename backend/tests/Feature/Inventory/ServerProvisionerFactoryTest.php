@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Inventory;
 
+use App\Modules\Inventory\Connectors\AwsEc2Connector;
+use App\Modules\Inventory\Connectors\AwsEc2ServerProvisioner;
 use App\Modules\Inventory\Connectors\ContaboServerProvisioner;
 use App\Modules\Inventory\Connectors\DigitalOceanConnector;
 use App\Modules\Inventory\Connectors\DigitalOceanServerProvisioner;
@@ -45,6 +47,11 @@ final class ServerProvisionerFactoryTest extends TestCase
         $this->assertInstanceOf(ManualServerProvisioner::class, $factory->make('digitalocean'));
         $withDo = new ServerProvisionerFactory(new SimulatedVpsGateway, new DigitalOceanConnector(['token' => 't']));
         $this->assertInstanceOf(DigitalOceanServerProvisioner::class, $withDo->make('digitalocean'));
+
+        // AWS EC2: igual, con el conector inyectado da su provisioner; sin él, manual.
+        $this->assertInstanceOf(ManualServerProvisioner::class, $factory->make('aws'));
+        $withAws = new ServerProvisionerFactory(new SimulatedVpsGateway, null, new AwsEc2Connector(['access_key_id' => 'a', 'secret_access_key' => 'b', 'region' => 'us-east-1']));
+        $this->assertInstanceOf(AwsEc2ServerProvisioner::class, $withAws->make('aws'));
     }
 
     public function test_capabilities_drive_degradation(): void

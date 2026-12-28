@@ -10,6 +10,7 @@ use App\Modules\Billing\Connectors\OwnEInvoiceConnector;
 use App\Modules\Billing\Connectors\SunatCredentialConnector;
 use App\Modules\Billing\Services\EInvoiceConnectorResolver;
 use App\Modules\Domains\Services\RegistrarSyncService;
+use App\Modules\Inventory\Connectors\AwsEc2Connector;
 use App\Modules\Inventory\Connectors\ContaboConnector;
 use App\Modules\Inventory\Connectors\DigitalOceanConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
@@ -63,6 +64,7 @@ final class ProviderIntegrationManager
             'whm' => $this->whmFor($account)->testConnection(),
             'contabo' => $this->contaboFor($account)->testConnection(),
             'digitalocean' => $this->digitalOceanFor($account)->testConnection(),
+            'aws' => $this->awsFor($account)->testConnection(),
             'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
             'elastic_email' => ElasticEmailConnector::withCredentials($this->credentials($account))->testConnection(),
             'nubefact', 'own_einvoice' => $this->testEInvoice($account),
@@ -88,6 +90,7 @@ final class ProviderIntegrationManager
             'whm' => $this->resourceSync->syncHosting((string) $account->id, $label, $this->whmFor($account)),
             'contabo' => $this->resourceSync->syncServers((string) $account->id, $label, $this->contaboFor($account)),
             'digitalocean' => $this->resourceSync->syncServers((string) $account->id, $label, $this->digitalOceanFor($account)),
+            'aws' => $this->resourceSync->syncServers((string) $account->id, $label, $this->awsFor($account)),
             default => ['ok' => false, 'error' => 'La sincronización automática aún no está disponible para este tipo de proveedor.'],
         };
 
@@ -147,6 +150,17 @@ final class ProviderIntegrationManager
 
         return new DigitalOceanConnector(array_merge([
             'api_url' => $cfg['api_url'] ?? '',
+            'verify_tls' => $cfg['verify_tls'] ?? true,
+            'timeout' => $cfg['timeout'] ?? 20,
+        ], $this->credentials($account)));
+    }
+
+    private function awsFor(ProviderAccount $account): AwsEc2Connector
+    {
+        $cfg = (array) config('hub.provisioning.vps.aws', []);
+
+        return new AwsEc2Connector(array_merge([
+            'endpoint' => $cfg['endpoint'] ?? '',
             'verify_tls' => $cfg['verify_tls'] ?? true,
             'timeout' => $cfg['timeout'] ?? 20,
         ], $this->credentials($account)));
