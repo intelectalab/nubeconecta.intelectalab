@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Sales;
 
 use App\Models\User;
+use App\Modules\Identity\Mail\PortalLinkMail;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Tests\Feature\Identity\IdentityTestCase;
 
@@ -92,7 +94,7 @@ final class SalesTest extends IdentityTestCase
         // Ganar sin ir por la conversión no se puede: la etapa Ganado se rechaza en move-stage.
         $this->assertProblem($this->postJson("/api/v1/admin/leads/{$leadId}/move-stage", ['version' => $version + 2, 'stage_id' => $this->stage('won')]), 422, 'validation_failed');
 
-        // Ganar: crea cliente y contacto principal, sin acceso al portal.
+        // Ganar: crea cliente y contacto principal, y da acceso al portal al comprador.
         $won = $this->postJson("/api/v1/admin/leads/{$leadId}/convert", ['version' => $version + 2])->assertCreated()
             ->assertJsonPath('data.status', 'won')->assertJsonPath('data.stage_name', 'Ganado')->assertJsonPath('data.customer_created', true)->assertJsonPath('data.customer_name', 'ACME SAC');
         $customerId = $won->json('data.customer_id');
@@ -102,12 +104,14 @@ final class SalesTest extends IdentityTestCase
         $contact = DB::table('contacts')->where('customer_id', $customerId)->first();
         $this->assertTrue($contact->is_primary);
         $this->assertSame('ana@cliente.pe', $contact->email);
-        $this->assertNull($contact->user_id);
-        $this->assertSame(0, DB::table('users')->where('type', 'customer')->count());
+        // Activar el cliente crea su cuenta de portal (invitación por correo), igual que el checkout.
+        $this->assertNotNull($contact->user_id);
+        $this->assertSame(1, DB::table('users')->where('type', 'customer')->where('id', $contact->user_id)->count());
         $this->assertSame(1, DB::table('communication_consents')->where('contact_id', $contact->id)->where('granted', true)->count());
-        // Idempotente: repetir devuelve el mismo cliente (incluso con versión vieja) y no duplica.
+        // Idempotente: repetir devuelve el mismo cliente (incluso con versión vieja) y no duplica ni la cuenta de portal.
         $this->postJson("/api/v1/admin/leads/{$leadId}/convert", ['version' => $version])->assertOk()->assertJsonPath('data.customer_id', $customerId)->assertJsonPath('data.customer_created', false);
         $this->assertSame(1, DB::table('customers')->count());
+        $this->assertSame(1, DB::table('users')->where('type', 'customer')->count());
         // Cerrado: ya no se edita ni se mueve.
         $this->assertProblem($this->patchJson("/api/v1/admin/leads/{$leadId}", ['version' => $won->json('data.version'), 'name' => 'Otro']), 409, 'lead_closed');
         $this->assertProblem($this->postJson("/api/v1/admin/leads/{$leadId}/lose", ['version' => $won->json('data.version'), 'reason' => 'x']), 409, 'lead_closed');
@@ -203,5 +207,36 @@ final class SalesTest extends IdentityTestCase
 
         $this->actingAs($this->makeUser(['external_accountant'], mfa: true));
         $this->assertProblem($this->getJson('/api/v1/admin/leads/board?q=zulema'), 403, 'forbidden');
+    }
+
+    public function test_converting_a_lead_grants_portal_access_and_emails_the_customer(): void
+    {
+        Mail::fake();
+        $this->actingAs($this->admin);
+        $lead = $this->postJson('/api/v1/admin/leads', ['name' => 'Ana Torres', 'email' => 'ana@nuevocliente.pe', 'brand_id' => $this->brand])->assertCreated();
+        $leadId = $lead->json('data.id');
+
+        $customerId = $this->postJson("/api/v1/admin/leads/{$leadId}/convert", ['version' => $lead->json('data.version')])
+            ->assertCreated()->assertJsonPath('data.customer_created', true)->json('data.customer_id');
+
+        $contact = DB::table('contacts')->where('customer_id', $customerId)->whereRaw('lower(email) = ?', ['ana@nuevocliente.pe'])->first();
+        $this->assertNotNull($contact, 'La conversión debe crear el contacto del comprador.');
+        $this->assertNotNull($contact->user_id, 'La conversión debe crear la cuenta de portal del contacto.');
+        $this->assertDatabaseHas('users', ['id' => $contact->user_id, 'type' => 'customer', 'email' => 'ana@nuevocliente.pe']);
+        Mail::assertQueued(PortalLinkMail::class);
+    }
+
+    public function test_reconverting_a_won_lead_does_not_resend_the_portal_invitation(): void
+    {
+        $this->actingAs($this->admin);
+        $lead = $this->postJson('/api/v1/admin/leads', ['name' => 'Beto Ríos', 'email' => 'beto@nuevocliente.pe', 'brand_id' => $this->brand])->assertCreated();
+        $leadId = $lead->json('data.id');
+        $won = $this->postJson("/api/v1/admin/leads/{$leadId}/convert", ['version' => $lead->json('data.version')])->assertCreated();
+
+        // La segunda conversión es idempotente (prospecto ya ganado): no vuelve a invitar.
+        Mail::fake();
+        $this->postJson("/api/v1/admin/leads/{$leadId}/convert", ['version' => $won->json('data.version')])
+            ->assertOk()->assertJsonPath('data.customer_created', false);
+        Mail::assertNotQueued(PortalLinkMail::class);
     }
 }
