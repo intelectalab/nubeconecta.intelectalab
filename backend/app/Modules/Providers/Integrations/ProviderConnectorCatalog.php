@@ -41,6 +41,8 @@ final class ProviderConnectorCatalog
             'contabo' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['client_id', 'client_secret', 'api_user', 'api_password']],
             'digitalocean' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['token']],
             'aws' => ['types' => ['cloud', 'server'], 'kind' => 'cloud', 'fields' => ['access_key_id', 'secret_access_key', 'region']],
+            // Almacenamiento de objetos S3-compatible (AWS S3, Backblaze B2, Wasabi): el endpoint lo da el usuario por cuenta.
+            's3' => ['types' => ['cloud'], 'kind' => 'cloud', 'fields' => ['access_key_id', 'secret_access_key', 'region', 'endpoint']],
             'mercadopago' => ['types' => ['payment'], 'kind' => 'api_token', 'fields' => ['access_token', 'webhook_secret']],
             'elastic_email' => ['types' => ['email', 'bulk_email'], 'kind' => 'api_token', 'fields' => ['username', 'password']],
             'nubefact' => ['types' => ['einvoice'], 'kind' => 'api_token', 'fields' => ['ruc', 'route_url', 'token']],

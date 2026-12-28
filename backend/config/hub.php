@@ -287,6 +287,15 @@ return [
                 'timeout' => (int) env('AWS_EC2_TIMEOUT', 20),
             ],
         ],
+        // Almacenamiento de objetos S3-compatible (historia 526, §29). Las
+        // credenciales y el endpoint NO van aquí: salen de la Bóveda de la cuenta
+        // de la organización. Solo config no secreta. Inerte por defecto.
+        'storage' => [
+            's3' => [
+                'verify_tls' => (bool) env('OBJECT_STORAGE_VERIFY_TLS', true),
+                'timeout' => (int) env('OBJECT_STORAGE_TIMEOUT', 20),
+            ],
+        ],
         // Respaldos automáticos (lectura por API de la herramienta del nodo). Driver
         // 'manual' por defecto (inocuo: nada se sincroniza aunque el job corra).
         // 'simulated' = sandbox determinista (dev/pruebas). 'live' = nodo real.

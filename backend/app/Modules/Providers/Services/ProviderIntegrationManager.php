@@ -13,7 +13,9 @@ use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Modules\Inventory\Connectors\AwsEc2Connector;
 use App\Modules\Inventory\Connectors\ContaboConnector;
 use App\Modules\Inventory\Connectors\DigitalOceanConnector;
+use App\Modules\Inventory\Connectors\S3ObjectStorageConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
+use App\Modules\Inventory\Services\ObjectStorageSyncService;
 use App\Modules\Inventory\Services\ProviderResourceSyncService;
 use App\Modules\Providers\Integrations\ProviderConnectorCatalog;
 use App\Modules\Providers\Models\ProviderAccount;
@@ -34,6 +36,7 @@ final class ProviderIntegrationManager
         private readonly VaultService $vault,
         private readonly RegistrarSyncService $registrarSync,
         private readonly ProviderResourceSyncService $resourceSync,
+        private readonly ObjectStorageSyncService $objectStorageSync,
     ) {}
 
     /** Guarda las credenciales del conector en la Bóveda con la `kind` del catálogo. */
@@ -65,6 +68,7 @@ final class ProviderIntegrationManager
             'contabo' => $this->contaboFor($account)->testConnection(),
             'digitalocean' => $this->digitalOceanFor($account)->testConnection(),
             'aws' => $this->awsFor($account)->testConnection(),
+            's3' => $this->s3TestConnection($account),
             'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
             'elastic_email' => ElasticEmailConnector::withCredentials($this->credentials($account))->testConnection(),
             'nubefact', 'own_einvoice' => $this->testEInvoice($account),
@@ -91,6 +95,7 @@ final class ProviderIntegrationManager
             'contabo' => $this->resourceSync->syncServers((string) $account->id, $label, $this->contaboFor($account)),
             'digitalocean' => $this->resourceSync->syncServers((string) $account->id, $label, $this->digitalOceanFor($account)),
             'aws' => $this->resourceSync->syncServers((string) $account->id, $label, $this->awsFor($account)),
+            's3' => $this->objectStorageSync->sync((string) $account->id, $label, $this->s3For($account)),
             default => ['ok' => false, 'error' => 'La sincronización automática aún no está disponible para este tipo de proveedor.'],
         };
 
@@ -164,5 +169,27 @@ final class ProviderIntegrationManager
             'verify_tls' => $cfg['verify_tls'] ?? true,
             'timeout' => $cfg['timeout'] ?? 20,
         ], $this->credentials($account)));
+    }
+
+    private function s3For(ProviderAccount $account): S3ObjectStorageConnector
+    {
+        $cfg = (array) config('hub.provisioning.storage.s3', []);
+
+        return new S3ObjectStorageConnector(array_merge([
+            'verify_tls' => $cfg['verify_tls'] ?? true,
+            'timeout' => $cfg['timeout'] ?? 20,
+        ], $this->credentials($account)));
+    }
+
+    /** @return array{ok: bool, capabilities?: list<string>, count?: ?int, error?: string} */
+    private function s3TestConnection(ProviderAccount $account): array
+    {
+        $connector = $this->s3For($account);
+        $r = $connector->listBuckets();
+        if (! ($r['ok'] ?? false)) {
+            return ['ok' => false, 'error' => $r['error'] ?? 'No se pudo conectar con el almacenamiento de objetos.'];
+        }
+
+        return ['ok' => true, 'capabilities' => $connector->capabilities(), 'count' => count((array) ($r['buckets'] ?? []))];
     }
 }

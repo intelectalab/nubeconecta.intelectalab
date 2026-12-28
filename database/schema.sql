@@ -1350,6 +1350,29 @@ CREATE INDEX ON servers (organization_id, hostname);
 CREATE INDEX ON servers (organization_id, public_ip);
 COMMENT ON TABLE servers IS 'Ficha técnica de VPS y dedicados (Contabo, DigitalOcean, nubes): SO, IP, CPU, memoria, disco y región.';
 
+-- Almacenamiento de objetos: detalle de un bucket (S3-compatible: AWS S3, Backblaze B2, Wasabi...).
+-- Extiende resources (type='storage') como servers/hosting_nodes; el estado, el proveedor y la
+-- sincronización viven en resources; aquí van cuota, uso, inmutabilidad y egreso (RN-INV-016/017).
+CREATE TABLE object_storage_buckets (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id uuid NOT NULL REFERENCES organizations(id),
+    resource_id     uuid NOT NULL UNIQUE REFERENCES resources(id),
+    bucket_name     text NOT NULL,                                 -- nombre del bucket en el proveedor
+    region          text NULL,
+    quota_bytes     bigint NULL CHECK (quota_bytes >= 0),          -- NULL: sin cuota (medido)
+    used_bytes      bigint NOT NULL DEFAULT 0 CHECK (used_bytes >= 0),
+    object_count    bigint NOT NULL DEFAULT 0 CHECK (object_count >= 0),
+    immutable_days  integer NULL CHECK (immutable_days >= 0),      -- bloqueo de objetos (object lock)
+    egress_policy   text NULL CHECK (egress_policy IN ('free','free_to_partners','free_up_to_storage','metered')),
+    usage_synced_at timestamptz NULL,                              -- última lectura de uso (SyncStorageUsage, RN-INV-017)
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL,
+    CHECK (bucket_name <> '')
+);
+CREATE INDEX ON object_storage_buckets (organization_id, bucket_name);
+COMMENT ON TABLE object_storage_buckets IS 'Detalle de un bucket de almacenamiento de objetos (cuota, uso, inmutabilidad, egreso). Extiende resources(type=storage).';
+
 CREATE TABLE hosting_nodes (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id uuid NOT NULL REFERENCES organizations(id),
@@ -5053,6 +5076,26 @@ CREATE TABLE vps_plan_specs (
 );
 CREATE INDEX ON vps_plan_specs (organization_id, provider_id);
 COMMENT ON TABLE vps_plan_specs IS 'Ficha técnica de un plan VPS: CPU, RAM, disco, transferencia, sistemas operativos, administrado o no, proveedor y plan de origen.';
+
+CREATE TABLE storage_plan_specs (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id    uuid NOT NULL REFERENCES organizations(id),
+    product_id         uuid NOT NULL UNIQUE REFERENCES products(id),
+    quota_gb           integer NOT NULL CHECK (quota_gb > 0),           -- almacenamiento incluido
+    max_objects        bigint NULL CHECK (max_objects > 0),            -- NULL: sin límite de objetos
+    egress_policy      text NOT NULL DEFAULT 'metered' CHECK (egress_policy IN ('free','free_to_partners','free_up_to_storage','metered')),
+    egress_included_gb integer NULL CHECK (egress_included_gb >= 0),   -- egreso incluido antes de cobrar excedente
+    immutable_days     integer NULL CHECK (immutable_days >= 0),       -- exige bloqueo de objetos en el bucket
+    min_storage_days   integer NULL CHECK (min_storage_days >= 0),     -- duración mínima que cobra el proveedor (RN-INV-017)
+    region             text NULL,
+    provider_id        uuid NOT NULL REFERENCES providers(id),         -- proveedor de reventa (Backblaze B2, AWS S3, Wasabi...)
+    provider_plan_ref  text NULL,                                      -- plan de origen si el proveedor lo tiene; el costo va en plans.cost_minor
+    version         integer NOT NULL DEFAULT 1 CHECK (version >= 1),   -- concurrencia optimista: PATCH con versión vieja responde 409
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NULL, updated_by uuid NULL
+);
+CREATE INDEX ON storage_plan_specs (organization_id, provider_id);
+COMMENT ON TABLE storage_plan_specs IS 'Ficha técnica de un plan de almacenamiento de objetos: cuota, objetos, política de egreso, inmutabilidad y proveedor de reventa.';
 
 -- ===== Módulo Catalog (CAT, continuación: servicios personalizados; requiere providers, brands y files) =====
 -- Tipos de servicio que el administrador crea sin programar (docs/00 §26): identidad, campos propios,

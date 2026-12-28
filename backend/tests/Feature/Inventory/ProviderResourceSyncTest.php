@@ -226,4 +226,31 @@ final class ProviderResourceSyncTest extends IdentityTestCase
         $this->assertSame('stopped', DB::table('resources')->where('provider_account_id', $account['id'])->where('external_id', 'i-222')->value('status'));
         $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
     }
+
+    public function test_object_storage_sync_endpoint_imports_buckets_through_the_manager(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'B2', 'name' => 'Backblaze B2', 'type' => 'cloud'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Cuenta B2'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 's3',
+            'connector_enabled' => true,
+            'credentials' => ['access_key_id' => 'KEY123', 'secret_access_key' => 'appkey', 'region' => 'us-west-004', 'endpoint' => 'https://s3.us-west-004.test'],
+        ])->assertOk();
+
+        Http::fake(['s3.us-west-004.test/*' => Http::response(
+            '<ListAllMyBucketsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Buckets>'
+            .'<Bucket><Name>respaldos</Name></Bucket><Bucket><Name>media</Name></Bucket>'
+            .'</Buckets></ListAllMyBucketsResult>',
+            200, ['Content-Type' => 'application/xml'],
+        )]);
+
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")->assertOk();
+
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account['id'])->where('type', 'storage')->count());
+        $resourceId = DB::table('resources')->where('provider_account_id', $account['id'])->where('external_id', 'respaldos')->value('id');
+        $this->assertNotNull($resourceId);
+        $this->assertDatabaseHas('object_storage_buckets', ['resource_id' => $resourceId, 'bucket_name' => 'respaldos', 'region' => 'us-west-004']);
+        $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
+    }
 }

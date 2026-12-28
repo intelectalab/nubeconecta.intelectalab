@@ -61,7 +61,7 @@ No son módulos de backend: Dashboard y Portal (consumen la API de los demás m�
 - PRV: providers, provider_accounts, provider_contacts
 - SRV: service_modalities, services, service_resources, subscriptions, service_status_history, customer_action_flags, service_field_values, service_requests
 - MAP: client_projects, project_components, component_dependencies, component_metrics, project_procedures, handover_documents, architecture_templates, architecture_template_components
-- INV: resources, hosting_nodes, hosting_accounts, servers, server_software, maintenances, migration_batches, migration_items, resource_dependencies
+- INV: resources, hosting_nodes, hosting_accounts, servers, object_storage_buckets, server_software, maintenances, migration_batches, migration_items, resource_dependencies
 - CLD: cloud_accounts, cloud_projects, cloud_resources, cloud_budgets
 - DOM: domains, domain_contacts, domain_operations, tld_rules, domain_regularizations, whois_lookups
 - MAI: mail_services, mail_dns_checks, seat_licenses, ssl_certificates
@@ -226,6 +226,7 @@ Valores tal como quedaron en los `CHECK` de `database/schema.sql` (fuente única
 - `vps_plan_specs.disk_type`: `ssd`, `nvme`, `hdd`
 - `vps_plan_specs.provider_billing`: `hourly`, `monthly`, `yearly`, `own_hardware`
 - `storage_plan_specs.egress_policy`: `free`, `free_to_partners`, `free_up_to_storage`, `metered`
+- `object_storage_buckets.egress_policy`: `free`, `free_to_partners`, `free_up_to_storage`, `metered`
 - `architecture_templates.status`: `draft`, `published`, `archived`
 - `architecture_template_components.kind`: `server`, `hosting`, `domain`, `dns`, `cdn`, `email`, `bulk_email`, `ssl_certificate`, `database`, `storage`, `wordpress_site`, `custom_system`, `moodle_platform`, `license`, `other`
 
