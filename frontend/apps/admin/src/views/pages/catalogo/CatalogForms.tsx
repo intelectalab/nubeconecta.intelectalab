@@ -705,7 +705,7 @@ function BundleItemsSection({ plan }: { plan: Plan }) {
         </div>
       ) : <EmptyState title={t('noComponents')} text={t('noComponentsText')} icon="tag" />}
       {can('catalog.plan.update') ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(110px, .5fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
+        <div className="fields-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(110px, .5fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
           <SearchBox value={query} onChange={(value) => { setQuery(value); setSelection(''); }} placeholder={t('searchPlanPh')} label={t('searchPlanLabel')} />
           <label className="field">
             {t('componentPlan')}

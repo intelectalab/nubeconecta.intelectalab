@@ -200,8 +200,10 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
   .t td.num,.t td.r{white-space:normal}
   .t td::before{content:attr(data-label);font-size:12.5px;color:var(--muted);font-weight:700;text-align:left;flex:none;max-width:42%}
   .t td[data-label=""]::before,.t td:not([data-label])::before{content:none}
+  .t td[data-label=""]{display:block;text-align:left}
   .t td:empty{display:none}
 }
+@media (max-width:380px){.btn{white-space:normal;height:auto;min-height:36px;padding-top:6px;padding-bottom:6px}}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .pager .btns{display:flex;gap:6px}
 
@@ -746,7 +748,6 @@ button.nav-item{width:100%;border:0;cursor:pointer;text-align:left;font:inherit;
   .tb-user .who{display:none}
 }
 @media (max-width:560px){
-  .logo b,.logo em{display:none}
   .topbar{gap:4px}
   .demo-badge{font-size:10.5px;padding:2px 7px}
   .tb-user{padding:3px}
@@ -891,11 +892,11 @@ kbd{font-family:var(--f-mono);font-size:11px;padding:1px 5px;border-radius:4px;b
   .sidebar{display:flex;position:fixed;z-index:60;top:0;bottom:0;left:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .22s ease;box-shadow:var(--shadow-pop);padding-top:calc(12px + env(safe-area-inset-top))}
   .app.drawer .sidebar{transform:none}
   .app.drawer .scrim{display:block;position:fixed;inset:0;background:var(--scrim,rgba(10,20,40,.5));z-index:55}
-  .tb-select{display:none}
   .tb-search{flex:0 0 38px;width:38px;padding:0;justify-content:center;background:transparent;margin-left:auto}
   .tb-search span,.tb-search kbd{display:none}
 }
-@media (max-width:520px){.logo b{display:none}.topbar{gap:2px}.tb-btn{width:36px}}
+@media (max-width:520px){.topbar{gap:2px}.tb-btn{width:36px}}
+@media (max-width:480px){.tb-select{display:none}}
 
 /* Vista "ver como cliente" (staff): franja superior de solo lectura */
 .app.imp{grid-template-rows:auto calc(var(--toph) + env(safe-area-inset-top)) minmax(0,1fr);grid-template-areas:"imp imp" "top top" "side main"}
@@ -917,5 +918,6 @@ kbd{font-family:var(--f-mono);font-size:11px;padding:1px 5px;border-radius:4px;b
 /* Logo NubeConecta (imágenes en src/assets/brand) */
 .logo img{display:block;height:30px;width:auto}
 .logo .logo-mark{display:none;width:30px}
+.logo .logo-text{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .auth-logo img{display:block;height:34px;width:auto}
-@media (max-width:520px){.logo .logo-full{display:none}.logo .logo-mark{display:block}}
+@media (max-width:520px){.logo .logo-full{max-width:132px}}

@@ -9,7 +9,7 @@
         @if($article->category)<span>/</span><span>{{ $article->category->name }}</span>@endif
     </nav>
     <h1 class="font-display text-[clamp(28px,5vw,40px)] leading-[1.15] text-on-secondary-fixed tracking-tight font-extrabold mb-6">{{ $article->title }}</h1>
-    <div class="font-body-lg text-body-lg text-on-surface leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_li]:mb-1 [&_h2]:font-headline-sm [&_h2]:text-headline-sm [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_a]:text-primary [&_a]:font-semibold [&_a]:underline [&_strong]:font-semibold">
+    <div class="font-body-lg text-body-lg text-on-surface leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_li]:mb-1 [&_h2]:font-headline-sm [&_h2]:text-headline-sm [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_a]:text-primary [&_a]:font-semibold [&_a]:underline [&_strong]:font-semibold">
         {!! $body !!}
     </div>
 

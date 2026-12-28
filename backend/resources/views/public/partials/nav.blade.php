@@ -24,7 +24,7 @@
         <div class="max-w-[1280px] h-full mx-auto px-margin-mobile sm:px-margin flex items-center justify-between gap-space-sm">
             <div class="flex items-center gap-space-xl min-w-0">
                 <a class="flex items-center gap-space-sm group shrink-0" href="{{ $home }}">
-                    <img src="/img/logo-nubeconecta.png" alt="NubeConecta" width="882" height="160" class="h-7 sm:h-8 w-auto">
+                    <img src="/img/logo-nubeconecta.png" alt="NubeConecta" width="882" height="160" class="h-6 sm:h-8 w-auto">
                 </a>
                 <div class="hidden xl:flex items-center gap-space-md">
                     <div class="relative group">
@@ -62,7 +62,7 @@
             </div>
         </div>
         {{-- Menú móvil/tablet (visible <xl): se abre con el checkbox #navToggle (sin JS) --}}
-        <div id="navMobilePanel" class="xl:hidden hidden peer-checked:flex flex-col absolute top-full inset-x-0 bg-surface-container-lowest border-b border-surface-container shadow-[0_12px_24px_-6px_rgba(11,26,58,0.12)] px-margin py-space-sm gap-0.5 max-h-[calc(100vh-80px)] overflow-y-auto">
+        <div id="navMobilePanel" class="xl:hidden hidden peer-checked:flex flex-col absolute top-full inset-x-0 bg-surface-container-lowest border-b border-surface-container shadow-[0_12px_24px_-6px_rgba(11,26,58,0.12)] px-margin py-space-sm gap-0.5 max-h-[calc(100vh-80px)] sm:max-h-[calc(100vh-120px)] overflow-y-auto">
             <span class="px-2 pt-2 pb-1 font-eyebrow text-[11px] font-bold tracking-wide text-on-surface-variant uppercase">Producto</span>
             @foreach ($sell as [$slug, $icon, $title, $desc])
                 <a class="flex items-center gap-space-sm py-2.5 px-2 rounded-lg hover:bg-surface-container-low transition-colors" href="{{ $home }}#{{ $slug }}">

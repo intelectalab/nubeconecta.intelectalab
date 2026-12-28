@@ -776,7 +776,7 @@ function NoticesTab() {
       {res.error ? <div className="card-b"><Note kind="warn" icon="tri" role="alert">{errorText(res.error)} <button className="btn sm" type="button" onClick={res.reload}>{t('retry')}</button></Note></div>
         : !res.loading && !groups.length ? <EmptyState title={t('noNotices')} text={t('noNoticesText')} />
           : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 300px) minmax(0, 1fr)', gap: 0, borderTop: '1px solid var(--outline-variant, rgba(0,0,0,.08))' }}>
+            <div className="split aside-l" style={{ gap: 0, borderTop: '1px solid var(--outline-variant, rgba(0,0,0,.08))', ['--aw' as any]: 'minmax(220px, 300px)' }}>
               <div style={{ borderRight: '1px solid var(--outline-variant, rgba(0,0,0,.08))', maxHeight: 520, overflowY: 'auto' }}>
                 {groups.map((g) => {
                   const active = selected?.invoice_id === g.invoice_id;

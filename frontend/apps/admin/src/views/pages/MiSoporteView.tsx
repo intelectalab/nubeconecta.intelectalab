@@ -336,7 +336,7 @@ function TicketDetail({ id, prioritySupport, back }: { id: string; prioritySuppo
         : !t
           ? <div className="card"><div className="card-b"><Skeleton rows={6} /></div></div>
           : (
-            <div className="detail" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 300px', gap: 16, alignItems: 'start' }}>
+            <div className="detail split aside-r" style={{ alignItems: 'start' }}>
               <div style={{ display: 'grid', gap: 16 }}>
                 <div className="card">
                   <div className="card-h"><strong>{tr('conversation')}</strong></div>

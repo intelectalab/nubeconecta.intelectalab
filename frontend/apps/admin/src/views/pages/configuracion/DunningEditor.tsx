@@ -257,7 +257,7 @@ export function DunningEditor({ value, disabled, saving, onSave }: {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 340px)', gap: 16, alignItems: 'start' }}>
+    <div className="split aside-r" style={{ alignItems: 'start', ['--aw' as any]: 'minmax(280px, 340px)' }}>
       <div style={{ display: 'grid', gap: 12 }}>
       {stages.length === 0 ? <p className="sub">{t('noStages')}</p> : null}
       {stages.map((st, i) => {

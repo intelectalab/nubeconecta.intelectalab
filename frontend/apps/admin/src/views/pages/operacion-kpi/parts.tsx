@@ -654,7 +654,7 @@ function GoalsInner({ group, F, onClose }: { group: string; F: KpiFilter; onClos
         </>
       }
     >
-      <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3,minmax(0,1fr))' }}>
+      <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))' }}>
         <label className="field">
           {t('group')}
           <select className="select" value={GD.g} onChange={(e) => setGD((d) => ({ ...d, g: e.target.value }))}>

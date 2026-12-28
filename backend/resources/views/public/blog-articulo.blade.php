@@ -27,7 +27,7 @@
     @if($post->cover_image_url)
     <img src="{{ $post->cover_image_url }}" alt="" class="w-full rounded-2xl mb-8 object-cover max-h-[420px]">
     @endif
-    <div class="font-body-lg text-body-lg text-on-surface leading-relaxed [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_li]:mb-1 [&_h2]:font-headline-sm [&_h2]:text-headline-sm [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_blockquote]:border-l-4 [&_blockquote]:border-primary-container [&_blockquote]:pl-4 [&_blockquote]:italic [&_a]:text-primary [&_a]:font-semibold [&_a]:underline [&_strong]:font-semibold">
+    <div class="font-body-lg text-body-lg text-on-surface leading-relaxed break-words [&_img]:max-w-full [&_img]:h-auto [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_li]:mb-1 [&_h2]:font-headline-sm [&_h2]:text-headline-sm [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_blockquote]:border-l-4 [&_blockquote]:border-primary-container [&_blockquote]:pl-4 [&_blockquote]:italic [&_a]:text-primary [&_a]:font-semibold [&_a]:underline [&_strong]:font-semibold">
         {!! $body !!}
     </div>
 

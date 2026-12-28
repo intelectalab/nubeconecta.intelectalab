@@ -475,6 +475,13 @@ a.rowlink:hover,button.rowlink:hover,a.rowlink:focus-visible,button.rowlink:focu
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .form-grid .full{grid-column:1/-1}
 @media (max-width:520px){.form-grid{grid-template-columns:minmax(0,1fr)}}
+/* Layout maestro/detalle: 2 columnas que colapsan a 1 en pantallas angostas/zoom */
+.split{display:grid;gap:16px}
+.split.aside-r{grid-template-columns:minmax(0,1fr) var(--aw,300px)}
+.split.aside-l{grid-template-columns:var(--aw,300px) minmax(0,1fr)}
+@media (max-width:900px){.split.aside-r,.split.aside-l{grid-template-columns:minmax(0,1fr)}}
+/* Fila de campos en línea (buscador + select + botón, etc.): colapsa a 1 columna en angosto */
+@media (max-width:640px){.fields-row{grid-template-columns:minmax(0,1fr) !important}}
 .err{color:var(--danger-text);font-size:12px;font-weight:600}
 
 .toasts{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:120;display:grid;gap:8px;width:min(380px,calc(100vw - 32px))}

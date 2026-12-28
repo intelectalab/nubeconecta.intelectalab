@@ -526,7 +526,7 @@ function GrantsModal({ secret, onClose }: { secret: Secret; onClose: () => void 
   return (
     <Modal open wide bare onClose={onClose} title={t('grantsTitle')} sub={secret.name}>
       <div className="modal-b">
-        <form onSubmit={(e) => void add(e)} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr auto', gap: 8, alignItems: 'end' }}>
+        <form onSubmit={(e) => void add(e)} className="fields-row" style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr auto', gap: 8, alignItems: 'end' }}>
           <label className="field">{t('grantTo')}<select className="input" value={target} onChange={(e) => { setTarget(e.target.value as 'user' | 'role'); setTargetId(''); }}><option value="role">{t('role')}</option><option value="user">{t('userTarget')}</option></select></label>
           <label className="field">{target === 'role' ? t('role') : t('userTarget')}
             <select className="input" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
@@ -616,7 +616,7 @@ function LinksModal({ secret, onClose }: { secret: Secret; onClose: () => void }
   return (
     <Modal open wide bare onClose={onClose} title={t('linksTitle')} sub={secret.name}>
       <div className="modal-b">
-        <form onSubmit={(e) => void create(e)} style={{ display: 'grid', gridTemplateColumns: '1fr 120px 100px auto', gap: 8, alignItems: 'end' }}>
+        <form onSubmit={(e) => void create(e)} className="fields-row" style={{ display: 'grid', gridTemplateColumns: '1fr 120px 100px auto', gap: 8, alignItems: 'end' }}>
           <label className="field">{t('purpose')}<select className="input" value={purpose} onChange={(e) => setPurpose(e.target.value as OneTimeLinkPurpose)}>{PURPOSES.map((p) => <option key={p} value={p}>{t(`purpose_${p}`)}</option>)}</select></label>
           <label className="field">{t('expiresMin')}<input className="input" type="number" min={5} max={20160} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
           <label className="field">{t('views')}<input className="input" type="number" min={1} max={10} value={maxViews} onChange={(e) => setMaxViews(e.target.value)} /></label>

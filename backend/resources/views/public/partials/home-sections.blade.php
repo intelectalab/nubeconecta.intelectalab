@@ -222,7 +222,7 @@
 <p class="font-body-sm text-body-sm text-on-surface-variant font-code-sm">Hash: 8k19xL0+zM5y9VqP1A== · Envío inmediato vía WebService</p>
 </div>
 <!-- Payment Options -->
-<div class="grid grid-cols-2 gap-3">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 <div class="p-3 rounded-lg bg-surface-container-lowest flex items-center justify-between">
 <div class="flex items-center gap-2">
 <span class="material-symbols-outlined text-primary-container text-[20px]">credit_card</span>
@@ -1219,12 +1219,12 @@
             Prueba NubeConecta 14 días con tu propio catálogo.
           </p>
 </div>
-<form action="{{ route('landing.registro') }}" method="GET" class="relative z-10 w-full max-w-[620px] flex flex-col sm:flex-row items-center gap-3">
-<input name="contact_email" class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest text-on-surface font-body-md placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container shadow-inner" placeholder="Tu correo de trabajo" type="email"/>
-<button class="w-full sm:w-auto shrink-0 h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md font-semibold transition-colors shadow-md" type="submit">
+<form action="{{ route('landing.registro') }}" method="GET" class="relative z-10 w-full max-w-[620px] flex flex-col md:flex-row items-center gap-3">
+<input name="contact_email" class="w-full min-w-0 h-12 px-4 rounded-xl bg-surface-container-lowest text-on-surface font-body-md placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary-container shadow-inner" placeholder="Tu correo de trabajo" type="email"/>
+<button class="w-full md:w-auto shrink-0 h-12 px-6 rounded-xl bg-primary-container hover:bg-primary text-on-primary font-body-md font-semibold transition-colors shadow-md" type="submit">
             Empezar gratis
           </button>
-<a class="w-full sm:w-auto shrink-0 h-12 px-5 rounded-xl bg-surface-variant/20 hover:bg-surface-variant/30 text-on-primary font-body-md font-semibold inline-flex items-center justify-center gap-2 transition-colors" href="https://wa.me/{{ config('hub.commercial.whatsapp', '51957269431') }}" rel="noopener noreferrer" target="_blank">
+<a class="w-full md:w-auto shrink-0 h-12 px-5 rounded-xl bg-surface-variant/20 hover:bg-surface-variant/30 text-on-primary font-body-md font-semibold inline-flex items-center justify-center gap-2 transition-colors" href="https://wa.me/{{ config('hub.commercial.whatsapp', '51957269431') }}" rel="noopener noreferrer" target="_blank">
 <span class="material-symbols-outlined text-[20px]">chat</span>
 <span>Hablar con un asesor</span>
 </a>

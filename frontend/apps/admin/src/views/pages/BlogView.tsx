@@ -175,7 +175,7 @@ export default function BlogView(_props: ViewProps) {
       {list.error ? <Note kind="warn" role="alert">{t('loadError')} {errorText(list.error)} <button className="btn sm" type="button" onClick={list.reload}>{t('retry')}</button></Note>
         : list.loading && !list.data ? <Skeleton variant="table" rows={5} />
           : rows.length ? <>
-            <div className="card"><table className="tbl"><thead><tr><th>{t('fieldTitle')}</th><th>{t('status')}</th><th>{t('publication')}</th><th>{t('lastEdit')}</th><th /></tr></thead><tbody>
+            <div className="card"><div className="tw"><table className="t"><thead><tr><th>{t('fieldTitle')}</th><th>{t('status')}</th><th>{t('publication')}</th><th>{t('lastEdit')}</th><th /></tr></thead><tbody>
               {rows.map((p) => <tr key={p.id}>
                 <td><strong>{p.title}</strong><div className="mono" style={{ fontSize: 11.5, opacity: .7 }}>/blog/{p.slug}</div></td>
                 <td><Chip kind={p.status === 'published' ? 'ok' : 'warn'}>{statusLabel(p.status)}</Chip></td>
@@ -183,7 +183,7 @@ export default function BlogView(_props: ViewProps) {
                 <td>{fmtDate(p.updated_at)}</td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{canManage ? <><button className="btn sm" type="button" onClick={() => edit(p)}>{t('edit')}</button>{' '}<button className="btn sm danger" type="button" disabled={busy} onClick={() => void remove(p)}>{t('delete')}</button></> : null}</td>
               </tr>)}
-            </tbody></table></div>
+            </tbody></table></div></div>
             {meta.prev_cursor || meta.next_cursor ? <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button className="btn sm" type="button" disabled={list.loading || !meta.prev_cursor} onClick={() => setCursor(meta.prev_cursor)}>{t('prev')}</button>
               <button className="btn sm" type="button" disabled={list.loading || !meta.next_cursor} onClick={() => setCursor(meta.next_cursor)}>{t('next')}</button>

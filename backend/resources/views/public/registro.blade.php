@@ -101,8 +101,8 @@
                     </div>
                     <p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Elige el nombre con el que entrarás a tu panel. Podrás usar tu propio dominio más adelante.</p>
                     <div class="flex items-stretch rounded-lg bg-surface-container-lowest shadow-sm overflow-hidden focus-within:ring-2 focus-within:ring-primary-container">
-                        <input class="w-full h-11 px-3 text-on-surface font-code-md text-code-md lowercase focus:outline-none" id="subdomain" name="subdomain" type="text" required minlength="3" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tuempresa" value="{{ old('subdomain') }}" data-check-url="{{ route('landing.registro.subdominio') }}">
-                        <span class="px-3 flex items-center bg-surface-container-high text-on-surface-variant font-code-sm text-code-sm font-semibold select-none">.nubeconecta.com</span>
+                        <input class="w-full min-w-0 h-11 px-3 text-on-surface font-code-md text-code-md lowercase focus:outline-none" id="subdomain" name="subdomain" type="text" required minlength="3" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="tuempresa" value="{{ old('subdomain') }}" data-check-url="{{ route('landing.registro.subdominio') }}">
+                        <span class="shrink-0 px-3 flex items-center bg-surface-container-high text-on-surface-variant font-code-sm text-code-sm font-semibold select-none">.nubeconecta.com</span>
                     </div>
                     @if($err('subdomain'))<p class="mt-2 text-error font-body-sm text-body-sm">{{ $err('subdomain') }}</p>@endif
                 </div>

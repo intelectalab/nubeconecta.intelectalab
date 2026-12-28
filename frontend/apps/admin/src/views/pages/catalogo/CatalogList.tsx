@@ -629,7 +629,7 @@ function ProductSheet({ id, onClose, onChanged }: { id: string; onClose: () => v
             </div>
           ) : <EmptyState title={t('noAddons')} text={t('noAddonsText')} icon="tag" />}
           {canAddon ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
+            <div className="fields-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) auto', alignItems: 'end', gap: 8, marginTop: 12 }}>
               <SearchBox value={addonQuery} onChange={(value) => { setAddonQuery(value); setAddonSelection(''); }} placeholder={t('searchActivePh')} label={t('searchAddons')} />
               <label className="field">
                 {t('addonProduct')}

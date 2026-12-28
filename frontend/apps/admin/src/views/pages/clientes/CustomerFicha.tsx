@@ -1020,7 +1020,7 @@ function AlignmentModal({ customer, onClose }: { customer: Customer; onClose: ()
               </Note>
             ) : null}
             {view.lines.length ? (
-              <table className="table">
+              <div className="tw"><table className="t">
                 <thead>
                   <tr>
                     <th>{t('alignment.service')}</th>
@@ -1051,7 +1051,7 @@ function AlignmentModal({ customer, onClose }: { customer: Customer; onClose: ()
                     </td>
                   </tr>
                 </tfoot>
-              </table>
+              </table></div>
             ) : (
               <EmptyState title={t('alignment.empty')} text={t('alignment.emptyText')} />
             )}

@@ -189,7 +189,7 @@ export default function PaymentForm({ customerId, currency, invoiceId, onDone, o
         {open.loading ? <p className="sub">{t('loadingInvoices')}</p> : null}
         {!open.loading && !invoices.length ? <p className="sub">{t('noInvoices', { currency })}</p> : null}
         {invoices.length ? (
-          <table className="tbl" style={{ width: '100%' }}>
+          <div className="tw"><table className="t" style={{ width: '100%' }}>
             <caption className="sr-only">{t('caption')}</caption>
             <thead>
               <tr>
@@ -220,7 +220,7 @@ export default function PaymentForm({ customerId, currency, invoiceId, onDone, o
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         ) : null}
         <p className="sub" style={{ marginTop: 6 }}>
           {t('applied', { amount: moneyMinor(allocated, currency) })}

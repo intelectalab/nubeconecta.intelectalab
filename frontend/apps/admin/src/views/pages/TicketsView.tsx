@@ -377,7 +377,7 @@ function TicketInbox({ param }: { param?: string | null }) {
       <div><button className="btn primary" disabled={busy}>{busy ? tr('creating') : tr('create')}</button> <button className="btn" type="button" onClick={() => setCreating(false)}>{tr('cancel')}</button></div>
     </form> : null}
 
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 220px) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
+    <div className="split aside-l" style={{ alignItems: 'start', ['--aw' as any]: 'minmax(180px, 220px)' }}>
       <nav className="card" aria-label={tr('filters')} style={{ padding: 8, display: 'grid', gap: 2 }}>
         <div className="sub" style={{ padding: '6px 10px', fontWeight: 700 }}>{tr('filters')}</div>
         {PRESETS.map(([k, , cKey]) => {
