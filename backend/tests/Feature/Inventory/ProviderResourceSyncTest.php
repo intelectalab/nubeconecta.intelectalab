@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\User;
+use App\Modules\Inventory\Contracts\HostingAccountLister;
+use App\Modules\Inventory\Contracts\ServerLister;
+use App\Modules\Inventory\Services\ProviderResourceSyncService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\Feature\Identity\IdentityTestCase;
+
+/**
+ * Historia 547: sincronizar cuentas de hosting y servidores desde el proveedor,
+ * en solo lectura, reconciliando `resources` de forma idempotente por id externo
+ * y creando una tarea asistida cuando el conector no soporta el listado.
+ */
+final class ProviderResourceSyncTest extends IdentityTestCase
+{
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->admin = $this->makeUser(['admin'], mfa: true);
+        $this->actingAs($this->admin);
+    }
+
+    private function account(string $type, string $code, string $label): string
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => $code, 'name' => $label, 'type' => $type])->assertCreated()->json('data');
+
+        return $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => $label])->assertCreated()->json('data.id');
+    }
+
+    private function hostingConnector(array $capabilities, array $accounts, bool $ok = true): HostingAccountLister
+    {
+        return new class($capabilities, $accounts, $ok) implements HostingAccountLister
+        {
+            public function __construct(private array $caps, private array $accts, private bool $ok) {}
+
+            public function capabilities(): array
+            {
+                return $this->caps;
+            }
+
+            public function listAccountsResult(): array
+            {
+                return $this->ok ? ['ok' => true, 'accounts' => $this->accts] : ['ok' => false, 'error' => 'WHM caído'];
+            }
+        };
+    }
+
+    private function serverConnector(array $capabilities, array $instances, bool $ok = true): ServerLister
+    {
+        return new class($capabilities, $instances, $ok) implements ServerLister
+        {
+            public function __construct(private array $caps, private array $instances, private bool $ok) {}
+
+            public function capabilities(): array
+            {
+                return $this->caps;
+            }
+
+            public function listInstances(): array
+            {
+                return $this->ok ? ['ok' => true, 'instances' => $this->instances] : ['ok' => false, 'error' => 'Contabo caído'];
+            }
+        };
+    }
+
+    public function test_sync_hosting_reconciles_idempotently_and_marks_missing(): void
+    {
+        $service = app(ProviderResourceSyncService::class);
+        $account = $this->account('hosting', 'WHM', 'cPanel/WHM');
+        $other = $this->account('hosting', 'WH2', 'Otro hosting');
+
+        // Una cuenta en el otro proveedor: la sincronización del primero no debe tocarla.
+        $service->syncHosting($other, 'Otro hosting', $this->hostingConnector(['list_accounts'], [['user' => 'otro', 'domain' => 'otro.pe']]));
+
+        $caps = ['list_accounts'];
+        $two = [['user' => 'cli1', 'domain' => 'uno.pe', 'suspended' => 0], ['user' => 'cli2', 'domain' => 'dos.pe', 'suspended' => 1]];
+
+        $first = $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector($caps, $two));
+        $this->assertTrue($first['ok']);
+        $this->assertSame(['created' => 2, 'updated' => 0, 'not_found' => 0, 'total' => 2], array_intersect_key($first, array_flip(['created', 'updated', 'not_found', 'total'])));
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account, 'type' => 'hosting_account', 'external_id' => 'cli1', 'name' => 'uno.pe', 'status' => 'active', 'sync_mode' => 'api']);
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account, 'type' => 'hosting_account', 'external_id' => 'cli2', 'status' => 'suspended']);
+
+        // Idempotente: re-sincronizar los mismos dos no crea duplicados, solo actualiza.
+        $second = $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector($caps, $two));
+        $this->assertSame(['created' => 0, 'updated' => 2, 'not_found' => 0, 'total' => 2], array_intersect_key($second, array_flip(['created', 'updated', 'not_found', 'total'])));
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account)->where('type', 'hosting_account')->count());
+
+        // El proveedor ya no reporta cli2 → se marca no encontrado (no se borra).
+        $third = $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector($caps, [$two[0]]));
+        $this->assertSame(1, $third['not_found']);
+        $this->assertSame('not_found', DB::table('resources')->where('provider_account_id', $account)->where('external_id', 'cli2')->value('status'));
+
+        // El recurso del otro proveedor sigue activo (aislamiento por proveedor y organización).
+        $this->assertSame('active', DB::table('resources')->where('provider_account_id', $other)->where('external_id', 'otro')->value('status'));
+    }
+
+    public function test_sync_without_list_capability_creates_assisted_task(): void
+    {
+        $service = app(ProviderResourceSyncService::class);
+        $account = $this->account('hosting', 'WHM', 'cPanel/WHM');
+
+        // El conector no anuncia 'list_accounts' y jamás debe llamarse al listado ($ok=false lo delataría si se llamara).
+        $result = $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector([], [['user' => 'x']], ok: false));
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['assisted']);
+        $this->assertDatabaseHas('tasks', ['source_type' => 'sync', 'source_id' => $account]);
+        $this->assertSame(0, DB::table('resources')->where('provider_account_id', $account)->count());
+    }
+
+    public function test_sync_servers_imports_instances_from_contabo(): void
+    {
+        $service = app(ProviderResourceSyncService::class);
+        $account = $this->account('cloud', 'CTB', 'Contabo');
+
+        $instances = [
+            ['instanceId' => 'v-100', 'displayName' => 'web-1', 'status' => 'running', 'region' => 'EU', 'cpuCores' => 4, 'ramMb' => 8192, 'ipConfig' => ['v4' => ['ip' => '203.0.113.9']]],
+            ['instanceId' => 'v-200', 'name' => 'db-1', 'status' => 'stopped', 'region' => 'US'],
+        ];
+        $result = $service->syncServers($account, 'Contabo', $this->serverConnector(['list_instances'], $instances));
+
+        $this->assertTrue($result['ok']);
+        $this->assertSame(2, $result['created']);
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account, 'type' => 'server', 'external_id' => 'v-100', 'name' => 'web-1', 'status' => 'active', 'sync_mode' => 'api']);
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account, 'type' => 'server', 'external_id' => 'v-200', 'status' => 'stopped']);
+        $specs = json_decode((string) DB::table('resources')->where('provider_account_id', $account)->where('external_id', 'v-100')->value('specs'), true);
+        $this->assertSame('203.0.113.9', $specs['ipv4']);
+        $this->assertSame(4, $specs['cpu']);
+    }
+
+    public function test_sync_fails_closed_without_marking_not_found_when_provider_errors(): void
+    {
+        $service = app(ProviderResourceSyncService::class);
+        $account = $this->account('hosting', 'WHM', 'cPanel/WHM');
+        $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector(['list_accounts'], [['user' => 'cli1', 'domain' => 'uno.pe']]));
+
+        // El proveedor falla: no se marca nada como no encontrado.
+        $result = $service->syncHosting($account, 'cPanel/WHM', $this->hostingConnector(['list_accounts'], [], ok: false));
+        $this->assertFalse($result['ok']);
+        $this->assertSame('active', DB::table('resources')->where('provider_account_id', $account)->where('external_id', 'cli1')->value('status'));
+    }
+
+    public function test_whm_sync_endpoint_populates_resources_through_the_manager(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'WHM', 'name' => 'cPanel/WHM', 'type' => 'hosting'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Servidor principal'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'whm',
+            'connector_enabled' => true,
+            'credentials' => ['host' => 'whm.example.com', 'username' => 'root', 'token' => 'WHM-TOKEN-XYZ'],
+        ])->assertOk();
+
+        Http::fake(['whm.example.com:2087/*' => Http::response(['metadata' => ['result' => 1, 'reason' => 'OK'], 'data' => ['acct' => [
+            ['user' => 'cli1', 'domain' => 'uno.pe', 'suspended' => 0],
+            ['user' => 'cli2', 'domain' => 'dos.pe', 'suspended' => 0],
+        ]]])]);
+
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")->assertOk();
+
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account['id'])->where('type', 'hosting_account')->count());
+        $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
+    }
+}

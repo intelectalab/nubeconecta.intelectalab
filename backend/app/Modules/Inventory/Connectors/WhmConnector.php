@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Connectors;
 
+use App\Modules\Inventory\Contracts\HostingAccountLister;
 use App\Modules\Inventory\Contracts\WhmGateway;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -17,8 +18,14 @@ use Throwable;
  * error viene en metadata.reason. El token solo vive en config/env y nunca se
  * registra ni se devuelve en `raw`/`error`.
  */
-final class WhmConnector implements WhmGateway
+final class WhmConnector implements WhmGateway, HostingAccountLister
 {
+    /** @return list<string> */
+    public function capabilities(): array
+    {
+        return ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary', 'create_user_session', 'list_accounts'];
+    }
+
     /** @param array<string, mixed> $config hub.provisioning.hosting.whm */
     public function __construct(private readonly array $config) {}
 
@@ -50,10 +57,28 @@ final class WhmConnector implements WhmGateway
 
         return [
             'ok' => $result['ok'],
-            'capabilities' => ['create', 'suspend', 'unsuspend', 'change_package', 'terminate', 'summary', 'create_user_session'],
+            'capabilities' => $this->capabilities(),
             'count' => $result['ok'] && is_array($accts) ? count($accts) : null,
             'error' => $result['ok'] ? null : ($result['error'] ?? null),
         ];
+    }
+
+    /**
+     * Lista las cuentas con resultado explícito (ok/error), para que la
+     * sincronización distinga "sin cuentas" de "fallo del proveedor" y nunca
+     * marque todo como no encontrado por un error de red.
+     *
+     * @return array{ok: bool, accounts?: list<array<string, mixed>>, error?: string}
+     */
+    public function listAccountsResult(): array
+    {
+        $result = $this->call('listaccts', []);
+        if (! $result['ok']) {
+            return ['ok' => false, 'error' => $result['error'] ?? 'No se pudo listar las cuentas de WHM.'];
+        }
+        $accts = data_get($result['raw'] ?? [], 'data.acct');
+
+        return ['ok' => true, 'accounts' => is_array($accts) ? array_values($accts) : []];
     }
 
     public function createAccount(array $params): array

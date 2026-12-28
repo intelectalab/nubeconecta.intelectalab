@@ -12,6 +12,7 @@ use App\Modules\Billing\Services\EInvoiceConnectorResolver;
 use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Modules\Inventory\Connectors\ContaboConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
+use App\Modules\Inventory\Services\ProviderResourceSyncService;
 use App\Modules\Providers\Integrations\ProviderConnectorCatalog;
 use App\Modules\Providers\Models\ProviderAccount;
 use App\Modules\Vault\Services\VaultService;
@@ -30,6 +31,7 @@ final class ProviderIntegrationManager
     public function __construct(
         private readonly VaultService $vault,
         private readonly RegistrarSyncService $registrarSync,
+        private readonly ProviderResourceSyncService $resourceSync,
     ) {}
 
     /** Guarda las credenciales del conector en la Bóveda con la `kind` del catálogo. */
@@ -68,17 +70,29 @@ final class ProviderIntegrationManager
     }
 
     /**
-     * Sincroniza desde el proveedor (solo lectura). Hoy solo los registradores
-     * sincronizan (dominios); hosting y servidores aún no.
+     * Sincroniza desde el proveedor (solo lectura): registradores (dominios),
+     * hosting (WHM/cPanel → cuentas) y servidores (Contabo → instancias). La
+     * conciliación de hosting y servidores la hace Inventory en `resources`,
+     * idempotente por id externo; si el conector no soporta el listado, deja una
+     * tarea asistida. Al terminar bien, sella `provider_accounts.last_synced_at`.
      *
-     * @return array{ok: bool, domains?: int, updated?: int, failed?: int, error?: string}
+     * @return array{ok: bool, error?: string}
      */
     public function sync(ProviderAccount $account): array
     {
-        return match ((string) $account->connector) {
+        $label = (string) $account->label;
+        $result = match ((string) $account->connector) {
             'namecheap', 'namesilo', 'simulated_registrar' => $this->registrarSync->sync($account),
+            'whm' => $this->resourceSync->syncHosting((string) $account->id, $label, $this->whmFor($account)),
+            'contabo' => $this->resourceSync->syncServers((string) $account->id, $label, $this->contaboFor($account)),
             default => ['ok' => false, 'error' => 'La sincronización automática aún no está disponible para este tipo de proveedor.'],
         };
+
+        if ($result['ok'] ?? false) {
+            DB::table('provider_accounts')->where('id', $account->id)->update(['last_synced_at' => now()]);
+        }
+
+        return $result;
     }
 
     /** @return array{ok: bool, error?: string} */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Connectors;
 
+use App\Modules\Inventory\Contracts\ServerLister;
 use App\Modules\Inventory\Contracts\VpsGateway;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
@@ -17,9 +18,15 @@ use Throwable;
  * credenciales solo viven en config/env y nunca se registran ni se devuelven
  * en `raw`/`error`. El token se guarda solo en memoria de esta instancia.
  */
-final class ContaboConnector implements VpsGateway
+final class ContaboConnector implements VpsGateway, ServerLister
 {
     private ?string $token = null;
+
+    /** @return list<string> */
+    public function capabilities(): array
+    {
+        return ['create', 'status', 'secret', 'list_instances'];
+    }
 
     /** @param array<string, mixed> $config hub.provisioning.vps.contabo */
     public function __construct(private readonly array $config) {}
@@ -65,7 +72,7 @@ final class ContaboConnector implements VpsGateway
 
             return [
                 'ok' => true,
-                'capabilities' => ['create', 'status', 'secret'],
+                'capabilities' => $this->capabilities(),
                 'count' => is_array($data) ? count($data) : null,
             ];
         } catch (Throwable $e) {
@@ -136,6 +143,51 @@ final class ContaboConnector implements VpsGateway
             Log::warning('contabo.get_failed', ['exception' => $e::class]);
 
             return $this->fail('No se pudo conectar con Contabo.');
+        }
+    }
+
+    /**
+     * Lista todas las instancias de cómputo visibles (solo lectura), paginando
+     * /v1/compute/instances. Usada por la sincronización de inventario (547). No
+     * crea ni modifica nada. Devuelve ok/error explícitos y nunca lanza.
+     *
+     * @return array{ok: bool, instances?: list<array<string, mixed>>, error?: string}
+     */
+    public function listInstances(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'El conector de VPS (Contabo) no está configurado.'];
+        }
+        try {
+            $token = $this->token();
+            if ($token === null) {
+                return ['ok' => false, 'error' => 'No se pudo autenticar con Contabo.'];
+            }
+            $size = 100;
+            $instances = [];
+            for ($page = 1; $page <= 100; $page++) {
+                $response = $this->http($token)->get($this->apiUrl('/v1/compute/instances'), ['size' => $size, 'page' => $page]);
+                $json = $response->json();
+                if (! $response->successful() || ! is_array($json)) {
+                    return ['ok' => false, 'error' => $this->httpError($response->status(), $json)];
+                }
+                $data = data_get($json, 'data');
+                $data = is_array($data) ? $data : [];
+                foreach ($data as $row) {
+                    if (is_array($row)) {
+                        $instances[] = $row;
+                    }
+                }
+                if (count($data) < $size) {
+                    break;
+                }
+            }
+
+            return ['ok' => true, 'instances' => $instances];
+        } catch (Throwable $e) {
+            Log::warning('contabo.list_failed', ['exception' => $e::class]);
+
+            return ['ok' => false, 'error' => 'No se pudo conectar con Contabo.'];
         }
     }
 
