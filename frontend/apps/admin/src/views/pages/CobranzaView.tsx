@@ -543,29 +543,29 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                     <Chip kind="ok">{t('active')}</Chip>
                   )}
                 </td>
-                <td className="r nw">
-                  <button type="button" className="btn sm icon" onClick={() => remind(v)} aria-label={t('sendReminderOf', { number: v.num })} title={t('sendReminder')}>
-                    <Icon name="send" size="sm" />
-                  </button>{' '}
-                  {tab === 'vencidas' ? (
-                    <>
+                <td>
+                  <div className="acts">
+                    <button type="button" className="btn sm icon" onClick={() => remind(v)} aria-label={t('sendReminderOf', { number: v.num })} title={t('sendReminder')}>
+                      <Icon name="send" size="sm" />
+                    </button>
+                    {tab === 'vencidas' ? (
                       <button type="button" className="btn sm" onClick={() => commitDlg(v)}>
                         <Icon name="handshake" size="sm" />
                         {t('promise')}
-                      </button>{' '}
-                    </>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn sm icon"
-                    onClick={() => pickSel(v.id)}
-                    aria-label={t('viewSequenceOf', { number: v.num })}
-                    title={t('viewSequence')}
-                    aria-pressed={isSel}
-                    style={isSel ? { borderColor: 'var(--brand)', color: 'var(--brand-text)' } : undefined}
-                  >
-                    <Icon name="eye" size="sm" />
-                  </button>
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="btn sm icon"
+                      onClick={() => pickSel(v.id)}
+                      aria-label={t('viewSequenceOf', { number: v.num })}
+                      title={t('viewSequence')}
+                      aria-pressed={isSel}
+                      style={isSel ? { borderColor: 'var(--brand)', color: 'var(--brand-text)' } : undefined}
+                    >
+                      <Icon name="eye" size="sm" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             );
@@ -608,17 +608,17 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                 {fD(x.at)}
                 <div className="sub">{fT(x.at)}</div>
               </td>
-              <td className="r nw">
+              <td>
                 {x.st === 'Por validar' ? (
-                  <>
+                  <div className="acts">
                     <button type="button" className="btn sm success" onClick={() => validate(x.id)}>
                       <Icon name="check" size="sm" />
                       {t('validate')}
-                    </button>{' '}
+                    </button>
                     <button type="button" className="btn sm" onClick={() => reject(x.id)}>
                       {t('reject')}
                     </button>
-                  </>
+                  </div>
                 ) : (
                   <Chip kind={x.st === 'Validado' ? 'ok' : 'danger'} icon={x.st === 'Validado' ? 'check' : 'x'}>
                     {x.st === 'Validado' ? t('voucherValid') : t('voucherNotValid')}
@@ -746,20 +746,20 @@ function CobranzaDemoView({ param }: Pick<ViewProps, 'param'>) {
                   <InvLink v={x.v} onOpen={act.openInvoice} />
                 </td>
                 <td className="r strong">{m.money(saldo(x.v), x.v.cur)}</td>
-                <td className="r nw">
+                <td>
                   {cm ? (
                     <span className="sub">{t('promiseOn', { date: fD(cm.date) })}</span>
                   ) : (
-                    <>
+                    <div className="acts">
                       <button type="button" className="btn sm" onClick={() => commitDlg(x.v)}>
                         <Icon name="handshake" size="sm" />
                         {t('savePromise')}
-                      </button>{' '}
+                      </button>
                       <button type="button" className="btn sm" onClick={() => remind(x.v, true)}>
                         <Icon name="send" size="sm" />
                         {t('finalNotice')}
                       </button>
-                    </>
+                    </div>
                   )}
                 </td>
               </tr>

@@ -1262,64 +1262,66 @@ function Contactos({ customer, billingMissing, onChange }: { customer: Customer;
                   <td>{k.portal_role ? (k.mfa_enabled ? t('yes') : t('no')) : '—'}</td>
                   <td>{k.consent.marketing_allowed_channels.length ? k.consent.marketing_allowed_channels.join(', ') : t('no')}</td>
                   <td className="nw">{fDateTime(k.last_login_at)}</td>
-                  <td className="nw" style={{ textAlign: 'right' }}>
-                    {canUpdate ? (
-                      <>
-                        <button type="button" className="btn sm" onClick={() => setForm(k)}>
-                          {t('contacts.edit')}
-                        </button>{' '}
-                        {k.portal_role ? (
-                          <>
-                            {!k.portal_activated ? (
-                              <>
-                                <button type="button" className="btn sm primary" onClick={() => void inviteLink(k.id)}>
-                                  {t('contacts.viewInvite')}
-                                </button>{' '}
-                                <button type="button" className="btn sm" onClick={() => void run(() => customersApi.contacts.resendInvitation(k.id), t('contacts.resent'))}>
-                                  {t('contacts.resend')}
-                                </button>{' '}
-                              </>
-                            ) : null}
+                  <td>
+                    <div className="acts">
+                      {canUpdate ? (
+                        <>
+                          <button type="button" className="btn sm" onClick={() => setForm(k)}>
+                            {t('contacts.edit')}
+                          </button>
+                          {k.portal_role ? (
+                            <>
+                              {!k.portal_activated ? (
+                                <>
+                                  <button type="button" className="btn sm primary" onClick={() => void inviteLink(k.id)}>
+                                    {t('contacts.viewInvite')}
+                                  </button>
+                                  <button type="button" className="btn sm" onClick={() => void run(() => customersApi.contacts.resendInvitation(k.id), t('contacts.resent'))}>
+                                    {t('contacts.resend')}
+                                  </button>
+                                </>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="btn sm"
+                                onClick={() => dialogs.confirm({ title: t('contacts.revokeTitle'), body: t('contacts.revokeBody', { name: k.name }), okLabel: t('contacts.revoke'), danger: true, onOk: () => void run(() => customersApi.contacts.revokePortal(k.id), t('contacts.revoked')) })}
+                              >
+                                {t('contacts.revoke')}
+                              </button>
+                            </>
+                          ) : k.email ? (
+                            <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                              <select className="select" aria-label={t('contacts.portalRole')} value={grantRole[k.id] ?? 'customer_user'} onChange={(e) => setGrantRole((g) => ({ ...g, [k.id]: e.target.value as PortalRole }))}>
+                                <option value="customer_user">{t('contacts.user')}</option>
+                                <option value="customer_admin">{t('contacts.admin')}</option>
+                              </select>
+                              <button type="button" className="btn sm primary" onClick={() => void run(() => customersApi.contacts.grantPortal(k.id, grantRole[k.id] ?? 'customer_user'), t('contacts.granted'))}>
+                                {t('contacts.grant')}
+                              </button>
+                            </span>
+                          ) : null}
+                          {k.portal_role ? (
                             <button
                               type="button"
                               className="btn sm"
-                              onClick={() => dialogs.confirm({ title: t('contacts.revokeTitle'), body: t('contacts.revokeBody', { name: k.name }), okLabel: t('contacts.revoke'), danger: true, onOk: () => void run(() => customersApi.contacts.revokePortal(k.id), t('contacts.revoked')) })}
+                              onClick={() => void run(() => customersApi.contacts.grantPortal(k.id, k.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'), t('contacts.roleUpdated'))}
                             >
-                              {t('contacts.revoke')}
+                              {k.portal_role === 'customer_admin' ? t('contacts.toUser') : t('contacts.toAdmin')}
                             </button>
-                          </>
-                        ) : k.email ? (
-                          <>
-                            <select className="select" aria-label={t('contacts.portalRole')} value={grantRole[k.id] ?? 'customer_user'} onChange={(e) => setGrantRole((g) => ({ ...g, [k.id]: e.target.value as PortalRole }))}>
-                              <option value="customer_user">{t('contacts.user')}</option>
-                              <option value="customer_admin">{t('contacts.admin')}</option>
-                            </select>{' '}
-                            <button type="button" className="btn sm" onClick={() => void run(() => customersApi.contacts.grantPortal(k.id, grantRole[k.id] ?? 'customer_user'), t('contacts.granted'))}>
-                              {t('contacts.grant')}
-                            </button>
-                          </>
-                        ) : null}{' '}
-                        {k.portal_role ? (
-                          <button
-                            type="button"
-                            className="btn sm"
-                            onClick={() => void run(() => customersApi.contacts.grantPortal(k.id, k.portal_role === 'customer_admin' ? 'customer_user' : 'customer_admin'), t('contacts.roleUpdated'))}
-                          >
-                            {k.portal_role === 'customer_admin' ? t('contacts.toUser') : t('contacts.toAdmin')}
-                          </button>
-                        ) : null}{' '}
-                      </>
-                    ) : null}
-                    {can('customers.contact.delete') ? (
-                      <button
-                        type="button"
-                        className="btn sm"
-                        aria-label={t('contacts.deleteAria', { name: k.name })}
-                        onClick={() => dialogs.confirm({ title: t('contacts.deleteTitle'), body: t('contacts.deleteBody', { name: k.name }), okLabel: t('delete'), danger: true, onOk: () => void run(() => customersApi.contacts.remove(k.id), t('contacts.deleted')) })}
-                      >
-                        <Icon name="trash" size="sm" />
-                      </button>
-                    ) : null}
+                          ) : null}
+                        </>
+                      ) : null}
+                      {can('customers.contact.delete') ? (
+                        <button
+                          type="button"
+                          className="btn sm"
+                          aria-label={t('contacts.deleteAria', { name: k.name })}
+                          onClick={() => dialogs.confirm({ title: t('contacts.deleteTitle'), body: t('contacts.deleteBody', { name: k.name }), okLabel: t('delete'), danger: true, onOk: () => void run(() => customersApi.contacts.remove(k.id), t('contacts.deleted')) })}
+                        >
+                          <Icon name="trash" size="sm" />
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

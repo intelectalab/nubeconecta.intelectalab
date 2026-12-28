@@ -459,9 +459,11 @@ export function WpLegales() {
                         [hub_documento_legal doc="{d.slug}"]
                       </button>
                     </td>
-                    <td className="r nw">
-                      <button type="button" className="btn sm" onClick={() => setOpenId(d.id)}>{canEdit ? <><Icon name="edit" size="sm" /> {t('manage')}</> : t('view')}</button>{' '}
-                      {can('web_connector.legal_document.delete') ? <button type="button" className="btn sm danger" onClick={() => void remove(d)}>{t('remove')}</button> : null}
+                    <td>
+                      <div className="acts">
+                        <button type="button" className="btn sm" onClick={() => setOpenId(d.id)}>{canEdit ? <><Icon name="edit" size="sm" /> {t('manage')}</> : t('view')}</button>
+                        {can('web_connector.legal_document.delete') ? <button type="button" className="btn sm danger" onClick={() => void remove(d)}>{t('remove')}</button> : null}
+                      </div>
                     </td>
                   </tr>
                 );

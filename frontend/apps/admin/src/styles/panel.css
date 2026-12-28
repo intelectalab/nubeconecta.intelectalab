@@ -266,6 +266,10 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}
 .t .r{text-align:right}
 .t td.num,.t td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
 .t .nw{white-space:nowrap}
+/* Celda de acciones de una fila: los botones se alinean a la derecha y, si no
+   caben (ventana estrecha, zoom, textos largos), envuelven en vez de ensanchar
+   la tabla y disparar el scroll horizontal. Fuente única para todas las tablas. */
+.t .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
 .t .strong{font-weight:700;color:var(--text)}
 .t .sub{font-size:12px;color:var(--muted)}
 /* Nombre/asunto clicable que entra al detalle (en tablas o tarjetas). Se ve como un

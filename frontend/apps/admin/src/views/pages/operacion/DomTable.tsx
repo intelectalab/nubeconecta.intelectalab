@@ -317,9 +317,11 @@ export function DomTable({ list, compact, onOpen, onChanged, onConflict }: { lis
                 <Switch checked={d.auto_renew} disabled={!canUpdate || busy === d.id} onChange={() => void toggleAuto(d)} label={t('autoRenewOf', { name: d.name })} />
               </td>
               <td>{d.days_remaining === null ? '—' : <DayChip n={d.days_remaining} />}</td>
-              <td className="r nw">
-                <button type="button" className="btn sm" onClick={() => onOpen(d)}>{t('view')}</button>{' '}
-                {canUpdate ? <button type="button" className="btn sm" onClick={() => renew(d)}><Icon name="refresh" size="sm" />{t('renew')}</button> : null}
+              <td>
+                <div className="acts">
+                  <button type="button" className="btn sm" onClick={() => onOpen(d)}>{t('view')}</button>
+                  {canUpdate ? <button type="button" className="btn sm" onClick={() => renew(d)}><Icon name="refresh" size="sm" />{t('renew')}</button> : null}
+                </div>
               </td>
             </tr>
           ))}

@@ -181,7 +181,7 @@ export default function BlogView(_props: ViewProps) {
                 <td><Chip kind={p.status === 'published' ? 'ok' : 'warn'}>{statusLabel(p.status)}</Chip></td>
                 <td>{p.published_at ? fmtDate(p.published_at) : '—'}</td>
                 <td>{fmtDate(p.updated_at)}</td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{canManage ? <><button className="btn sm" type="button" onClick={() => edit(p)}>{t('edit')}</button>{' '}<button className="btn sm danger" type="button" disabled={busy} onClick={() => void remove(p)}>{t('delete')}</button></> : null}</td>
+                <td>{canManage ? <div className="acts"><button className="btn sm" type="button" onClick={() => edit(p)}>{t('edit')}</button><button className="btn sm danger" type="button" disabled={busy} onClick={() => void remove(p)}>{t('delete')}</button></div> : null}</td>
               </tr>)}
             </tbody></table></div></div>
             {meta.prev_cursor || meta.next_cursor ? <div className="card-b" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

@@ -371,20 +371,22 @@ export function HostingTable({ brand, cat, h }: { brand: BrandFilter; cat: 'host
               <td>
                 <Switch checked={p.online} onChange={() => online(p)} label={t('onlineOf', { name: p.name })} />
               </td>
-              <td className="r nw">
-                <button type="button" className="btn sm" data-ed={p.id} onClick={() => h.edit('hp', p.id, cat)}>
-                  <Icon name="edit" size="sm" />
-                  {t('edit')}
-                </button>{' '}
-                <button type="button" className="btn sm icon" aria-label={t('previewOf', { name: p.name })} title={t('previewWeb')} onClick={() => h.preview(p.id)}>
-                  <Icon name="eye" size="sm" />
-                </button>{' '}
-                <button type="button" className="btn sm icon" aria-label={t('duplicateOf', { name: p.name })} title={t('duplicate')} onClick={() => dup(p)}>
-                  <Icon name="layers" size="sm" />
-                </button>{' '}
-                <button type="button" className="btn sm icon" aria-label={t(p.active ? 'deactivateOf' : 'activateOf', { name: p.name })} title={p.active ? t('deactivate') : t('activate')} onClick={() => active(p)}>
-                  <Icon name={p.active ? 'pause' : 'check'} size="sm" />
-                </button>
+              <td>
+                <div className="acts">
+                  <button type="button" className="btn sm" data-ed={p.id} onClick={() => h.edit('hp', p.id, cat)}>
+                    <Icon name="edit" size="sm" />
+                    {t('edit')}
+                  </button>
+                  <button type="button" className="btn sm icon" aria-label={t('previewOf', { name: p.name })} title={t('previewWeb')} onClick={() => h.preview(p.id)}>
+                    <Icon name="eye" size="sm" />
+                  </button>
+                  <button type="button" className="btn sm icon" aria-label={t('duplicateOf', { name: p.name })} title={t('duplicate')} onClick={() => dup(p)}>
+                    <Icon name="layers" size="sm" />
+                  </button>
+                  <button type="button" className="btn sm icon" aria-label={t(p.active ? 'deactivateOf' : 'activateOf', { name: p.name })} title={p.active ? t('deactivate') : t('activate')} onClick={() => active(p)}>
+                    <Icon name={p.active ? 'pause' : 'check'} size="sm" />
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
@@ -836,14 +838,16 @@ export function GenTable({ cat, h }: { cat: string; h: CatHandlers }) {
                 </td>
                 <td className="r num">{g.clients}</td>
                 <td>{g.sale === 'online' ? <Switch checked={g.online} onChange={() => online(g)} label={t('onlineOf', { name: g.name })} /> : <span className="sub">—</span>}</td>
-                <td className="r nw">
-                  <button type="button" className="btn sm" onClick={() => h.edit('gp', g.id, cat)}>
-                    <Icon name="edit" size="sm" />
-                    {t('edit')}
-                  </button>{' '}
-                  <button type="button" className="btn sm icon" aria-label={t('shortcodeOf', { name: g.name })} title="Shortcode" onClick={() => h.shortcode(g.id)}>
-                    <Icon name="code" size="sm" />
-                  </button>
+                <td>
+                  <div className="acts">
+                    <button type="button" className="btn sm" onClick={() => h.edit('gp', g.id, cat)}>
+                      <Icon name="edit" size="sm" />
+                      {t('edit')}
+                    </button>
+                    <button type="button" className="btn sm icon" aria-label={t('shortcodeOf', { name: g.name })} title="Shortcode" onClick={() => h.shortcode(g.id)}>
+                      <Icon name="code" size="sm" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             );
