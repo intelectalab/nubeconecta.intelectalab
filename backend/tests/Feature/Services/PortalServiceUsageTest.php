@@ -6,6 +6,7 @@ namespace Tests\Feature\Services;
 
 use App\Modules\Services\Models\Service;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Feature\Billing\SalesFlowTestCase;
 
 /**
@@ -51,6 +52,31 @@ final class PortalServiceUsageTest extends SalesFlowTestCase
         $this->assertStringNotContainsString('cpuser', $json);
         $this->assertStringNotContainsString('.nodo.test', $json);
         $this->assertStringNotContainsString('hosting_node_id', $json);
+    }
+
+    public function test_service_detail_shows_object_storage_bucket_usage(): void
+    {
+        $gb = 1073741824;
+        $this->approvedOrder($this->rucCustomer, [['plan_id' => $this->monthly, 'quantity' => 1]]);
+        $service = Service::query()->where('product_id', $this->hostingProduct)->where('customer_id', $this->rucCustomer)->firstOrFail();
+        $org = (string) $service->organization_id;
+        DB::table('services')->where('id', $service->id)->update(['custom' => json_encode(['storage_bucket' => 'respaldos-cli'])]);
+        $resourceId = (string) Str::uuid();
+        DB::table('resources')->insert(['id' => $resourceId, 'organization_id' => $org, 'type' => 'storage', 'name' => 'respaldos-cli', 'external_id' => 'respaldos-cli', 'status' => 'active', 'sync_mode' => 'api']);
+        DB::table('object_storage_buckets')->insert([
+            'id' => (string) Str::uuid(), 'organization_id' => $org, 'resource_id' => $resourceId, 'bucket_name' => 'respaldos-cli',
+            'quota_bytes' => 10 * $gb, 'used_bytes' => 5 * $gb, 'object_count' => 1234, 'usage_synced_at' => now(), 'version' => 1,
+        ]);
+
+        $owner = $this->portalUser($this->rucCustomer, 'usage.storage@ex.test');
+        $this->actAs($owner);
+        $usage = collect($this->getJson("/api/v1/portal/services/{$service->id}")->assertOk()->json('data.usage'))->keyBy('metric');
+
+        $this->assertSame(5120.0, (float) $usage['storage_used']['value']); // 5 GB → 5120 MB
+        $this->assertSame('MB', $usage['storage_used']['unit']);
+        $this->assertSame(10240.0, (float) $usage['storage_quota']['value']);
+        $this->assertSame(1234.0, (float) $usage['object_count']['value']);
+        $this->assertSame('obj', $usage['object_count']['unit']);
     }
 
     public function test_usage_is_empty_when_the_switch_is_off(): void

@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
-import { currentPrice, isProblem, newIdempotencyKey, PLAN_CYCLES, CYCLE_LABELS, type Currency, type HostingSpecInput, type Plan, type PlanInput, type Product, type ProductCategory, type ProductInput, type VpsSpecInput } from '@hub/api';
+import { currentPrice, isProblem, newIdempotencyKey, PLAN_CYCLES, CYCLE_LABELS, type Currency, type EgressPolicy, type HostingSpecInput, type Plan, type PlanInput, type Product, type ProductCategory, type ProductInput, type StorageSpecInput, type VpsSpecInput } from '@hub/api';
 import { useApp } from '../../../app/context';
 import { Icon } from '../../../components/Icon';
 import { Modal } from '../../../components/Modal';
@@ -144,6 +144,26 @@ i18n.addResourceBundle('es', NS, {
   commaSeparated: 'Separados por comas',
   managed: 'Administrado',
   yes: 'Sí',
+  storageSpecTitle: 'Ficha de plan de almacenamiento de objetos',
+  loadingStorage: 'Cargando ficha de almacenamiento',
+  storageLoadError: 'No se pudo cargar la ficha de almacenamiento: {{error}}',
+  storageSaved: 'Ficha de almacenamiento guardada',
+  storageSaveFailed: 'No se pudo guardar la ficha de almacenamiento',
+  storageRemoved: 'Ficha de almacenamiento quitada',
+  storageRemoveFailed: 'No se pudo quitar la ficha de almacenamiento',
+  storageIncomplete: 'Ficha de almacenamiento incompleta',
+  storageIncompleteText: 'Indique una cuota (GB) y un proveedor válidos.',
+  quotaGb: 'Cuota (GB)',
+  maxObjects: 'Máx. de objetos',
+  egressPolicy: 'Política de salida de datos',
+  egressIncludedGb: 'Egreso incluido (GB)',
+  immutableDays: 'Días de inmutabilidad',
+  minStorageDays: 'Días mínimos de permanencia',
+  region: 'Región',
+  egressMetered: 'Medida (se cobra el excedente)',
+  egressFree: 'Gratis',
+  egressFreeToPartners: 'Gratis para socios',
+  egressFreeUpToStorage: 'Gratis hasta el tamaño almacenado',
 });
 i18n.addResourceBundle('en', NS, {
   perHour: 'Hourly',
@@ -270,6 +290,26 @@ i18n.addResourceBundle('en', NS, {
   commaSeparated: 'Comma-separated',
   managed: 'Managed',
   yes: 'Yes',
+  storageSpecTitle: 'Object storage plan spec',
+  loadingStorage: 'Loading storage spec',
+  storageLoadError: 'Could not load the storage spec: {{error}}',
+  storageSaved: 'Storage spec saved',
+  storageSaveFailed: 'The storage spec could not be saved',
+  storageRemoved: 'Storage spec removed',
+  storageRemoveFailed: 'The storage spec could not be removed',
+  storageIncomplete: 'Storage spec incomplete',
+  storageIncompleteText: 'Enter a valid quota (GB) and provider.',
+  quotaGb: 'Quota (GB)',
+  maxObjects: 'Max objects',
+  egressPolicy: 'Egress policy',
+  egressIncludedGb: 'Included egress (GB)',
+  immutableDays: 'Immutability days',
+  minStorageDays: 'Minimum retention days',
+  region: 'Region',
+  egressMetered: 'Metered (bill overage)',
+  egressFree: 'Free',
+  egressFreeToPartners: 'Free to partners',
+  egressFreeUpToStorage: 'Free up to stored size',
 });
 
 type Vals = Record<string, string>;
@@ -388,6 +428,7 @@ export function ProductForm({ product, categories, defaultCategoryId, onClose, o
             <>
               <HostingSpecSection product={product} />
               <VpsSpecSection product={product} />
+              <StorageSpecSection product={product} />
             </>
           ) : null}
           <div className="err" role="alert">
@@ -892,6 +933,120 @@ function VpsSpecSection({ product }: { product: Product }) {
             <label className="field">{t('managed')}
               <span><input type="checkbox" checked={vals.is_managed === true} disabled={!editable || busy} onChange={(e) => set('is_managed')(e.target.checked)} /> {t('yes')}</span>
             </label>
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>{t('saveSpec')}</button>
+            {spec.data ? <button type="button" className="btn" disabled={!editable || busy} onClick={() => void remove()}>{t('removeSpec')}</button> : null}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function StorageSpecSection({ product }: { product: Product }) {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const can = useCan();
+  const editable = can('catalog.product.update');
+  const spec = useLoad(() => catalogApi.products.storageSpec.get(product.id), [product.id]);
+  const storageProviders = useLoad(() => hub.providers.list({ size: 200 }), []);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const data = spec.data;
+    setVals({
+      quota_gb: data ? String(data.quota_gb) : '',
+      max_objects: data?.max_objects == null ? '' : String(data.max_objects),
+      egress_policy: data?.egress_policy ?? 'metered',
+      egress_included_gb: data?.egress_included_gb == null ? '' : String(data.egress_included_gb),
+      immutable_days: data?.immutable_days == null ? '' : String(data.immutable_days),
+      min_storage_days: data?.min_storage_days == null ? '' : String(data.min_storage_days),
+      region: data?.region ?? '', provider_id: data?.provider_id ?? '', provider_plan_ref: data?.provider_plan_ref ?? '',
+    });
+  }, [spec.data]);
+  const set = (key: string) => (value: string) => setVals((current) => ({ ...current, [key]: value }));
+  const numOrNull = (key: string) => {
+    const raw = String(vals[key] ?? '').trim();
+    return raw === '' ? null : Number(raw);
+  };
+  const save = async () => {
+    const quotaGb = Number(vals.quota_gb);
+    const providerId = String(vals.provider_id ?? '').trim();
+    if (!Number.isInteger(quotaGb) || quotaGb < 1 || !providerId) {
+      toast(t('storageIncomplete'), t('storageIncompleteText'), 'err');
+      return;
+    }
+    setBusy(true);
+    try {
+      const input: StorageSpecInput = {
+        quota_gb: quotaGb,
+        max_objects: numOrNull('max_objects'),
+        egress_policy: (String(vals.egress_policy ?? 'metered') || 'metered') as EgressPolicy,
+        egress_included_gb: numOrNull('egress_included_gb'),
+        immutable_days: numOrNull('immutable_days'),
+        min_storage_days: numOrNull('min_storage_days'),
+        region: String(vals.region ?? '').trim() || null,
+        provider_id: providerId,
+        provider_plan_ref: String(vals.provider_plan_ref ?? '').trim() || null,
+        ...(spec.data ? { version: spec.data.version } : {}),
+      };
+      await catalogApi.products.storageSpec.upsert(product.id, input);
+      toast(t('storageSaved'), product.name);
+      spec.reload();
+    } catch (e) {
+      if (isProblem(e) && (e.status === 409 || e.status === 422)) spec.reload();
+      toast(t('storageSaveFailed'), isProblem(e) && e.status === 422 ? t('checkSpecFields', { error: errorText(e) }) : errorText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await catalogApi.products.storageSpec.remove(product.id);
+      toast(t('storageRemoved'), product.name);
+      spec.reload();
+    } catch (e) {
+      toast(t('storageRemoveFailed'), errorText(e), 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const field = (key: string, label: string, type = 'text', hint?: string, required = false) => (
+    <label className="field" key={key}>
+      {label}{required ? ' *' : ''}
+      <input className="input" type={type} step={type === 'number' ? 1 : undefined} value={String(vals[key] ?? '')} disabled={!editable || busy} onChange={(e) => set(key)(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+      {hint ? <small className="hint">{hint}</small> : null}
+    </label>
+  );
+  return (
+    <section aria-label={t('storageSpecTitle')} style={{ marginTop: 20 }}>
+      <h3>{t('storageSpecTitle')}</h3>
+      {spec.loading ? <Spinner centered label={t('loadingStorage')} /> : spec.error ? (
+        <Note kind="warn" icon="tri" role="alert">
+          {t('storageLoadError', { error: errorText(spec.error) })}{' '}
+          <button type="button" className="btn sm" onClick={spec.reload}>{t('retry')}</button>
+        </Note>
+      ) : (
+        <>
+          <div className="form-grid">
+            {field('quota_gb', t('quotaGb'), 'number', undefined, true)}
+            {field('max_objects', t('maxObjects'), 'number')}
+            <label className="field">{t('egressPolicy')}
+              <select className="select" value={String(vals.egress_policy ?? 'metered')} disabled={!editable || busy} onChange={(e) => set('egress_policy')(e.target.value)}>
+                <option value="metered">{t('egressMetered')}</option>
+                <option value="free">{t('egressFree')}</option>
+                <option value="free_to_partners">{t('egressFreeToPartners')}</option>
+                <option value="free_up_to_storage">{t('egressFreeUpToStorage')}</option>
+              </select>
+            </label>
+            {field('egress_included_gb', t('egressIncludedGb'), 'number')}
+            {field('immutable_days', t('immutableDays'), 'number')}
+            {field('min_storage_days', t('minStorageDays'), 'number')}
+            {field('region', t('region'))}
+            <label className="field" key="provider_id">{t('provider')} *<select className="input" value={String(vals.provider_id ?? '')} disabled={!editable || busy} onChange={(e) => set('provider_id')(e.target.value)}><option value="">{t('chooseProvider')}</option>{(storageProviders.data?.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}</select></label>
+            {field('provider_plan_ref', t('planRef'))}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
             <button type="button" className="btn primary" disabled={!editable || busy} onClick={() => void save()}>{t('saveSpec')}</button>

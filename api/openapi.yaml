@@ -22481,6 +22481,77 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/object-storage-buckets:
+    get:
+      tags:
+      - Inventory (INV)
+      operationId: listObjectStorageBuckets
+      summary: Listar buckets de almacenamiento de objetos
+      description: Inventario de buckets (solo lectura). Se crean al aprovisionar un servicio o se concilian por sincronización, nunca a mano.
+      x-permission: inventory.object_storage.view
+      x-module: INV
+      x-table: object_storage_buckets
+      parameters:
+      - $ref: '#/components/parameters/Filter'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/PageCursor'
+      - $ref: '#/components/parameters/Include'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjectStorageBucketCollection'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+  /admin/object-storage-buckets/{id}:
+    get:
+      tags:
+      - Inventory (INV)
+      operationId: getObjectStorageBucket
+      summary: Ver un bucket de almacenamiento de objetos
+      x-permission: inventory.object_storage.view
+      x-module: INV
+      x-table: object_storage_buckets
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObjectStorageBucketResource'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
   /admin/servers:
     get:
       tags:
@@ -34940,7 +35011,7 @@ paths:
       - Catalog (CAT)
       operationId: getStoragePlanSpec
       summary: Ficha del plan de almacenamiento de objetos
-      x-permission: catalog.storage_plan_spec.view
+      x-permission: catalog.product.view
       x-module: CAT
       parameters:
       - $ref: '#/components/parameters/PathId'
@@ -34971,8 +35042,8 @@ paths:
       - Catalog (CAT)
       operationId: putStoragePlanSpec
       summary: Guardar ficha del plan de almacenamiento de objetos
-      description: 'Crea o reemplaza la ficha. El proveedor debe ser de tipo `storage` y la cuenta, si se indica, de ese proveedor; el costo por ciclo va en `plans`.'
-      x-permission: catalog.storage_plan_spec.update
+      description: 'Crea o reemplaza la ficha. El proveedor debe pertenecer a la organización; el costo por ciclo va en `plans`.'
+      x-permission: catalog.product.update
       x-module: CAT
       parameters:
       - $ref: '#/components/parameters/PathId'
@@ -35002,6 +35073,27 @@ paths:
           $ref: '#/components/responses/E409'
         '422':
           $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+    delete:
+      tags:
+      - Catalog (CAT)
+      operationId: deleteStoragePlanSpec
+      summary: Eliminar la ficha del plan de almacenamiento de objetos
+      x-permission: catalog.product.update
+      x-module: CAT
+      parameters:
+      - $ref: '#/components/parameters/PathId'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '204':
+          description: Eliminado.
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
         '429':
           $ref: '#/components/responses/E429'
   /admin/domain-extensions:
@@ -60422,6 +60514,81 @@ components:
             format: email
         message:
           type: string
+    ObjectStorageBucket:
+      type: object
+      description: Bucket de almacenamiento de objetos del inventario (extiende `resources` type=storage).
+      x-table: object_storage_buckets
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        organization_id:
+          type: string
+          format: uuid
+          readOnly: true
+        resource_id:
+          type: string
+          format: uuid
+          readOnly: true
+        bucket_name:
+          type: string
+          readOnly: true
+        region:
+          type: string
+          nullable: true
+          readOnly: true
+        quota_bytes:
+          type: integer
+          format: int64
+          nullable: true
+          readOnly: true
+        used_bytes:
+          type: integer
+          format: int64
+          readOnly: true
+        object_count:
+          type: integer
+          format: int64
+          readOnly: true
+        immutable_days:
+          type: integer
+          nullable: true
+          readOnly: true
+        egress_policy:
+          type: string
+          nullable: true
+          readOnly: true
+        usage_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+    ObjectStorageBucketCollection:
+      type: object
+      required:
+      - data
+      - meta
+      - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObjectStorageBucket'
+        meta:
+          $ref: '#/components/schemas/CursorMeta'
+        links:
+          $ref: '#/components/schemas/PageLinks'
+    ObjectStorageBucketResource:
+      type: object
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/ObjectStorageBucket'
     Server:
       type: object
       description: Servidor VPS o dedicado.
@@ -66800,28 +66967,36 @@ components:
         provider_id:
           type: string
           format: uuid
-        provider_account_id:
-          type: string
-          format: uuid
-          nullable: true
-        region_ref:
+        provider_plan_ref:
           type: string
           nullable: true
-        storage_class:
-          type: string
-          nullable: true
+          description: Plan de origen si el proveedor lo tiene; el costo por ciclo va en `plans`.
         quota_gb:
           type: integer
           minimum: 1
-        object_lock_days:
+        max_objects:
           type: integer
           minimum: 1
           nullable: true
+          description: 'NULL: sin límite de objetos.'
+        egress_included_gb:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Egreso incluido antes de cobrar excedente.
+        immutable_days:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Exige bloqueo de objetos (object lock) en el bucket por tantos días.
         min_storage_days:
           type: integer
-          minimum: 1
+          minimum: 0
           nullable: true
           description: Duración mínima que cobra el proveedor, por ejemplo 90 días en Wasabi (RN-INV-017).
+        region:
+          type: string
+          nullable: true
         egress_policy:
           type: string
           enum:
@@ -66831,33 +67006,41 @@ components:
           - metered
     StoragePlanSpecInput:
       type: object
-      description: Datos de escritura de la ficha de un plan de almacenamiento de objetos.
+      description: Datos de escritura de la ficha de un plan de almacenamiento de objetos. `version` es obligatorio al actualizar (concurrencia optimista).
       properties:
+        version:
+          type: integer
+          minimum: 1
+          description: Obligatorio al actualizar; prohibido al crear.
         provider_id:
           type: string
           format: uuid
-        provider_account_id:
-          type: string
-          format: uuid
-          nullable: true
-        region_ref:
-          type: string
-          nullable: true
-        storage_class:
+        provider_plan_ref:
           type: string
           nullable: true
         quota_gb:
           type: integer
           minimum: 1
-        object_lock_days:
+        max_objects:
           type: integer
           minimum: 1
+          nullable: true
+        egress_included_gb:
+          type: integer
+          minimum: 0
+          nullable: true
+        immutable_days:
+          type: integer
+          minimum: 0
           nullable: true
         min_storage_days:
           type: integer
-          minimum: 1
+          minimum: 0
           nullable: true
           description: Duración mínima que cobra el proveedor, por ejemplo 90 días en Wasabi (RN-INV-017).
+        region:
+          type: string
+          nullable: true
         egress_policy:
           type: string
           enum:

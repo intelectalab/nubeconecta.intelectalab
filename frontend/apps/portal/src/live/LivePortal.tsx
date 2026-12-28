@@ -679,28 +679,34 @@ function UsageCard({ usage }: { usage?: UsageMetric[] }) {
   const { t } = useTranslation();
   if (!usage || usage.length === 0) return null;
   const by = new Map(usage.map((m) => [m.metric, m]));
-  const used = by.get('disk_used');
-  const quota = by.get('disk_quota');
-  const pct = used && quota && quota.value > 0 ? Math.min(100, Math.round((used.value / quota.value) * 100)) : null;
   const measuredAt = usage.find((m) => m.measured_at)?.measured_at ?? null;
-  const rest = usage.filter((m) => m.metric !== 'disk_used' && m.metric !== 'disk_quota');
-  const fill = pct !== null && pct >= 90 ? 'var(--danger)' : pct !== null && pct >= 75 ? 'var(--warn)' : 'var(--brand)';
+  const special = ['disk_used', 'disk_quota', 'storage_used', 'storage_quota'];
+  const rest = usage.filter((m) => !special.includes(m.metric));
+  const bar = (key: 'disk' | 'storage') => {
+    const used = by.get(`${key}_used`);
+    const quota = by.get(`${key}_quota`);
+    if (!used || !quota) return null;
+    const pct = quota.value > 0 ? Math.min(100, Math.round((used.value / quota.value) * 100)) : null;
+    const fill = pct !== null && pct >= 90 ? 'var(--danger)' : pct !== null && pct >= 75 ? 'var(--warn)' : 'var(--brand)';
+    return (
+      <div key={key} style={{ display: 'grid', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 }}>
+          <span>{t(`live.usage.${key}`)}</span>
+          <span className="num">{t('live.usage.of', { used: fmtUsage(used.value, used.unit), total: fmtUsage(quota.value, quota.unit) })}{pct !== null ? ` · ${pct}%` : ''}</span>
+        </div>
+        {pct !== null ? (
+          <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: fill }} />
+          </div>
+        ) : null}
+      </div>
+    );
+  };
   return (
     <Card title={t('live.usage.title')} icon="server">
       <CardBody style={{ padding: '14px 18px', display: 'grid', gap: 12 }}>
-        {used && quota ? (
-          <div style={{ display: 'grid', gap: 6 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 14 }}>
-              <span>{t('live.usage.disk')}</span>
-              <span className="num">{t('live.usage.of', { used: fmtUsage(used.value, used.unit), total: fmtUsage(quota.value, quota.unit) })}{pct !== null ? ` · ${pct}%` : ''}</span>
-            </div>
-            {pct !== null ? (
-              <div style={{ height: 8, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${pct}%`, borderRadius: 999, background: fill }} />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {bar('disk')}
+        {bar('storage')}
         {rest.length ? <Kv cols="150px 1fr" rows={rest.map((m) => [lbl('usage', m.metric), <span className="num">{fmtUsage(m.value, m.unit)}</span>])} /> : null}
         {measuredAt ? <small className="sub">{t('live.usage.updated')} {fDay(measuredAt)}</small> : null}
       </CardBody>

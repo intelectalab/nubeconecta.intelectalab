@@ -8,7 +8,7 @@ import i18n from '../../i18n';
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   isProblem, type CursorPage, type HostingAccount, type HostingAccountInput, type HostingNode, type HostingNodeInput,
-  type Resource, type ResourceInput, type ResourceType, type Server, type ServerInput,
+  type ObjectStorageBucket, type Resource, type ResourceInput, type ResourceType, type Server, type ServerInput,
 } from '@hub/api';
 import { useApp } from '../../app/context';
 import type { ViewProps } from '../../app/routes';
@@ -30,6 +30,16 @@ i18n.addResourceBundle('es', NS, {
   tabServers: 'Servidores',
   tabNodes: 'Nodos de hosting',
   tabAccounts: 'Cuentas',
+  tabBuckets: 'Buckets',
+  buckets: 'Buckets de almacenamiento de objetos',
+  bucketName: 'Bucket',
+  usage: 'Uso',
+  objects: 'Objetos',
+  lastSync: 'Última lectura',
+  notSynced: 'Sin lecturas',
+  noBuckets: 'Sin buckets',
+  searchBuckets: 'Buscar buckets',
+  bucketsReadOnly: 'Solo lectura. Los buckets se crean al aprovisionar un servicio o se concilian por sincronización; no se crean a mano aquí.',
   crumbInfra: 'Infraestructura',
   inventory: 'Inventario',
   sub: 'Activos técnicos: recursos, servidores, nodos y cuentas de hosting.',
@@ -157,6 +167,16 @@ i18n.addResourceBundle('en', NS, {
   tabServers: 'Servers',
   tabNodes: 'Hosting nodes',
   tabAccounts: 'Accounts',
+  tabBuckets: 'Buckets',
+  buckets: 'Object storage buckets',
+  bucketName: 'Bucket',
+  usage: 'Usage',
+  objects: 'Objects',
+  lastSync: 'Last read',
+  notSynced: 'Not read yet',
+  noBuckets: 'No buckets',
+  searchBuckets: 'Search buckets',
+  bucketsReadOnly: 'Read-only. Buckets are created when provisioning a service or reconciled by sync; they are not created by hand here.',
   crumbInfra: 'Infrastructure',
   inventory: 'Inventory',
   sub: 'Technical assets: resources, servers, nodes and hosting accounts.',
@@ -280,25 +300,28 @@ i18n.addResourceBundle('en', NS, {
   noServiceOption: '— No service —',
 });
 
-type Tab = 'recursos' | 'servidores' | 'nodos' | 'cuentas';
-const TABS: { id: Tab; key: string }[] = [
+type Tab = 'recursos' | 'servidores' | 'nodos' | 'cuentas' | 'buckets';
+const TABS: { id: Tab; key: string; perm?: string }[] = [
   { id: 'recursos', key: 'tabResources' }, { id: 'servidores', key: 'tabServers' },
   { id: 'nodos', key: 'tabNodes' }, { id: 'cuentas', key: 'tabAccounts' },
+  { id: 'buckets', key: 'tabBuckets', perm: 'inventory.object_storage.view' },
 ];
 const RTYPES = Object.keys(resourceTypeLabel()) as ResourceType[];
 const PER = 25;
 
 export default function InfraView({ param }: ViewProps) {
-  const initial = (TABS.some((x) => x.id === param) ? param : 'recursos') as Tab;
+  const can = useCan();
+  const visible = TABS.filter((x) => !x.perm || can(x.perm));
+  const initial = (visible.some((x) => x.id === param) ? param : 'recursos') as Tab;
   const [tab, setTab] = useState<Tab>(initial);
   const { t } = useTranslation(NS);
-  const tabs: TabDef<Tab>[] = TABS.map((x) => ({ id: x.id, label: t(x.key) }));
+  const tabs: TabDef<Tab>[] = visible.map((x) => ({ id: x.id, label: t(x.key) }));
   return (
     <>
       <PageHead crumbs={[[t('crumbInfra'), 'infra'], [t('inventory')]]} title={t('inventory')} sub={t('sub')} />
       <section className="card">
         <Tabs<Tab> label={t('sections')} value={tab} onChange={setTab} tabs={tabs} />
-        {tab === 'recursos' ? <Resources /> : tab === 'servidores' ? <Servers /> : tab === 'nodos' ? <Nodes /> : <Accounts />}
+        {tab === 'recursos' ? <Resources /> : tab === 'servidores' ? <Servers /> : tab === 'nodos' ? <Nodes /> : tab === 'cuentas' ? <Accounts /> : <Buckets />}
       </section>
     </>
   );
@@ -481,6 +504,41 @@ function ServerForm({ server, onClose, onSaved }: { server?: Server; onClose: ()
         <div className="modal-f"><button type="button" className="btn" onClick={onClose}>{t('cancel')}</button><button className="btn primary" disabled={busy}>{t('save')}</button></div>
       </form>
     </Modal>
+  );
+}
+
+/* ===================== Buckets de almacenamiento de objetos ===================== */
+function fmtBytes(n: number | null | undefined): string {
+  if (n == null) return '—';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  let v = n;
+  let i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
+  return `${v >= 10 || i === 0 ? Math.round(v) : v.toFixed(1)} ${u[i]}`;
+}
+
+function Buckets() {
+  const { t } = useTranslation(NS);
+  const [q, setQ] = useState('');
+  const [cursor, setCursor] = useState<string | null>(null);
+  const res = useLoad(() => inventoryApi.objectStorageBuckets.list({ q: q || undefined, cursor, size: PER, sort: '-created_at' }), [q, cursor]);
+  const meta = res.data?.meta;
+  const cols: Column<ObjectStorageBucket>[] = [
+    { key: 'bucket_name', header: t('bucketName'), className: 'strong', render: (b) => b.bucket_name },
+    { key: 'region', header: t('region'), render: (b) => b.region ?? '—' },
+    { key: 'usage', header: t('usage'), render: (b) => `${fmtBytes(b.used_bytes)}${b.quota_bytes != null ? ` / ${fmtBytes(b.quota_bytes)}` : ''}${b.usage_percent != null ? ` (${b.usage_percent}%)` : ''}` },
+    { key: 'objects', header: t('objects'), render: (b) => b.object_count.toLocaleString() },
+    { key: 'status', header: t('status'), render: (b) => <Chip kind={b.resource?.status === 'active' ? 'ok' : 'warn'}>{b.resource?.status ?? '—'}</Chip> },
+    { key: 'sync', header: t('lastSync'), render: (b) => b.usage_synced_at ? new Date(b.usage_synced_at).toLocaleString() : t('notSynced') },
+  ];
+  return (
+    <>
+      <Toolbar count={res.loading ? t('loading') : t('onThisPage', { n: `${(res.data?.data ?? []).length}${meta?.has_more ? '+' : ''}` })}>
+        <SearchBox label={t('searchBuckets')} placeholder={t('searchBuckets')} value={q} onChange={(v) => { setQ(v); setCursor(null); }} />
+      </Toolbar>
+      <Note icon="info">{t('bucketsReadOnly')}</Note>
+      <ListFrame res={res} empty={t('noBuckets')}>{(rows) => <><DataTable columns={cols} rows={rows} rowKey={(b) => b.id} caption={t('buckets')} /><Pager meta={meta} loading={res.loading} setCursor={setCursor} /></>}</ListFrame>
+    </>
   );
 }
 

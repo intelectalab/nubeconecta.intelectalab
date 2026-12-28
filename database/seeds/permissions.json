@@ -3573,6 +3573,16 @@
       "operations": 1
     },
     {
+      "code": "inventory.object_storage.view",
+      "module_key": "inventory",
+      "module": "INV",
+      "entity": "object_storage",
+      "action": "view",
+      "description": "Ver buckets de almacenamiento de objetos",
+      "scope": "staff",
+      "operations": 2
+    },
+    {
       "code": "inventory.resource.create",
       "module_key": "inventory",
       "module": "INV",

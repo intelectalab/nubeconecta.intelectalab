@@ -121,6 +121,17 @@ export interface VpsSpecInput {
   os_options?: string[]; is_managed?: boolean; location?: string | null; cpu_model?: string | null;
   disk_type?: 'ssd' | 'nvme' | 'hdd' | null; provider_id: string; provider_plan_ref: string; version?: number;
 }
+export type EgressPolicy = 'free' | 'free_to_partners' | 'free_up_to_storage' | 'metered';
+export interface StoragePlanSpec {
+  id: string; product_id: string; quota_gb: number; max_objects: number | null;
+  egress_policy: EgressPolicy; egress_included_gb: number | null; immutable_days: number | null;
+  min_storage_days: number | null; region: string | null; provider_id: string; provider_plan_ref: string | null; version: number;
+}
+export interface StorageSpecInput {
+  quota_gb: number; max_objects?: number | null; egress_policy?: EgressPolicy; egress_included_gb?: number | null;
+  immutable_days?: number | null; min_storage_days?: number | null; region?: string | null;
+  provider_id: string; provider_plan_ref?: string | null; version?: number;
+}
 
 export interface Product extends Audit {
   id: string;
@@ -269,6 +280,7 @@ export function createCatalogApi(http: HttpClient) {
   const encProduct = (productId: string) => `/api/v1/admin/products/${enc(productId)}/addons`;
   const encHostingSpec = (productId: string) => `/api/v1/admin/products/${enc(productId)}/hosting-spec`;
   const encVpsSpec = (productId: string) => `/api/v1/admin/products/${enc(productId)}/vps-spec`;
+  const encStorageSpec = (productId: string) => `/api/v1/admin/products/${enc(productId)}/storage-spec`;
   const encBundleItems = (planId: string) => `/api/v1/admin/plans/${enc(planId)}/bundle-items`;
   return {
     categories: crud<ProductCategory, ProductCategoryInput>(http, 'product-categories'),
@@ -301,6 +313,15 @@ export function createCatalogApi(http: HttpClient) {
         upsert: (productId: string, input: VpsSpecInput) =>
           http.put<Envelope<VpsPlanSpec>>(encVpsSpec(productId), input).then((r) => r.data),
         remove: (productId: string) => http.delete<void>(encVpsSpec(productId)),
+      },
+      storageSpec: {
+        get: (productId: string) =>
+          http.get<Envelope<StoragePlanSpec>>(encStorageSpec(productId)).then((r) => r.data).catch((e) => {
+            if (isProblem(e) && e.status === 404) return null; throw e;
+          }),
+        upsert: (productId: string, input: StorageSpecInput) =>
+          http.put<Envelope<StoragePlanSpec>>(encStorageSpec(productId), input).then((r) => r.data),
+        remove: (productId: string) => http.delete<void>(encStorageSpec(productId)),
       },
     },
     plans: {

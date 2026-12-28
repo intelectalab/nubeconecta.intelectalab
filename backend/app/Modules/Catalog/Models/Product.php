@@ -75,6 +75,11 @@ class Product extends Model
         return $this->hasOne(VpsPlanSpec::class, 'product_id');
     }
 
+    public function storageSpec(): HasOne
+    {
+        return $this->hasOne(StoragePlanSpec::class, 'product_id');
+    }
+
     /**
      * Un producto necesita dominio si es un hosting WHM (ficha con `whm_package`). Se deriva de la ficha,
      * sin columna propia. Usa la relación si ya viene cargada (listados) para evitar consultas extra.

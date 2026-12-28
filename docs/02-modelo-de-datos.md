@@ -262,6 +262,7 @@ erDiagram
 | `hosting_accounts` | Cuentas cPanel/Plesk; sin `service_id` son cuentas no registradas | `hosting_nodes`, `services`, `customers` |
 | `servers` | Ficha técnica de VPS y dedicados | `resources`; 1:N `server_software` |
 | `server_software` | Software instalado y versión | `servers` |
+| `object_storage_buckets` | Detalle de un bucket de almacenamiento de objetos (cuota, uso, inmutabilidad y política de salida); extiende `resources` type=storage (docs/00 §29) | `resources` (1:1) |
 | `maintenances` | Bitácora de mantenimientos técnicos por recurso | `resources`, `tasks` |
 | `migration_batches` | Lote de migración entre nodos | `hosting_nodes` origen y destino |
 | `migration_items` | Cuenta del lote con su estado propio | `migration_batches`, `hosting_accounts` |

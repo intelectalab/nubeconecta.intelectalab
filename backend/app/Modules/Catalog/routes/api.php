@@ -12,6 +12,7 @@ use App\Modules\Catalog\Http\Controllers\ProductListingController;
 use App\Modules\Catalog\Http\Controllers\ServiceTypeController;
 use App\Modules\Catalog\Http\Controllers\ServiceTypeFieldController;
 use App\Modules\Catalog\Http\Controllers\HostingSpecController;
+use App\Modules\Catalog\Http\Controllers\StorageSpecController;
 use App\Modules\Catalog\Http\Controllers\VpsSpecController;
 use App\Modules\Catalog\Http\Controllers\DomainExtensionController;
 use App\Modules\Catalog\Http\Controllers\DomainTldPriceController;
@@ -59,6 +60,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('products/{id}/vps-spec', [VpsSpecController::class, 'show'])->whereUuid('id')->middleware('permission:catalog.product.view')->name('products.vps-spec.show');
     Route::put('products/{id}/vps-spec', [VpsSpecController::class, 'upsert'])->whereUuid('id')->middleware('permission:catalog.product.update')->name('products.vps-spec.upsert');
     Route::delete('products/{id}/vps-spec', [VpsSpecController::class, 'destroy'])->whereUuid('id')->middleware('permission:catalog.product.update')->name('products.vps-spec.destroy');
+    Route::get('products/{id}/storage-spec', [StorageSpecController::class, 'show'])->whereUuid('id')->middleware('permission:catalog.product.view')->name('products.storage-spec.show');
+    Route::put('products/{id}/storage-spec', [StorageSpecController::class, 'upsert'])->whereUuid('id')->middleware('permission:catalog.product.update')->name('products.storage-spec.upsert');
+    Route::delete('products/{id}/storage-spec', [StorageSpecController::class, 'destroy'])->whereUuid('id')->middleware('permission:catalog.product.update')->name('products.storage-spec.destroy');
 
     Route::get('plans/{id}/bundle-items', [BundleItemController::class, 'index'])->whereUuid('id')->middleware('permission:catalog.plan.view')->name('plans.bundle-items.index');
     Route::post('plans/{id}/bundle-items', [BundleItemController::class, 'store'])->whereUuid('id')->middleware(['permission:catalog.plan.update', 'idempotency:optional'])->name('plans.bundle-items.store');

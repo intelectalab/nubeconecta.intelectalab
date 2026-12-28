@@ -53,6 +53,26 @@ export interface Server {
   resource?: Ref;
 }
 
+/** Bucket de almacenamiento de objetos del inventario (historia 526, solo lectura). */
+export interface ObjectStorageBucket {
+  id: string;
+  resource_id: string;
+  bucket_name: string;
+  region: string | null;
+  quota_bytes: number | null;
+  used_bytes: number;
+  object_count: number;
+  usage_percent: number | null;
+  immutable_days: number | null;
+  egress_policy: string | null;
+  usage_synced_at: string | null;
+  version: number;
+  resource?: {
+    id: string; name: string; external_id: string | null; status: string;
+    provider_account_id: string | null; sync_mode: string; last_synced_at: string | null;
+  } | null;
+}
+
 /** Capacidad derivada del nodo (historia 39): porcentajes, cupo libre y umbral alcanzado. */
 export interface NodeCapacity {
   disk_percent: number | null;
@@ -196,5 +216,10 @@ export function createInventoryApi(http: HttpClient) {
         http.get<Envelope<HostingNode[]>>(`${B}/hosting-nodes/recommend${toQuery({ filter: { kind: params.kind }, limit: params.limit })}`).then(unwrap),
     },
     hostingAccounts: crud<HostingAccount, HostingAccountInput>('hosting-accounts'),
+    objectStorageBuckets: {
+      list: (params: ListParams & { filter?: Record<string, unknown> } = {}) =>
+        http.get<CursorPage<ObjectStorageBucket>>(`${B}/object-storage-buckets${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),
+      get: (id: string) => http.get<Envelope<ObjectStorageBucket>>(`${B}/object-storage-buckets/${enc(id)}`).then(unwrap),
+    },
   };
 }

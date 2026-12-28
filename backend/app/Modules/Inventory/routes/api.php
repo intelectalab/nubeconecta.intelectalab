@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Inventory\Http\Controllers\HostingAccountController;
 use App\Modules\Inventory\Http\Controllers\HostingNodeController;
+use App\Modules\Inventory\Http\Controllers\ObjectStorageBucketController;
 use App\Modules\Inventory\Http\Controllers\ResourceController;
 use App\Modules\Inventory\Http\Controllers\ServerController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +20,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     Route::get('servers/{id}', [ServerController::class, 'show'])->whereUuid('id')->middleware('permission:inventory.server.view')->name('servers.show');
     Route::patch('servers/{id}', [ServerController::class, 'update'])->whereUuid('id')->middleware('permission:inventory.server.update')->name('servers.update');
     Route::delete('servers/{id}', [ServerController::class, 'destroy'])->whereUuid('id')->middleware('permission:inventory.server.delete')->name('servers.destroy');
+    Route::get('object-storage-buckets', [ObjectStorageBucketController::class, 'index'])->middleware('permission:inventory.object_storage.view')->name('object-storage-buckets.index');
+    Route::get('object-storage-buckets/{id}', [ObjectStorageBucketController::class, 'show'])->whereUuid('id')->middleware('permission:inventory.object_storage.view')->name('object-storage-buckets.show');
     Route::get('hosting-nodes', [HostingNodeController::class, 'index'])->middleware('permission:inventory.hosting_node.view')->name('hosting-nodes.index');
     Route::get('hosting-nodes/recommend', [HostingNodeController::class, 'recommend'])->middleware('permission:inventory.hosting_node.view')->name('hosting-nodes.recommend');
     Route::post('hosting-nodes', [HostingNodeController::class, 'store'])->middleware('permission:inventory.hosting_node.create')->name('hosting-nodes.store');
