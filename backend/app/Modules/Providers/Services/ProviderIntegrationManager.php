@@ -11,6 +11,7 @@ use App\Modules\Billing\Connectors\SunatCredentialConnector;
 use App\Modules\Billing\Services\EInvoiceConnectorResolver;
 use App\Modules\Domains\Services\RegistrarSyncService;
 use App\Modules\Inventory\Connectors\ContaboConnector;
+use App\Modules\Inventory\Connectors\DigitalOceanConnector;
 use App\Modules\Inventory\Connectors\WhmConnector;
 use App\Modules\Inventory\Services\ProviderResourceSyncService;
 use App\Modules\Providers\Integrations\ProviderConnectorCatalog;
@@ -61,6 +62,7 @@ final class ProviderIntegrationManager
             'namecheap', 'namesilo', 'simulated_registrar' => $this->registrarSync->testConnection($account),
             'whm' => $this->whmFor($account)->testConnection(),
             'contabo' => $this->contaboFor($account)->testConnection(),
+            'digitalocean' => $this->digitalOceanFor($account)->testConnection(),
             'mercadopago' => MercadoPagoConnector::withCredentials($this->credentials($account))->testConnection(),
             'elastic_email' => ElasticEmailConnector::withCredentials($this->credentials($account))->testConnection(),
             'nubefact', 'own_einvoice' => $this->testEInvoice($account),
@@ -85,6 +87,7 @@ final class ProviderIntegrationManager
             'namecheap', 'namesilo', 'simulated_registrar' => $this->registrarSync->sync($account),
             'whm' => $this->resourceSync->syncHosting((string) $account->id, $label, $this->whmFor($account)),
             'contabo' => $this->resourceSync->syncServers((string) $account->id, $label, $this->contaboFor($account)),
+            'digitalocean' => $this->resourceSync->syncServers((string) $account->id, $label, $this->digitalOceanFor($account)),
             default => ['ok' => false, 'error' => 'La sincronización automática aún no está disponible para este tipo de proveedor.'],
         };
 
@@ -132,6 +135,17 @@ final class ProviderIntegrationManager
 
         return new ContaboConnector(array_merge([
             'token_url' => $cfg['token_url'] ?? '',
+            'api_url' => $cfg['api_url'] ?? '',
+            'verify_tls' => $cfg['verify_tls'] ?? true,
+            'timeout' => $cfg['timeout'] ?? 20,
+        ], $this->credentials($account)));
+    }
+
+    private function digitalOceanFor(ProviderAccount $account): DigitalOceanConnector
+    {
+        $cfg = (array) config('hub.provisioning.vps.digitalocean', []);
+
+        return new DigitalOceanConnector(array_merge([
             'api_url' => $cfg['api_url'] ?? '',
             'verify_tls' => $cfg['verify_tls'] ?? true,
             'timeout' => $cfg['timeout'] ?? 20,

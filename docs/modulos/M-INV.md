@@ -216,7 +216,7 @@ Acceso a cPanel: soporte entra desde el panel con `inventory.hosting_account.log
 - Conector Contabo
 - Conector DigitalOcean
 - Venta de VPS con cualquier proveedor (522)
-- Conectores de venta de Hivelocity, Vultr, Hetzner, Akamai y DigitalOcean (523)
+- Conectores de venta de Hivelocity, Vultr, Hetzner, Akamai y DigitalOcean (523) — DigitalOcean hecho: `DigitalOceanConnector` (API v2, token desde la Bóveda) implementa `ServerLister` (auto-sync de droplets, en vivo vía ProviderIntegrationManager) y `DigitalOceanServerProvisioner` el contrato `ServerProvisioner` (crear/consultar, en el factory); inerte por defecto (sin cuenta DO → manual). Falta: rutear el conector DO en el lado venta (`HostingAwareProvisioner`/`VpsProvisioner`, hoy gateado por el driver global a Contabo) y los demás proveedores de este grupo.
 - Conectores de OVHcloud por pedido y Proxmox VE propio (524)
 - Venta de instancias en AWS, Azure y Google Cloud desde cuentas de reventa (525)
 - Almacenamiento de objetos: inventario y reventa con cuota (526)

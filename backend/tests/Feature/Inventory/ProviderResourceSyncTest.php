@@ -170,4 +170,32 @@ final class ProviderResourceSyncTest extends IdentityTestCase
         $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account['id'])->where('type', 'hosting_account')->count());
         $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
     }
+
+    public function test_digitalocean_sync_endpoint_imports_droplets_through_the_manager(): void
+    {
+        $provider = $this->postJson('/api/v1/admin/providers', ['code' => 'DO', 'name' => 'DigitalOcean', 'type' => 'cloud'])->assertCreated()->json('data');
+        $account = $this->postJson("/api/v1/admin/providers/{$provider['id']}/accounts", ['label' => 'Cuenta DO'])->assertCreated()->json('data');
+        $this->putJson("/api/v1/admin/provider-accounts/{$account['id']}/integration", [
+            'version' => $account['version'],
+            'connector' => 'digitalocean',
+            'connector_enabled' => true,
+            'credentials' => ['token' => 'dop_v1_tok'],
+        ])->assertOk();
+
+        config(['hub.provisioning.vps.digitalocean.api_url' => 'https://api.digitalocean.test']);
+        Http::fake(['api.digitalocean.test/v2/droplets*' => Http::response([
+            'droplets' => [
+                ['id' => 111, 'name' => 'web-1', 'status' => 'active', 'size_slug' => 's-1vcpu-1gb', 'vcpus' => 1, 'memory' => 1024, 'disk' => 25, 'region' => ['slug' => 'nyc3'], 'networks' => ['v4' => [['type' => 'public', 'ip_address' => '203.0.113.9']]]],
+                ['id' => 222, 'name' => 'db-1', 'status' => 'off', 'size_slug' => 's-2vcpu-2gb', 'region' => ['slug' => 'ams3']],
+            ],
+            'links' => [], 'meta' => ['total' => 2],
+        ])]);
+
+        $this->postJson("/api/v1/admin/provider-accounts/{$account['id']}/sync")->assertOk();
+
+        $this->assertSame(2, DB::table('resources')->where('provider_account_id', $account['id'])->where('type', 'server')->count());
+        $this->assertDatabaseHas('resources', ['provider_account_id' => $account['id'], 'type' => 'server', 'external_id' => '111', 'name' => 'web-1', 'status' => 'active', 'sync_mode' => 'api']);
+        $this->assertSame('stopped', DB::table('resources')->where('provider_account_id', $account['id'])->where('external_id', '222')->value('status'));
+        $this->assertNotNull(DB::table('provider_accounts')->where('id', $account['id'])->value('last_synced_at'));
+    }
 }

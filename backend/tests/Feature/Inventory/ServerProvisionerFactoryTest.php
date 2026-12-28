@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Inventory;
 
 use App\Modules\Inventory\Connectors\ContaboServerProvisioner;
+use App\Modules\Inventory\Connectors\DigitalOceanConnector;
+use App\Modules\Inventory\Connectors\DigitalOceanServerProvisioner;
 use App\Modules\Inventory\Connectors\ManualServerProvisioner;
 use App\Modules\Inventory\Contracts\ServerProvisioner;
 use App\Modules\Inventory\Contracts\VpsGateway;
@@ -37,6 +39,12 @@ final class ServerProvisionerFactoryTest extends TestCase
         $this->assertInstanceOf(ContaboServerProvisioner::class, $factory->make(' Contabo '));
         $this->assertInstanceOf(ManualServerProvisioner::class, $factory->make(null));
         $this->assertInstanceOf(ManualServerProvisioner::class, $factory->make('unknown_cloud'));
+
+        // DigitalOcean: con el conector inyectado da su provisioner; sin él, cae a manual
+        // (una org sin cuenta DO nunca llama a un proveedor real).
+        $this->assertInstanceOf(ManualServerProvisioner::class, $factory->make('digitalocean'));
+        $withDo = new ServerProvisionerFactory(new SimulatedVpsGateway, new DigitalOceanConnector(['token' => 't']));
+        $this->assertInstanceOf(DigitalOceanServerProvisioner::class, $withDo->make('digitalocean'));
     }
 
     public function test_capabilities_drive_degradation(): void

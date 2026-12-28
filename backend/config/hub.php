@@ -262,6 +262,18 @@ return [
                 'verify_tls' => (bool) env('CONTABO_VERIFY_TLS', true),
                 'timeout' => (int) env('CONTABO_TIMEOUT', 20),
             ],
+            // DigitalOcean (historia 523, §29). El token NO va aquí: sale de la
+            // Bóveda de la cuenta de la organización. Solo config no secreta +
+            // predeterminados de creación (tamaño/imagen/región). Inerte por defecto.
+            'digitalocean' => [
+                'api_url' => env('DIGITALOCEAN_API_URL', 'https://api.digitalocean.com'),
+                'default_region' => env('DIGITALOCEAN_DEFAULT_REGION', 'nyc3'),
+                'default_image' => env('DIGITALOCEAN_DEFAULT_IMAGE', 'ubuntu-22-04-x64'),
+                'default_size' => env('DIGITALOCEAN_DEFAULT_SIZE', 's-1vcpu-1gb'),
+                'default_user' => env('DIGITALOCEAN_DEFAULT_USER', 'root'),
+                'verify_tls' => (bool) env('DIGITALOCEAN_VERIFY_TLS', true),
+                'timeout' => (int) env('DIGITALOCEAN_TIMEOUT', 20),
+            ],
         ],
         // Respaldos automáticos (lectura por API de la herramienta del nodo). Driver
         // 'manual' por defecto (inocuo: nada se sincroniza aunque el job corra).
