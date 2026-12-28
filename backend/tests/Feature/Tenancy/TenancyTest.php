@@ -164,8 +164,9 @@ final class TenancyTest extends IdentityTestCase
     public function test_new_tenant_admin_can_log_in_with_the_temporary_password(): void
     {
         [$admin, $password] = $this->provisionTenant('hosting-c', 'adminc@hostingc.test');
+        $loginUrl = $this->tenantLoginUrl($admin, 'hostingc');
 
-        $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => $password])
+        $this->postJson($loginUrl, ['email' => $admin->email, 'password' => $password])
             ->assertOk()
             ->assertJsonPath('data.mfa_required', false)
             ->assertJsonPath('data.user.email', $admin->email);
@@ -177,9 +178,12 @@ final class TenancyTest extends IdentityTestCase
         // pagar/exportar/ver/soporte y reactivarse. El 423 bloquea sus escrituras
         // (ver SubscriptionLifecycleTest); aquí solo se comprueba que el login ya no bloquea.
         [$admin, $password] = $this->provisionTenant('hosting-d', 'admind@hostingd.test');
+        $loginUrl = $this->tenantLoginUrl($admin, 'hostingd');
         Organization::query()->whereKey($admin->organization_id)->update(['status' => 'suspended', 'saas_status' => 'suspended']);
 
-        $this->postJson('/api/v1/auth/login', ['email' => $admin->email, 'password' => $password])
+        // RN-TEN-009: aunque esté suspendido, el host del inquilino resuelve su
+        // organización y el login por organización (D-53) encuentra al admin.
+        $this->postJson($loginUrl, ['email' => $admin->email, 'password' => $password])
             ->assertOk()
             ->assertJsonPath('data.mfa_required', false)
             ->assertJsonPath('data.user.email', $admin->email);
@@ -384,6 +388,20 @@ final class TenancyTest extends IdentityTestCase
         $this->app->forgetScopedInstances();
 
         return [$result['admin'], $result['temporary_password']];
+    }
+
+    /**
+     * D-53: el admin de un inquilino entra por el host de SU organización
+     * (`<subdominio>.<base>`), no por el del operador. Fija el dominio base,
+     * asigna el subdominio a la organización y devuelve la URL absoluta de login,
+     * de modo que ResolveTenantFromHost resuelva el inquilino antes de autenticar.
+     */
+    private function tenantLoginUrl(User $admin, string $subdomain): string
+    {
+        config(['hub.tenancy.base_domain' => 'hub.test']);
+        Organization::query()->whereKey($admin->organization_id)->update(['subdomain' => $subdomain]);
+
+        return 'http://'.$subdomain.'.hub.test/api/v1/auth/login';
     }
 
     private function loginWithMfa(User $user): void

@@ -33,8 +33,13 @@ final class ResolveTenantFromHost
             if ($host !== $base && str_ends_with($host, '.'.$base)) {
                 $label = substr($host, 0, -(strlen($base) + 1));
                 if ($label !== '' && ! str_contains($label, '.') && preg_match('/^[a-z0-9][a-z0-9-]{0,40}$/', $label) === 1) {
+                    // No se exige status='active': un inquilino suspendido o en mora
+                    // debe alcanzar su propio host para entrar en solo lectura
+                    // (RN-TEN-009), sobre todo con el login por organización (D-53).
+                    // Los inquilinos dados de baja quedan soft-deleted (deleted_at),
+                    // así que el filtro de borrado ya los excluye.
                     $orgId = DB::table('organizations')->where('subdomain', $label)
-                        ->whereNull('deleted_at')->where('status', 'active')->value('id');
+                        ->whereNull('deleted_at')->value('id');
                     if ($orgId !== null) {
                         $this->current->set((string) $orgId);
 
