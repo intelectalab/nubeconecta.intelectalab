@@ -249,7 +249,8 @@ select.select::-ms-expand,select.input::-ms-expand,.tb-select select::-ms-expand
 .switch[aria-checked="true"] .trk{background:var(--brand)}
 .switch[aria-checked="true"] .trk::after{transform:translateX(16px)}
 
-.tabs{display:flex;gap:2px;box-shadow:inset 0 -1px 0 var(--border);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;min-width:0}
+/* Envuelve en vez de scrollear en horizontal: las barras cortas quedan en una línea; las largas (p. ej. «Tu web», 8 pestañas) pasan a 2 filas con todo visible, sin scroll oculto que corte la última */
+.tabs{display:flex;flex-wrap:wrap;gap:2px;box-shadow:inset 0 -1px 0 var(--border);min-width:0}
 .tab{border:0;background:transparent;padding:10px 12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;display:inline-flex;gap:7px;align-items:center;font-size:13.5px}
 .tab:hover{color:var(--text)}
 .tab[aria-selected="true"]{color:var(--brand-text);border-bottom-color:var(--brand)}

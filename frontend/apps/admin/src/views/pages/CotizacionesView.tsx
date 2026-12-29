@@ -1,8 +1,8 @@
 import { useCreateIntent } from '../../app/useCreateIntent';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { isProblem, QUOTE_STATUS_LABELS, type Currency, type Lead, type Quote, type QuoteFilters, type QuoteInput, type QuoteItemInput, type QuoteStatus } from '@hub/api';
+import { isProblem, QUOTE_STATUS_LABELS, type Currency, type Quote, type QuoteFilters, type QuoteInput, type QuoteItemInput, type QuoteStatus } from '@hub/api';
 import { useApp } from '../../app/context';
 import { toastEmail } from '../../app/emailOutcome';
 import type { ViewProps } from '../../app/routes';
@@ -12,9 +12,9 @@ import { Modal } from '../../components/Modal';
 import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
 import { filterParam, parseFilterParam } from '../../app/filterParam';
 import { CustomerSearch } from './clientes/CustomerSearch';
+import { LeadSearch } from './crm/LeadSearch';
 import { downloadBlob, errorText, fDate, fDateTime, moneyMinor, useCan, useLoad, useLookups } from './clientes/shared';
 import { quotesApi, QUOTE_CHIP } from './cotizaciones/shared';
-import { hub } from '../../auth/client';
 
 // Textos propios de la vista, co-ubicados en su espacio de nombres.
 const NS = 'cotizaciones-view';
@@ -358,7 +358,6 @@ function QuoteForm({ quote, onClose, onSaved }: { quote?: Quote; onClose: () => 
   const { toast } = useApp();
   const { t } = useTranslation(NS);
   const { brands } = useLookups();
-  const [leads, setLeads] = useState<Lead[]>([]);
   const [brand, setBrand] = useState(quote?.brand_id ?? '');
   const [partyType, setPartyType] = useState(quote?.customer_id ? 'customer' : 'lead');
   const [party, setParty] = useState(quote?.customer_id ?? quote?.lead_id ?? '');
@@ -370,7 +369,6 @@ function QuoteForm({ quote, onClose, onSaved }: { quote?: Quote; onClose: () => 
   const [message, setMessage] = useState('');
   const initialItems = quote?.current_version_data?.items;
   const [items, setItems] = useState<QuoteItemInput[]>(initialItems?.map((i) => ({ description: i.description, charge_type: i.charge_type, cycle: i.cycle, quantity: Number(i.quantity), unit_price_minor: i.unit_price_minor, discount_minor: i.discount_minor })) ?? [{ description: '', charge_type: 'one_time', quantity: 1, unit_price_minor: 0, discount_minor: 0 }]);
-  useEffect(() => { hub.sales.leads.list({ size: 100, sort: '-created_at' }).then((page) => setLeads(page.data)).catch(() => undefined); }, []);
   const updateItem = (idx: number, patch: Partial<QuoteItemInput>) => setItems((prev) => prev.map((item, i) => i === idx ? { ...item, ...patch } : item));
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setMessage('');
@@ -386,7 +384,7 @@ function QuoteForm({ quote, onClose, onSaved }: { quote?: Quote; onClose: () => 
       <label className="field">{t('brand')}<select className="select" value={brand} onChange={(e) => setBrand(e.target.value)}><option value="">{t('select')}</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       <label className="field">{t('currency')}<select className="select" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}><option value="PEN">{t('penOption')}</option><option value="USD">{t('usdOption')}</option></select></label>
       <label className="field">{t('partyType')}<select className="select" value={partyType} onChange={(e) => { setPartyType(e.target.value); setParty(''); }}><option value="customer">{t('customer')}</option><option value="lead">{t('lead')}</option></select></label>
-      {partyType === 'customer' ? <CustomerSearch value={party} onChange={(id) => setParty(id ?? '')} /> : <label className="field">{t('lead')}<select className="select" value={party} onChange={(e) => setParty(e.target.value)}><option value="">{t('select')}</option>{leads.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>}
+      {partyType === 'customer' ? <CustomerSearch value={party} onChange={(id) => setParty(id ?? '')} /> : <LeadSearch value={party} onChange={(id) => setParty(id ?? '')} />}
       <label className="field">{t('validUntil')}<input className="input" type="date" value={validUntil?.slice(0, 10) ?? ''} onChange={(e) => setValidUntil(e.target.value || '')} /></label>
       {quote ? <label className="field">{t('changeNote')}<input className="input" value={changeNote} onChange={(e) => setChangeNote(e.target.value)} /></label> : null}
     </div>

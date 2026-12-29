@@ -3,7 +3,7 @@ import i18n from '../../i18n';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CLAUSE_KIND_LABELS, isProblem, MILESTONE_STATUS_LABELS, PHASE_ACTIVATION_LABELS, QUOTE_STATUS_LABELS,
-  type ClauseKind, type Currency, type Lead, type PhaseActivation, type ProjectQuote, type ProjectQuoteFilters, type ProjectQuoteInput,
+  type ClauseKind, type Currency, type PhaseActivation, type ProjectQuote, type ProjectQuoteFilters, type ProjectQuoteInput,
   type ProposalClause, type QuoteClauseInput, type QuotePhaseInput, type QuoteScenarioInput, type QuoteStatus, type ScenarioPeriod, type WorkMilestone,
 } from '@hub/api';
 import { useApp } from '../../app/context';
@@ -14,6 +14,7 @@ import { Icon } from '../../components/Icon';
 import { Modal } from '../../components/Modal';
 import { Chip, EmptyState, Note, PageHead, SearchBox, Select, Skeleton, StatLine, Toolbar } from '../../components/ui';
 import { CustomerSearch } from './clientes/CustomerSearch';
+import { LeadSearch } from './crm/LeadSearch';
 import { downloadBlob, errorText, fDate, fDateTime, moneyMinor, useCan, useLoad, useLookups } from './clientes/shared';
 import { QUOTE_CHIP } from './cotizaciones/shared';
 import { hub } from '../../auth/client';
@@ -649,7 +650,6 @@ function ProjectForm({ quote, onClose, onSaved }: { quote?: ProjectQuote; onClos
   const { toast } = useApp();
   const { brands } = useLookups();
   const v = quote?.current_version_data;
-  const [leads, setLeads] = useState<Lead[]>([]);
   const [library, setLibrary] = useState<ProposalClause[]>([]);
   const [brand, setBrand] = useState(quote?.brand_id ?? '');
   const [partyType, setPartyType] = useState(quote?.customer_id ? 'customer' : 'lead');
@@ -670,7 +670,6 @@ function ProjectForm({ quote, onClose, onSaved }: { quote?: ProjectQuote; onClos
   const [pick, setPick] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  useEffect(() => { hub.sales.leads.list({ size: 100, sort: '-created_at' }).then((page) => setLeads(page.data)).catch(() => undefined); }, []);
   useEffect(() => { hub.sales.proposalClauses.list({ size: 100, filter: { is_active: true } }).then((page) => setLibrary(page.data)).catch(() => undefined); }, []);
   const total = phases.reduce((sum, p) => sum + toMinor(p.amount), 0);
   const setPhase = (i: number, patch: Partial<PhaseDraft>) => setPhases((prev) => prev.map((p, k) => (k === i ? { ...p, ...patch } : p)));
@@ -714,7 +713,7 @@ function ProjectForm({ quote, onClose, onSaved }: { quote?: ProjectQuote; onClos
         <label className="field">{t('brand')}<select className="select" value={brand} onChange={(e) => setBrand(e.target.value)}><option value="">{t('select')}</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         <label className="field">{t('currency')}<select className="select" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}><option value="PEN">{t('currencyPen')}</option><option value="USD">{t('currencyUsd')}</option></select></label>
         <label className="field">{t('contactType')}<select className="select" value={partyType} onChange={(e) => { setPartyType(e.target.value); setParty(''); }}><option value="customer">{t('customer')}</option><option value="lead">{t('lead')}</option></select></label>
-        {partyType === 'customer' ? <CustomerSearch value={party} onChange={(id) => setParty(id ?? '')} /> : <label className="field">{t('lead')}<select className="select" value={party} onChange={(e) => setParty(e.target.value)}><option value="">{t('select')}</option>{leads.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>}
+        {partyType === 'customer' ? <CustomerSearch value={party} onChange={(id) => setParty(id ?? '')} /> : <LeadSearch value={party} onChange={(id) => setParty(id ?? '')} />}
         <label className="field">{t('projectName')}<input className="input" value={projectName} onChange={(e) => setProjectName(e.target.value)} /></label>
         <label className="field">{t('modality')}<input className="input" value={modality} onChange={(e) => setModality(e.target.value)} placeholder={t('modalityPh')} /></label>
         <label className="field">{t('serviceType')}<input className="input" value={serviceLabel} onChange={(e) => setServiceLabel(e.target.value)} placeholder={t('serviceTypePh')} /></label>
