@@ -1,92 +1,107 @@
 /**
- * Primeros pasos del inquilino (H2): checklist que aparece en el inicio mientras
- * la configuración mínima para facturar y cobrar esté incompleta. Al completarse,
- * desaparece (no molesta). Enlaza a «Datos fiscales y de cobro» y «Mi suscripción».
+ * Asistente «Activa tu tienda» (historia 550): la puerta de entrada del inquilino para
+ * empezar a vender. Lee OnlineSalesReadiness (fuente única) y muestra cada paso con su
+ * estado, una mini guía en lenguaje llano y un acceso directo a la pantalla que lo
+ * resuelve. Reúne lo que antes estaba disperso entre el checklist fiscal y «Ventas en
+ * línea», sin duplicar listas. Desaparece solo cuando todo está listo para vender.
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { OnlineSalesReadiness } from '@hub/api';
 import i18n from '../../i18n';
-import { useApp } from '../../app/context';
 import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/ui';
-import { useCan, useLoad } from './clientes/shared';
+import { useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
 
 const NS = 'tenant-onboarding';
 i18n.addResourceBundle('es', NS, {
-  fiscalTitle: 'Completa tus datos fiscales',
-  fiscalText: 'Registra tu RUC y la razón social con la que emitirás comprobantes.',
-  bankTitle: 'Agrega una cuenta bancaria',
-  bankText: 'Para que tus clientes sepan dónde pagarte.',
-  seriesTitle: 'Crea una serie de comprobante',
-  seriesText: 'Por ejemplo F001 para facturas o B001 para boletas.',
-  heading: 'Primeros pasos para empezar a facturar',
-  pending_one: '{{count}} pendiente',
-  pending_other: '{{count}} pendientes',
-  doIt: 'Hacerlo',
-  footer: 'Cuando completes estos pasos, este aviso desaparecerá.',
+  heading: 'Activa tu tienda',
+  sub: 'Completa estos pasos para empezar a vender en línea. Puedes hacerlos en el orden que prefieras.',
+  progress: '{{done}} de {{total}} listos',
+  doIt: 'Resolver',
+  how: '¿Cómo hago esto?',
+  platform: 'De esto se encarga el soporte de la plataforma.',
+  footer: 'Cuando completes los pasos, este asistente desaparece solo.',
+  loadError: 'No pudimos cargar tus pasos. Reintenta en un momento.',
+  retry: 'Reintentar',
+  // Mini guías por paso (clave del motor OnlineSalesReadiness).
+  help_legal_entity: 'Registra tu RUC y la razón social con la que emitirás comprobantes, en «Datos fiscales y de cobro». Si no recuerdas la razón social exacta, búscala por tu RUC y el sistema la completa.',
+  help_tax_rate: 'La tasa de IGV la registra el soporte de la plataforma. De tu lado, asegúrate de cargar tus precios sin IGV: el sistema lo agrega al cobrar.',
+  help_series: 'Crea una serie para boletas (por ejemplo B001) y otra para facturas (F001). Son solo las etiquetas con que se numeran tus comprobantes; si dudas, consúltalas con tu contador.',
+  help_gateway: 'Conecta la cuenta de Mercado Pago de tu empresa: ahí llega tu dinero. Necesitas las credenciales de tu panel de Mercado Pago; al pegarlas, el sistema las valida.',
+  help_products: 'Carga los planes que vas a vender y marca «Venta en línea» en cada uno. Mientras tu catálogo esté vacío, tu página muestra planes de ejemplo.',
+  help_terms: 'Publica tus términos y condiciones en la sección legal. El comprador debe aceptarlos antes de pagar; conviene que un abogado los revise.',
+  help_switch: 'Es el interruptor final. Cuando lo demás esté listo, actívalo en «Ventas en línea» para que los botones «Contratar» cobren de verdad.',
 });
 i18n.addResourceBundle('en', NS, {
-  fiscalTitle: 'Complete your tax details',
-  fiscalText: 'Register your RUC (tax ID) and the legal name you will issue documents with.',
-  bankTitle: 'Add a bank account',
-  bankText: 'So your customers know where to pay you.',
-  seriesTitle: 'Create a document series',
-  seriesText: 'For example F001 for invoices or B001 for receipts.',
-  heading: 'First steps to start invoicing',
-  pending_one: '{{count}} pending',
-  pending_other: '{{count}} pending',
-  doIt: 'Do it',
-  footer: 'Once you complete these steps, this notice will disappear.',
+  heading: 'Set up your store',
+  sub: 'Complete these steps to start selling online. You can do them in any order.',
+  progress: '{{done}} of {{total}} done',
+  doIt: 'Resolve',
+  how: 'How do I do this?',
+  platform: 'The platform support team handles this.',
+  footer: 'Once you complete the steps, this assistant disappears on its own.',
+  loadError: 'We could not load your steps. Please try again shortly.',
+  retry: 'Retry',
+  help_legal_entity: 'Register your RUC (tax ID) and the legal name you will issue documents with, under "Tax and billing details". If you do not recall the exact legal name, look it up by your RUC and the system fills it in.',
+  help_tax_rate: 'The VAT (IGV) rate is set by the platform support team. On your side, make sure your prices are loaded without VAT: the system adds it at checkout.',
+  help_series: 'Create one series for receipts (e.g. B001) and another for invoices (F001). They are just the labels your documents are numbered with; if unsure, check with your accountant.',
+  help_gateway: 'Connect your company\u2019s Mercado Pago account: that is where your money arrives. You need the credentials from your Mercado Pago panel; the system validates them when you paste them.',
+  help_products: 'Load the plans you will sell and turn on "Online sales" for each. While your catalog is empty, your page shows sample plans.',
+  help_terms: 'Publish your terms and conditions in the legal section. The buyer must accept them before paying; a lawyer should review them.',
+  help_switch: 'This is the final switch. Once everything else is ready, turn it on under "Online sales" so the "Buy" buttons actually charge.',
 });
-
-const PLACEHOLDER_TAX_IDS = new Set(['', 'POR-COMPLETAR', 'POR COMPLETAR']);
 
 export default function TenantOnboarding() {
   const { t } = useTranslation(NS);
-  const { navigate } = useApp();
-  const can = useCan();
-  const canFiscal = can('brands.legal_entity.view');
+  const ready = useLoad<OnlineSalesReadiness>(() => hub.webConnector.salesReadiness(), []);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
-  const entities = useLoad(() => canFiscal ? hub.brands.legalEntities.list({ size: 100 }) : Promise.resolve(null), []);
-  const banks = useLoad(() => canFiscal ? hub.brands.bankAccounts.list({ size: 100 }) : Promise.resolve(null), []);
-  const series = useLoad(() => canFiscal ? hub.brands.documentSeries.list({ size: 100 }) : Promise.resolve(null), []);
+  if (ready.loading) return <section className="card" style={{ marginBottom: 16 }}><div className="card-b"><Skeleton variant="table" rows={2} /></div></section>;
+  // Sin permiso o error de carga: no mostramos un asistente roto (evita falsos «pendiente»).
+  if (ready.error || !ready.data) return null;
+  // Todo listo: no estorbar.
+  if (ready.data.ready) return null;
 
-  if (!canFiscal) return null;
-  const loading = entities.loading || banks.loading || series.loading;
-  if (loading) return <section className="card" style={{ marginBottom: 16 }}><div className="card-b"><Skeleton variant="table" rows={2} /></div></section>;
-  // Ante un error de carga no mostramos el checklist (evita falsos «pendiente»).
-  if (entities.error || banks.error || series.error) return null;
-
-  const ents = entities.data?.data ?? [];
-  const hasFiscal = ents.some((e) => !PLACEHOLDER_TAX_IDS.has((e.tax_id ?? '').trim().toUpperCase()));
-  const hasBank = (banks.data?.data ?? []).some((b) => b.is_active);
-  const hasSeries = (series.data?.data ?? []).some((s) => s.is_active);
-
-  const steps = [
-    { done: hasFiscal, title: t('fiscalTitle'), text: t('fiscalText'), route: 'identidad' as const },
-    { done: hasBank, title: t('bankTitle'), text: t('bankText'), route: 'identidad' as const },
-    { done: hasSeries, title: t('seriesTitle'), text: t('seriesText'), route: 'identidad' as const },
-  ];
-  const pending = steps.filter((s) => !s.done).length;
-  if (pending === 0) return null; // todo listo: no estorbar
+  const items = ready.data.items;
+  const done = items.filter((i) => i.done).length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
 
   return (
-    <section className="card" style={{ marginBottom: 16, borderLeft: '4px solid var(--primary, #2563eb)' }}>
-      <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span><Icon name="rocket" size="sm" /> {t('heading')}</span>
-        <span className="muted sm">{t('pending', { count: pending })}</span>
+    <section className="card" style={{ marginBottom: 16, borderLeft: '4px solid var(--brand, #2563eb)' }}>
+      <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+        <span style={{ fontWeight: 700 }}><Icon name="rocket" size="sm" /> {t('heading')}</span>
+        <span className="muted sm">{t('progress', { done, total: items.length })}</span>
       </div>
       <div className="card-b" style={{ display: 'grid', gap: 10 }}>
-        {steps.map((s, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span aria-hidden="true" style={{ color: s.done ? 'var(--ok, #16a34a)' : 'var(--muted, #9ca3af)', fontWeight: 700, minWidth: 18 }}>{s.done ? '✓' : '○'}</span>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, textDecoration: s.done ? 'line-through' : 'none', opacity: s.done ? 0.6 : 1 }}>{s.title}</div>
-              {!s.done ? <div className="muted sm">{s.text}</div> : null}
+        <div className="muted sm">{t('sub')}</div>
+        <div aria-hidden="true" style={{ height: 8, borderRadius: 999, background: 'var(--surface-2, #eef0f3)', overflow: 'hidden' }}>
+          <div style={{ width: `${pct}%`, height: '100%', background: 'var(--brand, #2563eb)', transition: 'width .3s ease' }} />
+        </div>
+        {items.map((it) => {
+          const guide = t(`help_${it.key}`, { defaultValue: it.help });
+          const isOpen = openKey === it.key;
+          return (
+            <div key={it.key} style={{ display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px solid var(--border, #e5e7eb)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span aria-hidden="true" style={{ color: it.done ? 'var(--ok, #16a34a)' : 'var(--muted, #9ca3af)', fontWeight: 700, minWidth: 18 }}>{it.done ? '✓' : '○'}</span>
+                <div style={{ flex: 1, minWidth: 0, fontWeight: 600, textDecoration: it.done ? 'line-through' : 'none', opacity: it.done ? 0.6 : 1 }}>{it.title}</div>
+                {!it.done ? (it.screen
+                  ? <a className="btn sm primary" href={`#${it.screen}`}>{t('doIt')}</a>
+                  : <span className="muted sm">{t('platform')}</span>) : null}
+              </div>
+              {!it.done ? (
+                <div style={{ paddingLeft: 30 }}>
+                  <button type="button" className="btn sm" aria-expanded={isOpen} onClick={() => setOpenKey(isOpen ? null : it.key)}>
+                    <Icon name={isOpen ? 'cu' : 'cd'} size="sm" /> {t('how')}
+                  </button>
+                  {isOpen ? <div className="muted sm" style={{ marginTop: 6, maxWidth: 620 }}>{guide}</div> : null}
+                </div>
+              ) : null}
             </div>
-            {!s.done ? <button className="btn sm primary" type="button" onClick={() => navigate(s.route)}>{t('doIt')}</button> : null}
-          </div>
-        ))}
+          );
+        })}
         <div className="muted sm" style={{ marginTop: 4 }}>{t('footer')}</div>
       </div>
     </section>
