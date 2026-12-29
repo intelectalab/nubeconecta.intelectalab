@@ -251,7 +251,8 @@ const priceText = (pl: Plan) =>
  * catálogo de la organización con un clic. Idempotente en el backend. Reemplaza los
  * «planes de ejemplo» de «Mi sitio» por catálogo real cuando el inquilino lo carga.
  */
-function StarterCatalogCard({ empty, onImported }: { empty: boolean; onImported: () => void }) {
+// Solo se muestra con el catálogo vacío (lo decide quien lo renderiza): es un arranque, no una recomendación permanente.
+function StarterCatalogCard({ onImported }: { onImported: () => void }) {
   const { t } = useTranslation(NS);
   const { toast } = useApp();
   const lang: 'es' | 'en' = i18n.language?.startsWith('en') ? 'en' : 'es';
@@ -276,10 +277,10 @@ function StarterCatalogCard({ empty, onImported }: { empty: boolean; onImported:
   };
 
   return (
-    <section className="card" style={{ marginBottom: 14, borderLeft: empty ? '4px solid var(--brand, #2563eb)' : undefined }}>
-      <div className="card-h"><span style={{ fontWeight: 700 }}><Icon name="rocket" size="sm" /> {t('starterTitle')}</span></div>
+    <section className="card" style={{ marginBottom: 14, borderLeft: '4px solid var(--brand)' }}>
+      <div className="card-h"><span style={{ fontWeight: 700 }}><Icon name="bolt" size="sm" /> {t('starterTitle')}</span></div>
       <div className="card-b" style={{ display: 'grid', gap: 10 }}>
-        <div className="muted sm">{empty ? t('starterEmpty') : t('starterSub')}</div>
+        <div className="muted sm">{t('starterEmpty')}</div>
         <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' }}>
           {tpls.data.map((tpl) => (
             <div key={tpl.key} style={{ border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, padding: 12, display: 'grid', gap: 6, alignContent: 'start' }}>
@@ -479,7 +480,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
           ]}
         />
       ) : null}
-      {canCreate ? <StarterCatalogCard empty={sm?.total === 0} onImported={() => { res.reload(); summary.reload(); cats.reload(); }} /> : null}
+      {canCreate && sm?.total === 0 ? <StarterCatalogCard onImported={() => { res.reload(); summary.reload(); cats.reload(); }} /> : null}
       {cats.error ? (
         <Note kind="warn" icon="tri" role="alert">
           {t('categoriesError', { error: errorText(cats.error) })}

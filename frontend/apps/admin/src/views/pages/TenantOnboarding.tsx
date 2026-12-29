@@ -20,6 +20,8 @@ i18n.addResourceBundle('es', NS, {
   sub: 'Completa estos pasos para empezar a vender en línea. Puedes hacerlos en el orden que prefieras.',
   progress: '{{done}} de {{total}} listos',
   doIt: 'Resolver',
+  doneChip: 'Listo',
+  platformChip: 'Lo hace la plataforma',
   how: '¿Cómo hago esto?',
   platform: 'De esto se encarga el soporte de la plataforma.',
   footer: 'Cuando completes los pasos, este asistente desaparece solo.',
@@ -39,6 +41,8 @@ i18n.addResourceBundle('en', NS, {
   sub: 'Complete these steps to start selling online. You can do them in any order.',
   progress: '{{done}} of {{total}} done',
   doIt: 'Resolve',
+  doneChip: 'Done',
+  platformChip: 'Handled by the platform',
   how: 'How do I do this?',
   platform: 'The platform support team handles this.',
   footer: 'Once you complete the steps, this assistant disappears on its own.',
@@ -69,40 +73,82 @@ export default function TenantOnboarding() {
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
 
   return (
-    <section className="card" style={{ marginBottom: 16, borderLeft: '4px solid var(--brand, #2563eb)' }}>
-      <div className="card-h" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{ fontWeight: 700 }}><Icon name="rocket" size="sm" /> {t('heading')}</span>
-        <span className="muted sm">{t('progress', { done, total: items.length })}</span>
+    <section className="card" style={{ marginBottom: 16, borderLeft: '4px solid var(--brand)' }}>
+      <div className="card-h">
+        <h2 className="sec" style={{ fontWeight: 700 }}><Icon name="bolt" size="sm" /> {t('heading')}</h2>
+        <span className={done ? 'chip ok' : 'chip outline'} style={{ fontVariantNumeric: 'tabular-nums' }}>{t('progress', { done, total: items.length })}</span>
       </div>
-      <div className="card-b" style={{ display: 'grid', gap: 10 }}>
+      <div className="card-b" style={{ display: 'grid', gap: 12 }}>
         <div className="muted sm">{t('sub')}</div>
-        <div aria-hidden="true" style={{ height: 8, borderRadius: 999, background: 'var(--surface-2, #eef0f3)', overflow: 'hidden' }}>
-          <div style={{ width: `${pct}%`, height: '100%', background: 'var(--brand, #2563eb)', transition: 'width .3s ease' }} />
+        <div aria-hidden="true" style={{ height: 6, borderRadius: 999, background: 'var(--surface-2)', overflow: 'hidden' }}>
+          <div style={{ width: `${pct}%`, height: '100%', background: 'var(--ok)', transition: 'width .3s ease' }} />
         </div>
-        {items.map((it) => {
-          const guide = t(`help_${it.key}`, { defaultValue: it.help });
-          const isOpen = openKey === it.key;
-          return (
-            <div key={it.key} style={{ display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px solid var(--border, #e5e7eb)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span aria-hidden="true" style={{ color: it.done ? 'var(--ok, #16a34a)' : 'var(--muted, #9ca3af)', fontWeight: 700, minWidth: 18 }}>{it.done ? '✓' : '○'}</span>
-                <div style={{ flex: 1, minWidth: 0, fontWeight: 600, textDecoration: it.done ? 'line-through' : 'none', opacity: it.done ? 0.6 : 1 }}>{it.title}</div>
-                {!it.done ? (it.screen
-                  ? <a className="btn sm primary" href={`#${it.screen}`}>{t('doIt')}</a>
-                  : <span className="muted sm">{t('platform')}</span>) : null}
-              </div>
-              {!it.done ? (
-                <div style={{ paddingLeft: 30 }}>
-                  <button type="button" className="btn sm" aria-expanded={isOpen} onClick={() => setOpenKey(isOpen ? null : it.key)}>
-                    <Icon name={isOpen ? 'cu' : 'cd'} size="sm" /> {t('how')}
-                  </button>
-                  {isOpen ? <div className="muted sm" style={{ marginTop: 6, maxWidth: 620 }}>{guide}</div> : null}
+        <div role="list" style={{ display: 'grid', gap: 8 }}>
+          {items.map((it, idx) => {
+            const guide = t(`help_${it.key}`, { defaultValue: it.help });
+            const isOpen = openKey === it.key;
+            return (
+              <div
+                role="listitem"
+                key={it.key}
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  alignItems: 'flex-start',
+                  padding: '11px 12px',
+                  borderRadius: 'var(--r-sm)',
+                  border: '1px solid var(--border)',
+                  background: it.done ? 'transparent' : 'var(--surface-2)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    flex: 'none',
+                    width: 24,
+                    height: 24,
+                    borderRadius: 999,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    fontVariantNumeric: 'tabular-nums',
+                    background: it.done ? 'var(--ok)' : 'var(--surface)',
+                    color: it.done ? '#fff' : 'var(--muted)',
+                    border: it.done ? 'none' : '1.5px solid var(--border-strong)',
+                  }}
+                >
+                  {it.done ? '✓' : idx + 1}
+                </span>
+                <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <span style={{ flex: 1, minWidth: 140, fontWeight: it.done ? 500 : 600, color: it.done ? 'var(--text-2)' : 'var(--text)' }}>{it.title}</span>
+                    {it.done
+                      ? <span className="chip ok">{t('doneChip')}</span>
+                      : it.screen
+                        ? <a className="btn sm primary" href={`#${it.screen}`}>{t('doIt')}</a>
+                        : <span className="chip outline">{t('platformChip')}</span>}
+                  </div>
+                  {!it.done ? (
+                    <div>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenKey(isOpen ? null : it.key)}
+                        style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', color: 'var(--brand)', font: 'inherit', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <Icon name={isOpen ? 'cu' : 'cd'} size="sm" /> {t('how')}
+                      </button>
+                      {isOpen ? <div className="muted sm" style={{ marginTop: 6, maxWidth: 620 }}>{guide}</div> : null}
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          );
-        })}
-        <div className="muted sm" style={{ marginTop: 4 }}>{t('footer')}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="muted sm">{t('footer')}</div>
       </div>
     </section>
   );

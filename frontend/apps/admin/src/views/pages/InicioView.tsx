@@ -379,7 +379,7 @@ export default function InicioView(_props: ViewProps) {
         ) : null}
       </section>
       <div style={{ height: 16 }} />
-      <div className="grid g-2">
+      <div className={canCash && !LIVE ? 'grid g-2' : 'grid'}>
         {canCash ? <CashflowCard cashflow={cashflow} /> : null}
         {LIVE ? null : <section className="card" aria-labelledby="hAtt">
           <div className="card-h">
@@ -418,7 +418,7 @@ export default function InicioView(_props: ViewProps) {
         </section>}
       </div>
       <div style={{ height: 16 }} />
-      <div className="grid g-2e">
+      <div className={canNodes && canRenewals ? 'grid g-2e' : 'grid'} style={canNodes && canRenewals ? { alignItems: 'start' } : undefined}>
         {canNodes ? <section className="card" aria-labelledby="hCap">
           <div className="card-h">
             <h2 className="sec" id="hCap">
