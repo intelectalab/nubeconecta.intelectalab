@@ -2,7 +2,7 @@
 
 Generado desde `backlog_jira.csv` con `tools/verificar_backlog.py`. Sin estimaciones: el ingeniero a cargo las define.
 
-76 épicas y 448 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
+77 épicas y 457 historias, etiquetadas por bloque de construcción (A–I, ver docs/00 sección 13) y módulo.
 
 ## Centro de configuración · `bloque-A Settings`
 
@@ -1450,6 +1450,94 @@ Criterios de aceptación:
 - El portal y el carrito usan el tema de la marca según la identidad del sistema central
 - El panel usa color principal, logo y modo por defecto
 - Correos y comprobantes cambian logo, colores y pie sin alterar datos fiscales
+
+## Arranque guiado del inquilino para vender en línea · `bloque-D Tenancy`
+
+### 550 · Asistente «Activa tu tienda» unificado (High)
+
+Como proveedor nuevo, quiero un solo asistente que me muestre qué me falta para vender y me lleve a resolver cada paso, para empezar sin saber de programación.
+
+Criterios de aceptación:
+- Lee OnlineSalesReadiness como fuente única y muestra cada paso como hecho o pendiente
+- Cada paso enlaza a la pantalla que lo resuelve y ofrece una mini guía en lenguaje llano
+- Reúne el checklist fiscal y «Ventas en línea» en una sola vista, sin duplicar listas
+- Textos en español e inglés, con barra de progreso
+
+### 551 · El asistente de arranque aparece al ingresar y se oculta al quedar listo (Medium)
+
+Como proveedor nuevo, quiero ver el asistente al entrar al panel y que desaparezca cuando ya puedo vender, para no distraerme cuando no hace falta.
+
+Criterios de aceptación:
+- Aparece en el inicio mientras falte algún paso
+- Se oculta solo cuando el estado es listo para vender
+- Respeta permisos y el aislamiento por organización
+
+### 552 · Plantillas de catálogo por rubro (High)
+
+Como proveedor nuevo, quiero elegir un conjunto de productos por rubro y cargarlo a mi catálogo con un clic, para tener qué vender sin crear todo a mano.
+
+Criterios de aceptación:
+- Ofrece varios conjuntos por rubro (por ejemplo hosting, agencia, SaaS) con precios de referencia editables
+- Al elegir uno, crea los productos en el catálogo del proveedor, editables y listos para activar la venta en línea
+- Montos en enteros con su moneda y el IGV configurable, sin valores fijos en el código
+- Registra la creación en la auditoría y respeta el aislamiento por organización
+
+### 553 · «Mi sitio» muestra el catálogo real tras cargar la plantilla (Medium)
+
+Como proveedor nuevo, quiero que mi página deje de mostrar planes de ejemplo y muestre mis productos reales, para que la tienda se vea seria.
+
+Criterios de aceptación:
+- Con catálogo cargado, «Mi sitio» muestra los productos reales del proveedor
+- Sin catálogo, mantiene el marcador de ejemplo con una invitación a cargar la plantilla
+- No expone costos, márgenes ni datos internos
+
+### 554 · Conexión guiada y validada de Mercado Pago (High)
+
+Como proveedor nuevo, quiero conectar mi cuenta de Mercado Pago con una guía paso a paso, para cobrar sin pelearme con configuraciones técnicas.
+
+Criterios de aceptación:
+- Guía en lenguaje llano para obtener las credenciales de la propia cuenta del proveedor
+- El sistema valida las credenciales con una llamada de prueba antes de guardarlas
+- Las credenciales se guardan cifradas en la Bóveda, nunca en registros ni respuestas
+- Al validar, el paso de cobro queda en verde; ofrece modo de prueba visible y alternativa manual
+
+### 555 · Series de boleta y factura en un paso (Medium)
+
+Como proveedor nuevo, quiero crear mis series de boleta y factura con un paso sencillo, para poder emitir comprobantes sin conocer la numeración.
+
+Criterios de aceptación:
+- Sugiere una serie de boleta y otra de factura y las crea tras confirmar
+- Explica en lenguaje llano para qué sirve cada una
+- Respeta la numeración con bloqueo de serie y el aislamiento por organización
+
+### 556 · Conexión guiada de Nubefact para facturar (High)
+
+Como proveedor nuevo, quiero conectar Nubefact con una guía, para emitir comprobantes electrónicos sin integrar SUNAT por mi cuenta.
+
+Criterios de aceptación:
+- Ofrece Nubefact como opción recomendada y SUNAT propio como alternativa
+- Guía para obtener y pegar las credenciales, que se guardan cifradas en la Bóveda
+- Emite un comprobante de prueba en el entorno de pruebas antes de activar
+- Al confirmar, el paso de facturación queda en verde
+
+### 557 · Adoptar una plantilla de términos y condiciones editable (Medium)
+
+Como proveedor nuevo, quiero partir de una plantilla de términos y condiciones que pueda editar, para no redactarlos desde cero.
+
+Criterios de aceptación:
+- Ofrece una plantilla editable basada en las páginas legales del sistema
+- Avisa de forma clara que un abogado debe revisarlas antes de publicar
+- Al publicar, el paso de términos queda en verde y el comprador debe aceptarlas
+- Conserva el historial de versiones del texto
+
+### 558 · Publicar la tienda y verla en vivo (Medium)
+
+Como proveedor nuevo, quiero publicar mi tienda con un botón y verla en vivo, para confirmar que quedó lista.
+
+Criterios de aceptación:
+- Un botón de publicar genera la clave publicable y deja la tienda en línea
+- Ofrece ver la tienda en vivo y copiar su enlace
+- Cuando el estado es listo para vender, muestra un mensaje de confirmación
 
 ## Asistente con IA · `bloque-D Assistant`
 

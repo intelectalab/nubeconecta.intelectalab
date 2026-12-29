@@ -386,3 +386,11 @@ La factura incluye todo el monto del servicio (también el costo del proveedor c
 - `provider_bills.status`: `pending`, `rebilled`, `not_rebillable`.
 - `dunning_events.status`: `scheduled`, `done`, `skipped_promise`, `skipped_exempt`, `skipped_paid`, `failed`.
 - Solicitar un reembolso usa `billing.payment.validate` (finanzas) y autorizarlo `billing.refund.authorize` (administrador); así se mantienen como permisos distintos sin crear un código nuevo.
+
+## Arranque guiado del inquilino (épica 549, docs/00 §28 y §32)
+
+Historias del asistente «Activa tu tienda» que viven en este módulo (ver backlog):
+
+- 554 · Conexión guiada y validada de Mercado Pago
+- 555 · Series de boleta y factura en un paso
+- 556 · Conexión guiada de Nubefact para facturar

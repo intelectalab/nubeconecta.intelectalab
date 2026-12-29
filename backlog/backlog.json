@@ -3522,5 +3522,70 @@
         "description": "Como administrador, quiero ver qué me falta para cobrar y qué pueden comprar mis clientes, para activar la venta con seguridad.\n\nCriterios de aceptación:\n- Muestra cada requisito como listo o pendiente, con enlace para resolverlo\n- Cada tipo de compra tiene su interruptor\n- Activar la compra de dominios pide confirmación\n- Sin permiso los interruptores no se pueden usar"
       }
     ]
+  },
+  {
+    "id": "549",
+    "type": "epic",
+    "title": "Arranque guiado del inquilino para vender en línea",
+    "labels": [
+      "bloque-D",
+      "Tenancy"
+    ],
+    "stories": [
+      {
+        "id": "550",
+        "title": "Asistente «Activa tu tienda» unificado",
+        "priority": "High",
+        "description": "Como proveedor nuevo, quiero un solo asistente que me muestre qué me falta para vender y me lleve a resolver cada paso, para empezar sin saber de programación.\n\nCriterios de aceptación:\n- Lee OnlineSalesReadiness como fuente única y muestra cada paso como hecho o pendiente\n- Cada paso enlaza a la pantalla que lo resuelve y ofrece una mini guía en lenguaje llano\n- Reúne el checklist fiscal y «Ventas en línea» en una sola vista, sin duplicar listas\n- Textos en español e inglés, con barra de progreso"
+      },
+      {
+        "id": "551",
+        "title": "El asistente de arranque aparece al ingresar y se oculta al quedar listo",
+        "priority": "Medium",
+        "description": "Como proveedor nuevo, quiero ver el asistente al entrar al panel y que desaparezca cuando ya puedo vender, para no distraerme cuando no hace falta.\n\nCriterios de aceptación:\n- Aparece en el inicio mientras falte algún paso\n- Se oculta solo cuando el estado es listo para vender\n- Respeta permisos y el aislamiento por organización"
+      },
+      {
+        "id": "552",
+        "title": "Plantillas de catálogo por rubro",
+        "priority": "High",
+        "description": "Como proveedor nuevo, quiero elegir un conjunto de productos por rubro y cargarlo a mi catálogo con un clic, para tener qué vender sin crear todo a mano.\n\nCriterios de aceptación:\n- Ofrece varios conjuntos por rubro (por ejemplo hosting, agencia, SaaS) con precios de referencia editables\n- Al elegir uno, crea los productos en el catálogo del proveedor, editables y listos para activar la venta en línea\n- Montos en enteros con su moneda y el IGV configurable, sin valores fijos en el código\n- Registra la creación en la auditoría y respeta el aislamiento por organización"
+      },
+      {
+        "id": "553",
+        "title": "«Mi sitio» muestra el catálogo real tras cargar la plantilla",
+        "priority": "Medium",
+        "description": "Como proveedor nuevo, quiero que mi página deje de mostrar planes de ejemplo y muestre mis productos reales, para que la tienda se vea seria.\n\nCriterios de aceptación:\n- Con catálogo cargado, «Mi sitio» muestra los productos reales del proveedor\n- Sin catálogo, mantiene el marcador de ejemplo con una invitación a cargar la plantilla\n- No expone costos, márgenes ni datos internos"
+      },
+      {
+        "id": "554",
+        "title": "Conexión guiada y validada de Mercado Pago",
+        "priority": "High",
+        "description": "Como proveedor nuevo, quiero conectar mi cuenta de Mercado Pago con una guía paso a paso, para cobrar sin pelearme con configuraciones técnicas.\n\nCriterios de aceptación:\n- Guía en lenguaje llano para obtener las credenciales de la propia cuenta del proveedor\n- El sistema valida las credenciales con una llamada de prueba antes de guardarlas\n- Las credenciales se guardan cifradas en la Bóveda, nunca en registros ni respuestas\n- Al validar, el paso de cobro queda en verde; ofrece modo de prueba visible y alternativa manual"
+      },
+      {
+        "id": "555",
+        "title": "Series de boleta y factura en un paso",
+        "priority": "Medium",
+        "description": "Como proveedor nuevo, quiero crear mis series de boleta y factura con un paso sencillo, para poder emitir comprobantes sin conocer la numeración.\n\nCriterios de aceptación:\n- Sugiere una serie de boleta y otra de factura y las crea tras confirmar\n- Explica en lenguaje llano para qué sirve cada una\n- Respeta la numeración con bloqueo de serie y el aislamiento por organización"
+      },
+      {
+        "id": "556",
+        "title": "Conexión guiada de Nubefact para facturar",
+        "priority": "High",
+        "description": "Como proveedor nuevo, quiero conectar Nubefact con una guía, para emitir comprobantes electrónicos sin integrar SUNAT por mi cuenta.\n\nCriterios de aceptación:\n- Ofrece Nubefact como opción recomendada y SUNAT propio como alternativa\n- Guía para obtener y pegar las credenciales, que se guardan cifradas en la Bóveda\n- Emite un comprobante de prueba en el entorno de pruebas antes de activar\n- Al confirmar, el paso de facturación queda en verde"
+      },
+      {
+        "id": "557",
+        "title": "Adoptar una plantilla de términos y condiciones editable",
+        "priority": "Medium",
+        "description": "Como proveedor nuevo, quiero partir de una plantilla de términos y condiciones que pueda editar, para no redactarlos desde cero.\n\nCriterios de aceptación:\n- Ofrece una plantilla editable basada en las páginas legales del sistema\n- Avisa de forma clara que un abogado debe revisarlas antes de publicar\n- Al publicar, el paso de términos queda en verde y el comprador debe aceptarlas\n- Conserva el historial de versiones del texto"
+      },
+      {
+        "id": "558",
+        "title": "Publicar la tienda y verla en vivo",
+        "priority": "Medium",
+        "description": "Como proveedor nuevo, quiero publicar mi tienda con un botón y verla en vivo, para confirmar que quedó lista.\n\nCriterios de aceptación:\n- Un botón de publicar genera la clave publicable y deja la tienda en línea\n- Ofrece ver la tienda en vivo y copiar su enlace\n- Cuando el estado es listo para vender, muestra un mensaje de confirmación"
+      }
+    ]
   }
 ]

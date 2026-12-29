@@ -363,3 +363,13 @@ La API de lectura del plugin (`/public/wp/...`) no usa permisos sino el token de
 - Bloques de código de «Mi sitio»: tabla `site_code_blocks`, entidad de permiso `web_connector.site_code_block.*`, endpoints `/admin/web-connector/my-site/code-blocks`, acciones de auditoría `site_code_block.{created,updated,deleted}`.
 - Widget embebible (docs/15): columna `wp_sites.kind`, alcance `embed` de `wp_site_tokens`, ruta `/embed/v1/hub-embed.js`, código `origin_not_allowed`.
 - Historia 548 (hecha en el backend): Integrar un proveedor real de captcha en los formularios públicos — `HttpCaptchaVerifier` reemplaza a `NullCaptchaVerifier` como enlace por defecto del contrato `CaptchaVerifier`. Verifica del lado del servidor contra Cloudflare Turnstile, hCaptcha o reCAPTCHA (mismo contrato `secret`+`response`+`remoteip` → `{ success }`). El proveedor y la clave pública se leen de ajustes (`web_connector.captcha.provider`, `web_connector.captcha.site_key`, `web_connector.captcha.timeout_seconds`); la clave secreta vive en la Bóveda (`secrets` de la organización, `kind` = `other`, `name` = `captcha`, cifrado compatible con M-VLT). Falla cerrada: sin proveedor, sin secreto, sin token, respuesta no exitosa o red caída, `verify()` devuelve false y nunca deja pasar en silencio; cuando no hay proveedor el envío no se bloquea y el abuso lo contiene el límite por IP. La definición pública del formulario (`/public/wp/forms/{code}`) ya expone `captcha.provider` y `captcha.site_key`. Falta solo que el plugin de WordPress y el widget embebible rendericen el desafío con ese `provider` y `site_key` y manden el `captcha_token`. Cumple las historias 400 y 466.
+
+## Arranque guiado del inquilino (épica 549, docs/00 §28 y §32)
+
+Historias del asistente «Activa tu tienda» que viven en este módulo (ver backlog):
+
+- 550 · Asistente «Activa tu tienda» unificado
+- 551 · El asistente de arranque aparece al ingresar y se oculta al quedar listo
+- 553 · «Mi sitio» muestra el catálogo real tras cargar la plantilla
+- 557 · Adoptar una plantilla de términos y condiciones editable
+- 558 · Publicar la tienda y verla en vivo

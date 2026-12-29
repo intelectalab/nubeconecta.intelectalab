@@ -264,3 +264,9 @@ Costos (`cost_minor`) visibles solo con `finance.cost.view`.
 
 - Tablas `service_types` y `service_type_fields`, columnas `product_categories.kind`, `shortcode_type`, `is_system` y `products.service_type_id` (docs/00 §26); permiso `catalog.service_type.*`; endpoints `/admin/service-types/...`.
 - Por docs/00 §27: columnas `vps_plan_specs.location`, `cpu_model` y `disk_type`; endpoint `GET /public/wp/servers` (lo expone WCN con los datos de CAT).
+
+## Arranque guiado del inquilino (épica 549, docs/00 §28 y §32)
+
+Historias del asistente «Activa tu tienda» que viven en este módulo (ver backlog):
+
+- 552 · Plantillas de catálogo por rubro
