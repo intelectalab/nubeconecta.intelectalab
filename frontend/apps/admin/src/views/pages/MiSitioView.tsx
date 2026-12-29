@@ -5,7 +5,7 @@
  */
 import { Trans, useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   type MySite,
   type MySiteContent,
@@ -133,6 +133,12 @@ i18n.addResourceBundle('es', NS, {
   activate: 'Activar',
   edit: 'Editar',
   delete: 'Eliminar',
+  discard: 'Descartar cambios',
+  discardConfirm: '¿Descartar los cambios sin guardar? Volverá a la última versión guardada.',
+  previewUpdating: 'Actualizando vista previa…',
+  moveUp: 'Subir',
+  moveDown: 'Bajar',
+  saveShortcutHint: 'Ctrl/⌘ + S para guardar el borrador',
 });
 i18n.addResourceBundle('en', NS, {
   kind_javascript: 'JavaScript',
@@ -240,6 +246,12 @@ i18n.addResourceBundle('en', NS, {
   activate: 'Activate',
   edit: 'Edit',
   delete: 'Delete',
+  discard: 'Discard changes',
+  discardConfirm: 'Discard your unsaved changes? You will return to the last saved version.',
+  previewUpdating: 'Updating preview…',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  saveShortcutHint: 'Ctrl/⌘ + S to save the draft',
 });
 
 const KINDS: SiteCodeBlockKind[] = ['javascript', 'css'];
@@ -356,6 +368,7 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
   const [page, setPage] = useState('');
   const [phone, setPhone] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const multi = Object.keys(site.design ?? {}).length > 0;
 
   const setField = (sec: string, field: string, value: MySiteValue) => {
@@ -370,6 +383,7 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
       setSite(updated);
       setDraft(initDraft(updated));
       setDirty(false);
+      setPreviewLoading(true);
       setPreviewKey((k) => k + 1); // recarga la vista previa para que refleje lo guardado
       return updated;
     } catch (e) {
@@ -397,6 +411,38 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
     catch (e) { toast(tr('updateFailed'), errorText(e), 'err'); setBusy(false); }
   };
 
+  const discard = () => {
+    if (!dirty || !window.confirm(tr('discardConfirm'))) return;
+    setDraft(initDraft(site));
+    setDirty(false);
+  };
+
+  // Atajo Ctrl/⌘+S: guarda el borrador sin abrir el diálogo del navegador. Un ref
+  // mantiene la acción al día sin volver a enlazar el listener en cada tecla.
+  const saveDraftRef = useRef<() => void>(() => {});
+  saveDraftRef.current = () => {
+    if (!editable || !dirty || busy) return;
+    void save().then((s) => { if (s) toast(tr('draftSaved'), tr('draftSavedText')); });
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        saveDraftRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Aviso del navegador al cerrar/recargar con cambios sin guardar.
+  useEffect(() => {
+    if (!dirty || !editable) return;
+    const onLeave = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [dirty, editable]);
+
   const state = !site.is_published ? <Chip kind="info">{tr('stateUnpublished')}</Chip> : dirty || site.has_unpublished_changes ? <Chip kind="warn">{tr('statePending')}</Chip> : <Chip kind="ok">{tr('statePublished')}</Chip>;
   return (
     <>
@@ -404,7 +450,8 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
         <div style={{ marginRight: 'auto' }}><strong>{site.brand?.name ?? tr('yourBrand')}</strong> <span className="sub">· {site.template_name ?? tr('template')}</span><div style={{ marginTop: 4 }}>{state}{site.content_published_at ? <small className="sub"> {tr('lastPublished', { date: fDate(site.content_published_at) })}</small> : null}</div></div>
         {site.is_published ? <a className="btn" href={site.render_public_url} target="_blank" rel="noopener noreferrer">{tr('viewPage')}</a> : null}
         {editable ? <><button className="btn" onClick={() => setPicking((v) => !v)} disabled={busy}>{tr('changeDesign')}</button>
-          <button className="btn" onClick={() => void save().then((s) => { if (s) toast(tr('draftSaved'), tr('draftSavedText')); })} disabled={busy || !dirty}>{tr('saveDraft')}</button>
+          {dirty ? <button className="btn" onClick={discard} disabled={busy}>{tr('discard')}</button> : null}
+          <button className="btn" title={tr('saveShortcutHint')} onClick={() => void save().then((s) => { if (s) toast(tr('draftSaved'), tr('draftSavedText')); })} disabled={busy || !dirty}>{tr('saveDraft')}</button>
           <button className="btn primary" onClick={() => void publish()} disabled={busy}>{busy ? tr('wait') : tr('publish')}</button></> : null}
       </div></div>
 
@@ -429,12 +476,13 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
           <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
             <h2 className="sec">{tr('preview')}</h2>
             <div style={{ display: 'flex', gap: 8 }}>
-              {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => setPage(e.target.value)}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
+              {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => { setPreviewLoading(true); setPage(e.target.value); }}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
               <button className="btn sm" aria-pressed={phone} onClick={() => setPhone((v) => !v)}>{phone ? tr('viewDesktop') : tr('viewPhone')}</button>
             </div>
           </div>
-          <div className="card-b" style={{ padding: 0, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
-            <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} style={{ width: phone ? 390 : '100%', maxWidth: '100%', height: 640, border: 0, display: 'block', background: '#fff' }} />
+          <div className="card-b" style={{ padding: 0, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center', position: 'relative' }}>
+            {previewLoading ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, var(--surface-2) 72%, transparent)', zIndex: 2 }}><span className="spinner spinner--sm" /><small className="sub">{tr('previewUpdating')}</small></div> : null}
+            <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} onLoad={() => setPreviewLoading(false)} style={{ width: phone ? 390 : '100%', maxWidth: '100%', height: 640, border: 0, display: 'block', background: '#fff' }} />
           </div>
           {dirty ? <div className="card-b"><small className="sub">{tr('saveToPreview')}</small></div> : null}
         </div>
@@ -474,13 +522,26 @@ function FieldEditor({ field, value, disabled, imageBase, onChange }: { field: M
   if (field.type === 'pares') {
     const rows = (Array.isArray(value) ? value : []) as MySitePair[];
     const set = (i: number, patch: Partial<MySitePair>) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+    const move = (i: number, dir: -1 | 1) => {
+      const j = i + dir;
+      if (j < 0 || j >= rows.length) return;
+      const next = rows.slice();
+      [next[i], next[j]] = [next[j], next[i]];
+      onChange(next);
+    };
     return (
       <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         <legend style={{ fontWeight: 600, marginBottom: 6 }}>{field.label}</legend>
         {rows.map((r, i) => (
           <div key={i} style={{ display: 'grid', gap: 6, border: '1px solid var(--border)', borderRadius: 10, padding: 10 }}>
             <div style={{ display: 'flex', gap: 8 }}><input className="input" style={{ flex: 1 }} aria-label={tr('pairTitleAria', { label: field.label, n: i + 1 })} placeholder={tr('pairTitle')} maxLength={200} value={r.titulo} disabled={disabled} onChange={(e) => set(i, { titulo: e.target.value })} />
-              {disabled ? null : <button type="button" className="btn sm" aria-label={tr('removeItem', { name: r.titulo || i + 1 })} onClick={() => onChange(rows.filter((_, k) => k !== i))}><Icon name="trash" size="sm" /></button>}</div>
+              {disabled ? null : <>
+                {rows.length > 1 ? <>
+                  <button type="button" className="btn sm" aria-label={tr('moveUp')} title={tr('moveUp')} disabled={i === 0} onClick={() => move(i, -1)}><Icon name="cu" size="sm" /></button>
+                  <button type="button" className="btn sm" aria-label={tr('moveDown')} title={tr('moveDown')} disabled={i === rows.length - 1} onClick={() => move(i, 1)}><Icon name="cd" size="sm" /></button>
+                </> : null}
+                <button type="button" className="btn sm" aria-label={tr('removeItem', { name: r.titulo || i + 1 })} onClick={() => onChange(rows.filter((_, k) => k !== i))}><Icon name="trash" size="sm" /></button>
+              </>}</div>
             <textarea className="input" rows={2} aria-label={tr('pairTextAria', { label: field.label, n: i + 1 })} placeholder={tr('pairText')} maxLength={2000} value={r.texto} disabled={disabled} onChange={(e) => set(i, { texto: e.target.value })} />
           </div>
         ))}

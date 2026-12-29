@@ -6,7 +6,7 @@
  */
 import {
   Activity, AppWindow, ArrowLeftRight, ArrowRight, Bell, BookOpen, Building2, Calendar, ChartLine, Check,
-  ChevronDown, ChevronLeft, ChevronRight, Circle, CirclePause, Clock, Cloud, Code, Columns2, CreditCard, Cpu,
+  ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CirclePause, Clock, Cloud, Code, Columns2, CreditCard, Cpu,
   Database, Dot, Download, ExternalLink, Eye, FileCheck, FileText, Funnel, Gauge, Globe, Handshake, House, Inbox, Info,
   KeyRound, Layers, Link, List, ListFilter, Lock, LogOut, Mail, Menu, MessageCircle, MessageSquare, Moon, Network,
   OctagonAlert, Package, Palette, PanelLeft, Pencil, Phone, Plus, Receipt, RefreshCw, Search, Send, Server, Shield,
@@ -25,7 +25,7 @@ type IconCmp = (props: Record<string, unknown>) => JSX.Element;
 export const ICONS = {
   home: House, users: Users, user: User, globe: Globe, server: Server, cloud: Cloud, msg: MessageSquare,
   wallet: Wallet, file: FileText, funnel: Funnel, sliders: SlidersHorizontal, search: Search, bell: Bell, sun: Sun,
-  moon: Moon, menu: Menu, panel: PanelLeft, cl: ChevronLeft, cr: ChevronRight, cd: ChevronDown, x: X, check: Check,
+  moon: Moon, menu: Menu, panel: PanelLeft, cl: ChevronLeft, cr: ChevronRight, cd: ChevronDown, cu: ChevronUp, x: X, check: Check,
   tri: TriangleAlert, oct: OctagonAlert, info: Info, clock: Clock, cal: Calendar, send: Send, plus: Plus, trash: Trash2,
   refresh: RefreshCw, db: Database, cpu: Cpu, mail: Mail, whats: MessageCircle, cols: Columns2, list: List, eye: Eye,
   arrow: ArrowRight, bolt: Zap, shield: Shield, link: Link, logout: LogOut, card: CreditCard, migrate: ArrowLeftRight,
