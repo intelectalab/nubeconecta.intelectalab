@@ -373,3 +373,12 @@ Historias del asistente «Activa tu tienda» que viven en este módulo (ver back
 - 553 · «Mi sitio» muestra el catálogo real tras cargar la plantilla
 - 557 · Adoptar una plantilla de términos y condiciones editable
 - 558 · Publicar la tienda y verla en vivo
+
+### Cómo opera la empresa (modo de venta)
+
+Cada inquilino declara cómo vende con el ajuste `onboarding.sales_mode` (`panel` por defecto, u `online`) y qué página comercial usa con `onboarding.web_presence` (`external` / `mysite` / `wordpress` / `none`). El motor `OnlineSalesReadiness` arma el checklist según el modo:
+
+- **`panel`** — su equipo registra cada venta y emite el comprobante desde el panel. Pasos: datos fiscales, IGV, series y **facturación electrónica conectada**.
+- **`online`** — el cliente final compra solo desde la web. Pide además pasarela (Mercado Pago), productos en venta en línea, términos publicados e interruptor de venta web.
+
+`check(?string $mode)` evalúa el modo declarado por la organización, o el que se le pase. El modo cambia qué se le PIDE al inquilino, nunca lo que el backend permite: `StorePublishService` publica la tienda web siempre contra el set `online` completo (`check('online')`), y emitir un comprobante conserva su propio guarda (serie + facturación electrónica). El paso `einvoice` usa `EInvoiceConnectorResolver::configured()` (proveedor Nubefact o propio, habilitado y activo).

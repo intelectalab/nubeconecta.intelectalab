@@ -42,6 +42,25 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->admin = $this->makeUser(['admin'], mfa: true);
         $this->actingAs($this->admin);
         $this->org = (string) app(CurrentOrganization::class)->id();
+        // Esta jornada es la de venta en línea de punta a punta: el asistente debe pedir el set completo.
+        $this->setSalesMode('online');
+    }
+
+    private function setSalesMode(string $mode): void
+    {
+        DB::table('settings')->updateOrInsert(
+            ['organization_id' => $this->org, 'key' => 'onboarding.sales_mode', 'scope_type' => 'global', 'scope_id' => null],
+            ['value' => json_encode($mode), 'updated_at' => now()],
+        );
+        $this->app->forgetScopedInstances();
+    }
+
+    /** Conecta la facturación electrónica por su endpoint guiado (prueba real simulada). */
+    private function connectEInvoice(): void
+    {
+        Http::fake(['*' => Http::response([], 200)]);
+        $this->postJson('/api/v1/admin/providers/einvoice/connect', ['connector' => 'nubefact', 'credentials' => ['ruc' => '20000000001', 'route_url' => 'https://api.nubefact.com/api/v1/x', 'token' => 'T']])
+            ->assertOk()->assertJsonPath('data.connected', true);
     }
 
     private function done(string $key): bool
@@ -117,10 +136,9 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->connectMercadoPago();
         $this->assertTrue($this->done('gateway'));
 
-        // 6) Facturación electrónica (tramo 4b): se conecta, aunque no sea un paso del readiness.
-        Http::fake(['*' => Http::response([], 200)]);
-        $this->postJson('/api/v1/admin/providers/einvoice/connect', ['connector' => 'nubefact', 'credentials' => ['ruc' => '20000000001', 'route_url' => 'https://api.nubefact.com/api/v1/x', 'token' => 'T']])
-            ->assertOk()->assertJsonPath('data.connected', true);
+        // 6) Facturación electrónica (tramo 4b): paso del readiness en ambos modos.
+        $this->connectEInvoice();
+        $this->assertTrue($this->done('einvoice'));
 
         // 7) Términos: la plantilla deja borrador; hay que publicarlos (tramo 4c).
         $this->postJson('/api/v1/admin/web-connector/legal-documents/from-template', ['brand_id' => $brand, 'kind' => 'terms'])->assertStatus(201);
@@ -158,7 +176,8 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->postJson('/api/v1/admin/document-series/suggest', [])->assertStatus(201);
         $this->setIgv();
         $this->connectMercadoPago();
-        // Términos SOLO en borrador (no publicados).
+        $this->connectEInvoice();
+        // Términos SOLO en borrador (no publicados): esa es la única traba que queda.
         $this->postJson('/api/v1/admin/web-connector/legal-documents/from-template', ['brand_id' => $brand, 'kind' => 'terms'])->assertStatus(201);
 
         $this->app->forgetScopedInstances();
@@ -195,6 +214,7 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->postJson('/api/v1/admin/document-series/suggest', [])->assertStatus(201);
         $this->setIgv();
         $this->connectMercadoPago();
+        $this->connectEInvoice();
         $this->publishTerms($brand);
 
         $this->app->forgetScopedInstances();

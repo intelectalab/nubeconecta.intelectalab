@@ -199,6 +199,12 @@ final class SiteSellingTest extends SalesFlowTestCase
     public function test_readiness_says_what_is_missing(): void
     {
         $url = '/api/v1/admin/web-connector/online-sales/readiness';
+        // Modo «venta en línea»: el asistente lista los pasos de la tienda web (productos, términos, interruptor).
+        DB::table('settings')->updateOrInsert(
+            ['organization_id' => $this->org, 'key' => 'onboarding.sales_mode', 'scope_type' => 'global', 'scope_id' => null],
+            ['value' => json_encode('online'), 'updated_at' => now()],
+        );
+        $this->app->forgetScopedInstances();
         $data = $this->getJson($url)->assertOk()->json('data');
         $done = array_column($data['items'], 'done', 'key');
         $this->assertFalse($data['ready']);

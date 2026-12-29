@@ -13,12 +13,14 @@ import { Icon } from '../../components/Icon';
 import { Skeleton } from '../../components/ui';
 import { useLoad } from './clientes/shared';
 import { hub } from '../../auth/client';
+import { OnboardingModePicker } from './OnboardingModePicker';
 
 const NS = 'tenant-onboarding';
 i18n.addResourceBundle('es', NS, {
   heading: 'Activa tu tienda',
-  sub: 'Completa estos pasos para empezar a vender en línea. Puedes hacerlos en el orden que prefieras.',
+  sub: 'Elige cómo vendes y completa los pasos. Puedes hacerlos en el orden que prefieras.',
   progress: '{{done}} de {{total}} listos',
+  stepsHeading: 'Completa los pasos',
   doIt: 'Resolver',
   doneChip: 'Listo',
   platformChip: 'Lo hace la plataforma',
@@ -31,6 +33,7 @@ i18n.addResourceBundle('es', NS, {
   help_legal_entity: 'Registra tu RUC y la razón social con la que emitirás comprobantes, en «Datos fiscales y de cobro». Si no recuerdas la razón social exacta, búscala por tu RUC y el sistema la completa.',
   help_tax_rate: 'La tasa de IGV la registra el soporte de la plataforma. De tu lado, asegúrate de cargar tus precios sin IGV: el sistema lo agrega al cobrar.',
   help_series: 'En Perú, cada boleta y factura lleva una numeración oficial (por ejemplo F001-00000123). El sistema necesita saber con qué número emitir las tuyas, por eso hay que crear una «serie» para boletas y otra para facturas: es solo la etiqueta con la que se numeran, no cobra nada ni te compromete. Con el botón «Crear B001 y F001» las creamos por ti con los nombres estándar. Si dudas, consúltalo con tu contador.',
+  help_einvoice: 'Conecta tu proveedor de facturación electrónica (Nubefact o propio) en «Servicios externos». Sin él no puedes emitir boletas ni facturas válidas ante SUNAT: es el paso que te deja entregar comprobante por cada venta.',
   help_gateway: 'Conecta la cuenta de Mercado Pago de tu empresa: ahí llega tu dinero. Necesitas las credenciales de tu panel de Mercado Pago; al pegarlas, el sistema las valida.',
   help_products: 'Carga los planes que vas a vender y marca «Venta en línea» en cada uno. Mientras tu catálogo esté vacío, tu página muestra planes de ejemplo.',
   help_terms: 'Publica tus términos y condiciones en la sección legal. El comprador debe aceptarlos antes de pagar; conviene que un abogado los revise.',
@@ -38,8 +41,9 @@ i18n.addResourceBundle('es', NS, {
 });
 i18n.addResourceBundle('en', NS, {
   heading: 'Set up your store',
-  sub: 'Complete these steps to start selling online. You can do them in any order.',
+  sub: 'Choose how you sell and complete the steps. You can do them in any order.',
   progress: '{{done}} of {{total}} done',
+  stepsHeading: 'Complete the steps',
   doIt: 'Resolve',
   doneChip: 'Done',
   platformChip: 'Handled by the platform',
@@ -51,6 +55,7 @@ i18n.addResourceBundle('en', NS, {
   help_legal_entity: 'Register your RUC (tax ID) and the legal name you will issue documents with, under "Tax and billing details". If you do not recall the exact legal name, look it up by your RUC and the system fills it in.',
   help_tax_rate: 'The VAT (IGV) rate is set by the platform support team. On your side, make sure your prices are loaded without VAT: the system adds it at checkout.',
   help_series: 'In Peru, every receipt and invoice carries an official numbering (e.g. F001-00000123). The system needs to know what number to issue yours with, so you create one «series» for receipts and another for invoices: it is just the label they are numbered with, it costs nothing and commits you to nothing. The «Create B001 and F001» button creates them for you with the standard names. If unsure, check with your accountant.',
+  help_einvoice: 'Connect your electronic invoicing provider (Nubefact or your own) under "External services". Without it you cannot issue receipts or invoices that are valid before SUNAT (the tax authority): it is the step that lets you hand over a receipt for each sale.',
   help_gateway: 'Connect your company\u2019s Mercado Pago account: that is where your money arrives. You need the credentials from your Mercado Pago panel; the system validates them when you paste them.',
   help_products: 'Load the plans you will sell and turn on "Online sales" for each. While your catalog is empty, your page shows sample plans.',
   help_terms: 'Publish your terms and conditions in the legal section. The buyer must accept them before paying; a lawyer should review them.',
@@ -78,8 +83,12 @@ export default function TenantOnboarding() {
         <h2 className="sec" style={{ fontWeight: 700 }}><Icon name="bolt" size="sm" /> {t('heading')}</h2>
         <span className={done ? 'chip ok' : 'chip outline'} style={{ fontVariantNumeric: 'tabular-nums' }}>{t('progress', { done, total: items.length })}</span>
       </div>
-      <div className="card-b" style={{ display: 'grid', gap: 12 }}>
+      <div className="card-b" style={{ display: 'grid', gap: 16 }}>
         <div className="muted sm">{t('sub')}</div>
+        <OnboardingModePicker onChanged={ready.reload} />
+        <div aria-hidden="true" style={{ height: 1, background: 'var(--border)' }} />
+        <div style={{ display: 'grid', gap: 10 }}>
+        <div style={{ fontWeight: 600, fontSize: 13 }}>{t('stepsHeading')}</div>
         <div aria-hidden="true" style={{ height: 6, borderRadius: 999, background: 'var(--surface-2)', overflow: 'hidden' }}>
           <div style={{ width: `${pct}%`, height: '100%', background: 'var(--ok)', transition: 'width .3s ease' }} />
         </div>
@@ -147,6 +156,7 @@ export default function TenantOnboarding() {
               </div>
             );
           })}
+        </div>
         </div>
         <div className="muted sm">{t('footer')}</div>
       </div>

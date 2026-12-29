@@ -11,10 +11,13 @@ import { hub } from '../../auth/client';
 import { errorText, settingsApi, useCan, useLoad } from './configuracion/shared';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
+import { OnboardingModePicker } from './OnboardingModePicker';
 
 const NS = 'ventas-en-linea';
 i18n.addResourceBundle('es', NS, {
   sub: 'Prepare el cobro y elija qué pueden hacer sus clientes por su cuenta.',
+  modeTitle: 'Cómo vendes',
+  modeSub: 'Define qué te pide el asistente de arranque y qué pasos de venta aplican.',
   confirmDomains: 'Cada dominio pagado se comprará de verdad en su registrador, con el saldo de su cuenta. ¿Activar?',
   toastOn: 'Activado',
   toastOff: 'Desactivado',
@@ -70,6 +73,8 @@ i18n.addResourceBundle('es', NS, {
 }, true, true);
 i18n.addResourceBundle('en', NS, {
   sub: 'Set up payments and choose what your customers can do on their own.',
+  modeTitle: 'How you sell',
+  modeSub: 'Sets what the setup assistant asks you for and which selling steps apply.',
   confirmDomains: 'Every paid domain will actually be bought at your registrar, using your account balance. Turn on?',
   toastOn: 'Turned on',
   toastOff: 'Turned off',
@@ -192,6 +197,11 @@ export default function VentasEnLineaView() {
   const missing = (ready.data?.items ?? []).filter((i) => !i.done).length;
   return <>
     <PageHead crumbs={[[tc('nav.groups.Configuración'), 'ventas-en-linea'], [tc('nav.routes.ventas-en-linea'), 'ventas-en-linea']]} title={tc('nav.routes.ventas-en-linea')} sub={t('sub')} />
+
+    <section className="card" style={{ marginBottom: 16 }}>
+      <div className="card-h"><div><h2 className="sec">{t('modeTitle')}</h2><small className="sub">{t('modeSub')}</small></div></div>
+      <div className="card-b"><OnboardingModePicker onChanged={() => { ready.reload(); store.reload(); settings.reload(); }} /></div>
+    </section>
 
     <section className="card" style={{ marginBottom: 16 }}>
       <div className="card-h"><h2 className="sec">{!ready.data ? t('headStart') : ready.data.ready ? t('headReady') : t('headMissing', { count: missing })}</h2></div>

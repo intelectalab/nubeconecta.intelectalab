@@ -3254,6 +3254,48 @@
       "origin": "§25"
     },
     {
+      "key": "onboarding.sales_mode",
+      "group": "Puesta en marcha",
+      "description": "Cómo vende la empresa: «panel» (su equipo registra cada venta y emite el comprobante desde el panel) o «online» (el cliente final compra solo desde la web). Define qué pasos pide el asistente «Activa tu tienda».",
+      "type": "enum",
+      "default": "panel",
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "enum_values": [
+        "panel",
+        "online"
+      ]
+    },
+    {
+      "key": "onboarding.web_presence",
+      "group": "Puesta en marcha",
+      "description": "Qué página comercial usa la empresa: «external» (su propia web, conectada por formularios o widget), «mysite» (la web que arma el sistema, «Mi sitio»), «wordpress» (WordPress con el plugin Hub Connector) o «none» (ninguna por ahora).",
+      "type": "enum",
+      "default": "none",
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§28",
+      "enum_values": [
+        "external",
+        "mysite",
+        "wordpress",
+        "none"
+      ]
+    },
+    {
       "key": "orders.online.domain_purchase_enabled",
       "group": "Compra en línea",
       "description": "Permite comprar y pagar dominios en la web. Apagada, «Adquirir dominio» solo puede llevar a una consulta. Requiere también la compra en línea activa y Mercado Pago configurado.",

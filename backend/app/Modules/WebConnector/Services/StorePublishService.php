@@ -34,7 +34,9 @@ final class StorePublishService
     /** @return array<string, mixed> */
     public function status(): array
     {
-        $check = $this->readiness->check();
+        // Publicar la tienda enciende el checkout web: se evalúa siempre contra el set «online»
+        // completo, aunque la empresa haya declarado que vende desde el panel.
+        $check = $this->readiness->check('online');
         $missing = array_values(array_filter($check['items'], static fn (array $i): bool => ! $i['done'] && $i['key'] !== 'switch'));
         $install = $this->mySite->currentInstall();
         $live = $install !== null && $install->content_published_at !== null;

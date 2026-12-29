@@ -88,7 +88,7 @@ final class StorePublishTest extends IdentityTestCase
         return $raw !== null && json_decode((string) $raw) === true;
     }
 
-    /** Deja listos los 6 pasos previos de venta en línea (todo menos el interruptor). */
+    /** Deja listos los 7 pasos previos de venta en línea (todo menos el interruptor). */
     private function makeReady(): void
     {
         config([
@@ -117,7 +117,16 @@ final class StorePublishTest extends IdentityTestCase
         // 5) Producto en venta en línea (plantilla de catálogo del tramo 2).
         app(\App\Modules\Catalog\Services\StarterCatalogImporter::class)->import('hosting-reventa', $brand);
 
-        // 6) Términos publicados.
+        // 6) Facturación electrónica conectada (cuenta de proveedor einvoice habilitada).
+        $provider = \App\Modules\Providers\Models\Provider::query()->firstOrCreate(
+            ['code' => 'einvoice'],
+            ['name' => 'Facturación electrónica', 'type' => 'einvoice', 'connector' => 'nubefact', 'cost_currency' => 'PEN'],
+        );
+        \App\Modules\Providers\Models\ProviderAccount::create([
+            'provider_id' => $provider->id, 'label' => 'Facturación electrónica', 'connector' => 'nubefact', 'connector_enabled' => true,
+        ]);
+
+        // 7) Términos publicados.
         $doc = (string) Str::uuid();
         $ver = (string) Str::uuid();
         DB::table('legal_documents')->insert(['id' => $doc, 'organization_id' => $this->org, 'brand_id' => $brand, 'kind' => 'terms', 'locale' => 'es', 'title' => 'Términos', 'slug' => 'terminos', 'published_version_id' => null, 'created_at' => now(), 'updated_at' => now()]);
