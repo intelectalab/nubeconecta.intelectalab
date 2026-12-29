@@ -8,6 +8,7 @@ use App\Modules\WebConnector\Http\Resources\LegalDocumentResource;
 use App\Modules\WebConnector\Models\LegalDocument;
 use App\Modules\WebConnector\Models\LegalDocumentVersion;
 use App\Modules\WebConnector\Support\LegalHtmlSanitizer;
+use App\Modules\WebConnector\Support\LegalTemplateLibrary;
 use App\Shared\Audit\AuditLogger;
 use App\Shared\Concurrency\VersionGuard;
 use App\Shared\Organization\CurrentOrganization;
@@ -89,6 +90,56 @@ final class LegalDocumentController
         });
 
         return (new LegalDocumentResource($doc->load('versions')))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Crea un documento legal a partir de una plantilla editable (historia 557): términos,
+     * privacidad o reembolsos. Deja un borrador prerrellenado con la razón social y el RUC
+     * del inquilino; NO lo publica (debe revisarlo la asesoría legal). Idempotente: si la
+     * marca ya tiene ese tipo de documento, lo devuelve sin sobrescribir.
+     */
+    public function storeFromTemplate(Request $request): JsonResponse
+    {
+        $org = app(CurrentOrganization::class)->id();
+        $data = $request->validate([
+            'brand_id' => ['required', 'uuid', Rule::exists('brands', 'id')->where('organization_id', $org)->whereNull('deleted_at')],
+            'kind' => ['required', Rule::in(LegalTemplateLibrary::KINDS)],
+        ]);
+        $locale = 'es';
+
+        $existing = LegalDocument::query()
+            ->where('brand_id', $data['brand_id'])->where('locale', $locale)
+            ->where('kind', $data['kind'])->whereNull('product_category_id')->first();
+        if ($existing !== null) {
+            return (new LegalDocumentResource($existing->load('versions')))
+                ->additional(['meta' => ['already_exists' => true]])->response()->setStatusCode(200);
+        }
+
+        $entity = DB::table('legal_entities')->where('organization_id', $org)->orderBy('created_at')->first();
+        $tpl = LegalTemplateLibrary::for($data['kind'], $entity->legal_name ?? null, $entity->tax_id ?? null);
+        $slug = $this->freeSlug($data['brand_id'], $locale, $tpl['slug']);
+
+        $doc = DB::transaction(function () use ($data, $locale, $tpl, $slug): LegalDocument {
+            $doc = new LegalDocument;
+            $doc->forceFill([
+                'brand_id' => $data['brand_id'], 'kind' => $data['kind'], 'locale' => $locale,
+                'title' => $tpl['title'], 'slug' => $slug,
+            ])->save();
+
+            $ver = new LegalDocumentVersion;
+            $ver->forceFill([
+                'legal_document_id' => $doc->id, 'version_number' => 1, 'version_label' => $tpl['version_label'],
+                'body' => LegalHtmlSanitizer::clean($tpl['body']),
+                'change_summary' => 'Generado desde plantilla editable.', 'status' => 'draft',
+            ])->save();
+
+            $this->audit->record('legal_document.created', 'legal_document', $doc->id, null, $doc->attributesToArray(), ['slug' => $doc->slug, 'from_template' => true]);
+
+            return $doc;
+        });
+
+        return (new LegalDocumentResource($doc->load('versions')))
+            ->additional(['meta' => ['already_exists' => false]])->response()->setStatusCode(201);
     }
 
     public function update(Request $request, string $id): LegalDocumentResource
@@ -237,6 +288,17 @@ final class LegalDocumentController
         });
 
         return new LegalDocumentResource($doc->load('versions'));
+    }
+
+    private function freeSlug(string $brandId, string $locale, string $base): string
+    {
+        $slug = $base;
+        $n = 1;
+        while (LegalDocument::query()->where('brand_id', $brandId)->where('locale', $locale)->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.(++$n);
+        }
+
+        return $slug;
     }
 
     private function assertUnique(string $org, string $brandId, string $kind, string $locale, string $slug, ?string $ignoreId): void

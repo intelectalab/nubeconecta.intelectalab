@@ -391,6 +391,8 @@ export function createWebConnectorApi(http: HttpClient) {
       list: (brandId?: string) => http.get<CursorPage<LegalDocument>>(`/api/v1/admin/web-connector/legal-documents${toQuery({ filter: brandId ? { brand_id: brandId } : undefined, page: { size: 100 } })}`),
       get: (id: string) => http.get<Envelope<LegalDocument>>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}`).then(unwrap),
       create: (input: LegalDocumentInput) => http.post<Envelope<LegalDocument>>('/api/v1/admin/web-connector/legal-documents', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      // Crear términos / privacidad / reembolsos desde plantilla editable (historia 557).
+      fromTemplate: (brandId: string, kind: 'terms' | 'privacy' | 'refunds') => http.post<Envelope<LegalDocument> & { meta: { already_exists: boolean } }>('/api/v1/admin/web-connector/legal-documents/from-template', { brand_id: brandId, kind }, { idempotencyKey: newIdempotencyKey() }),
       update: (id: string, version: number, input: { title?: string; slug?: string }) => http.patch<Envelope<LegalDocument>>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}`, { ...input, version }).then(unwrap),
       remove: (id: string) => http.delete<void>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}`),
       createVersion: (id: string, input: LegalVersionInput) => http.post<Envelope<LegalDocument> & { meta: { version_id: string } }>(`/api/v1/admin/web-connector/legal-documents/${enc(id)}/versions`, input, { idempotencyKey: newIdempotencyKey() }),

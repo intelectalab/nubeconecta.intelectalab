@@ -7,6 +7,7 @@ use App\Modules\Brands\Http\Controllers\BrandContactPointController;
 use App\Modules\Brands\Http\Controllers\BrandController;
 use App\Modules\Brands\Http\Controllers\BrandThemeController;
 use App\Modules\Brands\Http\Controllers\DocumentSeriesController;
+use App\Modules\Brands\Http\Controllers\DocumentSeriesQuickSetupController;
 use App\Modules\Brands\Http\Controllers\LegalEntityController;
 use App\Modules\Brands\Http\Controllers\PublicBrandThemeController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     $crud('brands', BrandController::class, 'brands.brand');
     $crud('bank-accounts', BankAccountController::class, 'brands.bank_account');
     $crud('document-series', DocumentSeriesController::class, 'brands.document_series');
+    // Series de boleta y factura en un paso (historia 555): crea B001 y F001 activas.
+    Route::post('document-series/suggest', [DocumentSeriesQuickSetupController::class, 'suggest'])->middleware(['permission:brands.document_series.create', 'idempotency:optional'])->name('document-series.suggest');
 
     // Contacto por marca: leer con brands.brand.view, escribir con brands.brand.update.
     Route::get('brand-contact-points', [BrandContactPointController::class, 'index'])->middleware('permission:brands.brand.view')->name('brand-contact-points.index');

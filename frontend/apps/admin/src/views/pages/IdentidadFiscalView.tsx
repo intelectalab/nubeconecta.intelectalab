@@ -100,6 +100,9 @@ i18n.addResourceBundle('es', NS, {
   nextNumber: 'próx. {{n}}',
   noSeries: 'Sin series de comprobante',
   noSeriesText: 'Cree al menos una serie (por ejemplo F001 para facturas) para poder emitir.',
+  quickSeries: 'Crear B001 y F001',
+  quickSeriesHint: '¿No sabe por dónde empezar? Creamos por usted la serie de boleta (B001) y la de factura (F001).',
+  quickSeriesNone: 'Ya tenía sus series activas',
   noBrandPermission: 'No tiene permiso para ver las marcas.',
   senderSaved: 'Remitente de correo guardado',
   saveFailed: 'No se pudo guardar',
@@ -212,6 +215,9 @@ i18n.addResourceBundle('en', NS, {
   nextNumber: 'next {{n}}',
   noSeries: 'No document series',
   noSeriesText: 'Create at least one series (for example F001 for invoices) to be able to issue.',
+  quickSeries: 'Create B001 and F001',
+  quickSeriesHint: 'Not sure where to start? We create your receipt series (B001) and invoice series (F001) for you.',
+  quickSeriesNone: 'You already had active series',
   noBrandPermission: 'You do not have permission to view brands.',
   senderSaved: 'Email sender saved',
   saveFailed: 'Could not save',
@@ -469,14 +475,28 @@ function DocumentSeriesSection({ entities }: { entities: LegalEntity[] }) {
     try { await api.documentSeries.remove(s.id, s.version); toast(t('seriesRemoved')); load.reload(); }
     catch (err) { toast(t('removeFailed'), errorText(err), 'err'); }
   };
+  const [quickBusy, setQuickBusy] = useState(false);
+  const quickSetup = async () => {
+    setQuickBusy(true);
+    try {
+      const r = await api.documentSeries.suggest();
+      toast(t('seriesSaved'), r.data.created > 0 ? r.data.series.map((s) => s.series).join(', ') : t('quickSeriesNone'));
+      load.reload();
+    } catch (err) { toast(t('seriesSaveFailed'), errorText(err), 'err'); }
+    finally { setQuickBusy(false); }
+  };
 
   const ed = editing && editing !== 'new' ? editing : null;
   const noEntities = entities.length === 0;
   return <>
     <section className="card card-b" style={{ marginBottom: 16 }}>
       <div className="card-h"><h2 className="sec">{t('tabSeries')}</h2>
-        {canCreate && !noEntities ? <button className="btn primary sm" type="button" onClick={() => setEditing('new')}>{t('newSeries')}</button> : null}</div>
+        <div className="acts">
+          {canCreate && !noEntities ? <button className="btn sm" type="button" disabled={quickBusy} onClick={quickSetup}>{quickBusy ? t('saving') : t('quickSeries')}</button> : null}
+          {canCreate && !noEntities ? <button className="btn primary sm" type="button" onClick={() => setEditing('new')}>{t('newSeries')}</button> : null}
+        </div></div>
       {noEntities ? <Note kind="warn">{t('entityFirst')}</Note> : null}
+      {!noEntities && rows.length === 0 && !editing ? <Note>{t('quickSeriesHint')}</Note> : null}
       {ed ? <Note>{t('seriesLocked')}</Note> : null}
       {editing ? <form className="card-b" onSubmit={submit} style={{ display: 'grid', gap: 12 }}>
         <div className="grid g-3">

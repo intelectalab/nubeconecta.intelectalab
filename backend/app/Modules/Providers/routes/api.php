@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Providers\Http\Controllers\Admin\CardGatewayController;
+use App\Modules\Providers\Http\Controllers\Admin\EInvoiceController;
 use App\Modules\Providers\Http\Controllers\Admin\ProviderAccountController;
 use App\Modules\Providers\Http\Controllers\Admin\ProviderAccountIntegrationController;
 use App\Modules\Providers\Http\Controllers\Admin\ProviderController;
@@ -30,4 +31,8 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     // Conexión guiada de Mercado Pago (historia 554): un solo paso, reusa permisos de cuenta de proveedor.
     Route::get('providers/card-gateway', [CardGatewayController::class, 'show'])->middleware('permission:providers.provider_account.view')->name('providers.card-gateway.show');
     Route::post('providers/card-gateway/connect', [CardGatewayController::class, 'connect'])->middleware(['permission:providers.provider_account.update', 'idempotency:optional'])->name('providers.card-gateway.connect');
+
+    // Conexión guiada de facturación electrónica (historia 556): Nubefact recomendado.
+    Route::get('providers/einvoice', [EInvoiceController::class, 'show'])->middleware('permission:providers.provider_account.view')->name('providers.einvoice.show');
+    Route::post('providers/einvoice/connect', [EInvoiceController::class, 'connect'])->middleware(['permission:providers.provider_account.update', 'idempotency:optional'])->name('providers.einvoice.connect');
 });

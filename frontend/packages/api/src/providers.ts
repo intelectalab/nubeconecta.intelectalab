@@ -128,6 +128,8 @@ export interface ProviderConnectionTest { ok: boolean; capabilities?: string[]; 
 /** Conexión guiada de Mercado Pago (historia 554). */
 export interface CardGatewayStatus { connected: boolean; sandbox: boolean; account_id: string | null; last_tested_at: string | null }
 export interface CardGatewayConnectResult { connected: boolean; sandbox: boolean; account_id: string; test: ProviderConnectionTest }
+export interface EInvoiceStatus { connected: boolean; connector: string | null; account_id: string | null; last_tested_at: string | null }
+export interface EInvoiceConnectResult { connected: boolean; connector: string; account_id: string; test: ProviderConnectionTest }
 export interface ProviderSyncResult { ok: boolean; domains?: number; updated?: number; failed?: number; error?: string }
 
 interface Envelope<T> { data: T }
@@ -163,6 +165,12 @@ export function createProvidersApi(http: HttpClient) {
       status: () => http.get<Envelope<CardGatewayStatus>>('/api/v1/admin/providers/card-gateway').then(unwrap),
       connect: (accessToken: string, webhookSecret: string) =>
         http.post<Envelope<CardGatewayConnectResult>>('/api/v1/admin/providers/card-gateway/connect', { access_token: accessToken, webhook_secret: webhookSecret }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+    },
+    // Conexión guiada de facturación electrónica (historia 556): Nubefact recomendado.
+    eInvoice: {
+      status: () => http.get<Envelope<EInvoiceStatus> & { meta: { connectors: string[]; fields: Record<string, string[]> } }>('/api/v1/admin/providers/einvoice'),
+      connect: (connector: string, credentials: Record<string, string>) =>
+        http.post<Envelope<EInvoiceConnectResult>>('/api/v1/admin/providers/einvoice/connect', { connector, credentials }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
     },
   };
 }

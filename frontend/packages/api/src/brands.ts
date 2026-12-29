@@ -158,6 +158,8 @@ export function createBrandsApi(http: HttpClient) {
       create: (input: DocumentSeriesInput) => http.post<Envelope<DocumentSeries>>('/api/v1/admin/document-series', input, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
       update: (id: string, version: number, input: Partial<DocumentSeriesInput>) => http.patch<Envelope<DocumentSeries>>(`/api/v1/admin/document-series/${enc(id)}`, { ...input, version }).then(unwrap),
       remove: (id: string, version: number) => http.delete<void>(`/api/v1/admin/document-series/${enc(id)}`, { version }),
+      // Crea B001 (boleta) y F001 (factura) en un paso (historia 555).
+      suggest: () => http.post<{ data: { created: number; series: { type: string; series: string }[] } }>('/api/v1/admin/document-series/suggest', {}, { idempotencyKey: newIdempotencyKey() }),
     },
     themes: {
       list: (params: ListParams & { filter?: BrandThemeFilters } = {}) => http.get<CursorPage<BrandTheme>>(`${themesBase}${toQuery({ q: params.q, sort: params.sort, page: { size: params.size, cursor: params.cursor ?? undefined }, filter: params.filter })}`),

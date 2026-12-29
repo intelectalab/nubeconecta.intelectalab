@@ -67,6 +67,8 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     // Documentos legales por marca y su flujo de versiones (borrador → publicada → reemplazada).
     Route::get('legal-documents', [LegalDocumentController::class, 'index'])->middleware('permission:web_connector.legal_document.view')->name('legal-documents.index');
     Route::post('legal-documents', [LegalDocumentController::class, 'store'])->middleware(['permission:web_connector.legal_document.create', 'idempotency:optional'])->name('legal-documents.store');
+    // Crear términos / privacidad / reembolsos desde plantilla editable (historia 557).
+    Route::post('legal-documents/from-template', [LegalDocumentController::class, 'storeFromTemplate'])->middleware(['permission:web_connector.legal_document.create', 'idempotency:optional'])->name('legal-documents.from-template');
     Route::prefix('legal-documents/{id}')->whereUuid('id')->name('legal-documents.')->group(function (): void {
         Route::get('/', [LegalDocumentController::class, 'show'])->middleware('permission:web_connector.legal_document.view')->name('show');
         Route::patch('/', [LegalDocumentController::class, 'update'])->middleware('permission:web_connector.legal_document.update')->name('update');

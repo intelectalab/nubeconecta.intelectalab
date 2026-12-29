@@ -66,7 +66,11 @@ i18n.addResourceBundle('es', NS, {
   confirmDeleteDoc: '¿Eliminar «{{title}}» y todas sus versiones? Esta acción no se puede deshacer.',
   docDeleted: 'Documento eliminado',
   newDoc: 'Nuevo documento',
-  noDocs: 'Esta marca aún no tiene documentos legales. Crea el primero con «Nuevo documento».',
+  noDocs: 'Esta marca aún no tiene documentos legales. Crea el primero con «Nuevo documento» o parte de una plantilla.',
+  fromTemplate: 'Crear desde plantilla',
+  tplCreated: 'Borrador creado desde plantilla',
+  tplExists: 'Esa marca ya tenía ese documento',
+  tplHint: '¿No tienes tus textos? Parte de una plantilla editable (términos, privacidad o reembolsos). Quedará como borrador; un abogado debe revisarla antes de publicarla.',
   colDocument: 'Documento',
   colType: 'Tipo',
   colCurrentVersion: 'Versión vigente',
@@ -181,7 +185,11 @@ i18n.addResourceBundle('en', NS, {
   confirmDeleteDoc: 'Delete “{{title}}” and all its versions? This cannot be undone.',
   docDeleted: 'Document deleted',
   newDoc: 'New document',
-  noDocs: 'This brand has no legal documents yet. Create the first one with “New document”.',
+  noDocs: 'This brand has no legal documents yet. Create the first one with “New document” or start from a template.',
+  fromTemplate: 'Create from template',
+  tplCreated: 'Draft created from template',
+  tplExists: 'That brand already had that document',
+  tplHint: 'No texts yet? Start from an editable template (terms, privacy or refunds). It stays as a draft; a lawyer must review it before publishing.',
   colDocument: 'Document',
   colType: 'Type',
   colCurrentVersion: 'Current version',
@@ -398,6 +406,20 @@ export function WpLegales() {
   const brand = brands.find((b) => b.id === brandId);
   const [newDoc, setNewDoc] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tplKind, setTplKind] = useState<'terms' | 'privacy' | 'refunds'>('terms');
+  const [tplBusy, setTplBusy] = useState(false);
+
+  const fromTemplate = async () => {
+    if (!brandId) return;
+    setTplBusy(true);
+    try {
+      const r = await hub.webConnector.legalDocuments.fromTemplate(brandId, tplKind);
+      toast(r.meta.already_exists ? t('tplExists') : t('tplCreated'), r.data.title);
+      res.reload();
+      setOpenId(r.data.id);
+    } catch (e) { toast(t('createFailed'), errorText(e), 'err'); }
+    finally { setTplBusy(false); }
+  };
 
   const remove = async (d: LegalDocument) => {
     if (!window.confirm(t('confirmDeleteDoc', { title: d.title }))) return;
@@ -423,11 +445,20 @@ export function WpLegales() {
         </label>
         <span style={{ flex: 1 }} />
         {can('web_connector.legal_document.create') ? (
-          <button type="button" className="btn primary" disabled={!brandId} onClick={() => setNewDoc(true)}>
-            <Icon name="plus" size="sm" /> {t('newDoc')}
-          </button>
+          <div className="acts">
+            <select className="select" value={tplKind} onChange={(e) => setTplKind(e.target.value as 'terms' | 'privacy' | 'refunds')} aria-label={t('fromTemplate')} disabled={!brandId}>
+              <option value="terms">{t('legal_terms')}</option>
+              <option value="privacy">{t('legal_privacy')}</option>
+              <option value="refunds">{t('legal_refunds')}</option>
+            </select>
+            <button type="button" className="btn" disabled={!brandId || tplBusy} onClick={() => void fromTemplate()}>{tplBusy ? t('loading') : t('fromTemplate')}</button>
+            <button type="button" className="btn primary" disabled={!brandId} onClick={() => setNewDoc(true)}>
+              <Icon name="plus" size="sm" /> {t('newDoc')}
+            </button>
+          </div>
         ) : null}
       </div>
+      {can('web_connector.legal_document.create') && brandId && !res.loading && docs.length === 0 ? <Note>{t('tplHint')}</Note> : null}
 
       {res.error ? (
         <Note kind="warn">{t('loadError')} {errorText(res.error)} <button type="button" className="btn sm" onClick={res.reload}>{t('retry')}</button></Note>

@@ -34,6 +34,30 @@ i18n.addResourceBundle('es', NS, {
   mpFail: 'No se pudo conectar',
   mpReconnect: 'Cambiar credenciales',
   mpTested: 'Última prueba',
+  eiTitle: 'Facturación electrónica',
+  eiConnected: 'Conectada',
+  eiDisconnected: 'Sin conectar',
+  eiIntro: 'Conecta tu proveedor de comprobantes para emitir boletas y facturas electrónicas válidas ante SUNAT. Recomendamos Nubefact por su facilidad.',
+  eiProvider: 'Proveedor',
+  eiHow: '¿Dónde saco estos datos?',
+  eiHowText: 'Con Nubefact: entra a tu cuenta → «Mi cuenta» → «Ruta y Token». Copia la «URL» de tu cuenta y el «Token». Antes de conectar, asegúrate de haber registrado tu RUC en «Datos fiscales y de cobro».',
+  eiConnect: 'Conectar y probar',
+  eiConnecting: 'Probando…',
+  eiOk: 'La facturación electrónica quedó conectada.',
+  eiFail: 'No se pudo conectar',
+  eiReconnect: 'Cambiar credenciales',
+  eiTested: 'Última prueba',
+  ei_nubefact: 'Nubefact (recomendado)',
+  ei_own_einvoice: 'Mi propio emisor (API)',
+  ei_sunat: 'SUNAT (clave SOL)',
+  f_ruc: 'RUC',
+  f_route_url: 'URL de tu cuenta Nubefact',
+  f_token: 'Token',
+  f_base_url: 'URL base del API',
+  f_api_key: 'Clave de API',
+  f_webhook_secret: 'Clave del webhook',
+  f_sol_user: 'Usuario SOL',
+  f_sol_password: 'Clave SOL',
   noun_registrar: 'dominios',
   noun_hosting: 'cuentas',
   noun_cloud: 'instancias',
@@ -200,6 +224,30 @@ i18n.addResourceBundle('en', NS, {
   mpFail: 'Could not connect',
   mpReconnect: 'Change credentials',
   mpTested: 'Last test',
+  eiTitle: 'Electronic invoicing',
+  eiConnected: 'Connected',
+  eiDisconnected: 'Not connected',
+  eiIntro: 'Connect your e-invoicing provider to issue SUNAT-valid receipts and invoices. We recommend Nubefact for its simplicity.',
+  eiProvider: 'Provider',
+  eiHow: 'Where do I get these details?',
+  eiHowText: 'With Nubefact: go to your account → "My account" → "Route and Token". Copy your account "URL" and the "Token". Before connecting, make sure you registered your RUC under "Tax and billing data".',
+  eiConnect: 'Connect and test',
+  eiConnecting: 'Testing…',
+  eiOk: 'Electronic invoicing is now connected.',
+  eiFail: 'Could not connect',
+  eiReconnect: 'Change credentials',
+  eiTested: 'Last test',
+  ei_nubefact: 'Nubefact (recommended)',
+  ei_own_einvoice: 'My own issuer (API)',
+  ei_sunat: 'SUNAT (SOL password)',
+  f_ruc: 'Tax ID (RUC)',
+  f_route_url: 'Your Nubefact account URL',
+  f_token: 'Token',
+  f_base_url: 'API base URL',
+  f_api_key: 'API key',
+  f_webhook_secret: 'Webhook secret',
+  f_sol_user: 'SOL user',
+  f_sol_password: 'SOL password',
   noun_registrar: 'domains',
   noun_hosting: 'accounts',
   noun_cloud: 'instances',
@@ -423,6 +471,78 @@ function CardGatewayCard() {
   );
 }
 
+function EInvoiceCard() {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const st = useLoad(() => providersApi.eInvoice.status(), []);
+  const [open, setOpen] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const [connector, setConnector] = useState('nubefact');
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  if (st.loading) return <section className="card" style={{ marginBottom: 14 }}><div className="card-b"><Skeleton variant="table" rows={2} /></div></section>;
+  const s = st.data?.data;
+  const meta = st.data?.meta;
+  const connected = !!s?.connected;
+  const connectors = meta?.connectors ?? ['nubefact', 'own_einvoice', 'sunat'];
+  const fields = meta?.fields?.[connector] ?? ['ruc', 'route_url', 'token'];
+  const allFilled = fields.every((f) => (vals[f] ?? '').trim() !== '');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try {
+      const payload: Record<string, string> = {};
+      fields.forEach((f) => { payload[f] = (vals[f] ?? '').trim(); });
+      const r = await providersApi.eInvoice.connect(connector, payload);
+      if (r.connected) { toast(t('eiOk')); setOpen(false); setVals({}); st.reload(); }
+      else setErr(r.test?.error || t('eiFail'));
+    } catch (e2) { setErr(errorText(e2)); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <section className="card" style={{ marginBottom: 14, borderLeft: `4px solid ${connected ? 'var(--ok, #16a34a)' : 'var(--brand, #2563eb)'}` }}>
+      <div className="card-h" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontWeight: 700 }}><Icon name="doc" size="sm" /> {t('eiTitle')}</span>
+        <Chip kind={connected ? 'ok' : 'warn'}>{connected ? t('eiConnected') : t('eiDisconnected')}</Chip>
+        {connected && s?.connector ? <span className="sub">{t(`ei_${s.connector}`)}</span> : null}
+      </div>
+      <div className="card-b" style={{ display: 'grid', gap: 10 }}>
+        <div className="muted sm">{t('eiIntro')}</div>
+        {connected && !open ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {s?.last_tested_at ? <span className="sub">{t('eiTested')}: {fDateTime(s.last_tested_at)}</span> : null}
+            <button type="button" className="btn sm" onClick={() => setOpen(true)}>{t('eiReconnect')}</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+            <label style={{ display: 'grid', gap: 4 }}><span className="sub">{t('eiProvider')}</span>
+              <select className="select" value={connector} onChange={(e) => { setConnector(e.target.value); setVals({}); }}>
+                {connectors.map((c) => <option key={c} value={c}>{t(`ei_${c}`)}</option>)}
+              </select>
+            </label>
+            <button type="button" className="btn sm" onClick={() => setHowOpen((v) => !v)} aria-expanded={howOpen}><Icon name={howOpen ? 'cu' : 'cd'} size="sm" /> {t('eiHow')}</button>
+            {howOpen ? <div className="muted sm">{t('eiHowText')}</div> : null}
+            {fields.map((f) => (
+              <label key={f} style={{ display: 'grid', gap: 4 }}><span className="sub">{t(`f_${f}`)}</span>
+                <input className="input" value={vals[f] ?? ''} onChange={(e) => setVals((v) => ({ ...v, [f]: e.target.value }))} autoComplete="off" required />
+              </label>
+            ))}
+            {err ? <Note kind="warn" role="alert">{t('eiFail')}: {err}</Note> : null}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="submit" className="btn primary" disabled={busy || !allFilled}>{busy ? t('eiConnecting') : t('eiConnect')}</button>
+              {connected ? <button type="button" className="btn" onClick={() => setOpen(false)} disabled={busy}>{t('close')}</button> : null}
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function ProveedoresView({ param }: ViewProps) {
   const { toast, dialogs } = useApp(); const can = useCan(); const { t } = useTranslation(NS);
   const [type, setType] = useState(''); const [status, setStatus] = useState(''); const [origin, setOrigin] = useState(''); const [q, setQ] = useState('');
@@ -445,6 +565,7 @@ export default function ProveedoresView({ param }: ViewProps) {
   ];
   return <><PageHead crumbs={[[ t('crumb'), 'infra' ], [t('providers')]]} title={t('providers')} sub={t('sub')} actions={can('providers.provider.create') ? <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" size="sm"/> {t('newProvider')}</button> : null}/>
     {can('providers.provider_account.update') ? <CardGatewayCard /> : null}
+    {can('providers.provider_account.update') ? <EInvoiceCard /> : null}
     {s ? <StatLine items={[
       { label: t('providers'), value: s.total, to: 'proveedores', param: filterParam({}) },
       { label: t('activePlural'), value: s.active, tone: 'ok', to: 'proveedores', param: filterParam({ status: 'active' }) },

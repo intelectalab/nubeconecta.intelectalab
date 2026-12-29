@@ -7177,6 +7177,69 @@ paths:
           $ref: '#/components/responses/E429'
       parameters:
       - $ref: '#/components/parameters/AcceptLanguage'
+  /admin/document-series/suggest:
+    post:
+      tags:
+      - Brands (BRD)
+      operationId: suggestDocumentSeries
+      summary: Crear series de boleta (B001) y factura (F001) en un paso
+      description: >-
+        Crea para la entidad emisora del inquilino una serie activa de boleta
+        (B001) y una de factura (F001) si aún no las tiene. Idempotente: no
+        duplica series activas existentes.
+      x-permission: brands.document_series.create
+      x-module: BRD
+      responses:
+        '200':
+          description: Ya existían series activas; no se creó ninguna.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      created:
+                        type: integer
+                      series:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                            series:
+                              type: string
+        '201':
+          description: Series creadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      created:
+                        type: integer
+                      series:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                            series:
+                              type: string
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
   /admin/document-series/{id}:
     get:
       tags:
@@ -19130,6 +19193,106 @@ paths:
                         type: boolean
                       sandbox:
                         type: boolean
+                      account_id:
+                        type: string
+                      test:
+                        type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/providers/einvoice:
+    get:
+      tags:
+      - Providers (PRV)
+      operationId: showEInvoiceOnboarding
+      summary: Estado de la conexión guiada de facturación electrónica
+      x-permission: providers.provider_account.view
+      x-module: PRV
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      connected:
+                        type: boolean
+                      connector:
+                        type: string
+                        nullable: true
+                      account_id:
+                        type: string
+                        nullable: true
+                      last_tested_at:
+                        type: string
+                        nullable: true
+                  meta:
+                    type: object
+                    properties:
+                      connectors:
+                        type: array
+                        items:
+                          type: string
+                      fields:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/providers/einvoice/connect:
+    post:
+      tags:
+      - Providers (PRV)
+      operationId: connectEInvoiceOnboarding
+      summary: Conectar facturación electrónica (guiado) con proveedor y credenciales
+      x-permission: providers.provider_account.update
+      x-module: PRV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - connector
+              - credentials
+              properties:
+                connector:
+                  type: string
+                  enum:
+                  - nubefact
+                  - own_einvoice
+                  - sunat
+                credentials:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      connected:
+                        type: boolean
+                      connector:
+                        type: string
                       account_id:
                         type: string
                       test:
@@ -36887,6 +37050,59 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/web-connector/legal-documents/from-template:
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: createLegalDocumentFromTemplate
+      summary: Crear términos, privacidad o reembolsos desde plantilla editable
+      description: >-
+        Crea un documento legal con un borrador prerrellenado desde una plantilla
+        editable (razón social y RUC del inquilino). No lo publica: debe revisarlo
+        la asesoría legal. Idempotente: si la marca ya tiene ese tipo, lo devuelve
+        sin sobrescribir (200).
+      x-permission: web_connector.legal_document.create
+      x-module: WCN
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - brand_id
+              - kind
+              properties:
+                brand_id:
+                  type: string
+                  format: uuid
+                kind:
+                  type: string
+                  enum:
+                  - terms
+                  - privacy
+                  - refunds
+      responses:
+        '200':
+          description: La marca ya tenía ese documento; se devuelve sin cambios.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocumentResource'
+        '201':
+          description: Borrador creado desde plantilla.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocumentResource'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
   /admin/web-connector/legal-documents/{id}:
     get:
       tags:
