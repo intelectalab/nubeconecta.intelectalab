@@ -81,6 +81,7 @@ i18n.addResourceBundle('es', NS, {
   pageLabel: 'Página',
   viewDesktop: 'Ver en computadora',
   viewPhone: 'Ver en celular',
+  openFull: 'Ver en grande',
   previewTitle: 'Vista previa de su página',
   saveToPreview: 'Guarde el borrador para ver sus últimos cambios aquí.',
   imageUploaded: 'Imagen subida',
@@ -196,6 +197,7 @@ i18n.addResourceBundle('en', NS, {
   pageLabel: 'Page',
   viewDesktop: 'View on desktop',
   viewPhone: 'View on phone',
+  openFull: 'Open full size',
   previewTitle: 'Preview of your page',
   saveToPreview: 'Save the draft to see your latest changes here.',
   imageUploaded: 'Image uploaded',
@@ -486,6 +488,7 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
                 <button type="button" className="btn sm" aria-pressed={!phone} title={tr('viewDesktop')} aria-label={tr('viewDesktop')} onClick={() => setPhone(false)} style={{ border: 0, borderRadius: 0, background: !phone ? 'var(--brand)' : 'transparent', color: !phone ? '#fff' : 'inherit' }}><Icon name="browser" size="sm" /></button>
                 <button type="button" className="btn sm" aria-pressed={phone} title={tr('viewPhone')} aria-label={tr('viewPhone')} onClick={() => setPhone(true)} style={{ border: 0, borderRadius: 0, background: phone ? 'var(--brand)' : 'transparent', color: phone ? '#fff' : 'inherit' }}><Icon name="phone" size="sm" /></button>
               </div>
+              <a className="btn sm" href={site.render_preview_url + (page ? `&p=${page}` : '')} target="_blank" rel="noopener noreferrer" title={tr('openFull')}><Icon name="external" size="sm" /> {tr('openFull')}</a>
             </div>
           </div>
           <div className="card-b" style={{ padding: 16, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
