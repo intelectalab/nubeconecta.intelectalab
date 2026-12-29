@@ -82,6 +82,9 @@ i18n.addResourceBundle('es', NS, {
   viewDesktop: 'Ver en computadora',
   viewPhone: 'Ver en celular',
   openFull: 'Ver en grande',
+  fullscreen: 'Pantalla completa',
+  exitFullscreen: 'Salir',
+  sectionsNav: 'Secciones',
   previewTitle: 'Vista previa de su página',
   saveToPreview: 'Guarde el borrador para ver sus últimos cambios aquí.',
   imageUploaded: 'Imagen subida',
@@ -198,6 +201,9 @@ i18n.addResourceBundle('en', NS, {
   viewDesktop: 'View on desktop',
   viewPhone: 'View on phone',
   openFull: 'Open full size',
+  fullscreen: 'Fullscreen',
+  exitFullscreen: 'Exit',
+  sectionsNav: 'Sections',
   previewTitle: 'Preview of your page',
   saveToPreview: 'Save the draft to see your latest changes here.',
   imageUploaded: 'Image uploaded',
@@ -375,6 +381,8 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
   const [phone, setPhone] = useState(false);
   const [picking, setPicking] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [full, setFull] = useState(false);
+  const [openSecs, setOpenSecs] = useState<Set<string>>(() => new Set(initial.schema.slice(0, 2).map((s) => s.key)));
   const multi = Object.keys(site.design ?? {}).length > 0;
 
   const setField = (sec: string, field: string, value: MySiteValue) => {
@@ -449,8 +457,45 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
     return () => window.removeEventListener('beforeunload', onLeave);
   }, [dirty, editable]);
 
+  // Salir de la vista a pantalla completa con Escape.
+  useEffect(() => {
+    if (!full) return;
+    const onEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') setFull(false); };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [full]);
+
   const state = !site.is_published ? <Chip kind="info">{tr('stateUnpublished')}</Chip> : dirty || site.has_unpublished_changes ? <Chip kind="warn">{tr('statePending')}</Chip> : <Chip kind="ok">{tr('statePublished')}</Chip>;
   const previewHost = (() => { try { return new URL(site.render_public_url || site.render_preview_url).host; } catch { return site.brand?.name ?? tr('yourBrand'); } })();
+
+  const deviceFrame = (height: number | string, maxW: number | string) => (
+    <div style={{ width: phone ? 408 : '100%', maxWidth: maxW, border: '1px solid var(--border)', borderRadius: phone ? 24 : 12, overflow: 'hidden', background: '#fff', boxShadow: '0 8px 28px rgba(16,24,40,.10)', transition: 'width .18s ease', margin: '0 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
+        <span style={{ display: 'inline-flex', gap: 5 }} aria-hidden="true">{['#f87171', '#fbbf24', '#34d399'].map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: '50%', background: c, opacity: .85 }} />)}</span>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#fff', border: '1px solid var(--border)', borderRadius: 999 }}>
+          <Icon name="lock" size="sm" />
+          <small className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewHost}</small>
+        </div>
+      </div>
+      <div style={{ position: 'relative' }}>
+        {previewLoading ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, #fff 72%, transparent)', zIndex: 2 }}><span className="spinner spinner--sm" /><small className="sub">{tr('previewUpdating')}</small></div> : null}
+        <iframe key={`${previewKey}-${page}-${full ? 'f' : 'n'}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} onLoad={() => setPreviewLoading(false)} style={{ width: '100%', height, border: 0, display: 'block', background: '#fff' }} />
+      </div>
+    </div>
+  );
+
+  const previewControls = (inFull: boolean) => (
+    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => { setPreviewLoading(true); setPage(e.target.value); }}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
+      <div role="group" aria-label={tr('preview')} style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+        <button type="button" className="btn sm" aria-pressed={!phone} title={tr('viewDesktop')} aria-label={tr('viewDesktop')} onClick={() => setPhone(false)} style={{ border: 0, borderRadius: 0, background: !phone ? 'var(--brand)' : 'transparent', color: !phone ? '#fff' : 'inherit' }}><Icon name="browser" size="sm" /></button>
+        <button type="button" className="btn sm" aria-pressed={phone} title={tr('viewPhone')} aria-label={tr('viewPhone')} onClick={() => setPhone(true)} style={{ border: 0, borderRadius: 0, background: phone ? 'var(--brand)' : 'transparent', color: phone ? '#fff' : 'inherit' }}><Icon name="phone" size="sm" /></button>
+      </div>
+      <a className="btn sm" href={site.render_preview_url + (page ? `&p=${page}` : '')} target="_blank" rel="noopener noreferrer" title={tr('openFull')} aria-label={tr('openFull')}><Icon name="external" size="sm" /></a>
+      <button type="button" className="btn sm" onClick={() => { setPreviewLoading(true); setFull(!inFull); }} title={inFull ? tr('exitFullscreen') : tr('fullscreen')}>{inFull ? <><Icon name="x" size="sm" /> {tr('exitFullscreen')}</> : <><Icon name="cols" size="sm" /> {tr('fullscreen')}</>}</button>
+    </div>
+  );
+
   return (
     <>
       <div className="card" style={{ marginTop: 12, position: 'sticky', top: 0, zIndex: 5 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' }}>
@@ -467,8 +512,15 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16, marginTop: 12, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 10 }}>
-          {site.schema.map((sec, i) => (
-            <details className="card" key={sec.key} open={i < 2}>
+          {site.schema.length > 1 ? (
+            <nav aria-label={tr('sectionsNav')} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, position: 'sticky', top: 92, zIndex: 4, padding: 8, background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10 }}>
+              {site.schema.map((sec) => (
+                <button key={sec.key} type="button" className="btn sm" onClick={() => { setOpenSecs((p) => new Set(p).add(sec.key)); const el = document.getElementById(`sec-${sec.key}`); if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' })); }}>{sec.titulo}</button>
+              ))}
+            </nav>
+          ) : null}
+          {site.schema.map((sec) => (
+            <details className="card" id={`sec-${sec.key}`} key={sec.key} open={openSecs.has(sec.key)} onToggle={(e) => { const isOpen = e.currentTarget.open; setOpenSecs((p) => { if (p.has(sec.key) === isOpen) return p; const n = new Set(p); if (isOpen) n.add(sec.key); else n.delete(sec.key); return n; }); }}>
               <summary style={{ cursor: 'pointer', fontWeight: 700, padding: '14px 16px' }}>{sec.titulo}</summary>
               <div className="card-b" style={{ display: 'grid', gap: 14 }}>
                 {sec.key === 'planes' ? <Note><Trans t={tr} i18nKey="plansNote" components={{ a: <a href="#catalogo" /> }} /></Note> : null}
@@ -482,33 +534,26 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
         <div className="card" style={{ position: 'sticky', top: 92 }}>
           <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
             <h2 className="sec">{tr('preview')}</h2>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => { setPreviewLoading(true); setPage(e.target.value); }}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
-              <div role="group" aria-label={tr('preview')} style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-                <button type="button" className="btn sm" aria-pressed={!phone} title={tr('viewDesktop')} aria-label={tr('viewDesktop')} onClick={() => setPhone(false)} style={{ border: 0, borderRadius: 0, background: !phone ? 'var(--brand)' : 'transparent', color: !phone ? '#fff' : 'inherit' }}><Icon name="browser" size="sm" /></button>
-                <button type="button" className="btn sm" aria-pressed={phone} title={tr('viewPhone')} aria-label={tr('viewPhone')} onClick={() => setPhone(true)} style={{ border: 0, borderRadius: 0, background: phone ? 'var(--brand)' : 'transparent', color: phone ? '#fff' : 'inherit' }}><Icon name="phone" size="sm" /></button>
-              </div>
-              <a className="btn sm" href={site.render_preview_url + (page ? `&p=${page}` : '')} target="_blank" rel="noopener noreferrer" title={tr('openFull')}><Icon name="external" size="sm" /> {tr('openFull')}</a>
-            </div>
+            {previewControls(false)}
           </div>
           <div className="card-b" style={{ padding: 16, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
-            <div style={{ width: phone ? 408 : '100%', maxWidth: '100%', border: '1px solid var(--border)', borderRadius: phone ? 24 : 12, overflow: 'hidden', background: '#fff', boxShadow: '0 8px 28px rgba(16,24,40,.10)', transition: 'width .18s ease' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
-                <span style={{ display: 'inline-flex', gap: 5 }} aria-hidden="true">{['#f87171', '#fbbf24', '#34d399'].map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: '50%', background: c, opacity: .85 }} />)}</span>
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#fff', border: '1px solid var(--border)', borderRadius: 999 }}>
-                  <Icon name="lock" size="sm" />
-                  <small className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewHost}</small>
-                </div>
-              </div>
-              <div style={{ position: 'relative' }}>
-                {previewLoading ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, #fff 72%, transparent)', zIndex: 2 }}><span className="spinner spinner--sm" /><small className="sub">{tr('previewUpdating')}</small></div> : null}
-                <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} onLoad={() => setPreviewLoading(false)} style={{ width: '100%', height: phone ? 700 : 620, border: 0, display: 'block', background: '#fff' }} />
-              </div>
-            </div>
+            {full ? <small className="sub">{tr('fullscreen')}…</small> : deviceFrame(phone ? 700 : 620, '100%')}
           </div>
           {dirty ? <div className="card-b" style={{ paddingTop: 0 }}><small className="sub">{tr('saveToPreview')}</small></div> : null}
         </div>
       </div>
+
+      {full ? (
+        <div role="dialog" aria-modal="true" aria-label={tr('preview')} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--surface-2)', display: 'flex', flexDirection: 'column' }}>
+          <div className="card-h" style={{ flexWrap: 'wrap', gap: 8, background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}>
+            <h2 className="sec" style={{ marginRight: 'auto' }}>{tr('preview')}</h2>
+            {previewControls(true)}
+          </div>
+          <div style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
+            {deviceFrame('calc(100vh - 150px)', phone ? 408 : 1200)}
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }
