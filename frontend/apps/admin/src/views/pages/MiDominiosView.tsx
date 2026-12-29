@@ -84,6 +84,28 @@ i18n.addResourceBundle('es', NS, {
   copyFailed: 'No se pudo copiar',
   copyManual: 'Copia el valor manualmente.',
   copy: 'Copiar',
+  howTo: '¿Cómo lo hago?',
+  guideTitle: 'Conectar tu dominio, paso a paso',
+  guideGotIt: 'Entendido',
+  guideStep1Title: '1. Pídelo aquí',
+  guideStep1Body: 'En “Conectar un dominio”, escribe la dirección (p. ej. clientes.tuempresa.com) y elige si es para tu portal o tu panel. Te mostraremos dos registros DNS.',
+  guideStep2Title: '2. Crea los 2 registros en tu DNS',
+  guideStep2Body: 'Entra donde administras tu dominio y crea el CNAME y el TXT tal como te los mostramos (usa el botón Copiar). El TXT va en un nombre que empieza con “_nubeconecta-verify”.',
+  guideStep3Title: '3. Verifica',
+  guideStep3Body: 'Vuelve aquí y pulsa “Verificar ahora”. Cuando tus registros se publiquen, activamos el dominio y emitimos el certificado solos (revisamos cada pocos minutos).',
+  guideWhereTitle: '¿Dónde pego esto? (según tu proveedor)',
+  guideWhereCloudflare: 'Cloudflare: DNS → Records → Add record (deja el CNAME en “DNS only”, la nube en gris).',
+  guideWhereGodaddy: 'GoDaddy: Mis productos → DNS → Agregar registro.',
+  guideWhereNamecheap: 'Namecheap: Domain List → Manage → Advanced DNS → Add New Record.',
+  guideWhereCpanel: 'cPanel: Dominios → Editor de Zona (Zone Editor) → Administrar → Agregar registro.',
+  guideTip1: 'El TXT va en “_nubeconecta-verify.tu-dominio”, no en el dominio a secas (así convive con el CNAME).',
+  guideTip2: 'Los cambios de DNS pueden tardar desde minutos hasta unas horas en propagarse.',
+  guideTip3: 'Pega el valor del TXT exactamente como aparece, sin espacios de más ni punto final.',
+  guideNoDomainTitle: '¿Todavía no tienes un dominio?',
+  guideNoDomainBuy: 'Cómpralo en <a>AlojamientoPlus</a> (recomendado) y vuelve aquí a conectarlo.',
+  guideNoDomainAlt: 'También sirve cualquier otro registrador (GoDaddy, Namecheap, etc.).',
+  guideNoDomainFree: 'O usa tu subdominio gratis <b>{{host}}</b>, que siempre está activo.',
+  guideNoDomainFreeGeneric: 'O usa el subdominio gratis que te dio NubeConecta, que siempre está activo.',
 });
 i18n.addResourceBundle('en', NS, {
   kind_platform_subdomain: 'Platform subdomain',
@@ -149,6 +171,28 @@ i18n.addResourceBundle('en', NS, {
   copyFailed: 'Could not copy',
   copyManual: 'Copy the value manually.',
   copy: 'Copy',
+  howTo: 'How do I do this?',
+  guideTitle: 'Connect your domain, step by step',
+  guideGotIt: 'Got it',
+  guideStep1Title: '1. Request it here',
+  guideStep1Body: 'In “Connect a domain”, type the address (e.g. clients.yourcompany.com) and choose whether it is for your portal or your panel. We will show you two DNS records.',
+  guideStep2Title: '2. Create the 2 records in your DNS',
+  guideStep2Body: 'Go to where you manage your domain and create the CNAME and the TXT exactly as we show them (use the Copy button). The TXT goes on a name starting with “_nubeconecta-verify”.',
+  guideStep3Title: '3. Verify',
+  guideStep3Body: 'Come back here and click “Verify now”. Once your records are published, we activate the domain and issue the certificate automatically (we check every few minutes).',
+  guideWhereTitle: 'Where do I paste this? (by provider)',
+  guideWhereCloudflare: 'Cloudflare: DNS → Records → Add record (keep the CNAME on “DNS only”, grey cloud).',
+  guideWhereGodaddy: 'GoDaddy: My Products → DNS → Add record.',
+  guideWhereNamecheap: 'Namecheap: Domain List → Manage → Advanced DNS → Add New Record.',
+  guideWhereCpanel: 'cPanel: Domains → Zone Editor → Manage → Add record.',
+  guideTip1: 'The TXT goes on “_nubeconecta-verify.your-domain”, not on the bare domain (so it can coexist with the CNAME).',
+  guideTip2: 'DNS changes can take from minutes to a few hours to propagate.',
+  guideTip3: 'Paste the TXT value exactly as shown, with no extra spaces or trailing dot.',
+  guideNoDomainTitle: 'No domain yet?',
+  guideNoDomainBuy: 'Buy it at <a>AlojamientoPlus</a> (recommended) and come back here to connect it.',
+  guideNoDomainAlt: 'Any other registrar also works (GoDaddy, Namecheap, etc.).',
+  guideNoDomainFree: 'Or use your free subdomain <b>{{host}}</b>, which is always active.',
+  guideNoDomainFreeGeneric: 'Or use the free subdomain NubeConecta gave you, which is always active.',
 });
 
 const tenancy = hub.tenancy;
@@ -187,7 +231,8 @@ function Loaded({ domains, reload }: { domains: TenantDomain[]; reload: () => vo
 
   return (
     <div style={{ display: 'grid', gap: 16, marginTop: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <GuideButton freeHost={platform[0]?.hostname} />
         {canCreate ? <button type="button" className="btn primary" onClick={() => setCreating((v) => !v)}>{creating ? t('cancel') : t('connect')}</button> : null}
       </div>
 
@@ -344,9 +389,71 @@ function DnsInstructions({ records }: { records: TenantDnsRecord[] }) {
   if (records.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <small className="sub">{t('dnsIntro')}</small>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <small className="sub">{t('dnsIntro')}</small>
+        <GuideButton />
+      </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {records.map((r, i) => <DnsRow key={i} record={r} />)}
+      </div>
+    </div>
+  );
+}
+
+/** Botón pequeño que abre la guía paso a paso para conectar el dominio en el DNS. */
+function GuideButton({ freeHost }: { freeHost?: string }) {
+  const { t } = useTranslation(NS);
+  const { dialogs } = useApp();
+  return (
+    <button
+      type="button"
+      className="btn ghost sm"
+      onClick={() => dialogs.open(<Guide freeHost={freeHost} />, {
+        title: t('guideTitle'),
+        wide: true,
+        footer: <button type="button" className="btn primary" onClick={dialogs.close}>{t('guideGotIt')}</button>,
+      })}
+    >
+      {t('howTo')}
+    </button>
+  );
+}
+
+/** Contenido de la guía: 3 pasos, dónde pegar por proveedor, consejos y qué hacer si aún no tienes dominio. */
+function Guide({ freeHost }: { freeHost?: string }) {
+  const { t } = useTranslation(NS);
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <ol style={{ display: 'grid', gap: 12, margin: 0, paddingLeft: 18 }}>
+        <li><strong>{t('guideStep1Title')}</strong><div className="sub">{t('guideStep1Body')}</div></li>
+        <li><strong>{t('guideStep2Title')}</strong><div className="sub">{t('guideStep2Body')}</div></li>
+        <li><strong>{t('guideStep3Title')}</strong><div className="sub">{t('guideStep3Body')}</div></li>
+      </ol>
+      <div>
+        <strong>{t('guideWhereTitle')}</strong>
+        <ul className="sub" style={{ margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>
+          <li>{t('guideWhereCloudflare')}</li>
+          <li>{t('guideWhereGodaddy')}</li>
+          <li>{t('guideWhereNamecheap')}</li>
+          <li>{t('guideWhereCpanel')}</li>
+        </ul>
+      </div>
+      <Note kind="warn">
+        <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
+          <li>{t('guideTip1')}</li>
+          <li>{t('guideTip2')}</li>
+          <li>{t('guideTip3')}</li>
+        </ul>
+      </Note>
+      <div style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+        <strong>{t('guideNoDomainTitle')}</strong>
+        <ul style={{ margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 4 }}>
+          <li><Trans t={t} i18nKey="guideNoDomainBuy" components={{ a: <a href="https://www.alojamientoplus.com" target="_blank" rel="noopener noreferrer" /> }} /></li>
+          <li>{t('guideNoDomainAlt')}</li>
+          {freeHost
+            ? <li><Trans t={t} i18nKey="guideNoDomainFree" values={{ host: freeHost }} components={{ b: <strong /> }} /></li>
+            : <li>{t('guideNoDomainFreeGeneric')}</li>}
+        </ul>
       </div>
     </div>
   );
