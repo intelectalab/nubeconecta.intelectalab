@@ -18,6 +18,22 @@ import { domainsApi } from './dominios/shared';
 // Textos propios de la vista, co-ubicados en su espacio de nombres.
 const NS = 'proveedores-view';
 i18n.addResourceBundle('es', NS, {
+  mpTitle: 'Cobro con tarjeta (Mercado Pago)',
+  mpConnected: 'Conectado',
+  mpDisconnected: 'Sin conectar',
+  mpSandbox: 'En modo de prueba',
+  mpProd: 'En producción',
+  mpIntro: 'Conecta la cuenta de Mercado Pago de tu empresa para cobrar en línea. El dinero llega a tu cuenta.',
+  mpHow: '¿Dónde saco estas credenciales?',
+  mpHowText: 'Entra a tu panel de Mercado Pago → «Tus integraciones» → crea una aplicación → «Credenciales de producción». Copia el «Access Token». La «Clave secreta de webhook» está en la configuración de notificaciones (Webhooks) de esa aplicación.',
+  mpToken: 'Token de acceso (Access Token)',
+  mpSecret: 'Clave secreta del webhook',
+  mpConnect: 'Conectar y probar',
+  mpConnecting: 'Probando…',
+  mpOk: 'Mercado Pago quedó conectado.',
+  mpFail: 'No se pudo conectar',
+  mpReconnect: 'Cambiar credenciales',
+  mpTested: 'Última prueba',
   noun_registrar: 'dominios',
   noun_hosting: 'cuentas',
   noun_cloud: 'instancias',
@@ -168,6 +184,22 @@ i18n.addResourceBundle('es', NS, {
   importDomains: 'Importar dominios del registrador',
 }, true, true);
 i18n.addResourceBundle('en', NS, {
+  mpTitle: 'Card payments (Mercado Pago)',
+  mpConnected: 'Connected',
+  mpDisconnected: 'Not connected',
+  mpSandbox: 'In test mode',
+  mpProd: 'In production',
+  mpIntro: 'Connect your company\u2019s Mercado Pago account to charge online. The money arrives in your account.',
+  mpHow: 'Where do I get these credentials?',
+  mpHowText: 'Go to your Mercado Pago panel → "Your integrations" → create an application → "Production credentials". Copy the "Access Token". The "Webhook secret" is in that application\u2019s notifications (Webhooks) settings.',
+  mpToken: 'Access token',
+  mpSecret: 'Webhook secret',
+  mpConnect: 'Connect and test',
+  mpConnecting: 'Testing…',
+  mpOk: 'Mercado Pago is now connected.',
+  mpFail: 'Could not connect',
+  mpReconnect: 'Change credentials',
+  mpTested: 'Last test',
   noun_registrar: 'domains',
   noun_hosting: 'accounts',
   noun_cloud: 'instances',
@@ -328,6 +360,69 @@ const PLAIN = new Set(['ruc', 'route_url', 'base_url']);
 const connLabel = (t: TFunction, c: string) => (TRANSLATED_CONNECTORS.has(c) ? t(`connector_${c}`) : (CONNECTOR_LABEL[c] ?? c));
 const types = Object.keys(PROVIDER_TYPE_LABEL) as ProviderType[];
 const PER = 25;
+/**
+ * Conexión guiada de Mercado Pago (historia 554): el inquilino pega su token y su clave
+ * de webhook en un solo paso; el sistema prueba y habilita la pasarela. Es a lo que lleva
+ * el paso «cobro» del asistente «Activa tu tienda». Reusa providers.provider_account.*.
+ */
+function CardGatewayCard() {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const st = useLoad(() => providersApi.cardGateway.status(), []);
+  const [open, setOpen] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const [token, setToken] = useState('');
+  const [secret, setSecret] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  if (st.loading) return <section className="card" style={{ marginBottom: 14 }}><div className="card-b"><Skeleton variant="table" rows={2} /></div></section>;
+  const s = st.data;
+  const connected = !!s?.connected;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try {
+      const r = await providersApi.cardGateway.connect(token.trim(), secret.trim());
+      if (r.connected) { toast(t('mpOk')); setOpen(false); setToken(''); setSecret(''); st.reload(); }
+      else setErr(r.test?.error || t('mpFail'));
+    } catch (e2) { setErr(errorText(e2)); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <section className="card" style={{ marginBottom: 14, borderLeft: `4px solid ${connected ? 'var(--ok, #16a34a)' : 'var(--brand, #2563eb)'}` }}>
+      <div className="card-h" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span style={{ fontWeight: 700 }}><Icon name="card" size="sm" /> {t('mpTitle')}</span>
+        <Chip kind={connected ? 'ok' : 'warn'}>{connected ? t('mpConnected') : t('mpDisconnected')}</Chip>
+        {s ? <span className="sub">{s.sandbox ? t('mpSandbox') : t('mpProd')}</span> : null}
+      </div>
+      <div className="card-b" style={{ display: 'grid', gap: 10 }}>
+        <div className="muted sm">{t('mpIntro')}</div>
+        {connected && !open ? (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            {s?.last_tested_at ? <span className="sub">{t('mpTested')}: {fDateTime(s.last_tested_at)}</span> : null}
+            <button type="button" className="btn sm" onClick={() => setOpen(true)}>{t('mpReconnect')}</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} style={{ display: 'grid', gap: 10, maxWidth: 560 }}>
+            <button type="button" className="btn sm" onClick={() => setHowOpen((v) => !v)} aria-expanded={howOpen}><Icon name={howOpen ? 'cu' : 'cd'} size="sm" /> {t('mpHow')}</button>
+            {howOpen ? <div className="muted sm">{t('mpHowText')}</div> : null}
+            <label style={{ display: 'grid', gap: 4 }}><span className="sub">{t('mpToken')}</span><input className="input" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required /></label>
+            <label style={{ display: 'grid', gap: 4 }}><span className="sub">{t('mpSecret')}</span><input className="input" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" required /></label>
+            {err ? <Note kind="warn" role="alert">{t('mpFail')}: {err}</Note> : null}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="submit" className="btn primary" disabled={busy || !token.trim() || !secret.trim()}>{busy ? t('mpConnecting') : t('mpConnect')}</button>
+              {connected ? <button type="button" className="btn" onClick={() => setOpen(false)} disabled={busy}>{t('close')}</button> : null}
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function ProveedoresView({ param }: ViewProps) {
   const { toast, dialogs } = useApp(); const can = useCan(); const { t } = useTranslation(NS);
   const [type, setType] = useState(''); const [status, setStatus] = useState(''); const [origin, setOrigin] = useState(''); const [q, setQ] = useState('');
@@ -349,6 +444,7 @@ export default function ProveedoresView({ param }: ViewProps) {
     { key: 'actions', header: t('actions'), align: 'r', render: p => <span className="nw">{can('providers.provider.update') ? <button className="btn sm" onClick={() => setForm(p)}>{t('edit')}</button> : null} {can('providers.provider.delete') ? <button className="btn sm danger" onClick={() => remove(p)}>{t('delete')}</button> : null}</span> },
   ];
   return <><PageHead crumbs={[[ t('crumb'), 'infra' ], [t('providers')]]} title={t('providers')} sub={t('sub')} actions={can('providers.provider.create') ? <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" size="sm"/> {t('newProvider')}</button> : null}/>
+    {can('providers.provider_account.update') ? <CardGatewayCard /> : null}
     {s ? <StatLine items={[
       { label: t('providers'), value: s.total, to: 'proveedores', param: filterParam({}) },
       { label: t('activePlural'), value: s.active, tone: 'ok', to: 'proveedores', param: filterParam({ status: 'active' }) },

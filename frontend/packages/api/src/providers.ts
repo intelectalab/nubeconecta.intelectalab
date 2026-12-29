@@ -125,6 +125,9 @@ export interface ProviderIntegrationInput {
   credentials?: Record<string, string>;
 }
 export interface ProviderConnectionTest { ok: boolean; capabilities?: string[]; count?: number | null; version?: string | null; error?: string | null }
+/** Conexión guiada de Mercado Pago (historia 554). */
+export interface CardGatewayStatus { connected: boolean; sandbox: boolean; account_id: string | null; last_tested_at: string | null }
+export interface CardGatewayConnectResult { connected: boolean; sandbox: boolean; account_id: string; test: ProviderConnectionTest }
 export interface ProviderSyncResult { ok: boolean; domains?: number; updated?: number; failed?: number; error?: string }
 
 interface Envelope<T> { data: T }
@@ -156,5 +159,10 @@ export function createProvidersApi(http: HttpClient) {
       http.put<ProviderAccountIntegration>(`/api/v1/admin/provider-accounts/${enc(id)}/integration`, { ...input, version }),
     testConnection: (id: string) => http.post<Envelope<ProviderConnectionTest>>(`/api/v1/admin/provider-accounts/${enc(id)}/test-connection`, {}).then(unwrap),
     syncAccount: (id: string) => http.post<Envelope<ProviderSyncResult>>(`/api/v1/admin/provider-accounts/${enc(id)}/sync`, {}).then(unwrap),
+    cardGateway: {
+      status: () => http.get<Envelope<CardGatewayStatus>>('/api/v1/admin/providers/card-gateway').then(unwrap),
+      connect: (accessToken: string, webhookSecret: string) =>
+        http.post<Envelope<CardGatewayConnectResult>>('/api/v1/admin/providers/card-gateway/connect', { access_token: accessToken, webhook_secret: webhookSecret }, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+    },
   };
 }

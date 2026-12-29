@@ -19060,6 +19060,86 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/providers/card-gateway:
+    get:
+      tags:
+      - Providers (PRV)
+      operationId: showCardGateway
+      summary: Estado de la conexión guiada de Mercado Pago
+      x-permission: providers.provider_account.view
+      x-module: PRV
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      connected:
+                        type: boolean
+                      sandbox:
+                        type: boolean
+                      account_id:
+                        type: string
+                        nullable: true
+                      last_tested_at:
+                        type: string
+                        nullable: true
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/providers/card-gateway/connect:
+    post:
+      tags:
+      - Providers (PRV)
+      operationId: connectCardGateway
+      summary: Conectar Mercado Pago (guiado) con token y clave de webhook
+      x-permission: providers.provider_account.update
+      x-module: PRV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - access_token
+              - webhook_secret
+              properties:
+                access_token:
+                  type: string
+                webhook_secret:
+                  type: string
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      connected:
+                        type: boolean
+                      sandbox:
+                        type: boolean
+                      account_id:
+                        type: string
+                      test:
+                        type: object
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
   /admin/providers:
     get:
       tags:
