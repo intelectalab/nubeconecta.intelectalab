@@ -186,6 +186,21 @@ i18n.addResourceBundle('en', NS, {
 const api = hub.automation.externalMigrations;
 const entries = <K extends string>(o: Record<K, string>) => Object.entries(o) as [K, string][];
 
+/**
+ * Texto del mapeo para editar: el objeto guardado si ya tiene contenido; si está vacío
+ * (o llega como arreglo `[]`), un andamiaje con una clave por entidad elegida, para que el
+ * usuario sepa qué completar y nunca vea un JSON inválido como `[}`.
+ */
+const mappingDraft = (m: ExternalMigration): string => {
+  const mp = m.mapping as unknown;
+  if (mp && typeof mp === 'object' && !Array.isArray(mp) && Object.keys(mp as object).length > 0) {
+    return JSON.stringify(mp, null, 2);
+  }
+  const scaffold: Record<string, Record<string, never>> = {};
+  for (const e of m.entities) scaffold[e] = {};
+  return JSON.stringify(scaffold, null, 2);
+};
+
 const statusKind = (s: ExternalMigrationStatus) => s === 'completed' ? 'ok' : s === 'failed' ? 'err' : s === 'cancelled' ? 'neutral' : s === 'draft' ? 'info' : 'warn';
 const itemKind = (s: ExternalMigrationItemStatus) => s === 'imported' ? 'ok' : s === 'error' ? 'err' : s === 'skipped' ? 'neutral' : 'info';
 const countsText = (c: Record<string, unknown>) => {
@@ -352,10 +367,10 @@ function MigrationDetail({ id }: { id: string }) {
         <section className="card" style={{ marginBottom: 16 }}><div className="card-h"><h2 className="sec">{t('mappingTitle')}</h2></div>
           <div className="card-b" style={{ display: 'grid', gap: 10 }}>
             {editableMapping ? <>
-              <label className="field">{t('mappingLabel')}<textarea className="textarea mono" rows={10} value={mappingText ?? JSON.stringify(m.mapping, null, 2)} onChange={(e) => setMappingText(e.target.value)} /></label>
+              <label className="field">{t('mappingLabel')}<textarea className="textarea mono" rows={10} value={mappingText ?? mappingDraft(m)} onChange={(e) => setMappingText(e.target.value)} /></label>
               <div><button className="btn primary" type="button" disabled={busy || mappingText === null} onClick={() => void saveMapping()}>{t('saveMapping')}</button>{' '}{mappingText !== null ? <button className="btn" type="button" onClick={() => setMappingText(null)}>{t('discard')}</button> : null}</div>
               <span className="sub">{t('rerun')}</span>
-            </> : <pre className="mono" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(m.mapping, null, 2)}</pre>}
+            </> : <pre className="mono" style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{mappingDraft(m)}</pre>}
           </div>
         </section>
         {can('automation.external_migration_item.view') ? <section className="card" aria-busy={items.loading}>
