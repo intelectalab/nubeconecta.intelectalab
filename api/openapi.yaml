@@ -37576,6 +37576,78 @@ paths:
           $ref: '#/components/responses/E403'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/web-connector/online-sales/store:
+    get:
+      tags:
+      - WebConnector (WCN)
+      operationId: getStorePublishStatus
+      summary: Estado de publicación de la tienda
+      x-permission: settings.setting.view
+      x-module: WCN
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StorePublishStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/web-connector/online-sales/store/publish:
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: publishStore
+      summary: Publicar la tienda en un paso
+      description: >-
+        Deja la tienda en línea cuando todo está listo para vender: publica «Mi
+        sitio» (genera su clave publicable) y enciende la venta desde la web.
+        Responde 422 si aún falta algún paso previo.
+      x-permission: settings.setting.update
+      x-module: WCN
+      responses:
+        '200':
+          description: Tienda publicada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StorePublishStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '422':
+          $ref: '#/components/responses/E422'
+  /admin/web-connector/online-sales/store/unpublish:
+    post:
+      tags:
+      - WebConnector (WCN)
+      operationId: unpublishStore
+      summary: Despublicar la tienda (apaga la venta desde la web)
+      x-permission: settings.setting.update
+      x-module: WCN
+      responses:
+        '200':
+          description: Tienda despublicada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StorePublishStatus'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
   /admin/web-connector/my-site/code-blocks:
     get:
       tags:
@@ -45469,6 +45541,39 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
+    StorePublishStatus:
+      type: object
+      description: Estado de publicación de la tienda (historia 558).
+      properties:
+        published:
+          type: boolean
+        can_publish:
+          type: boolean
+        ready:
+          type: boolean
+        store_url:
+          type: string
+          nullable: true
+        site_published:
+          type: boolean
+        has_publishable_key:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              title:
+                type: string
+              screen:
+                type: string
+                nullable: true
+        items:
+          type: array
+          items:
+            type: object
     AccountHandover:
       type: object
       description: Entrega de cuenta al cliente al final del periodo.

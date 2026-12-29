@@ -20,6 +20,7 @@ use App\Modules\WebConnector\Http\Controllers\WpPublicController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteController;
 use App\Modules\WebConnector\Http\Controllers\WpSiteTokenController;
 use App\Modules\WebConnector\Http\Controllers\PortalStoreController;
+use App\Modules\WebConnector\Http\Controllers\StorePublishController;
 use App\Modules\WebConnector\Services\OnlineSalesReadiness;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -105,6 +106,10 @@ Route::prefix('admin/web-connector')->name('admin.web-connector.')->middleware([
     Route::put('my-site/template', [MySiteController::class, 'chooseTemplate'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.template');
     // Qué falta para vender en línea; sirve igual con la plantilla o con una web a medida.
     Route::get('online-sales/readiness', fn (OnlineSalesReadiness $readiness) => response()->json(['data' => $readiness->check()]))->middleware('permission:settings.setting.view')->name('online-sales.readiness');
+    // Publicar la tienda en un paso (historia 558): estado, publicar y despublicar.
+    Route::get('online-sales/store', [StorePublishController::class, 'show'])->middleware('permission:settings.setting.view')->name('online-sales.store');
+    Route::post('online-sales/store/publish', [StorePublishController::class, 'publish'])->middleware(['permission:settings.setting.update', 'idempotency:optional'])->name('online-sales.store.publish');
+    Route::post('online-sales/store/unpublish', [StorePublishController::class, 'unpublish'])->middleware(['permission:settings.setting.update', 'idempotency:optional'])->name('online-sales.store.unpublish');
     Route::put('my-site/content', [MySiteController::class, 'saveContent'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates'])->name('my-site.content');
     Route::post('my-site/images', [MySiteController::class, 'uploadImage'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'throttle:30,1,my-site-images'])->name('my-site.images');
     Route::post('my-site/publish', [MySiteController::class, 'publish'])->middleware(['permission:web_connector.my_site.update', 'feature:site_templates', 'idempotency:optional'])->name('my-site.publish');

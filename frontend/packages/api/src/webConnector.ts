@@ -291,6 +291,17 @@ export type MySiteContent = Record<string, Record<string, MySiteValue>>;
 export interface MySiteTemplate { code: string; name: string; segment: SiteTemplateSegment; description: string | null; version_id: string; version_label: string; design: { estilo?: string; portada?: string } }
 /** Qué le falta a la empresa para cobrar en línea. `screen`: pantalla del panel donde se resuelve. */
 export interface OnlineSalesReadiness { ready: boolean; items: { key: string; title: string; done: boolean; help: string; screen: string | null }[] }
+/** Estado de publicación de la tienda (historia 558). */
+export interface StorePublishStatus {
+  published: boolean;
+  can_publish: boolean;
+  ready: boolean;
+  store_url: string | null;
+  site_published: boolean;
+  has_publishable_key: boolean;
+  missing: { key: string; title: string; screen: string | null }[];
+  items: OnlineSalesReadiness['items'];
+}
 export interface MySite {
   id: string;
   status: SiteTemplateInstallStatus;
@@ -442,6 +453,12 @@ export function createWebConnectorApi(http: HttpClient) {
       },
     },
     salesReadiness: () => http.get<Envelope<OnlineSalesReadiness>>('/api/v1/admin/web-connector/online-sales/readiness').then(unwrap),
+    // Publicar la tienda en un paso (historia 558).
+    storePublish: {
+      status: () => http.get<Envelope<StorePublishStatus>>('/api/v1/admin/web-connector/online-sales/store').then(unwrap),
+      publish: () => http.post<Envelope<StorePublishStatus>>('/api/v1/admin/web-connector/online-sales/store/publish', {}, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+      unpublish: () => http.post<Envelope<StorePublishStatus>>('/api/v1/admin/web-connector/online-sales/store/unpublish', {}, { idempotencyKey: newIdempotencyKey() }).then(unwrap),
+    },
     /** Portal del cliente: documentos legales vigentes de su marca y su aceptación. */
     portalLegal: {
       list: () => http.get<Envelope<PortalLegalDoc[]>>('/api/v1/portal/legal-documents').then(unwrap),

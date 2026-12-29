@@ -3,7 +3,7 @@
  * por su cuenta, en la web y en su área. Cada interruptor es un ajuste del sistema (docs/09).
  */
 import { useState } from 'react';
-import { isProblem, type OnlineSalesReadiness, type SettingDefinition } from '@hub/api';
+import { isProblem, type OnlineSalesReadiness, type SettingDefinition, type StorePublishStatus } from '@hub/api';
 import { useApp } from '../../app/context';
 import { Icon } from '../../components/Icon';
 import { Note, PageHead, Skeleton, Switch } from '../../components/ui';
@@ -51,6 +51,22 @@ i18n.addResourceBundle('es', NS, {
   cancellationHelp: 'Usted la confirma en «Solicitudes de clientes».',
   transferTitle: 'Traer un dominio de otra empresa',
   transferHelp: 'Antes, cargue el precio de traslado de cada extensión.',
+  publishTitle: 'Publicar mi tienda',
+  publishHelp: 'Deja tu tienda en línea para que tus clientes compren. Generamos la clave de tu tienda y encendemos la venta en la web.',
+  publishBtn: 'Publicar mi tienda',
+  publishing: 'Publicando…',
+  publishedHead: '¡Listo para vender!',
+  publishedHelp: 'Tu tienda está en línea. Compártela con tus clientes.',
+  viewStore: 'Ver mi tienda',
+  copyLink: 'Copiar enlace',
+  copied: 'Enlace copiado',
+  unpublishBtn: 'Despublicar',
+  unpublishing: 'Despublicando…',
+  unpublished: 'Tienda despublicada',
+  publishBlocked: 'Completa los pasos de abajo para poder publicar tu tienda.',
+  publishFailed: 'No se pudo publicar',
+  published_ok: 'Tu tienda quedó publicada',
+  noStoreUrl: 'Publica tu sitio en «Mi sitio» para tener un enlace que compartir.',
 }, true, true);
 i18n.addResourceBundle('en', NS, {
   sub: 'Set up payments and choose what your customers can do on their own.',
@@ -90,6 +106,22 @@ i18n.addResourceBundle('en', NS, {
   cancellationHelp: 'You confirm it under “Customer requests”.',
   transferTitle: 'Transfer in a domain from another company',
   transferHelp: 'First, enter the transfer price for each extension.',
+  publishTitle: 'Publish my store',
+  publishHelp: 'Put your store online so customers can buy. We generate your store key and turn on web selling.',
+  publishBtn: 'Publish my store',
+  publishing: 'Publishing…',
+  publishedHead: 'Ready to sell!',
+  publishedHelp: 'Your store is live. Share it with your customers.',
+  viewStore: 'View my store',
+  copyLink: 'Copy link',
+  copied: 'Link copied',
+  unpublishBtn: 'Unpublish',
+  unpublishing: 'Unpublishing…',
+  unpublished: 'Store unpublished',
+  publishBlocked: 'Complete the steps below to publish your store.',
+  publishFailed: 'Could not publish',
+  published_ok: 'Your store is now published',
+  noStoreUrl: 'Publish your site in “My site” to get a shareable link.',
 }, true, true);
 
 /** `title`, `sub` y `help` son claves de traducción del espacio de nombres de la vista. */
@@ -116,8 +148,32 @@ export default function VentasEnLineaView() {
   const { toast } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
   const ready = useLoad<OnlineSalesReadiness>(() => hub.webConnector.salesReadiness(), []);
+  const store = useLoad<StorePublishStatus>(() => hub.webConnector.storePublish.status(), []);
   const settings = useLoad<{ data: SettingDefinition[]; meta: { total: number } }>(() => settingsApi.settings.list(), []);
   const byKey = new Map((settings.data?.data ?? []).map((s) => [s.key, s]));
+  const [pub, setPub] = useState(false);
+
+  const canUpdate = can('settings.setting.update');
+  const publish = async () => {
+    setPub(true);
+    try {
+      await hub.webConnector.storePublish.publish();
+      toast(t('published_ok'));
+      store.reload(); ready.reload(); settings.reload();
+    } catch (e) {
+      toast(t('publishFailed'), isProblem(e) && e.status === 409 ? t('conflict') : errorText(e), 'err');
+    } finally { setPub(false); }
+  };
+  const unpublish = async () => {
+    setPub(true);
+    try {
+      await hub.webConnector.storePublish.unpublish();
+      toast(t('unpublished'));
+      store.reload(); ready.reload(); settings.reload();
+    } catch (e) { toast(t('saveFailed'), errorText(e), 'err'); }
+    finally { setPub(false); }
+  };
+  const copyLink = async (url: string) => { try { await navigator.clipboard.writeText(url); toast(t('copied'), url); } catch { /* sin portapapeles */ } };
 
   const change = async (s: SettingDefinition, title: string, value: boolean) => {
     if (value && s.key === 'orders.online.domain_purchase_enabled' && !window.confirm(t('confirmDomains'))) return;
@@ -148,6 +204,31 @@ export default function VentasEnLineaView() {
               {!i.done && i.screen && i.screen !== 'ventas-en-linea' ? <a className="btn sm" href={`#${i.screen}`}>{t('resolve')}</a> : null}
             </li>
           ))}</ol>
+        )}
+      </div>
+    </section>
+
+    <section className="card" style={{ marginBottom: 16, borderLeft: `4px solid ${store.data?.published ? 'var(--ok, #16a34a)' : 'var(--brand, #2563eb)'}` }}>
+      <div className="card-h"><h2 className="sec">{store.data?.published ? t('publishedHead') : t('publishTitle')}</h2></div>
+      <div className="card-b" style={{ display: 'grid', gap: 12 }}>
+        {store.error ? <Note kind="warn" role="alert">{errorText(store.error)} <button className="btn sm" onClick={store.reload}>{t('retry')}</button></Note> : !store.data ? <Skeleton rows={2} /> : store.data.published ? (
+          <>
+            <div className="muted sm">{t('publishedHelp')}</div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              {store.data.store_url ? <>
+                <a className="btn primary" href={store.data.store_url} target="_blank" rel="noreferrer"><Icon name="external" size="sm" /> {t('viewStore')}</a>
+                <button type="button" className="btn" onClick={() => void copyLink(store.data!.store_url!)}>{t('copyLink')}</button>
+              </> : <Note>{t('noStoreUrl')}</Note>}
+              {canUpdate ? <button type="button" className="btn sm" disabled={pub} onClick={() => void unpublish()}>{pub ? t('unpublishing') : t('unpublishBtn')}</button> : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="muted sm">{t('publishHelp')}</div>
+            {store.data.can_publish
+              ? (canUpdate ? <div><button type="button" className="btn primary" disabled={pub} onClick={() => void publish()}><Icon name="check" size="sm" /> {pub ? t('publishing') : t('publishBtn')}</button></div> : null)
+              : <Note kind="warn">{t('publishBlocked')}</Note>}
+          </>
         )}
       </div>
     </section>
