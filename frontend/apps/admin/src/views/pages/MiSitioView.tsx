@@ -92,6 +92,8 @@ i18n.addResourceBundle('es', NS, {
   uploadImage: 'Subir imagen',
   remove: 'Quitar',
   imageFormats: 'JPG, PNG o WebP.',
+  dropHere: 'Arrastra una imagen o haz clic para cargar',
+  dropActive: 'Suelta la imagen para cargarla',
   pairTitleAria: '{{label}}: título {{n}}',
   pairTextAria: '{{label}}: texto {{n}}',
   pairTitle: 'Título',
@@ -205,6 +207,8 @@ i18n.addResourceBundle('en', NS, {
   uploadImage: 'Upload image',
   remove: 'Remove',
   imageFormats: 'JPG, PNG or WebP.',
+  dropHere: 'Drag an image or click to upload',
+  dropActive: 'Drop the image to upload it',
   pairTitleAria: '{{label}}: title {{n}}',
   pairTextAria: '{{label}}: text {{n}}',
   pairTitle: 'Title',
@@ -444,6 +448,7 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
   }, [dirty, editable]);
 
   const state = !site.is_published ? <Chip kind="info">{tr('stateUnpublished')}</Chip> : dirty || site.has_unpublished_changes ? <Chip kind="warn">{tr('statePending')}</Chip> : <Chip kind="ok">{tr('statePublished')}</Chip>;
+  const previewHost = (() => { try { return new URL(site.render_public_url || site.render_preview_url).host; } catch { return site.brand?.name ?? tr('yourBrand'); } })();
   return (
     <>
       <div className="card" style={{ marginTop: 12, position: 'sticky', top: 0, zIndex: 5 }}><div className="card-b" style={{ display: 'flex', alignItems: 'center', gap: '10px 14px', flexWrap: 'wrap' }}>
@@ -475,16 +480,30 @@ function Editor({ initial, onTemplate }: { initial: MySite; onTemplate: () => vo
         <div className="card" style={{ position: 'sticky', top: 92 }}>
           <div className="card-h" style={{ flexWrap: 'wrap', gap: 8 }}>
             <h2 className="sec">{tr('preview')}</h2>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {multi ? <select className="select" aria-label={tr('pageLabel')} value={page} onChange={(e) => { setPreviewLoading(true); setPage(e.target.value); }}>{PAGES.map(([k, l]) => <option key={k} value={k}>{tr(l)}</option>)}</select> : null}
-              <button className="btn sm" aria-pressed={phone} onClick={() => setPhone((v) => !v)}>{phone ? tr('viewDesktop') : tr('viewPhone')}</button>
+              <div role="group" aria-label={tr('preview')} style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+                <button type="button" className="btn sm" aria-pressed={!phone} title={tr('viewDesktop')} aria-label={tr('viewDesktop')} onClick={() => setPhone(false)} style={{ border: 0, borderRadius: 0, background: !phone ? 'var(--brand)' : 'transparent', color: !phone ? '#fff' : 'inherit' }}><Icon name="browser" size="sm" /></button>
+                <button type="button" className="btn sm" aria-pressed={phone} title={tr('viewPhone')} aria-label={tr('viewPhone')} onClick={() => setPhone(true)} style={{ border: 0, borderRadius: 0, background: phone ? 'var(--brand)' : 'transparent', color: phone ? '#fff' : 'inherit' }}><Icon name="phone" size="sm" /></button>
+              </div>
             </div>
           </div>
-          <div className="card-b" style={{ padding: 0, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center', position: 'relative' }}>
-            {previewLoading ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, var(--surface-2) 72%, transparent)', zIndex: 2 }}><span className="spinner spinner--sm" /><small className="sub">{tr('previewUpdating')}</small></div> : null}
-            <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} onLoad={() => setPreviewLoading(false)} style={{ width: phone ? 390 : '100%', maxWidth: '100%', height: 640, border: 0, display: 'block', background: '#fff' }} />
+          <div className="card-b" style={{ padding: 16, background: 'var(--surface-2)', display: 'flex', justifyContent: 'center' }}>
+            <div style={{ width: phone ? 408 : '100%', maxWidth: '100%', border: '1px solid var(--border)', borderRadius: phone ? 24 : 12, overflow: 'hidden', background: '#fff', boxShadow: '0 8px 28px rgba(16,24,40,.10)', transition: 'width .18s ease' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
+                <span style={{ display: 'inline-flex', gap: 5 }} aria-hidden="true">{['#f87171', '#fbbf24', '#34d399'].map((c) => <span key={c} style={{ width: 10, height: 10, borderRadius: '50%', background: c, opacity: .85 }} />)}</span>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: '#fff', border: '1px solid var(--border)', borderRadius: 999 }}>
+                  <Icon name="lock" size="sm" />
+                  <small className="sub" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{previewHost}</small>
+                </div>
+              </div>
+              <div style={{ position: 'relative' }}>
+                {previewLoading ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'color-mix(in srgb, #fff 72%, transparent)', zIndex: 2 }}><span className="spinner spinner--sm" /><small className="sub">{tr('previewUpdating')}</small></div> : null}
+                <iframe key={`${previewKey}-${page}`} title={tr('previewTitle')} src={site.render_preview_url + (page ? `&p=${page}` : '')} onLoad={() => setPreviewLoading(false)} style={{ width: '100%', height: phone ? 700 : 620, border: 0, display: 'block', background: '#fff' }} />
+              </div>
+            </div>
           </div>
-          {dirty ? <div className="card-b"><small className="sub">{tr('saveToPreview')}</small></div> : null}
+          {dirty ? <div className="card-b" style={{ paddingTop: 0 }}><small className="sub">{tr('saveToPreview')}</small></div> : null}
         </div>
       </div>
     </>
@@ -495,22 +514,47 @@ function ImageField({ label, logo, value, base, disabled, onChange }: { label: s
   const { t: tr } = useTranslation(NS);
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const pick = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || !file.type.startsWith('image/')) return;
     setBusy(true);
     try { onChange((await mySite.uploadImage(file, logo ? 'logo' : 'photo')).id); toast(tr('imageUploaded'), tr('imageUploadedText')); }
     catch (e) { toast(tr('uploadFailed'), errorText(e), 'err'); }
     finally { setBusy(false); }
   };
+  const open = () => { if (!disabled && !busy) inputRef.current?.click(); };
+  const onOver = (e: { preventDefault: () => void }) => { if (disabled || busy) return; e.preventDefault(); setOver(true); };
+  const onDrop = (e: { preventDefault: () => void; dataTransfer: DataTransfer }) => { e.preventDefault(); setOver(false); if (!disabled && !busy) void pick(e.dataTransfer.files?.[0]); };
+  const brandSoft = 'color-mix(in srgb, var(--brand) 8%, var(--surface-2))';
+
   return (
     <div className="field full">
       <strong>{label}</strong>
-      {value ? <img src={base + value} alt={tr('currentImage')} style={{ maxWidth: '100%', maxHeight: logo ? 70 : 170, objectFit: 'contain', objectPosition: 'left', background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 8, padding: logo ? 8 : 0 }} /> : null}
-      {disabled ? null : <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <label className="btn sm" style={{ cursor: 'pointer' }}>{busy ? tr('uploading') : value ? tr('changeImage') : tr('uploadImage')}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
-        {value ? <button type="button" className="btn sm" disabled={busy} onClick={() => onChange('')}>{tr('remove')}</button> : null}
-        <span className="muted sm">{tr('imageFormats')}</span>
-      </div>}
+      <input ref={inputRef} type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ''; }} />
+      {value ? (
+        <figure style={{ margin: 0, position: 'relative', border: `1px solid ${over ? 'var(--brand)' : 'var(--border)'}`, borderRadius: 12, overflow: 'hidden', background: 'var(--surface-2)' }}
+          onDragOver={onOver} onDragLeave={() => setOver(false)} onDrop={onDrop}>
+          <img src={base + value} alt={tr('currentImage')} style={{ display: 'block', width: '100%', maxHeight: logo ? 130 : 260, objectFit: 'contain', objectPosition: 'center', padding: logo ? 14 : 0 }} />
+          {busy ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'color-mix(in srgb, #fff 55%, transparent)' }}><span className="spinner" /></div> : null}
+          {disabled ? null : (
+            <figcaption style={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 6 }}>
+              <button type="button" className="btn sm" onClick={open} disabled={busy}><Icon name="upload" size="sm" /> {tr('changeImage')}</button>
+              <button type="button" className="btn sm" onClick={() => onChange('')} disabled={busy}><Icon name="trash" size="sm" /> {tr('remove')}</button>
+            </figcaption>
+          )}
+        </figure>
+      ) : disabled ? (
+        <small className="sub">—</small>
+      ) : (
+        <button type="button" onClick={open} disabled={busy} aria-label={tr('uploadImage')}
+          onDragOver={onOver} onDragLeave={() => setOver(false)} onDrop={onDrop}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', minHeight: logo ? 120 : 160, padding: 20, border: `2px dashed ${over ? 'var(--brand)' : 'var(--border)'}`, borderRadius: 12, background: over ? brandSoft : 'var(--surface-2)', color: 'var(--text)', cursor: busy ? 'default' : 'pointer', textAlign: 'center', transition: 'border-color .15s, background .15s' }}>
+          {busy ? <span className="spinner" /> : <Icon name="upload" size="lg" />}
+          <span style={{ fontWeight: 600 }}>{busy ? tr('uploading') : over ? tr('dropActive') : tr('dropHere')}</span>
+          <span className="muted sm">{tr('imageFormats')}</span>
+        </button>
+      )}
     </div>
   );
 }
