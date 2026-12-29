@@ -378,32 +378,29 @@ function TicketInbox({ param }: { param?: string | null }) {
     </form> : null}
 
     <div className="split aside-l" style={{ alignItems: 'start', ['--aw' as any]: 'minmax(180px, 220px)' }}>
-      <nav className="card" aria-label={tr('filters')} style={{ padding: 8, display: 'grid', gap: 2 }}>
-        <div className="sub" style={{ padding: '6px 10px', fontWeight: 700 }}>{tr('filters')}</div>
+      <nav className="card filter-list" aria-label={tr('filters')}>
+        <h2>{tr('filters')}</h2>
         {PRESETS.map(([k, , cKey]) => {
-          const active = preset === k;
           const count = s[cKey];
-          return <button key={k} type="button" onClick={() => setPreset(k)} aria-current={active ? 'true' : undefined}
-            className={`rowlink${active ? ' active' : ''}`}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, width: '100%', textAlign: 'left', background: active ? 'var(--surface-container-high, rgba(0,0,0,.05))' : 'transparent', fontWeight: active ? 700 : 500 }}>
-            <span>{tr(`preset_${k}`)}</span>{typeof count === 'number' ? <Chip kind={active ? 'info' : ''}>{count}</Chip> : null}
+          return <button key={k} type="button" className="filter-item" onClick={() => setPreset(k)} aria-current={preset === k ? 'true' : undefined}>
+            <span>{tr(`preset_${k}`)}</span>{typeof count === 'number' ? <span className={`cnt${count === 0 ? ' zero' : ''}`}>{count}</span> : null}
           </button>;
         })}
       </nav>
 
       <section className="card" aria-busy={list.loading}>
-        <div className="card-b" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="seg" role="tablist" aria-label={tr('view')} style={{ display: 'inline-flex', gap: 4 }}>
-            <button type="button" role="tab" aria-selected={view === 'list'} className={`btn sm${view === 'list' ? ' primary' : ''}`} onClick={() => setView('list')}>{tr('list')}</button>
-            <button type="button" role="tab" aria-selected={view === 'kanban'} className={`btn sm${view === 'kanban' ? ' primary' : ''}`} onClick={() => setView('kanban')}>{tr('kanban')}</button>
+        <div className="toolbar">
+          <div className="seg" role="tablist" aria-label={tr('view')}>
+            <button type="button" role="tab" aria-selected={view === 'list'} onClick={() => setView('list')}>{tr('list')}</button>
+            <button type="button" role="tab" aria-selected={view === 'kanban'} onClick={() => setView('kanban')}>{tr('kanban')}</button>
           </div>
-          <input className="input" placeholder={tr('searchPh')} value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px', minWidth: 160 }} />
+          <div className="input-ic"><Icon name="search" /><input className="input" type="search" aria-label={tr('searchPh')} placeholder={tr('searchPh')} value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <Select value={priority} onChange={(v) => setPriority(v as TicketPriority | '')} label={tr('priority')} options={[['', tr('allPriorities')], ...PRIORITY.map((k) => [k, tr(`priority_${k}`)] as [string, string])]} />
           {brandList.length > 1 ? <Select value={brandId} onChange={setBrandId} label={tr('brand')} options={[['', tr('allBrands')], ...brandList.map((b) => [b.id, b.name] as [string, string])]} /> : null}
           {deptList.length ? <Select value={department} onChange={setDepartment} label={tr('department')} options={[['', tr('allDepartments')], ...deptList.map((d) => [d, tr(`dept_${d}`, { defaultValue: d })] as [string, string])]} /> : null}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 10, alignItems: 'center' }}>
-            {can('helpdesk.ticket.export') ? <button type="button" className="btn sm" disabled={exporting || list.loading || !allRows.length} onClick={exportCsv} title={tr('exportTitle')}><Icon name="download" size="sm" /> {exporting ? tr('exporting') : tr('exportCsv')}</button> : null}
-            <span className="sub">{tr('ticketCount', { n: `${rows.length}${list.data?.meta?.next_cursor ? '+' : ''}` })}</span>
+            {can('helpdesk.ticket.export') ? <button type="button" className="btn" disabled={exporting || list.loading || !allRows.length} onClick={exportCsv} title={tr('exportTitle')}><Icon name="download" size="sm" /> {exporting ? tr('exporting') : tr('exportCsv')}</button> : null}
+            <span className="count">{tr('ticketCount', { n: `${rows.length}${list.data?.meta?.next_cursor ? '+' : ''}` })}</span>
           </div>
         </div>
 
