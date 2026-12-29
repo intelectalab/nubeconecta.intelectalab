@@ -9,6 +9,7 @@ use App\Modules\Catalog\Http\Controllers\ProductCategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
 use App\Modules\Catalog\Http\Controllers\ProductAddonController;
 use App\Modules\Catalog\Http\Controllers\ProductListingController;
+use App\Modules\Catalog\Http\Controllers\StarterCatalogTemplateController;
 use App\Modules\Catalog\Http\Controllers\ServiceTypeController;
 use App\Modules\Catalog\Http\Controllers\ServiceTypeFieldController;
 use App\Modules\Catalog\Http\Controllers\HostingSpecController;
@@ -35,6 +36,9 @@ Route::prefix('admin')->name('admin.')->middleware(['hub.auth', 'user.type:staff
     $crud('product-categories', ProductCategoryController::class, 'catalog.product_category');
     $crud('products', ProductController::class, 'catalog.product');
     Route::get('products/summary', [ProductController::class, 'summary'])->middleware('permission:catalog.product.view')->name('products.summary');
+    // Plantillas de catálogo por rubro (historia 552): reusa los permisos catalog.product.*.
+    Route::get('catalog/starter-templates', [StarterCatalogTemplateController::class, 'index'])->middleware('permission:catalog.product.view')->name('catalog.starter-templates.index');
+    Route::post('catalog/starter-templates/{key}/import', [StarterCatalogTemplateController::class, 'import'])->middleware(['permission:catalog.product.create', 'idempotency:optional'])->name('catalog.starter-templates.import');
     $crud('plans', PlanController::class, 'catalog.plan');
     $crud('plan-prices', PlanPriceController::class, 'catalog.plan_price');
     $crud('product-listings', ProductListingController::class, 'catalog.product_listing');

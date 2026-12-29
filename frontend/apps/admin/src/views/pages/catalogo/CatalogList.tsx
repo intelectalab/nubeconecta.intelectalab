@@ -60,6 +60,16 @@ i18n.addResourceBundle('es', NS, {
   catalogType: 'Tipo de catálogo',
   productCatalog: 'Catálogo de productos',
   productCatalogSub: 'Productos, planes y precios en soles y dólares',
+  starterTitle: 'Catálogo de arranque',
+  starterSub: 'Empieza con un conjunto de productos por rubro y ajusta los precios. Puedes cargar más de uno.',
+  starterEmpty: 'Tu catálogo está vacío. Carga un rubro para tener qué vender en minutos.',
+  starterImport: 'Cargar',
+  starterItems: '{{cats}} categorías · {{prods}} productos',
+  starterImporting: 'Cargando…',
+  starterDone: 'Catálogo cargado',
+  starterDoneMsg: '{{created}} productos nuevos, {{skipped}} ya existían. Ajusta los precios y actívalos.',
+  starterFailed: 'No se pudo cargar el catálogo',
+  starterError: 'No pudimos cargar los rubros.',
   newProduct: 'Nuevo producto',
   activeM: 'Activos',
   inactiveM: 'Inactivos',
@@ -154,6 +164,16 @@ i18n.addResourceBundle('en', NS, {
   catalogType: 'Catalog type',
   productCatalog: 'Product catalog',
   productCatalogSub: 'Products, plans and prices in soles and US dollars',
+  starterTitle: 'Starter catalog',
+  starterSub: 'Start with a set of products by industry and adjust the prices. You can load more than one.',
+  starterEmpty: 'Your catalog is empty. Load an industry set to have something to sell in minutes.',
+  starterImport: 'Load',
+  starterItems: '{{cats}} categories · {{prods}} products',
+  starterImporting: 'Loading…',
+  starterDone: 'Catalog loaded',
+  starterDoneMsg: '{{created}} new products, {{skipped}} already existed. Adjust the prices and activate them.',
+  starterFailed: 'Could not load the catalog',
+  starterError: 'We could not load the industry sets.',
   newProduct: 'New product',
   activeM: 'Active',
   inactiveM: 'Inactive',
@@ -225,6 +245,59 @@ const priceText = (pl: Plan) =>
     .filter((p) => !!p)
     .map((p) => moneyMinor(p!.price_minor, p!.currency))
     .join(' · ') || i18n.t('noCurrentPrice', { ns: NS });
+
+/**
+ * Catálogo de arranque (historia 552): deja cargar un conjunto de productos por rubro al
+ * catálogo de la organización con un clic. Idempotente en el backend. Reemplaza los
+ * «planes de ejemplo» de «Mi sitio» por catálogo real cuando el inquilino lo carga.
+ */
+function StarterCatalogCard({ empty, onImported }: { empty: boolean; onImported: () => void }) {
+  const { t } = useTranslation(NS);
+  const { toast } = useApp();
+  const lang: 'es' | 'en' = i18n.language?.startsWith('en') ? 'en' : 'es';
+  const tpls = useLoad(() => catalogApi.starterTemplates.list(), []);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  if (tpls.loading) return <section className="card" style={{ marginBottom: 14 }}><div className="card-b"><Skeleton variant="table" rows={2} /></div></section>;
+  if (tpls.error) return <Note kind="warn" role="alert" style={{ marginBottom: 14 }}>{t('starterError')}</Note>;
+  if (!tpls.data || tpls.data.length === 0) return null;
+
+  const run = async (key: string) => {
+    setBusy(key);
+    try {
+      const r = await catalogApi.starterTemplates.import(key);
+      toast(t('starterDone'), t('starterDoneMsg', { created: r.created, skipped: r.skipped }));
+      onImported();
+    } catch (e) {
+      toast(t('starterFailed'), errorText(e), 'err');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="card" style={{ marginBottom: 14, borderLeft: empty ? '4px solid var(--brand, #2563eb)' : undefined }}>
+      <div className="card-h"><span style={{ fontWeight: 700 }}><Icon name="rocket" size="sm" /> {t('starterTitle')}</span></div>
+      <div className="card-b" style={{ display: 'grid', gap: 10 }}>
+        <div className="muted sm">{empty ? t('starterEmpty') : t('starterSub')}</div>
+        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' }}>
+          {tpls.data.map((tpl) => (
+            <div key={tpl.key} style={{ border: '1px solid var(--border, #e5e7eb)', borderRadius: 10, padding: 12, display: 'grid', gap: 6, alignContent: 'start' }}>
+              <div style={{ fontWeight: 600 }}>{tpl.name[lang]}</div>
+              <div className="muted sm" style={{ flex: 1 }}>{tpl.description[lang]}</div>
+              <div className="muted sm">{t('starterItems', { cats: tpl.categories, prods: tpl.products })}</div>
+              <div>
+                <button type="button" className="btn sm primary" disabled={busy !== null} onClick={() => void run(tpl.key)}>
+                  {busy === tpl.key ? <><Spinner size="sm" /> {t('starterImporting')}</> : <><Icon name="plus" size="sm" /> {t('starterImport')}</>}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function CatalogList({ param }: { param?: string | null }) {
   const { t } = useTranslation(NS);
@@ -406,6 +479,7 @@ export default function CatalogList({ param }: { param?: string | null }) {
           ]}
         />
       ) : null}
+      {canCreate ? <StarterCatalogCard empty={sm?.total === 0} onImported={() => { res.reload(); summary.reload(); cats.reload(); }} /> : null}
       {cats.error ? (
         <Note kind="warn" icon="tri" role="alert">
           {t('categoriesError', { error: errorText(cats.error) })}

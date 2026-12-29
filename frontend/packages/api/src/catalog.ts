@@ -8,6 +8,9 @@ import type { Currency, CursorPage, ListParams } from './customers';
 import { apiLabels, tApi } from './labels';
 
 export type BillingType = 'recurring' | 'one_time';
+/** Plantilla de catálogo por rubro (historia 552). */
+export interface StarterCatalogTemplate { key: string; name: { es: string; en: string }; description: { es: string; en: string }; categories: number; products: number }
+export interface StarterImportResult { template: string; created: number; skipped: number; brand_id: string }
 export type PlanCycle = 'monthly' | 'quarterly' | 'semiannual' | 'annual' | 'biennial' | 'triennial' | 'one_time';
 
 export const PLAN_CYCLES: PlanCycle[] = ['monthly', 'quarterly', 'semiannual', 'annual', 'biennial', 'triennial', 'one_time'];
@@ -284,6 +287,11 @@ export function createCatalogApi(http: HttpClient) {
   const encBundleItems = (planId: string) => `/api/v1/admin/plans/${enc(planId)}/bundle-items`;
   return {
     categories: crud<ProductCategory, ProductCategoryInput>(http, 'product-categories'),
+    starterTemplates: {
+      list: () => http.get<Envelope<StarterCatalogTemplate[]>>('/api/v1/admin/catalog/starter-templates').then((r) => r.data),
+      import: (key: string, brandId?: string) =>
+        http.post<Envelope<StarterImportResult>>(`/api/v1/admin/catalog/starter-templates/${enc(key)}/import`, brandId ? { brand_id: brandId } : {}, { idempotencyKey: newIdempotencyKey() }).then((r) => r.data),
+    },
     products: {
       ...products,
       list: (params: ListParams & { filter?: ProductFilters } = {}) =>

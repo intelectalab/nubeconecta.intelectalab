@@ -17996,6 +17996,94 @@ paths:
           $ref: '#/components/responses/E422'
         '429':
           $ref: '#/components/responses/E429'
+  /admin/catalog/starter-templates:
+    get:
+      tags:
+      - Catalog (CAT)
+      operationId: listStarterCatalogTemplates
+      summary: Listar plantillas de catálogo por rubro
+      x-permission: catalog.product.view
+      x-module: CAT
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        name:
+                          type: object
+                        description:
+                          type: object
+                        categories:
+                          type: integer
+                        products:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+  /admin/catalog/starter-templates/{key}/import:
+    post:
+      tags:
+      - Catalog (CAT)
+      operationId: importStarterCatalogTemplate
+      summary: Importar una plantilla de catálogo al catálogo de la organización
+      x-permission: catalog.product.create
+      x-module: CAT
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                brand_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '201':
+          description: Recurso creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      template:
+                        type: string
+                      created:
+                        type: integer
+                      skipped:
+                        type: integer
+                      brand_id:
+                        type: string
+                        format: uuid
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
   /admin/products:
     get:
       tags:

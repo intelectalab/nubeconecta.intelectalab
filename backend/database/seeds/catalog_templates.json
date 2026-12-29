@@ -1,0 +1,98 @@
+{
+  "_comment": "Plantillas de catálogo por rubro (historia 552). Datos de arranque editables que el inquilino importa a su propio catálogo con un clic; los precios son de referencia en PEN y se ajustan después en el catálogo. Idempotente por (organization_id, code). Formato: montos en unidades (no minor); el importador los convierte a *_minor.",
+  "effective_from": "2026-01-01",
+  "templates": [
+    {
+      "key": "hosting-reventa",
+      "name": { "es": "Hosting y dominios (reventa)", "en": "Hosting & domains (reseller)" },
+      "description": { "es": "Planes de hosting compartido, reseller, dominios, correo y SSL para revender.", "en": "Shared hosting, reseller, domains, email and SSL plans to resell." },
+      "categories": [
+        { "code": "hosting", "name": "Hosting compartido", "kind": "shared_hosting", "shortcode_type": "hosting" },
+        { "code": "reseller", "name": "Reseller", "kind": "reseller_hosting", "shortcode_type": "reseller" },
+        { "code": "dominios", "name": "Dominios", "kind": "domain", "shortcode_type": null },
+        { "code": "correo", "name": "Correo corporativo", "kind": "email", "shortcode_type": "correo" },
+        { "code": "ssl", "name": "SSL", "kind": "ssl", "shortcode_type": "ssl" }
+      ],
+      "products": [
+        { "code": "sc-host-emprendedor", "category": "hosting", "name": "Hosting Emprendedor", "tagline": "10 GB · 1 sitio", "billing_type": "recurring", "online": true, "featured": true,
+          "plans": [
+            { "cycle": "monthly", "name": "Hosting Emprendedor mensual", "limits": { "disk_gb": 10, "websites": 1 }, "prices": { "PEN": 19.9 } },
+            { "cycle": "annual", "name": "Hosting Emprendedor anual", "limits": { "disk_gb": 10, "websites": 1 }, "prices": { "PEN": 199 } }
+          ] },
+        { "code": "sc-host-pyme", "category": "hosting", "name": "Hosting Pyme", "tagline": "30 GB · 5 sitios", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [
+            { "cycle": "monthly", "name": "Hosting Pyme mensual", "limits": { "disk_gb": 30, "websites": 5 }, "prices": { "PEN": 34.9 } },
+            { "cycle": "annual", "name": "Hosting Pyme anual", "limits": { "disk_gb": 30, "websites": 5 }, "prices": { "PEN": 349 } }
+          ] },
+        { "code": "sc-host-corporativo", "category": "hosting", "name": "Hosting Corporativo", "tagline": "80 GB · 20 sitios", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [
+            { "cycle": "monthly", "name": "Hosting Corporativo mensual", "limits": { "disk_gb": 80, "websites": 20 }, "prices": { "PEN": 69.9 } },
+            { "cycle": "annual", "name": "Hosting Corporativo anual", "limits": { "disk_gb": 80, "websites": 20 }, "prices": { "PEN": 699 } }
+          ] },
+        { "code": "sc-reseller-25", "category": "reseller", "name": "Reseller 25 cuentas", "tagline": "100 GB · 25 cuentas", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [
+            { "cycle": "monthly", "name": "Reseller 25 mensual", "limits": { "disk_gb": 100, "accounts": 25 }, "prices": { "PEN": 99 } },
+            { "cycle": "annual", "name": "Reseller 25 anual", "limits": { "disk_gb": 100, "accounts": 25 }, "prices": { "PEN": 990 } }
+          ] },
+        { "code": "sc-dom-pe", "category": "dominios", "name": "Dominio .pe", "tagline": "Registro anual", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "annual", "name": "Dominio .pe anual", "limits": { "tld": "pe", "operation": "register" }, "prices": { "PEN": 129 } } ] },
+        { "code": "sc-dom-com", "category": "dominios", "name": "Dominio .com", "tagline": "Registro anual", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "annual", "name": "Dominio .com anual", "limits": { "tld": "com", "operation": "register" }, "prices": { "PEN": 69 } } ] },
+        { "code": "sc-correo-10", "category": "correo", "name": "Correo corporativo 10 buzones", "tagline": "cPanel · 10 cuentas", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "annual", "name": "Correo 10 buzones anual", "limits": { "mailboxes": 10 }, "prices": { "PEN": 149 } } ] },
+        { "code": "sc-ssl-dv", "category": "ssl", "name": "SSL DV estándar", "tagline": "1 dominio · validación de dominio", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "annual", "name": "SSL DV anual", "limits": {}, "prices": { "PEN": 89 } } ] }
+      ]
+    },
+    {
+      "key": "agencia-web",
+      "name": { "es": "Agencia web", "en": "Web agency" },
+      "description": { "es": "Diseño de páginas, tiendas, mantenimiento y hosting para agencias.", "en": "Web design, stores, maintenance and hosting for agencies." },
+      "categories": [
+        { "code": "web", "name": "Páginas web", "kind": "website", "shortcode_type": "web" },
+        { "code": "tienda", "name": "Tiendas virtuales", "kind": "online_store", "shortcode_type": "tienda" },
+        { "code": "soporte", "name": "Soporte y mantenimiento", "kind": "support", "shortcode_type": "soporte" },
+        { "code": "hosting", "name": "Hosting compartido", "kind": "shared_hosting", "shortcode_type": "hosting" }
+      ],
+      "products": [
+        { "code": "sc-web-landing", "category": "web", "name": "Landing page", "tagline": "1 página + formulario", "billing_type": "one_time", "online": true, "featured": true,
+          "plans": [ { "cycle": "one_time", "name": "Landing page", "limits": {}, "prices": { "PEN": 650 } } ] },
+        { "code": "sc-web-corporativa", "category": "web", "name": "Web corporativa 5 secciones", "tagline": "WordPress + diseño a medida", "billing_type": "one_time", "online": false, "featured": false,
+          "plans": [ { "cycle": "one_time", "name": "Web corporativa 5 secciones", "limits": {}, "prices": { "PEN": 1800 } } ] },
+        { "code": "sc-tienda-basica", "category": "tienda", "name": "Tienda WooCommerce básica", "tagline": "Hasta 50 productos + pasarela local", "billing_type": "one_time", "online": false, "featured": false,
+          "plans": [ { "cycle": "one_time", "name": "Tienda WooCommerce básica", "limits": {}, "prices": { "PEN": 3200 } } ] },
+        { "code": "sc-mant-wordpress", "category": "soporte", "name": "Mantenimiento WordPress", "tagline": "Actualizaciones + copias + 1 h de cambios", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "monthly", "name": "Mantenimiento WordPress mensual", "limits": {}, "prices": { "PEN": 150 } } ] },
+        { "code": "sc-host-agencia", "category": "hosting", "name": "Hosting Agencia", "tagline": "30 GB · varios sitios", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [
+            { "cycle": "monthly", "name": "Hosting Agencia mensual", "limits": { "disk_gb": 30 }, "prices": { "PEN": 34.9 } },
+            { "cycle": "annual", "name": "Hosting Agencia anual", "limits": { "disk_gb": 30 }, "prices": { "PEN": 349 } }
+          ] }
+      ]
+    },
+    {
+      "key": "saas-correo",
+      "name": { "es": "SaaS y correo", "en": "SaaS & email" },
+      "description": { "es": "Reventa de Google Workspace, Microsoft 365, licencias y bolsas de soporte.", "en": "Resell Google Workspace, Microsoft 365, licenses and support bundles." },
+      "categories": [
+        { "code": "correo", "name": "Correo corporativo", "kind": "email", "shortcode_type": "correo" },
+        { "code": "licencias", "name": "Licencias", "kind": "license", "shortcode_type": "licencia" },
+        { "code": "soporte", "name": "Soporte y mantenimiento", "kind": "support", "shortcode_type": "soporte" }
+      ],
+      "products": [
+        { "code": "sc-gws-starter", "category": "correo", "name": "Google Workspace Business Starter", "tagline": "Por usuario", "billing_type": "recurring", "online": true, "featured": true,
+          "plans": [ { "cycle": "monthly", "name": "Google Workspace Starter mensual", "limits": { "per_user": true }, "prices": { "PEN": 27 } } ] },
+        { "code": "sc-gws-standard", "category": "correo", "name": "Google Workspace Business Standard", "tagline": "Por usuario", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "monthly", "name": "Google Workspace Standard mensual", "limits": { "per_user": true }, "prices": { "PEN": 54 } } ] },
+        { "code": "sc-m365-basic", "category": "correo", "name": "Microsoft 365 Business Basic", "tagline": "Por usuario", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "monthly", "name": "Microsoft 365 Basic mensual", "limits": { "per_user": true }, "prices": { "PEN": 23 } } ] },
+        { "code": "sc-m365-standard", "category": "correo", "name": "Microsoft 365 Business Standard", "tagline": "Por usuario", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "monthly", "name": "Microsoft 365 Standard mensual", "limits": { "per_user": true }, "prices": { "PEN": 47 } } ] },
+        { "code": "sc-lic-cpanel", "category": "licencias", "name": "Licencia cPanel Admin", "tagline": "5 cuentas", "billing_type": "recurring", "online": true, "featured": false,
+          "plans": [ { "cycle": "monthly", "name": "Licencia cPanel Admin mensual", "limits": {}, "prices": { "PEN": 135 } } ] },
+        { "code": "sc-bolsa-soporte", "category": "soporte", "name": "Bolsa de 10 horas de soporte", "tagline": "Vigencia 3 meses", "billing_type": "one_time", "online": true, "featured": false,
+          "plans": [ { "cycle": "one_time", "name": "Bolsa de 10 horas", "limits": {}, "prices": { "PEN": 900 } } ] }
+      ]
+    }
+  ]
+}
