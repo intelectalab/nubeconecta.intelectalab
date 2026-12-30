@@ -157,7 +157,44 @@
     '.hub-btn:focus-visible,.hub-x:focus-visible,.hub-input:focus-visible,.hub-select:focus-visible{outline:3px solid var(--hub-color-primario,#2a6df4);outline-offset:2px}',
     '.hub-btn[disabled]{opacity:.55;cursor:default}',
     '.hub-dlg .hub-err{padding:2px 0}',
-    '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}'
+    '.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}',
+    '.hub-cfg{display:grid;grid-template-columns:1fr;gap:22px;align-items:start;margin-top:0}',
+    '@media(min-width:760px){.hub-cfg{grid-template-columns:minmax(0,1fr) 300px}}',
+    '.hub-cfg-main{display:block;min-width:0}',
+    '.hub-cfg-sec{padding:18px 0;border-top:1px solid rgba(0,0,0,.09)}',
+    '.hub-cfg-main>.hub-cfg-sec:first-child{border-top:0;padding-top:0}',
+    '.hub-cfg-h{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px;font-weight:700}',
+    '.hub-cfg-n{display:inline-flex;width:24px;height:24px;flex:none;border-radius:50%;background:var(--hub-color-primario,#2a6df4);color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700}',
+    '.hub-cfg-plans{display:grid;gap:10px}',
+    '.hub-cfg-plan{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1.5px solid rgba(0,0,0,.14);border-radius:var(--hub-radio,12px);padding:12px 14px;background:#fff;cursor:pointer;transition:border-color .12s,box-shadow .12s}',
+    '.hub-cfg-plan:hover{border-color:rgba(0,0,0,.32)}',
+    '.hub-cfg-plan.sel{border-color:var(--hub-color-primario,#2a6df4);box-shadow:0 0 0 1px var(--hub-color-primario,#2a6df4)}',
+    '.hub-cfg-radio{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid rgba(0,0,0,.3);position:relative}',
+    '.hub-cfg-plan.sel .hub-cfg-radio{border-color:var(--hub-color-primario,#2a6df4)}',
+    '.hub-cfg-plan.sel .hub-cfg-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--hub-color-primario,#2a6df4)}',
+    '.hub-cfg-pbody{flex:1;min-width:0}',
+    '.hub-cfg-pname{font-weight:700;font-size:15px}',
+    '.hub-cfg-pspec{font-size:12.5px;opacity:.7;margin-top:2px}',
+    '.hub-cfg-pprice{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}',
+    '.hub-cfg-pprice small{font-size:11px;font-weight:600;opacity:.65;margin-left:1px}',
+    '.hub-cfg-pop{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--hub-color-primario,#2a6df4);margin-left:6px;vertical-align:middle}',
+    '.hub-cfg-seg{display:inline-flex;flex-wrap:wrap;gap:6px;background:rgba(0,0,0,.05);border-radius:10px;padding:4px}',
+    '.hub-cfg-segbtn{border:0;background:transparent;cursor:pointer;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;font-size:13px;color:inherit;display:flex;flex-direction:column;align-items:center;line-height:1.3;gap:1px}',
+    '.hub-cfg-segbtn.sel{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.16);color:var(--hub-color-primario,#2a6df4)}',
+    '.hub-cfg-segbtn small{font-size:11px;opacity:.8;font-weight:600}',
+    '.hub-cfg-save{color:#127245;font-weight:700}',
+    '.hub-cfg-aside{position:sticky;top:16px}',
+    '@media(max-width:759px){.hub-cfg-aside{position:static}}',
+    '.hub-cfg-sum{border:1px solid rgba(0,0,0,.14);border-radius:var(--hub-radio,12px);padding:16px;background:#fbfcfe}',
+    '.hub-cfg-sum h3{margin:0 0 12px;font-size:15px}',
+    '.hub-cfg-items{display:grid;gap:8px;font-size:13.5px;margin-bottom:12px}',
+    '.hub-cfg-li{display:flex;justify-content:space-between;gap:10px}',
+    '.hub-cfg-li span:first-child{opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+    '.hub-cfg-li span:last-child{white-space:nowrap;font-weight:600}',
+    '.hub-cfg-li.disc span{color:#127245}',
+    '.hub-cfg-sumtotal{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid rgba(0,0,0,.12);padding-top:12px;font-weight:800;font-size:14px}',
+    '.hub-cfg-sumtotal b{font-size:22px}',
+    '.hub-cfg-fine{font-size:11.5px;opacity:.72;margin:0}'
   ].join('');
 
   function mount(div) {
@@ -177,6 +214,203 @@
 
   /* -------- bloques -------- */
   var RENDER = {
+    // Configurador estilo Hetzner: elegir nivel (planes de la misma categoría), periodo (ciclos),
+    // dominio, servicios adicionales y cupón, con total en vivo, y pagar con Mercado Pago.
+    // <div data-hub-block="configurador" data-plan="UUID|código" [data-tipo="categoría"] [data-dominio="no"]></div>
+    configurador: function (div, wrap) {
+      if (!shop.enabled) { wrap.appendChild(el('div', 'hub-msg', 'La compra en línea no está disponible ahora.')); return; }
+      var entryRef = div.dataset.plan || div.dataset.id || '';
+      if (!entryRef) { fail(wrap, 'falta data-plan'); return; }
+      loading(wrap, 'Cargando opciones');
+      api('/catalog/plans', { ids: entryRef, currency: state.currency, lang: LANG }).then(function (rows) {
+        var entry = rows && rows[0];
+        if (!entry) throw new Error('plan no encontrado');
+        var cat = div.dataset.tipo || entry.type || entry.category;
+        return api('/catalog/plans', { type: cat, currency: state.currency, lang: LANG }).then(function (all) {
+          var sellable = (all || []).filter(function (p) { return p.sellable_online; });
+          build(entry, sellable.length ? sellable : [entry]);
+        });
+      }).catch(function (e) {
+        wrap.innerHTML = '';
+        wrap.appendChild(el('p', 'hub-msg', 'No pudimos cargar el configurador. Intenta de nuevo en unos minutos.'));
+        if (window.console) console.warn('[hub-embed]', e);
+      });
+
+      function secHead(n, t) { var h = el('div', 'hub-cfg-h'); h.appendChild(el('span', 'hub-cfg-n', n)); h.appendChild(el('span', null, t)); return h; }
+
+      function build(entry, plans) {
+        var MONTHS = { monthly: 1, quarterly: 3, semiannual: 6, annual: 12, biennial: 24, triennial: 36, one_time: 1 };
+        var ORDER = ['monthly', 'quarterly', 'semiannual', 'annual', 'biennial', 'triennial', 'one_time'];
+        function hlArr(h) { return Array.isArray(h) ? h : (h && typeof h === 'object' && Array.isArray(h[LANG])) ? h[LANG] : []; }
+        var byCode = {}; var tiers = [];
+        plans.forEach(function (p) {
+          var t = byCode[p.product_code];
+          if (!t) { t = byCode[p.product_code] = { code: p.product_code, name: p.name, highlights: hlArr(p.highlights), featured: false, cycles: {}, min: p.price.amount_minor }; tiers.push(t); }
+          t.cycles[p.cycle] = p;
+          if (p.featured) t.featured = true;
+          if (p.price.amount_minor < t.min) { t.min = p.price.amount_minor; t.name = p.name; if (hlArr(p.highlights).length) t.highlights = hlArr(p.highlights); }
+        });
+        tiers.sort(function (a, b) { return a.min - b.min; });
+        var sel = { tier: byCode[entry.product_code] || tiers[0], cycle: entry.cycle };
+        if (!sel.tier.cycles[sel.cycle]) sel.cycle = Object.keys(sel.tier.cycles)[0];
+        var cur = entry.price.currency;
+        var coupon = { code: '', discount: 0 };
+        var domainState = { chosen: null };
+        var addonBoxes = [];
+
+        wrap.innerHTML = '';
+        var f = buyForm('Pagar con Mercado Pago');
+        f.form.className = 'hub-cfg'; f.form.style.marginTop = '0';
+        var main = el('div', 'hub-cfg-main'); f.form.appendChild(main);
+        var aside = el('aside', 'hub-cfg-aside'); f.form.appendChild(aside);
+        wrap.appendChild(f.form);
+
+        // Resumen del pedido (columna derecha, fija): líneas y total en vivo + condiciones y pago.
+        var sumCard = el('div', 'hub-cfg-sum'); aside.appendChild(sumCard);
+        sumCard.appendChild(el('h3', null, 'Resumen de tu compra'));
+        var items = el('div', 'hub-cfg-items'); sumCard.appendChild(items);
+        var totalRow = el('div', 'hub-cfg-sumtotal'); totalRow.appendChild(el('span', null, 'Total de hoy')); var totalVal = el('b'); totalRow.appendChild(totalVal); sumCard.appendChild(totalRow);
+        sumCard.appendChild(el('p', 'hub-cfg-fine', 'Precio con IGV incluido.'));
+        f.end.style.marginTop = '14px'; sumCard.appendChild(f.end);
+        sumCard.appendChild(el('p', 'hub-cfg-fine', 'Compra protegida. No guardamos los datos de tu tarjeta.'));
+
+        // Paso 1: nivel (tarjetas seleccionables tipo radio).
+        var s1 = el('div', 'hub-cfg-sec'); main.appendChild(s1); s1.appendChild(secHead('1', 'Elige tu plan'));
+        var planList = el('div', 'hub-cfg-plans'); s1.appendChild(planList);
+
+        // Paso 2: periodo (segmentos con ahorro).
+        var s2 = el('div', 'hub-cfg-sec'); main.appendChild(s2); s2.appendChild(secHead('2', 'Elige cada cuánto pagas'));
+        var seg = el('div', 'hub-cfg-seg'); s2.appendChild(seg);
+
+        var step = 2;
+        var domainInput = null;
+        if (div.dataset.dominio !== 'no') {
+          step++;
+          var s3 = el('div', 'hub-cfg-sec'); main.appendChild(s3); s3.appendChild(secHead(String(step), 'Tu dominio (opcional)'));
+          var dRow = el('div', 'hub-row');
+          domainInput = el('input', 'hub-input'); domainInput.type = 'text'; domainInput.placeholder = 'miempresa.pe'; domainInput.maxLength = 253; domainInput.setAttribute('aria-label', 'Dominio'); domainInput.style.flex = '1';
+          var dBtn = el('button', 'hub-btn ghost', 'Comprobar'); dBtn.type = 'button';
+          dRow.appendChild(domainInput); dRow.appendChild(dBtn); s3.appendChild(dRow);
+          var dNote = el('div', 'hub-cfg-fine'); dNote.style.marginTop = '8px'; dNote.setAttribute('aria-live', 'polite'); s3.appendChild(dNote);
+          dBtn.addEventListener('click', function () {
+            var name = domainInput.value.trim().toLowerCase(); domainState.chosen = null; dNote.textContent = '';
+            if (!name) { domainInput.focus(); renderSummary(); return; }
+            if (!shop.domains_enabled) { dNote.textContent = 'Usaremos este dominio para tu servicio.'; renderSummary(); return; }
+            dBtn.disabled = true; dNote.textContent = 'Comprobando…';
+            getFresh('/checkout/domain?domain=' + encodeURIComponent(name) + '&currency=' + state.currency).then(function (q) {
+              dBtn.disabled = false; dNote.textContent = '';
+              if (q.purchasable) { domainState.chosen = { amount_minor: q.amount_minor, domain: q.domain }; dNote.appendChild(el('span', 'hub-badge ok', 'Disponible')); dNote.appendChild(document.createTextNode(' ' + money(q.amount_minor, q.currency) + ' /año, se añade al total.')); }
+              else { dNote.appendChild(el('span', 'hub-badge no', q.status === 'unknown' ? 'No verificado' : 'Ocupado')); dNote.appendChild(document.createTextNode(' Puedes seguir y usarlo si ya es tuyo.')); }
+              renderSummary();
+            }).catch(function () { dBtn.disabled = false; dNote.textContent = 'No pudimos comprobarlo ahora.'; });
+          });
+        }
+
+        step++;
+        var s4 = el('div', 'hub-cfg-sec'); main.appendChild(s4); s4.appendChild(secHead(String(step), 'Servicios adicionales'));
+        var addonWrap = el('div'); s4.appendChild(addonWrap);
+
+        step++;
+        var s5 = el('div', 'hub-cfg-sec'); main.appendChild(s5); s5.appendChild(secHead(String(step), '¿Tienes un cupón?'));
+        var cRow = el('div', 'hub-row'); s5.appendChild(cRow);
+        var couponInput = el('input', 'hub-input'); couponInput.type = 'text'; couponInput.maxLength = 64; couponInput.placeholder = 'CÓDIGO'; couponInput.setAttribute('aria-label', 'Cupón'); couponInput.style.flex = '1';
+        var couponBtn = el('button', 'hub-btn ghost', 'Aplicar'); couponBtn.type = 'button';
+        cRow.appendChild(couponInput); cRow.appendChild(couponBtn);
+        var couponNote = el('div', 'hub-cfg-fine'); couponNote.style.marginTop = '6px'; s5.appendChild(couponNote);
+
+        step++;
+        var s6 = el('div', 'hub-cfg-sec'); main.appendChild(s6); s6.appendChild(secHead(String(step), 'Tus datos'));
+        f.add(s6, 'name', 'Nombre o razón social', { max: 300, auto: 'name' });
+        f.add(s6, 'email', 'Correo electrónico', { type: 'email', max: 255, auto: 'email', hint: 'Aquí te enviaremos tus accesos.' });
+        var two = el('div', 'hub-two'); s6.appendChild(two); f.add(two, 'doc_type', 'Documento', { options: DOCS }); f.add(two, 'doc_number', 'Número de documento', { max: 30, auto: 'off' });
+
+        function currentPlan() { return sel.tier.cycles[sel.cycle]; }
+        function renderPlans() {
+          planList.innerHTML = '';
+          tiers.forEach(function (t) {
+            var p = t.cycles[sel.cycle] || t.cycles[Object.keys(t.cycles)[0]];
+            var row = el('div', 'hub-cfg-plan' + (t === sel.tier ? ' sel' : '')); row.setAttribute('role', 'button'); row.tabIndex = 0; row.setAttribute('aria-pressed', t === sel.tier ? 'true' : 'false');
+            row.appendChild(el('span', 'hub-cfg-radio'));
+            var body = el('div', 'hub-cfg-pbody');
+            var nm = el('div', 'hub-cfg-pname'); nm.appendChild(document.createTextNode(t.name)); if (t.featured) nm.appendChild(el('span', 'hub-cfg-pop', 'Popular')); body.appendChild(nm);
+            var spec = (t.highlights || []).slice(0, 2).join(' · '); if (spec) body.appendChild(el('div', 'hub-cfg-pspec', spec));
+            row.appendChild(body);
+            var pr = el('div', 'hub-cfg-pprice'); pr.appendChild(document.createTextNode(money(p.price.amount_minor, cur))); var cl = cycleLabel(p.cycle); if (cl) pr.appendChild(el('small', null, '/' + cl)); row.appendChild(pr);
+            function pick() { if (sel.tier === t) return; sel.tier = t; if (!t.cycles[sel.cycle]) sel.cycle = Object.keys(t.cycles)[0]; onPlanChange(); }
+            row.addEventListener('click', pick);
+            row.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(); } });
+            planList.appendChild(row);
+          });
+        }
+        function renderPeriods() {
+          seg.innerHTML = '';
+          var cycles = Object.keys(sel.tier.cycles).sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+          if (cycles.length < 2) { s2.style.display = 'none'; return; }
+          s2.style.display = '';
+          var monthly = sel.tier.cycles.monthly;
+          cycles.forEach(function (c) {
+            var p = sel.tier.cycles[c];
+            var b = el('button', 'hub-cfg-segbtn' + (c === sel.cycle ? ' sel' : '')); b.type = 'button';
+            b.appendChild(el('span', null, cycleLabel(c)));
+            var sub = el('small'); sub.appendChild(document.createTextNode(money(p.price.amount_minor, cur)));
+            if (monthly && c !== 'monthly' && MONTHS[c]) {
+              var full = monthly.price.amount_minor * MONTHS[c];
+              var save = full > 0 ? Math.round((1 - p.price.amount_minor / full) * 100) : 0;
+              if (save > 0) { sub.appendChild(document.createTextNode(' · ')); sub.appendChild(el('span', 'hub-cfg-save', 'ahorra ' + save + '%')); }
+            }
+            b.appendChild(sub);
+            b.addEventListener('click', function () { if (sel.cycle === c) return; sel.cycle = c; onPlanChange(); });
+            seg.appendChild(b);
+          });
+        }
+        function renderAddons() {
+          addonWrap.innerHTML = ''; addonBoxes = [];
+          addonWrap.appendChild(el('div', 'hub-cfg-fine', 'Cargando…'));
+          api('/checkout/addons', { plan_id: currentPlan().id, currency: state.currency }).then(function (addons) {
+            addonWrap.innerHTML = '';
+            if (!addons || !addons.length) { addonWrap.appendChild(el('div', 'hub-cfg-fine', 'Este plan no tiene servicios adicionales.')); renderSummary(); return; }
+            addons.forEach(function (a) {
+              var l = el('label', 'hub-check'); var c = el('input'); c.type = 'checkbox'; c.checked = !!a.is_required; c.disabled = !!a.is_required; l.appendChild(c);
+              l.appendChild(el('span', null, a.name + ' · ' + money(a.price.amount_minor, a.price.currency))); addonWrap.appendChild(l);
+              c.addEventListener('change', renderSummary); addonBoxes.push({ cb: c, addon: a });
+            });
+            renderSummary();
+          }).catch(function () { addonWrap.innerHTML = ''; renderSummary(); });
+        }
+        function renderSummary() {
+          items.innerHTML = '';
+          var p = currentPlan(); var t = p.price.amount_minor;
+          var li = el('div', 'hub-cfg-li'); li.appendChild(el('span', null, sel.tier.name + ' · ' + cycleLabel(p.cycle))); li.appendChild(el('span', null, money(p.price.amount_minor, cur))); items.appendChild(li);
+          addonBoxes.forEach(function (b) { if (b.cb.checked) { t += b.addon.price.amount_minor; var x = el('div', 'hub-cfg-li'); x.appendChild(el('span', null, b.addon.name)); x.appendChild(el('span', null, money(b.addon.price.amount_minor, cur))); items.appendChild(x); } });
+          if (domainState.chosen) { t += domainState.chosen.amount_minor; var d = el('div', 'hub-cfg-li'); d.appendChild(el('span', null, 'Dominio ' + (domainState.chosen.domain || ''))); d.appendChild(el('span', null, money(domainState.chosen.amount_minor, cur))); items.appendChild(d); }
+          if (coupon.discount) { t -= coupon.discount; var cp = el('div', 'hub-cfg-li disc'); cp.appendChild(el('span', null, 'Cupón ' + coupon.code)); cp.appendChild(el('span', null, '−' + money(coupon.discount, cur))); items.appendChild(cp); }
+          if (t < 0) t = 0;
+          totalVal.textContent = money(t, cur);
+        }
+        function resetCoupon() { coupon = { code: '', discount: 0 }; couponBtn.textContent = 'Aplicar'; couponNote.textContent = ''; }
+        couponInput.addEventListener('input', function () { if (coupon.discount || coupon.code) { resetCoupon(); renderSummary(); } });
+        couponBtn.addEventListener('click', function () {
+          f.clear(); var code = couponInput.value.trim(); if (!code) { couponInput.focus(); return; }
+          couponBtn.disabled = true;
+          post('/checkout/coupon', { plan_id: currentPlan().id, coupon_code: code, currency: state.currency }).then(function (r) {
+            couponBtn.disabled = false; coupon = { code: r.code, discount: Math.max(0, currentPlan().price.amount_minor - r.amount_minor) }; couponBtn.textContent = 'Aplicado'; couponNote.textContent = coupon.discount ? 'Cupón aplicado.' : 'Este cupón no da descuento en este plan.'; renderSummary();
+          }).catch(function (e) { couponBtn.disabled = false; f.show(e); });
+        });
+        function onPlanChange() { renderPlans(); renderPeriods(); renderAddons(); resetCoupon(); couponInput.value = ''; renderSummary(); }
+
+        f.onSubmit('/checkout', function () {
+          var c = f.ctl; var p = currentPlan();
+          return {
+            plan_id: p.id, name: c.name.value.trim(), email: c.email.value.trim(), doc_type: c.doc_type.value, doc_number: c.doc_number.value.trim(),
+            domain: (domainInput && domainInput.value.trim().toLowerCase()) || null,
+            coupon_code: coupon.code || null,
+            addons: addonBoxes.filter(function (b) { return b.cb.checked; }).map(function (b) { return b.addon.addon_product_id; })
+          };
+        });
+
+        onPlanChange();
+      }
+    },
     planes: function (div, wrap) {
       loading(wrap, 'Cargando planes');
       api('/catalog/plans', { type: div.dataset.tipo, cycle: div.dataset.ciclo, currency: state.currency, featured: div.dataset.destacados, lang: LANG }).then(function (plans) {
