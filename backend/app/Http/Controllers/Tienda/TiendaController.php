@@ -154,12 +154,15 @@ final class TiendaController extends Controller
         $brand = $this->brandPresentation((string) $brandId, $orgId, $currency);
         $selected = $this->defaultCycle($cycles);
 
+        // El API del carrito resuelve la marca por su `code` (no por id); pásalo tal cual.
+        $brandCode = (string) DB::table('brands')->where('id', $brandId)->where('organization_id', $orgId)->value('code');
+
         return view('tienda.configurar', [
             'brand' => $brand,
             'currency' => $currency,
             'step' => 2,
             'product' => ['id' => $productId, 'name' => (string) $product->name, 'code' => (string) $product->code],
-            'brandCode' => (string) $brandId,
+            'brandCode' => $brandCode,
             'cycles' => $cycles,
             'selectedCycleId' => $selected,
             'addons' => $addons,
