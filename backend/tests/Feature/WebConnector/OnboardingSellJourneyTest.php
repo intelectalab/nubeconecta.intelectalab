@@ -155,7 +155,9 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->app->forgetScopedInstances();
         $store = $this->getJson(self::STORE)->assertOk();
         if ($store->json('data.can_publish') !== true) {
-            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))." items=".json_encode($store->json('data.items'))."\n");
+            $accts = DB::table('provider_accounts')->get(['id', 'organization_id', 'provider_id', 'connector', 'connector_enabled', 'last_tested_at'])->map(fn ($a) => (array) $a)->all();
+            $orgs = DB::table('organizations')->get(['id', 'kind'])->map(fn ($o) => ['id' => $o->id, 'kind' => $o->kind ?? null, 'is_operator' => DB::table('organizations')->where('id', $o->id)->value('is_operator')])->all();
+            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] orgs=".json_encode($orgs)."\n");
         }
         $store->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
         $this->postJson(self::STORE.'/publish', [])->assertOk()->assertJsonPath('data.published', true);
