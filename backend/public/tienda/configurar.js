@@ -70,7 +70,18 @@
     // Agregar al carrito
     var add = el('add-cart');
     var err = el('cfg-err');
-    function fail(msg) { err.textContent = msg || 'No pudimos agregar al carrito. Inténtalo de nuevo.'; err.classList.add('show'); add.disabled = false; add.textContent = 'Agregar al carrito'; }
+    var domErr = el('dom-err');
+    function resetBtn() { add.disabled = false; add.textContent = 'Agregar al carrito'; }
+    function fail(msg) { err.textContent = msg || 'No pudimos agregar al carrito. Inténtalo de nuevo.'; err.classList.add('show'); resetBtn(); }
+    function failDomain(msg) {
+        // El problema es el dominio: muéstralo JUNTO al campo (no en el resumen) y deja claro que es opcional.
+        domErr.textContent = (msg || 'No pudimos agregar ese dominio.') + ' Prueba con otro, o deja el campo en blanco para continuar solo con el plan.';
+        domErr.style.display = '';
+        err.classList.remove('show');
+        resetBtn();
+        var input = el('dom-name');
+        if (input) { try { input.focus(); input.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} }
+    }
 
     function post(path, body) {
         return window.hubFetch('POST', API + path, body)
@@ -79,6 +90,7 @@
 
     add.addEventListener('click', function () {
         err.classList.remove('show');
+        if (domErr) { domErr.style.display = 'none'; }
         add.disabled = true;
         add.innerHTML = '<span class="spin"></span> Agregando…';
 
@@ -100,7 +112,7 @@
                 if (domAction() === 'register') { body.years = parseInt(el('dom-years').value, 10) || 1; }
                 chain = chain.then(function () {
                     return post('/public/carts/' + token + '/items', body).then(function (r) {
-                        if (r.status < 200 || r.status >= 300) { throw { msg: firstError(r.body) || 'No pudimos agregar ese dominio.' }; }
+                        if (r.status < 200 || r.status >= 300) { throw { msg: firstError(r.body) || 'No pudimos agregar ese dominio.', field: 'dom' }; }
                     });
                 });
             }
@@ -116,7 +128,7 @@
         }).then(function (tok) {
             try { document.cookie = 'hub_cart=' + tok + '; path=/; max-age=1209600; samesite=lax'; } catch (e) {}
             window.location.href = CARRITO + '?c=' + tok;
-        }).catch(function (e) { fail(e && e.msg); });
+        }).catch(function (e) { if (e && e.field === 'dom') { failDomain(e.msg); } else { fail(e && e.msg); } });
     });
 
     function firstError(body) {

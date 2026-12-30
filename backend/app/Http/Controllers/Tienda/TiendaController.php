@@ -511,16 +511,22 @@ final class TiendaController extends Controller
         $name = 'NubeConecta';
         $theme = [];
         $supportEmail = null;
+        $site = null;
 
         if ($brandId !== null && $orgId !== null) {
             $brand = DB::table('brands')->where('id', $brandId)->where('organization_id', $orgId)
-                ->first(['name', 'theme', 'support_email']);
+                ->first(['name', 'theme', 'support_email', 'domain']);
             if ($brand !== null) {
                 $name = (string) $brand->name;
                 $supportEmail = $brand->support_email;
                 $theme = is_string($brand->theme ?? null) ? (json_decode((string) $brand->theme, true) ?: []) : (array) ($brand->theme ?? []);
+                $site = $this->publicSiteUrl($brand->domain);
             }
         }
+
+        // La web pública de la marca (catálogo del que vino el comprador). En el host del
+        // inquilino `/` redirige al panel, así que no sirve como «volver al catálogo».
+        $catalog = $site ?? url('/');
 
         $light = $theme['tokens']['colors']['light'] ?? [];
 
@@ -535,8 +541,8 @@ final class TiendaController extends Controller
             'hours' => $theme['hours'] ?? null,
             'country' => $theme['country'] ?? 'Perú',
             'currency' => $currency,
-            'home_url' => url('/'),
-            'store_url' => url('/'),
+            'home_url' => $catalog,
+            'store_url' => $catalog,
             'portal_url' => url('/portal'),
             'support_url' => url('/ayuda'),
             'terms_url' => url('/terminos-y-condiciones'),
@@ -550,5 +556,26 @@ final class TiendaController extends Controller
     private function hex(?string $value, string $default): string
     {
         return is_string($value) && preg_match('/^#[0-9A-Fa-f]{6}$/', $value) === 1 ? $value : $default;
+    }
+
+    /**
+     * Normaliza el dominio público de la marca a una URL http(s) absoluta, o null si no hay.
+     * Acepta tanto `https://www.ejemplo.com` como `ejemplo.com`.
+     */
+    private function publicSiteUrl(mixed $domain): ?string
+    {
+        $domain = is_string($domain) ? trim($domain) : '';
+        if ($domain === '') {
+            return null;
+        }
+        if (! preg_match('#^https?://#i', $domain)) {
+            $domain = 'https://'.ltrim($domain, '/');
+        }
+        $host = parse_url($domain, PHP_URL_HOST);
+        if ($host === null || $host === false || ! str_contains((string) $host, '.')) {
+            return null;
+        }
+
+        return rtrim($domain, '/');
     }
 }

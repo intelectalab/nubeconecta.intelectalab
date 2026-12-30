@@ -58,6 +58,7 @@
                                 <input type="text" id="dom-name" class="input" placeholder="miempresa.com.pe" autocomplete="off">
                             </div>
                             <p class="help" id="dom-hint">Escribe tu dominio con su extensión. Verificamos la disponibilidad al agregarlo al carrito.</p>
+                            <p class="err" id="dom-err" style="display:none"></p>
                         </div>
                         <div class="field" id="years-field">
                             <label for="dom-years">Periodo de registro</label>
@@ -136,5 +137,5 @@
 @endphp
 @push('scripts')
 <script type="application/json" id="tienda-data">@json($tiendaData)</script>
-<script src="/tienda/configurar.js?v=2"></script>
+<script src="/tienda/configurar.js?v=3"></script>
 @endpush
