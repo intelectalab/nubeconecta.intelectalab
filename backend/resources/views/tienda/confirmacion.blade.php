@@ -26,7 +26,7 @@
                 <h1>Estamos confirmando tu pago</h1>
                 <p class="lead">Puede tardar un momento. Te avisamos por correo apenas se confirme; no es necesario que vuelvas a pagar. Esta página se actualiza sola.</p>
                 <div class="acts">
-                    <button type="button" class="btn btn-ghost" onclick="window.location.reload()">Actualizar ahora</button>
+                    <button type="button" class="btn btn-ghost" id="conf-reload">Actualizar ahora</button>
                 </div>
             </div>
         </div>
@@ -135,28 +135,11 @@
 @endsection
 
 @push('scripts')
-@if($state === 'pending')
-<script>
-(function () {
-    var API = @json($apiBase);
-    var TOKEN = @json($cartToken);
-    var SID = @json($sessionId);
-    var tries = 0, max = 20;
-    var timer = setInterval(function () {
-        tries++;
-        if (tries > max) { clearInterval(timer); return; }
-        fetch(API + '/public/checkout-sessions/' + SID + '?cart_token=' + encodeURIComponent(TOKEN), { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (j) {
-                var st = j && (j.data ? j.data.status : j.status);
-                if (st === 'paid' || st === 'completed' || st === 'manual_review' || st === 'cancelled' || st === 'expired') {
-                    clearInterval(timer);
-                    window.location.reload();
-                }
-            })
-            .catch(function () {});
-    }, 5000);
-})();
-</script>
-@endif
+<script type="application/json" id="tienda-data">@json([
+    'apiBase' => $apiBase,
+    'token' => $cartToken,
+    'sessionId' => $sessionId,
+    'state' => $state,
+])</script>
+<script src="/tienda/confirmacion.js?v=2"></script>
 @endpush

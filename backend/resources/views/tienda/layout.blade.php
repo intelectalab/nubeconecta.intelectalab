@@ -25,6 +25,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Tienda') · {{ $b['name'] ?? 'NubeConecta' }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/tienda/store.css?v=1">
@@ -119,15 +120,9 @@
         </div>
     </footer>
 
-    {{-- Token CSRF: la tienda vive en el host del inquilino (dominio stateful de Sanctum),
-         así que las mutaciones del API público del carrito/checkout, al ser mismo-origen,
-         requieren el token. Se envía como X-XSRF-TOKEN en cada POST/PATCH/DELETE. --}}
-    <script>window.HUB_CSRF = @json(csrf_token());
-    window.hubFetch = function (method, url, body) {
-        var h = { 'Accept': 'application/json', 'X-CSRF-TOKEN': window.HUB_CSRF };
-        if (body) { h['Content-Type'] = 'application/json'; }
-        return fetch(url, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, credentials: 'same-origin' });
-    };</script>
+    {{-- Base compartida (hubFetch + token CSRF por <meta>). Externo: el CSP de prod
+         (script-src 'self') bloquea el JS inline; se sirve desde el mismo origen. --}}
+    <script src="/tienda/store.js?v=2"></script>
     @stack('scripts')
 </body>
 </html>
