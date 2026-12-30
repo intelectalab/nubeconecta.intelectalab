@@ -91,11 +91,11 @@
                 </div>
                 @endif
 
-                {{-- 4. Verificación y términos --}}
+                {{-- Verificación y términos (nº según haya o no sección de dominio) --}}
                 <div class="card">
                     <div class="section-head">
                         <span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg></span>
-                        <h2>4. Verificación y términos</h2>
+                        <h2>{{ count($d['domains']) ? '4' : '3' }}. Verificación y términos</h2>
                     </div>
                     <div class="card-body">
                         <div class="callout warn" style="margin-bottom:14px">
