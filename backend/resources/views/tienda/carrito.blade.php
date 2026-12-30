@@ -164,10 +164,12 @@
     @endif
 @endsection
 
+@php
+    // Array en @php (no @json([...]) con comas: la directiva las usa para separar
+    // sus argumentos valor/flags/depth y descarta el resto del literal).
+    $tiendaData = ['apiBase' => $apiBase, 'token' => $cartToken];
+@endphp
 @push('scripts')
-<script type="application/json" id="tienda-data">@json([
-    'apiBase' => $apiBase,
-    'token' => $cartToken,
-])</script>
+<script type="application/json" id="tienda-data">@json($tiendaData)</script>
 <script src="/tienda/carrito.js?v=2"></script>
 @endpush

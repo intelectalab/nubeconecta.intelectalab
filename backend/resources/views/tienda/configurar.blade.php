@@ -122,14 +122,19 @@
     </div>
 @endsection
 
+@php
+    // Array en bloque PHP (no @json([...]) inline): $product['id'] trae corchetes
+    // anidados que rompen el parser de directivas de Blade.
+    $tiendaData = [
+        'apiBase' => $apiBase,
+        'brandCode' => $brandCode,
+        'currency' => $currency,
+        'productId' => $product['id'],
+        'carritoUrl' => $carritoUrl,
+        'selectedCycleId' => $selectedCycleId,
+    ];
+@endphp
 @push('scripts')
-<script type="application/json" id="tienda-data">@json([
-    'apiBase' => $apiBase,
-    'brandCode' => $brandCode,
-    'currency' => $currency,
-    'productId' => $product['id'],
-    'carritoUrl' => $carritoUrl,
-    'selectedCycleId' => $selectedCycleId,
-])</script>
+<script type="application/json" id="tienda-data">@json($tiendaData)</script>
 <script src="/tienda/configurar.js?v=2"></script>
 @endpush

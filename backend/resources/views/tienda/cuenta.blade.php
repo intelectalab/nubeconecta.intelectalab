@@ -176,11 +176,10 @@
     </div>
 @endsection
 
+@php
+    $tiendaData = ['apiBase' => $apiBase, 'token' => $cartToken, 'payUrl' => $payUrl];
+@endphp
 @push('scripts')
-<script type="application/json" id="tienda-data">@json([
-    'apiBase' => $apiBase,
-    'token' => $cartToken,
-    'payUrl' => $payUrl,
-])</script>
+<script type="application/json" id="tienda-data">@json($tiendaData)</script>
 <script src="/tienda/cuenta.js?v=2"></script>
 @endpush

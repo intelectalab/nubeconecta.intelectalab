@@ -134,12 +134,13 @@
 </div>
 @endsection
 
+@php
+    $tiendaData = [
+        'apiBase' => $apiBase, 'token' => $cartToken,
+        'sessionId' => $sessionId, 'state' => $state,
+    ];
+@endphp
 @push('scripts')
-<script type="application/json" id="tienda-data">@json([
-    'apiBase' => $apiBase,
-    'token' => $cartToken,
-    'sessionId' => $sessionId,
-    'state' => $state,
-])</script>
+<script type="application/json" id="tienda-data">@json($tiendaData)</script>
 <script src="/tienda/confirmacion.js?v=2"></script>
 @endpush

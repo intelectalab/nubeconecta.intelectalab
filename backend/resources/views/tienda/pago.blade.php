@@ -99,13 +99,13 @@
     </div>
 @endsection
 
+@php
+    $tiendaData = [
+        'apiBase' => $apiBase, 'token' => $cartToken, 'sessionId' => $sessionId,
+        'confirmUrl' => $confirmUrl, 'accountUrl' => $accountUrl,
+    ];
+@endphp
 @push('scripts')
-<script type="application/json" id="tienda-data">@json([
-    'apiBase' => $apiBase,
-    'token' => $cartToken,
-    'sessionId' => $sessionId,
-    'confirmUrl' => $confirmUrl,
-    'accountUrl' => $accountUrl,
-])</script>
+<script type="application/json" id="tienda-data">@json($tiendaData)</script>
 <script src="/tienda/pago.js?v=2"></script>
 @endpush
