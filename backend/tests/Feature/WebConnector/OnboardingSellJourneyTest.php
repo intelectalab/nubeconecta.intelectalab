@@ -155,9 +155,14 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
         $this->app->forgetScopedInstances();
         $store = $this->getJson(self::STORE)->assertOk();
         if ($store->json('data.can_publish') !== true) {
-            $accts = DB::table('provider_accounts')->get(['id', 'organization_id', 'provider_id', 'connector', 'connector_enabled', 'last_tested_at'])->map(fn ($a) => (array) $a)->all();
-            $orgs = DB::table('organizations')->get(['id', 'kind'])->map(fn ($o) => ['id' => $o->id, 'kind' => $o->kind ?? null, 'is_operator' => DB::table('organizations')->where('id', $o->id)->value('is_operator')])->all();
-            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] orgs=".json_encode($orgs)."\n");
+            $accts = DB::table('provider_accounts')->get(['id', 'organization_id', 'connector', 'connector_enabled'])->map(fn ($a) => (array) $a)->all();
+            $curOrg = app(CurrentOrganization::class)->id();
+            $mpId = DB::table('provider_accounts')->where('connector', 'mercadopago')->value('id');
+            $secrets = DB::table('secrets')->where('owner_type', 'provider_account')->where('owner_id', $mpId)->get(['organization_id', 'is_connector_credential', 'deleted_at', 'last_rotated_at', 'kind'])->map(fn ($s) => (array) $s)->all();
+            $gw = app(\App\Modules\Billing\Services\CardGatewayResolver::class);
+            $cfgCur = $gw->forOrganization($curOrg === null ? null : (string) $curOrg)->isConfigured();
+            $cfgNull = $gw->forOrganization(null)->isConfigured();
+            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org." curOrg=".$curOrg."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] mp_secrets=".json_encode($secrets)."\n[STORE-DIAG] isConfigured cur=".var_export($cfgCur, true)." null=".var_export($cfgNull, true)."\n");
         }
         $store->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
         $this->postJson(self::STORE.'/publish', [])->assertOk()->assertJsonPath('data.published', true);
