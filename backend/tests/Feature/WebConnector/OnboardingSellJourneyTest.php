@@ -159,10 +159,14 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
             $curOrg = app(CurrentOrganization::class)->id();
             $mpId = DB::table('provider_accounts')->where('connector', 'mercadopago')->value('id');
             $secrets = DB::table('secrets')->where('owner_type', 'provider_account')->where('owner_id', $mpId)->get(['organization_id', 'is_connector_credential', 'deleted_at', 'last_rotated_at', 'kind'])->map(fn ($s) => (array) $s)->all();
-            $gw = app(\App\Modules\Billing\Services\CardGatewayResolver::class);
-            $cfgCur = $gw->forOrganization($curOrg === null ? null : (string) $curOrg)->isConfigured();
-            $cfgNull = $gw->forOrganization(null)->isConfigured();
-            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org." curOrg=".$curOrg."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] mp_secrets=".json_encode($secrets)."\n[STORE-DIAG] isConfigured cur=".var_export($cfgCur, true)." null=".var_export($cfgNull, true)."\n");
+            $cards = app(\App\Modules\Billing\Services\CardPaymentService::class);
+            $en = $cards->enabled();
+            $meth = $cards->method();
+            $driver = config('hub.billing.card_gateway.driver');
+            $prov = app(\App\Shared\Settings\SettingsReader::class)->get('billing.card_gateway.provider');
+            $reReadiness = collect($this->getJson(self::READINESS)->json('data.items'))->firstWhere('key', 'gateway')['done'] ?? null;
+            $reStore = $this->getJson(self::STORE)->json('data.missing');
+            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org." curOrg=".$curOrg."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] mp_secrets=".json_encode($secrets)."\n[STORE-DIAG] enabled=".var_export($en, true)." method_org=".var_export($meth?->organization_id, true)." driver=".var_export($driver, true)." provider_setting=".var_export($prov, true)."\n[STORE-DIAG] reReadiness_gateway=".var_export($reReadiness, true)." reStore_missing=".json_encode($reStore)."\n");
         }
         $store->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
         $this->postJson(self::STORE.'/publish', [])->assertOk()->assertJsonPath('data.published', true);
