@@ -153,7 +153,11 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
 
         // 8) Publicar la tienda (tramo 5).
         $this->app->forgetScopedInstances();
-        $this->getJson(self::STORE)->assertOk()->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
+        $store = $this->getJson(self::STORE)->assertOk();
+        if ($store->json('data.can_publish') !== true) {
+            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))." items=".json_encode($store->json('data.items'))."\n");
+        }
+        $store->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
         $this->postJson(self::STORE.'/publish', [])->assertOk()->assertJsonPath('data.published', true);
 
         // Ahora el readiness está completo (incluye el interruptor).
