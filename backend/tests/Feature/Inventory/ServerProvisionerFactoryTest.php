@@ -28,6 +28,8 @@ final class SimulatedVpsGateway implements VpsGateway
 
     public function getInstance(string $instanceId): array { return ['ok' => true, 'status' => 'running', 'ipv4' => '10.0.0.1']; }
 
+    public function listImages(): array { return ['ok' => true, 'images' => []]; }
+
     public function createSecret(string $name, string $type, string $value): array { $this->calls[] = 'secret'; return ['ok' => true, 'secret_id' => 5]; }
 }
 

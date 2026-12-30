@@ -44,6 +44,8 @@ final class FakeVpsGateway implements VpsGateway
 
     public function getInstance(string $instanceId): array { return ['ok' => true, 'status' => 'running', 'ipv4' => '1.2.3.4']; }
 
+    public function listImages(): array { return ['ok' => true, 'images' => []]; }
+
     public function createSecret(string $name, string $type, string $value): array
     {
         $this->secrets[] = ['name' => $name, 'type' => $type];

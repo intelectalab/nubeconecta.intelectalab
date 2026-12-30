@@ -154,6 +154,7 @@ Route::prefix('public/wp')->name('public.wp.')->middleware(['wp.site', 'throttle
     Route::get('checkout/domain', [PublicCheckoutController::class, 'domainQuote'])->name('checkout.domain.quote');
     Route::post('checkout/domain', [PublicCheckoutController::class, 'domain'])->name('checkout.domain');
     Route::get('checkout/addons', [PublicCheckoutController::class, 'addons'])->name('checkout.addons');
+    Route::get('checkout/vps-options', [PublicCheckoutController::class, 'vpsOptions'])->name('checkout.vps-options');
     // Previsualiza el descuento de un cupón para el total mostrado (sin crear ni cobrar nada).
     Route::post('checkout/coupon', [PublicCheckoutController::class, 'coupon'])->name('checkout.coupon');
     // Preflight CORS del widget embebible (docs/15 §4): refleja el origen solicitado.

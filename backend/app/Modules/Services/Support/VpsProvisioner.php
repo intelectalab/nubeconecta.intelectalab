@@ -78,6 +78,9 @@ final class VpsProvisioner implements ServiceProvisioner
         $short = substr((string) $service->id, 0, 8);
         $user = (string) config('hub.provisioning.vps.contabo.default_user', 'root');
 
+        // Región elegida al comprar (custom.region); si no se eligió, la predeterminada del sistema.
+        $region = trim((string) ($custom['region'] ?? '')) ?: (string) config('hub.provisioning.vps.contabo.default_region', 'EU');
+
         // La clave root la generamos nosotros: va como secret en Contabo (referenciado por id)
         // y como copia cifrada en la Bóveda para entregarla al cliente al quedar listo.
         $rootPassword = $this->generatePassword();
@@ -91,7 +94,7 @@ final class VpsProvisioner implements ServiceProvisioner
         $created = $server->createServer(new CreateServer(
             planRef: trim((string) $spec->provider_plan_ref),
             imageRef: $imageId,
-            region: (string) config('hub.provisioning.vps.contabo.default_region', 'EU'),
+            region: $region,
             periodMonths: (int) config('hub.provisioning.vps.contabo.default_period', 1),
             hostname: 'nc-'.$short,
             secretName: 'nc-vps-'.$short,

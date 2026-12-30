@@ -165,17 +165,17 @@
     '.hub-cfg-main>.hub-cfg-sec:first-child{border-top:0;padding-top:0}',
     '.hub-cfg-h{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px;font-weight:700}',
     '.hub-cfg-n{display:inline-flex;width:24px;height:24px;flex:none;border-radius:50%;background:var(--hub-color-primario,#2a6df4);color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700}',
-    '.hub-cfg-plans{display:grid;gap:10px}',
-    '.hub-cfg-plan{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:1.5px solid rgba(0,0,0,.14);border-radius:var(--hub-radio,12px);padding:12px 14px;background:#fff;cursor:pointer;transition:border-color .12s,box-shadow .12s}',
+    '.hub-cfg-plans{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}',
+    '.hub-cfg-plan{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;width:100%;border:1.5px solid rgba(0,0,0,.14);border-radius:var(--hub-radio,12px);padding:14px 15px;background:#fff;cursor:pointer;transition:border-color .12s,box-shadow .12s}',
     '.hub-cfg-plan:hover{border-color:rgba(0,0,0,.32)}',
     '.hub-cfg-plan.sel{border-color:var(--hub-color-primario,#2a6df4);box-shadow:0 0 0 1px var(--hub-color-primario,#2a6df4)}',
-    '.hub-cfg-radio{width:18px;height:18px;flex:none;border-radius:50%;border:2px solid rgba(0,0,0,.3);position:relative}',
+    '.hub-cfg-radio{display:none}',
     '.hub-cfg-plan.sel .hub-cfg-radio{border-color:var(--hub-color-primario,#2a6df4)}',
     '.hub-cfg-plan.sel .hub-cfg-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--hub-color-primario,#2a6df4)}',
-    '.hub-cfg-pbody{flex:1;min-width:0}',
+    '.hub-cfg-pbody{flex:1 1 auto;width:100%;min-width:0}',
     '.hub-cfg-pname{font-weight:700;font-size:15px}',
     '.hub-cfg-pspec{font-size:12.5px;opacity:.7;margin-top:2px}',
-    '.hub-cfg-pprice{text-align:right;font-weight:800;font-size:16px;white-space:nowrap}',
+    '.hub-cfg-pprice{text-align:left;font-weight:800;font-size:17px;white-space:nowrap}',
     '.hub-cfg-pprice small{font-size:11px;font-weight:600;opacity:.65;margin-left:1px}',
     '.hub-cfg-pop{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--hub-color-primario,#2a6df4);margin-left:6px;vertical-align:middle}',
     '.hub-cfg-seg{display:inline-flex;flex-wrap:wrap;gap:6px;background:rgba(0,0,0,.05);border-radius:10px;padding:4px}',
@@ -183,6 +183,10 @@
     '.hub-cfg-segbtn.sel{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.16);color:var(--hub-color-primario,#2a6df4)}',
     '.hub-cfg-segbtn small{font-size:11px;opacity:.8;font-weight:600}',
     '.hub-cfg-save{color:#127245;font-weight:700}',
+    '.hub-cfg-specs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin:0 0 14px}',
+    '.hub-cfg-spec{border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:9px 11px;background:#fbfcfe;display:grid;gap:1px}',
+    '.hub-cfg-spec b{font-size:14px}',
+    '.hub-cfg-spec span{font-size:11.5px;opacity:.7}',
     '.hub-cfg-aside{position:sticky;top:16px}',
     '@media(max-width:759px){.hub-cfg-aside{position:static}}',
     '.hub-cfg-sum{border:1px solid rgba(0,0,0,.14);border-radius:var(--hub-radio,12px);padding:16px;background:#fbfcfe}',
@@ -269,7 +273,7 @@
         var sumCard = el('div', 'hub-cfg-sum'); aside.appendChild(sumCard);
         sumCard.appendChild(el('h3', null, 'Resumen de tu compra'));
         var items = el('div', 'hub-cfg-items'); sumCard.appendChild(items);
-        var totalRow = el('div', 'hub-cfg-sumtotal'); totalRow.appendChild(el('span', null, 'Total de hoy')); var totalVal = el('b'); totalRow.appendChild(totalVal); sumCard.appendChild(totalRow);
+        var totalRow = el('div', 'hub-cfg-sumtotal'); totalRow.appendChild(el('span', null, 'Total a pagar hoy')); var totalVal = el('b'); totalRow.appendChild(totalVal); sumCard.appendChild(totalRow);
         sumCard.appendChild(el('p', 'hub-cfg-fine', 'Precio con IGV incluido.'));
         f.end.style.marginTop = '14px'; sumCard.appendChild(f.end);
         sumCard.appendChild(el('p', 'hub-cfg-fine', 'Compra protegida. No guardamos los datos de tu tarjeta.'));
@@ -281,6 +285,24 @@
         // Paso 2: periodo (segmentos con ahorro).
         var s2 = el('div', 'hub-cfg-sec'); main.appendChild(s2); s2.appendChild(secHead('2', 'Elige cada cuánto pagas'));
         var seg = el('div', 'hub-cfg-seg'); s2.appendChild(seg);
+
+        // Paso del servidor (solo para planes VPS/dedicados): ficha de hardware + sistema operativo + región.
+        // Oculto por defecto; se muestra cuando /checkout/vps-options dice que el plan es un VPS.
+        var sVps = el('div', 'hub-cfg-sec'); main.appendChild(sVps); sVps.style.display = 'none';
+        sVps.appendChild(secHead('·', 'Tu servidor'));
+        var vpsSpecs = el('div', 'hub-cfg-specs'); sVps.appendChild(vpsSpecs);
+        var osField = el('div', 'hub-field');
+        var osLab = el('label', null, 'Sistema operativo'); osLab.setAttribute('for', 'hub-b-os'); osField.appendChild(osLab);
+        var osSel = el('select', 'hub-select'); osSel.id = 'hub-b-os'; osSel.name = 'os'; osField.appendChild(osSel);
+        var osErr = el('div', 'hub-err'); osErr.id = 'hub-b-os-e'; osSel.setAttribute('aria-describedby', osErr.id); osField.appendChild(osErr);
+        sVps.appendChild(osField); f.ctl.os = osSel; f.errs.os = osErr;
+        osSel.addEventListener('change', function () { osErr.textContent = ''; osSel.removeAttribute('aria-invalid'); });
+        var regField = el('div', 'hub-field');
+        var regLab = el('label', null, 'Región'); regLab.setAttribute('for', 'hub-b-region'); regField.appendChild(regLab);
+        var regSel = el('select', 'hub-select'); regSel.id = 'hub-b-region'; regSel.name = 'region'; regField.appendChild(regSel);
+        var regErr = el('div', 'hub-err'); regErr.id = 'hub-b-region-e'; regSel.setAttribute('aria-describedby', regErr.id); regField.appendChild(regErr);
+        sVps.appendChild(regField); f.ctl.region = regSel; f.errs.region = regErr;
+        var vps = { isVps: false, required: false };
 
         var step = 2;
         var domainInput = null;
@@ -405,7 +427,49 @@
             n++; var badge = secs[i].querySelector('.hub-cfg-n'); if (badge) badge.textContent = String(n);
           }
         }
-        function onPlanChange() { renderPlans(); renderPeriods(); renumber(); renderAddons(); resetCoupon(); couponInput.value = ''; renderSummary(); }
+        // Ficha de hardware + SO + región del plan actual, si es un VPS/servidor. Asíncrono: al
+        // resolver, muestra la sección (o la deja oculta) y renumera los pasos.
+        function fmtTransfer(gb) { return gb >= 1000 ? (Math.round(gb / 1000) + ' TB') : (gb + ' GB'); }
+        function renderVps() {
+          vps = { isVps: false, required: false };
+          sVps.style.display = 'none';
+          return api('/checkout/vps-options', { plan_id: currentPlan().id, currency: state.currency }).then(function (o) {
+            if (!o || !o.is_vps) { renumber(); return; }
+            vps = { isVps: true, required: !!o.requires_os };
+            var sp = o.specs || {};
+            vpsSpecs.innerHTML = '';
+            function chip(k, v) { if (v == null || v === '') return; var c = el('div', 'hub-cfg-spec'); c.appendChild(el('b', null, v)); c.appendChild(el('span', null, k)); vpsSpecs.appendChild(c); }
+            chip('Procesador', sp.vcpu ? (sp.vcpu + ' vCPU') : null);
+            chip('Memoria', sp.ram_mb ? (Math.round(sp.ram_mb / 1024) + ' GB RAM') : null);
+            chip('Disco', sp.disk_gb ? (sp.disk_gb + ' GB' + (sp.disk_type ? ' ' + String(sp.disk_type).toUpperCase() : '')) : null);
+            chip('Transferencia', sp.transfer_gb ? fmtTransfer(sp.transfer_gb) : null);
+            chip('Gestión', sp.is_managed ? 'Administrado' : 'Autogestionado');
+            chip('Ubicación', sp.location || null);
+            var imgs = o.os_images || [];
+            osSel.innerHTML = '';
+            var ph = el('option', null, vps.required ? 'Elige un sistema operativo' : 'Sin sistema operativo'); ph.value = ''; osSel.appendChild(ph);
+            imgs.forEach(function (im) { var op = el('option', null, im.label); op.value = im.id; osSel.appendChild(op); });
+            osField.style.display = imgs.length ? '' : 'none';
+            var regs = o.regions || [];
+            regSel.innerHTML = '';
+            regs.forEach(function (r) { var op = el('option', null, r.label); op.value = r.id; regSel.appendChild(op); });
+            regField.style.display = regs.length ? '' : 'none';
+            osErr.textContent = ''; osSel.removeAttribute('aria-invalid');
+            sVps.style.display = '';
+            renumber();
+          }).catch(function () { renumber(); });
+        }
+        function onPlanChange() { renderPlans(); renderPeriods(); renumber(); renderVps(); renderAddons(); resetCoupon(); couponInput.value = ''; renderSummary(); }
+
+        // Freno en cliente: un VPS que exige SO no se envía sin elegirlo (el backend lo revalida).
+        // Se registra antes que el envío de buyForm, así corre primero y puede cortarlo.
+        f.form.addEventListener('submit', function (ev) {
+          if (vps.isVps && vps.required && !osSel.value) {
+            ev.preventDefault(); ev.stopImmediatePropagation();
+            osErr.textContent = 'Elige un sistema operativo para tu servidor.';
+            osSel.setAttribute('aria-invalid', 'true'); osSel.focus();
+          }
+        });
 
         f.onSubmit('/checkout', function () {
           var c = f.ctl; var p = currentPlan();
@@ -413,6 +477,8 @@
             plan_id: p.id, name: c.name.value.trim(), email: c.email.value.trim(), doc_type: c.doc_type.value, doc_number: c.doc_number.value.trim(),
             domain: (domainInput && domainInput.value.trim().toLowerCase()) || null,
             coupon_code: coupon.code || null,
+            os: (vps.isVps && osSel.value) ? osSel.value : null,
+            region: (vps.isVps && regSel.value) ? regSel.value : null,
             addons: addonBoxes.filter(function (b) { return b.cb.checked; }).map(function (b) { return b.addon.addon_product_id; })
           };
         });

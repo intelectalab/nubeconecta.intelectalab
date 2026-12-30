@@ -39,7 +39,7 @@ final class AuthenticateWpSite
         '#^/api/v1/public/wp/complaints/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
         '#^/api/v1/public/wp/privacy-requests/[A-Za-z0-9][A-Za-z0-9_-]{0,80}$#',
         // Compra desde una web a medida (RN-WCN-026); el interruptor lo comprueba el controlador.
-        '#^/api/v1/public/wp/checkout/(?:options|addons|domain)$#',
+        '#^/api/v1/public/wp/checkout/(?:options|addons|domain|vps-options)$#',
     ];
 
     public function __construct(private readonly CurrentOrganization $organization) {}

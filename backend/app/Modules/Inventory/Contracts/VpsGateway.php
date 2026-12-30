@@ -23,6 +23,15 @@ interface VpsGateway
     public function getInstance(string $instanceId): array;
 
     /**
+     * Lista las imágenes de sistema operativo que ofrece el proveedor (solo lectura; para
+     * mostrarlas al comprar un VPS). No crea ni modifica nada. `id` es la referencia del
+     * proveedor (p. ej. imageId de Contabo), que luego se pasa como imagen al crear la instancia.
+     *
+     * @return array{ok: bool, images?: list<array{id: string, label: string}>, error?: string}
+     */
+    public function listImages(): array;
+
+    /**
      * Crea un secreto en la API de Secrets de Contabo (para la clave root o la
      * llave SSH que luego se referencia por `secret_id` al crear la instancia).
      *

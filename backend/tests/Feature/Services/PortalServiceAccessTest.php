@@ -26,6 +26,8 @@ final class RevealStubVpsGateway implements VpsGateway
 
     public function getInstance(string $instanceId): array { return ['ok' => true, 'status' => 'running', 'ipv4' => '9.9.9.9']; }
 
+    public function listImages(): array { return ['ok' => true, 'images' => []]; }
+
     public function createSecret(string $name, string $type, string $value): array { return ['ok' => true, 'secret_id' => 88]; }
 }
 

@@ -3464,6 +3464,57 @@
       "origin": "§25"
     },
     {
+      "key": "orders.online.vps.os_images",
+      "group": "Compra en línea",
+      "description": "Imágenes de sistema operativo ofrecidas al comprar un VPS en línea cuando el proveedor no las lista en vivo (respaldo). Cada una: id (referencia del proveedor, p. ej. imageId de Contabo) y label (nombre visible).",
+      "type": "json",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29",
+      "notes": "Respaldo: si la organización tiene una cuenta de proveedor que lista imágenes en vivo (Contabo), se usa esa; esta lista cubre cuando no hay cuenta o la API falla."
+    },
+    {
+      "key": "orders.online.vps.regions",
+      "group": "Compra en línea",
+      "description": "Regiones o ubicaciones ofrecidas al comprar un VPS en línea. Cada una: id (referencia del proveedor, p. ej. EU, US-central) y label (nombre visible). Vacío = no se ofrece elegir región (se usa la predeterminada del sistema).",
+      "type": "json",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29"
+    },
+    {
+      "key": "orders.online.vps.require_os",
+      "group": "Compra en línea",
+      "description": "Exigir que el comprador elija un sistema operativo al comprar un VPS en línea.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29"
+    },
+    {
       "key": "orders.online.captcha_provider",
       "group": "Compra en línea",
       "description": "Servicio de captcha del alta de cuenta, la compra y el asistente público.",
