@@ -131,33 +131,48 @@ final class CheckoutSessionPayments implements CheckoutPayments
             ];
         }
 
+        // Dominios: una línea por cada uno que se cobra, y la lista completa (nombre/acción/años) para
+        // que el cumplimiento registre/traslade TODOS, no solo el primero.
         $domainName = null;
+        $domainList = [];
         foreach ($domains as $domain) {
-            $domainName ??= $domain['domain_name'] ?? null;
+            $action = (string) ($domain['domain_action'] ?? '');
+            $name = isset($domain['domain_name']) ? (string) $domain['domain_name'] : null;
+            $years = (int) (($domain['config']['years'] ?? 1) ?: 1);
             $net = (int) ($domain['unit_price_minor'] ?? 0);
+            if ($name !== null && in_array($action, ['register', 'transfer'], true)) {
+                // 'existing' (dominio propio del cliente) no se registra ni se cobra: fuera de la lista.
+                $domainName ??= $name;
+                $domainList[] = ['name' => $name, 'action' => $action, 'years' => max(1, $years), 'paid_minor' => $net];
+            }
             if ($net <= 0) {
                 continue; // dominio propio del cliente ('existing'): sin cargo
             }
             $lines[] = [
                 'kind' => 'one_time', 'service_id' => null, 'subscription_id' => null, 'product_id' => (string) $domain['product_id'],
-                'description' => 'Dominio '.$domain['domain_name'].' ('.($domain['domain_action'] === 'transfer' ? 'traslado' : 'registro').')',
+                'description' => 'Dominio '.$domain['domain_name'].' ('.($action === 'transfer' ? 'traslado' : 'registro').')',
                 'period_start' => null, 'period_end' => null,
                 'quantity' => '1', 'unit_price_minor' => $net, 'amount_minor' => $net, 'taxed' => true,
             ];
         }
 
+        // Planes a cumplir: el plan_id EXACTO de cada línea (no el producto re-resuelto por ciclo), con
+        // el principal primero, para que todo lo cobrado se entregue con su plan tal cual.
+        $planLines = [(string) $primary['plan_id']];
         $addons = [];
         foreach ($plans as $k => $plan) {
             if ($k !== $primaryIndex) {
-                $addons[] = (string) $plan['product_id'];
+                $planLines[] = (string) $plan['plan_id'];
+                $addons[] = (string) $plan['product_id']; // compat: cumplimiento antiguo por producto
             }
         }
 
         $coupon = $snapshot['coupon_id'] ?? null;
         $custom = [
             'origin' => 'self_service_checkout', 'self_service' => true,
-            'plan_id' => (string) $primary['plan_id'], 'addons' => $addons,
+            'plan_id' => (string) $primary['plan_id'], 'plan_lines' => $planLines, 'addons' => $addons,
             'domain' => $domainName !== null ? (string) $domainName : null,
+            'domains' => $domainList,
             'checkout_session_id' => (string) $session->id,
             'coupon_code' => $coupon !== null ? (string) $this->couponCode((string) $coupon) : null,
             'coupon_discount_minor' => $discount ?: null,

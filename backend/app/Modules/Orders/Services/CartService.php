@@ -97,13 +97,14 @@ final class CartService
         }
 
         [$plan, $netMinor] = $this->resolvePlanLine((string) $cart->brand_id, (string) $cart->organization_id, $productId, $planId, (string) $cart->currency);
-        $quantity = $this->normalizeQuantity($in['quantity'] ?? 1);
 
         $item = new CartItem;
         $item->cart_id = $cart->id;
         $item->product_id = (string) $plan->product_id;
         $item->plan_id = (string) $plan->id;
-        $item->quantity = $quantity;
+        // Una unidad por línea de plan: el cumplimiento de la compra en línea crea un servicio por
+        // línea (un servicio = una cuenta en el proveedor). Vender >1 cobraría de más sin entregarlo.
+        $item->quantity = '1.000';
         $item->unit_price_minor = $netMinor;        // NETO del catálogo; el IGV lo añade el total
         $item->currency = (string) $cart->currency;
         $item->config = $this->cleanConfig($in['config'] ?? []);
@@ -197,9 +198,8 @@ final class CartService
         $item->product_id = (string) $plan->product_id;
         $item->plan_id = (string) $plan->id;
         $item->unit_price_minor = $netMinor;
-        if (array_key_exists('quantity', $in)) {
-            $item->quantity = $this->normalizeQuantity($in['quantity']);
-        }
+        // Las líneas de plan son de una unidad (ver addItem): no se admite cambiar la cantidad.
+        $item->quantity = '1.000';
         if (array_key_exists('config', $in)) {
             $item->config = $this->cleanConfig($in['config']);
         }
@@ -318,6 +318,16 @@ final class CartService
         if ($cart->status !== 'open') {
             throw ProblemException::badRequest('El carrito ya no está abierto.');
         }
+
+        // Al cambiar el carrito, vence cualquier compra confirmada aún sin pago en curso: su total
+        // quedó congelado y ya no refleja el carrito. Así la pantalla de Pago nunca muestra un total
+        // distinto del que se cobraría, y el comprador puede volver a confirmar sin chocar con el
+        // bloqueo de "una compra activa por carrito". Las que ya iniciaron pago no se tocan (su
+        // borrador de factura está congelado y es lo que se cobra).
+        DB::table('checkout_sessions')
+            ->where('cart_id', $cart->id)
+            ->whereIn('status', ['open', 'manual_review'])
+            ->update(['status' => 'expired', 'updated_at' => now()]);
     }
 
     private function resolveBrand(string $code, string $orgId): object
@@ -573,16 +583,6 @@ final class CartService
         $currency = strtoupper(trim($currency));
 
         return in_array($currency, ['PEN', 'USD'], true) ? $currency : 'PEN';
-    }
-
-    private function normalizeQuantity(mixed $quantity): string
-    {
-        $value = is_numeric($quantity) ? (float) $quantity : 1.0;
-        if ($value < 1) {
-            $value = 1.0;
-        }
-
-        return number_format($value, 3, '.', '');
     }
 
     /** @param  mixed  $attribution @return array<string, mixed> */

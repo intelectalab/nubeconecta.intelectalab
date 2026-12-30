@@ -97,21 +97,15 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
             $pending = array_values(array_filter($registered['services'] ?? [], static fn ($s): bool => $s->status === 'pending'));
 
             // 4) Tarea para el personal: activar lo que quedó pendiente (o registrarlo a mano si el plan ya no existe).
-            $domain = ! empty($custom['domain']) ? ' · dominio '.$custom['domain'] : '';
+            //    Lista TODOS los dominios comprados (nombre · registro/traslado · años) para que el personal los
+            //    registre/traslade, no solo el primero; la compra en el registrador es una operación real.
+            $domain = $this->domainSummary($custom);
             $number = $invoice->fullNumber() ? ' ('.$invoice->fullNumber().')' : '';
+            $roleCode = (string) ($this->settings->get('web_connector.self_service.fulfillment_role', 'support') ?: 'support');
+            $assigneeId = $this->fulfillmentAssignee((string) $customer->organization_id, $roleCode);
+
             if ($registered === null || $pending !== []) {
                 // Tarea delegada al rol responsable (ajuste); sin usuarios de ese rol queda sin asignar.
-                $roleCode = (string) ($this->settings->get('web_connector.self_service.fulfillment_role', 'support') ?: 'support');
-                $assigneeId = DB::table('users as u')
-                    ->join('user_roles as ur', 'ur.user_id', '=', 'u.id')
-                    ->join('roles as r', 'r.id', '=', 'ur.role_id')
-                    ->where('ur.organization_id', $customer->organization_id)
-                    ->where('r.code', $roleCode)
-                    ->whereNull('u.deleted_at')
-                    ->where('u.status', 'active')
-                    ->where(fn ($q) => $q->whereNull('ur.expires_at')->orWhere('ur.expires_at', '>', now()))
-                    ->orderBy('u.created_at')
-                    ->value('u.id');
                 $this->tasks->create([
                     'title' => 'Activar servicio comprado en línea'.$number,
                     'description' => 'Compra directa pagada por '.$customer->legal_name.$domain.'. '.($registered === null
@@ -121,6 +115,21 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                     'service_id' => $pending !== [] ? $pending[0]->id : null,
                     'assignee_id' => $assigneeId !== null ? (string) $assigneeId : null,
                     'custom' => ['fulfillment_role' => $roleCode, 'source' => 'self_service_checkout'],
+                ]);
+            }
+
+            // 4c) Dominios comprados en el carrito (registro/traslado): tarea propia SIEMPRE que haya alguno,
+            //     aunque los servicios se activen solos (si no, nadie los registraría). Registrar/trasladar
+            //     en el registrador es una compra real; el personal la ejecuta (alternativa manual, regla #11).
+            $domainsToRegister = $this->registrableDomains($custom);
+            if ($domainsToRegister !== []) {
+                $this->tasks->create([
+                    'title' => 'Registrar dominio(s) comprado(s) en línea'.$number,
+                    'description' => 'Compra directa pagada por '.$customer->legal_name.'. Registre/traslade en el registrador: '
+                        .implode('; ', $domainsToRegister).'.',
+                    'priority' => 'high', 'customer_id' => $customer->id,
+                    'assignee_id' => $assigneeId !== null ? (string) $assigneeId : null,
+                    'custom' => ['fulfillment_role' => $roleCode, 'source' => 'self_service_checkout_domain'],
                 ]);
             }
 
@@ -145,6 +154,64 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
         if ($hasEmail) {
             $this->sendPurchaseConfirmation($invoice, $customer);
         }
+    }
+
+    /** Usuario del rol responsable del cumplimiento en la organización (o null si no hay). */
+    private function fulfillmentAssignee(string $organizationId, string $roleCode): ?string
+    {
+        $id = DB::table('users as u')
+            ->join('user_roles as ur', 'ur.user_id', '=', 'u.id')
+            ->join('roles as r', 'r.id', '=', 'ur.role_id')
+            ->where('ur.organization_id', $organizationId)
+            ->where('r.code', $roleCode)
+            ->whereNull('u.deleted_at')
+            ->where('u.status', 'active')
+            ->where(fn ($q) => $q->whereNull('ur.expires_at')->orWhere('ur.expires_at', '>', now()))
+            ->orderBy('u.created_at')
+            ->value('u.id');
+
+        return $id !== null ? (string) $id : null;
+    }
+
+    /**
+     * Dominios comprados que exigen registro/traslado en el registrador, como frases legibles para la
+     * tarea del personal. Usa la lista completa `custom.domains`; si no está (compras antiguas), nada.
+     *
+     * @param  array<string, mixed>  $custom
+     * @return list<string>
+     */
+    private function registrableDomains(array $custom): array
+    {
+        $out = [];
+        foreach ((array) ($custom['domains'] ?? []) as $d) {
+            $name = is_array($d) ? trim((string) ($d['name'] ?? '')) : '';
+            $action = is_array($d) ? (string) ($d['action'] ?? '') : '';
+            if ($name === '' || ! in_array($action, ['register', 'transfer'], true)) {
+                continue;
+            }
+            $years = max(1, (int) ($d['years'] ?? 1));
+            $out[] = $action === 'transfer'
+                ? $name.' (traslado)'
+                : $name.' (registro, '.$years.' año'.($years === 1 ? '' : 's').')';
+        }
+
+        return $out;
+    }
+
+    /**
+     * Resumen de dominios para la tarea de activación del servicio. Prefiere la lista completa;
+     * cae al nombre único (`custom.domain`) de compras antiguas.
+     *
+     * @param  array<string, mixed>  $custom
+     */
+    private function domainSummary(array $custom): string
+    {
+        $domains = $this->registrableDomains($custom);
+        if ($domains !== []) {
+            return ' · dominios: '.implode(', ', $domains);
+        }
+
+        return ! empty($custom['domain']) ? ' · dominio '.$custom['domain'] : '';
     }
 
     /**
@@ -174,6 +241,15 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                 'completed_at' => $completed ? now() : null,
                 'updated_at' => now(),
             ]);
+
+        // Cierra el carrito de origen: `converted` lo saca de findByToken (solo abiertos), así ese
+        // carrito ya no puede generar otra compra ni otro cobro (evita el doble pago del mismo carrito).
+        // El CHECK del esquema exige converted_at y customer_id al marcar `converted`.
+        $sessionRow = DB::table('checkout_sessions')->where('id', $sessionId)->first(['cart_id', 'customer_id']);
+        if ($sessionRow !== null && $sessionRow->cart_id !== null) {
+            DB::table('carts')->where('id', $sessionRow->cart_id)->where('status', 'open')
+                ->update(['status' => 'converted', 'converted_at' => now(), 'customer_id' => $sessionRow->customer_id, 'updated_at' => now()]);
+        }
     }
 
     /**

@@ -59,7 +59,7 @@ final class OnlineOrderService
             ])->save();
 
             $itemByProduct = [];
-            foreach ($this->plans($main, (array) ($custom['addons'] ?? [])) as $index => $plan) {
+            foreach ($this->resolvePlans($main, $custom) as $index => $plan) {
                 $item = new OrderItem;
                 $item->forceFill([
                     'order_id' => $order->id, 'product_id' => $plan->product_id, 'plan_id' => $plan->id,
@@ -102,7 +102,41 @@ final class OnlineOrderService
     }
 
     /**
-     * Plan comprado y el plan de cada complemento en el mismo ciclo.
+     * Planes a crear como servicios. Si la compra en línea trae los `plan_id` exactos de cada línea
+     * (`custom.plan_lines`), se usan tal cual: así cada plan cobrado se entrega con SU plan y ciclo,
+     * aunque un complemento tenga un ciclo distinto al principal. Para compras/facturas antiguas sin
+     * `plan_lines`, se cae al mapeo por producto en el mismo ciclo del principal.
+     *
+     * @param  array<string, mixed>  $custom
+     * @return list<Plan>
+     */
+    private function resolvePlans(Plan $main, array $custom): array
+    {
+        $ids = array_values(array_filter((array) ($custom['plan_lines'] ?? []), 'is_string'));
+        if ($ids === []) {
+            return $this->plans($main, (array) ($custom['addons'] ?? []));
+        }
+
+        $byId = Plan::query()->with('product')->whereIn('id', $ids)->get()->keyBy('id');
+        $plans = [];
+        $seen = [];
+        foreach ($ids as $id) {
+            $plan = $byId->get($id);
+            if ($plan !== null && $plan->product !== null && ! isset($seen[$id])) {
+                $plans[] = $plan;
+                $seen[$id] = true;
+            }
+        }
+        // El principal siempre va, y primero (robustez si su línea se perdiera de la lista).
+        if (! isset($seen[(string) $main->id])) {
+            array_unshift($plans, $main);
+        }
+
+        return $plans;
+    }
+
+    /**
+     * Plan comprado y el plan de cada complemento en el mismo ciclo (compat para compras antiguas).
      *
      * @param  array<int, mixed>  $addonProducts
      * @return list<Plan>

@@ -3428,6 +3428,24 @@
       "notes": "Propuesta del kit."
     },
     {
+      "key": "orders.online.email_verification_max_attempts",
+      "group": "Compra en línea",
+      "description": "Intentos fallidos del código de verificación de correo antes de invalidarlo y pedir uno nuevo (antifuerza bruta del comprador invitado).",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "attempts",
+      "notes": "Propuesta del kit."
+    },
+    {
       "key": "orders.online.voucher_validation_alert_hours",
       "group": "Compra en línea",
       "description": "Horas tras las cuales una compra con voucher sin validar alerta a finanzas.",

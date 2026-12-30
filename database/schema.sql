@@ -4605,6 +4605,7 @@ CREATE TABLE checkout_sessions (
     email_verification_code_hash text NULL,                       -- compra de invitado: código enviado al correo (hash), su vencimiento y envío
     email_verification_expires_at timestamptz NULL,
     email_verification_sent_at    timestamptz NULL,
+    email_verification_attempts   smallint NOT NULL DEFAULT 0,    -- intentos fallidos del código; al tope se invalida (antifuerza bruta)
     captcha_verified_at timestamptz NOT NULL,
     risk_flags          jsonb NOT NULL DEFAULT '[]',             -- motivos de revisión manual detectados
     review_reason       text NULL,

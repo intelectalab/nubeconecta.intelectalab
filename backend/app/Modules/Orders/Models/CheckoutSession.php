@@ -39,6 +39,7 @@ class CheckoutSession extends Model
         return [
             'total_minor' => 'integer',
             'version' => 'integer',
+            'email_verification_attempts' => 'integer',
             'snapshot' => 'array',
             'risk_flags' => 'array',
             'terms_accepted_at' => 'datetime',

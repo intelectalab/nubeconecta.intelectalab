@@ -150,7 +150,9 @@ final class CartDisplayService
             'sku' => $product !== null ? (string) $product->code : null,
             'meta' => $meta,
             'quantity' => $qty,
-            'can_qty' => ! $isDomain && $qty >= 1,
+            // La tienda en línea vende una unidad por línea (el cumplimiento crea un servicio por línea):
+            // sin selector de cantidad, para no ofrecer algo que no se entregaría (regla #12).
+            'can_qty' => false,
             'is_free' => $lineMinor === 0,
             'included_badge' => $lineMinor === 0 && $isDomain,
             'price' => $this->fmt($currency, $lineMinor),

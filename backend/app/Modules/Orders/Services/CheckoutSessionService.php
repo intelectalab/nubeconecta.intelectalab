@@ -46,6 +46,7 @@ final class CheckoutSessionService
         string $ip,
         ?string $userAgent,
         ?string $idempotencyKey,
+        bool $captchaAlreadyVerified = false,
     ): CheckoutSession {
         $orgId = $this->organization->id();
         $cart = $this->carts->findByToken($cartToken);     // abierto y recalculado, o 404
@@ -60,15 +61,20 @@ final class CheckoutSessionService
             return $existing;
         }
 
-        // Una sola compra en curso por carrito.
+        // Vence de forma perezosa las compras del carrito que pasaron su `expires_at` (un pago
+        // abandonado no debe bloquear el carrito para siempre); así se libera el índice de "una activa".
+        $this->expireStaleSessions($cart->id);
+
+        // Una sola compra en curso por carrito (incluye las ya pagadas/completadas: ese carrito ya no admite otra).
         $active = CheckoutSession::query()->where('cart_id', $cart->id)
-            ->whereIn('status', ['open', 'manual_review', 'awaiting_payment', 'awaiting_validation', 'paid'])->exists();
+            ->whereIn('status', ['open', 'manual_review', 'awaiting_payment', 'awaiting_validation', 'paid', 'completed'])->exists();
         if ($active) {
             throw new ProblemException(409, 'checkout_in_progress', 'Ya hay una compra en curso para este carrito.');
         }
 
-        // Captcha (si el proveedor está activo): un token inválido no pasa.
-        if ($this->captcha->enabled() && ! $this->captcha->verify($captchaToken, $ip)) {
+        // Captcha (si el proveedor está activo): un token inválido no pasa. Se omite si ya se verificó
+        // en una capa anterior (checkout de invitado), porque el token del proveedor es de un solo uso.
+        if (! $captchaAlreadyVerified && $this->captcha->enabled() && ! $this->captcha->verify($captchaToken, $ip)) {
             throw ProblemException::validation(['captcha_token' => ['No pudimos verificar que eres una persona. Inténtalo de nuevo.']]);
         }
 
@@ -144,6 +150,17 @@ final class CheckoutSessionService
         ?string $idempotencyKey,
     ): CheckoutSession {
         $cart = $this->carts->findByToken($cartToken);   // abierto y recalculado, o 404
+
+        // Valida ANTES de tocar el padrón de clientes: un carrito vacío, un captcha inválido o una
+        // versión legal no vigente no deben dejar una ficha de cliente huérfana en la organización.
+        if ($cart->items->isEmpty() || (int) $cart->total_minor <= 0) {
+            throw ProblemException::validation(['cart_token' => ['El carrito está vacío.']]);
+        }
+        if ($this->captcha->enabled() && ! $this->captcha->verify($captchaToken, $ip)) {
+            throw ProblemException::validation(['captcha_token' => ['No pudimos verificar que eres una persona. Inténtalo de nuevo.']]);
+        }
+        $this->validateLegalVersions($this->organization->id(), (string) $cart->brand_id, $acceptedLegalVersionIds);
+
         $customerId = $this->guest->findOrCreateCustomer($buyer, (string) $cart->brand_id, (string) $cart->currency);
 
         $session = $this->createFromCart(
@@ -155,6 +172,7 @@ final class CheckoutSessionService
             ip: $ip,
             userAgent: $userAgent,
             idempotencyKey: $idempotencyKey,
+            captchaAlreadyVerified: true,   // ya se verificó arriba; el token del proveedor es de un solo uso
         );
 
         // Primer alta de la sesión (no un reintento idempotente ni una ya verificada): envía el código.
@@ -192,6 +210,19 @@ final class CheckoutSessionService
             throw ProblemException::validation(['code' => ['El código venció. Pide uno nuevo.']]);
         }
         if (! hash_equals($expected, $this->hashCode($code))) {
+            // Cuenta el intento fallido por sesión e invalida el código al llegar al tope (evita la fuerza
+            // bruta de los 6 dígitos; el límite por IP no basta si se reparte entre muchas IP).
+            $max = max(1, $this->settings->int('orders.online.email_verification_max_attempts', 5));
+            $attempts = (int) $session->email_verification_attempts + 1;
+            if ($attempts >= $max) {
+                $session->forceFill([
+                    'email_verification_attempts' => $attempts,
+                    'email_verification_code_hash' => null,
+                    'email_verification_expires_at' => null,
+                ])->save();
+                throw ProblemException::validation(['code' => ['Demasiados intentos. Pide un código nuevo.']]);
+            }
+            $session->forceFill(['email_verification_attempts' => $attempts])->save();
             throw ProblemException::validation(['code' => ['El código no es correcto.']]);
         }
 
@@ -228,6 +259,7 @@ final class CheckoutSessionService
             'email_verification_code_hash' => $this->hashCode($code),
             'email_verification_expires_at' => now()->addMinutes($minutes),
             'email_verification_sent_at' => now(),
+            'email_verification_attempts' => 0,   // un código nuevo reinicia el contador de intentos
         ])->save();
 
         $email = $email !== '' ? $email : (string) DB::table('customers')->where('id', $session->customer_id)->value('email');
@@ -250,16 +282,31 @@ final class CheckoutSessionService
         return $session;
     }
 
-    /** Anula una compra que aún no se ha completado. */
+    /**
+     * Anula una compra que aún no tiene un pago en curso. Una vez iniciado el pago
+     * (`awaiting_payment`/`awaiting_validation`) ya no se anula: se deja completar o vencer, para que
+     * no exista la carrera "anular aquí y pagar en la pestaña de la pasarela" (que dejaría pedido
+     * cobrado contra una compra anulada). El pago abandonado vence por `expires_at`.
+     */
     public function cancel(CheckoutSession $session): CheckoutSession
     {
-        if (! in_array($session->status, ['open', 'manual_review', 'awaiting_payment', 'awaiting_validation'], true)) {
+        if (! in_array($session->status, ['open', 'manual_review'], true)) {
             throw ProblemException::badRequest('Esta compra ya no se puede anular.');
         }
         $session->status = 'cancelled';
         $session->save();
 
         return $session;
+    }
+
+    /** Vence las compras del carrito que pasaron su `expires_at` y no han llegado al pago confirmado. */
+    private function expireStaleSessions(string $cartId): void
+    {
+        CheckoutSession::query()
+            ->where('cart_id', $cartId)
+            ->whereIn('status', ['open', 'manual_review', 'awaiting_payment', 'awaiting_validation'])
+            ->where('expires_at', '<', now())
+            ->update(['status' => 'expired', 'updated_at' => now()]);
     }
 
     // --- internos -------------------------------------------------------------------

@@ -295,6 +295,7 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `orders.online.checkout_expiry_hours` | Horas que una compra en línea abierta o esperando el pago con tarjeta o PayPal queda vigente antes de vencer. | `48` | global | admin |
 | `orders.online.email_verification_ttl_minutes` | Minutos que vale el código de verificación de correo enviado al comprador invitado antes de pedir uno nuevo. | `15` | global | admin |
 | `orders.online.email_verification_resend_seconds` | Segundos mínimos entre reenvíos del código de verificación de correo al comprador invitado. | `60` | global | admin |
+| `orders.online.email_verification_max_attempts` | Intentos fallidos del código de verificación de correo antes de invalidarlo y pedir uno nuevo (antifuerza bruta del comprador invitado). | `5` | global | admin |
 | `orders.online.voucher_validation_alert_hours` | Horas tras las cuales una compra con voucher sin validar alerta a finanzas. | `24` | global | admin |
 | `orders.online.cart_expiry_days` | Días sin actividad tras los que un carrito vence. | `30` | global | admin |
 | `orders.online.abandoned_cart_after_hours` | Horas sin actividad tras las que un carrito se marca abandonado. | `24` | global, brand | admin |

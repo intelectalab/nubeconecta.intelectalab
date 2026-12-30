@@ -338,6 +338,10 @@ final class TiendaController extends Controller
         }
 
         $d = $this->display->present($cart);
+        // El total mostrado en Pago es el CONGELADO de la sesión (lo que se cobra), no el del carrito
+        // vivo: una edición posterior del carrito vence las sesiones abiertas, pero una ya en pago
+        // mantiene su total; en ambos casos la pantalla coincide con el cobro.
+        $d = $this->withFrozenTotals($d, (string) $cart->currency, (array) $session->snapshot, (int) $session->total_minor);
         $brand = $this->brandPresentation((string) $cart->brand_id, (string) $cart->organization_id, (string) $cart->currency);
         $inReview = in_array($session->status, ['manual_review', 'awaiting_validation'], true);
 
@@ -411,6 +415,34 @@ final class TiendaController extends Controller
             'cart' => ['count' => $state === 'success' ? 0 : $d['count'], 'total' => $state === 'success' ? $this->zero((string) $cart->currency) : $d['money']['total']],
             'cartUrl' => url('/tienda/carrito').'?c='.$token,
         ]);
+    }
+
+    /**
+     * Sustituye los importes del resumen por los CONGELADOS de la sesión (snapshot): así la pantalla
+     * de Pago muestra exactamente lo que se cobrará, aunque el carrito vivo haya cambiado.
+     *
+     * @param  array<string, mixed>  $d
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, mixed>
+     */
+    private function withFrozenTotals(array $d, string $currency, array $snapshot, int $totalMinor): array
+    {
+        $subtotal = (int) ($snapshot['subtotal_minor'] ?? $d['total_minor'] ?? $totalMinor);
+        $discount = (int) ($snapshot['discount_minor'] ?? 0);
+        $tax = (int) ($snapshot['tax_minor'] ?? 0);
+        $total = (int) ($snapshot['total_minor'] ?? $totalMinor);
+
+        $d['has_discount'] = $discount > 0;
+        $d['total_minor'] = $total;
+        $d['money'] = [
+            'subtotal' => $this->fmtMoney($currency, $subtotal),
+            'discount' => $this->fmtMoney($currency, $discount),
+            'base' => $this->fmtMoney($currency, $subtotal - $discount),
+            'tax' => $this->fmtMoney($currency, $tax),
+            'total' => $this->fmtMoney($currency, $total),
+        ];
+
+        return $d;
     }
 
     /** Fecha larga en español: "29 de diciembre de 2026". */
