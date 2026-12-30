@@ -19,6 +19,7 @@ use App\Modules\Monitoring\Jobs\SyncBackupRuns;
 use App\Modules\Providers\Jobs\SyncProviderResources;
 use App\Modules\Support\Jobs\CheckComplaintDeadlines;
 use App\Modules\Tenancy\Jobs\CheckTenantDomains;
+use App\Modules\Vault\Jobs\RotateSecretsReminder;
 use App\Modules\Support\Jobs\CheckPrivacyRequestDeadlines;
 use App\Modules\Support\Jobs\CheckSlaBreaches;
 use App\Modules\Services\Jobs\RunServiceRequests;
@@ -107,3 +108,6 @@ Schedule::job(new PurgeWhoisLookups, 'default')->dailyAt('03:20')->onOneServer()
 
 // Exportaciones (AUT): vence las terminadas cuyo enlace caducó y borra su archivo del almacenamiento.
 Schedule::job(new PurgeExpiredExports, 'default')->hourly()->onOneServer()->withoutOverlapping();
+
+// Bóveda (M-VLT): recuerda rotar los secretos cuya fecha de rotación ya venció (alerta de seguridad idempotente por org).
+Schedule::job(new RotateSecretsReminder, 'default')->dailyAt('05:00')->onOneServer()->withoutOverlapping();
