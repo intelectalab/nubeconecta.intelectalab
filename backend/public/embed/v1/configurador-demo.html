@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Prueba del configurador — NubeConecta</title>
+  <meta name="robots" content="noindex">
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 860px; margin: 0 auto; padding: 24px 16px; color: #1f2430; }
+    h1 { font-size: 22px; }
+    .warn { background: #fff7e6; border: 1px solid #ffd591; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    .err { background: #ffe6e6; border-color: #ffb3b3; }
+  </style>
+</head>
+<body>
+  <h1>Configurador de compra (estilo Hetzner)</h1>
+  <p class="warn" id="note">Carga con: <code>configurador-demo.html?key=hubwp_...&amp;plan=UUID</code> &middot; opcional <code>&amp;tipo=hosting</code> <code>&amp;moneda=USD</code> <code>&amp;dominio=no</code> <code>&amp;condiciones=/legal/terminos</code>. El origen de esta página debe estar en los <b>orígenes permitidos</b> del sitio embed y la compra en línea activa.</p>
+
+  <div data-hub-block="configurador" id="cfg">Cargando…</div>
+
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var key = q.get('key'); var plan = q.get('plan');
+      var note = document.getElementById('note'); var cfg = document.getElementById('cfg');
+      if (!key || !plan) { note.className = 'warn err'; return; }
+      cfg.setAttribute('data-plan', plan);
+      if (q.get('tipo')) cfg.setAttribute('data-tipo', q.get('tipo'));
+      if (q.get('dominio')) cfg.setAttribute('data-dominio', q.get('dominio'));
+      var s = document.createElement('script');
+      s.src = 'hub-embed.js';
+      s.setAttribute('data-hub-key', key);
+      s.setAttribute('data-condiciones', q.get('condiciones') || '/legal/terminos');
+      if (q.get('moneda')) s.setAttribute('data-moneda', q.get('moneda'));
+      if (q.get('idioma')) s.setAttribute('data-idioma', q.get('idioma'));
+      s.defer = true;
+      document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
