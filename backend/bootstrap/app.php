@@ -81,6 +81,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // tokens de API a la lista blanca de la API pública (seguro por defecto).
         $middleware->group('hub.auth', ['auth:sanctum', 'tenant.scope', 'session.active', 'tenant.not_suspended', 'tenant.impersonate', 'api.token.guard']);
 
+        // SEGURIDAD (aislamiento entre inquilinos): la organización del usuario
+        // autenticado debe fijarse ANTES de SubstituteBindings. La prioridad por
+        // defecto de Laravel coloca auth:sanctum y SubstituteBindings antes que
+        // tenant.scope, así que el route-model binding de {user}/{role} resolvía el
+        // objeto bajo la organización del Host (ResolveTenantFromHost), permitiendo
+        // a un admin leer/editar usuarios y roles de OTRA organización. Al insertar
+        // SetCurrentOrganization en la lista de prioridad justo antes de
+        // SubstituteBindings, el binding ya ocurre con la organización del usuario.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            prepend: SetCurrentOrganization::class,
+        );
+
         // La API nunca redirige a una pantalla de login: responde 401 problem+json.
         $middleware->redirectGuestsTo(fn (Request $request) => ProblemRenderer::shouldRender($request) ? null : '/');
     })

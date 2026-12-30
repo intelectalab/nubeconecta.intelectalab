@@ -45,6 +45,7 @@ Cada bloque equivale a un shortcode y acepta sus mismos atributos, en `data-*` c
 | `formulario` | `[hub_formulario]` | `GET /public/wp/forms/{code}` y `POST /public/web-forms/{code}/submissions` |
 | `libro-reclamaciones` | `[hub_libro_reclamaciones]` | `GET /public/wp/complaint-form` (el envío abre la hoja del sistema) |
 | `boton-contratar` | `[hub_boton_contratar]` | `POST /public/wp/checkout` (§4.1). `data-plan` acepta el código del plan |
+| `configurador` | — (solo widget) | `GET /public/wp/catalog/plans`, `/checkout/addons`, `/checkout/coupon`, `/checkout/domain` y `POST /public/wp/checkout` (§4.2). Página de compra que personaliza el servicio antes de pagar |
 | `moneda` | `[hub_selector_moneda]` | Sin llamada: cambia la moneda de los bloques de la página |
 
 `[hub_asistente]` no tiene bloque: el widget no incluye el asistente (§1).
@@ -88,6 +89,35 @@ Con la compra apagada o sin conexión, el enlace funciona como siempre. Si ese p
 **Vuelta del pago.** Se usa `wp_sites.thank_you_url`; sin ella, el inicio de la web con `?hub_compra=1`, donde el widget muestra el resultado. Ese aviso solo informa: el pago lo confirma el aviso firmado de Mercado Pago.
 
 **Color.** La ventana de compra siempre es clara. En webs de fondo oscuro defina `--hub-color-texto` para los textos sueltos, como los resultados del WHOIS.
+
+### 4.2 Configurador de compra (estilo Hetzner)
+
+El bloque `configurador` dibuja, en la propia página, un flujo de compra que **personaliza el servicio antes de pagar**: elegir el **nivel** (los planes vendibles en línea de la misma categoría, como quien sube o baja de plan), el **periodo** (los ciclos del nivel; se oculta si solo hay uno), el **dominio** (opcional, con comprobación de disponibilidad si está activa la venta de dominios), los **servicios adicionales**, un **cupón**, y los datos del comprador, con el **total en vivo**. Al pagar usa el mismo `POST /public/wp/checkout` que el resto (§4.1): emite el comprobante solo al confirmarse el pago y, con el aprovisionamiento automático configurado, da de alta el servicio sin intervención.
+
+Necesita lo mismo que §4.1 (compra activa, producto vendible en línea, `data-condiciones`). Atributos del `<div>`:
+
+- `data-plan`: el plan de entrada (UUID o código). El configurador abre en él y carga a partir de su categoría los demás niveles.
+- `data-tipo` (opcional): la categoría (`shortcode_type` o código) de la que se listan los niveles; por defecto la del plan de entrada.
+- `data-dominio="no"` (opcional): oculta el paso del dominio.
+
+```html
+<div data-hub-block="configurador" data-plan="UUID-DEL-PLAN" data-tipo="hosting"></div>
+```
+
+**Desde el botón «Adquirir» de la web.** Lo natural es una página propia (por ejemplo `/configurar`) con el bloque, que toma el plan de la URL, y que los botones de la web enlacen a ella con el **UUID del plan en el sistema** (el mismo emparejamiento que ya hace el bloque de catálogo). Ejemplo de la página `/configurar` y del enlace:
+
+```html
+<!-- Página /configurar de la web -->
+<div data-hub-block="configurador" data-tipo="hosting"></div>
+<script>
+  // Toma ?plan= de la URL y lo pasa al bloque antes de que cargue el widget.
+  var p = new URLSearchParams(location.search).get('plan');
+  if (p) document.querySelector('[data-hub-block="configurador"]').setAttribute('data-plan', p);
+</script>
+
+<!-- Botón de la web -->
+<a href="/configurar?plan=UUID-DEL-PLAN">ADQUIRIR</a>
+```
 
 ## 5. Seguridad
 

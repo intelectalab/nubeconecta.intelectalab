@@ -11,6 +11,7 @@ use App\Modules\Automation\Models\WebhookEndpoint;
 use App\Modules\Identity\Models\Organization;
 use App\Modules\Vault\Contracts\SigningSecretStore;
 use App\Shared\Audit\AuditLogger;
+use App\Shared\Http\OutboundUrlGuard;
 use App\Shared\Organization\CurrentOrganization;
 use App\Shared\Settings\SettingsReader;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,38 @@ use Tests\Feature\Identity\IdentityTestCase;
  */
 final class OutboundWebhookTest extends IdentityTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // La entrega valida el destino contra OutboundUrlGuard (SSRF). En pruebas no hay
+        // DNS real: se inyecta un guard con resolutor fijo a una IP pública para no depender
+        // de la red (mismo recurso que usa WebConnectorTest). La prueba de bloqueo SSRF
+        // reemplaza esto por el guard real con una IP privada.
+        $this->app->instance(OutboundUrlGuard::class, new OutboundUrlGuard(fn (): array => ['93.184.216.34']));
+    }
+
+    public function test_delivery_blocks_ssrf_to_private_target(): void
+    {
+        $admin = $this->makeUser(['superadmin'], mfa: true);
+        $this->actAs($admin);
+        // Guard real (sin stub) y destino interno: debe bloquearse sin salir a la red.
+        $this->app->instance(OutboundUrlGuard::class, new OutboundUrlGuard);
+        config(['hub.outbound.allow_private_targets' => false]);
+
+        $endpoint = WebhookEndpoint::query()->create([
+            'direction' => 'outbound', 'url' => 'http://127.0.0.1:9000/internal', 'events' => ['order.created'], 'is_active' => true,
+        ]);
+        $eventId = (string) Str::uuid();
+
+        Http::fake();
+        $this->runDelivery($endpoint->id, $admin->organization_id, $eventId, ['id' => $eventId, 'type' => 'order.created'], 1);
+
+        Http::assertNothingSent();
+        $row = OutboundWebhookDelivery::query()->where('event_id', $eventId)->firstOrFail();
+        $this->assertSame('failed', $row->status);
+        $this->assertStringContainsString('privada', (string) $row->response_excerpt);
+    }
+
     private function actAs(User $user): void
     {
         $this->app['auth']->forgetGuards();

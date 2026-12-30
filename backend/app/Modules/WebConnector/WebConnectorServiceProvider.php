@@ -52,6 +52,9 @@ final class WebConnectorServiceProvider extends ServiceProvider
         // D-35: disponibilidad con RDAP/WHOIS públicos; se reemplaza por la API de un registrador.
         $this->app->bind(WhoisClient::class, SocketWhoisClient::class);
         $this->app->bind(DomainAvailabilityChecker::class, PublicDomainAvailabilityChecker::class);
+        // Tramo 3b: Orders cobra la compra en línea solo por este contrato; el orquestador la implementa.
+        $this->app->bind(\App\Modules\Orders\Contracts\CheckoutPayments::class, \App\Modules\WebConnector\Services\CheckoutSessionPayments::class);
+        $this->app->bind(\App\Modules\Orders\Contracts\OnlineGuestGateway::class, \App\Modules\WebConnector\Services\OnlineGuestGatewayAdapter::class);
     }
 
     public function boot(Router $router): void

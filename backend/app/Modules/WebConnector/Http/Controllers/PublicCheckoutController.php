@@ -50,6 +50,9 @@ final class PublicCheckoutController
             'domain' => ['sometimes', 'nullable', 'string', 'max:253'],
             'coupon_code' => ['sometimes', 'nullable', 'string', 'max:64'],
             'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+            // VPS/servidor: sistema operativo y región elegidos (se validan contra lo ofrecido en CheckoutService).
+            'os' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'region' => ['sometimes', 'nullable', 'string', 'max:60'],
             'addons' => ['sometimes', 'array', 'max:20'],
             'addons.*' => ['uuid'],
             'idempotency_key' => ['sometimes', 'string', 'max:64'],
@@ -149,6 +152,19 @@ final class PublicCheckoutController
         ]);
 
         return response()->json(['data' => $this->checkout->addonsFor($site, (string) $data['plan_id'], (string) ($data['currency'] ?? 'PEN'))]);
+    }
+
+    /** Opciones de un plan VPS/servidor: specs, imágenes de SO y regiones para el configurador. */
+    public function vpsOptions(Request $request): JsonResponse
+    {
+        $this->assertEmbedEnabled($request);
+        $data = $request->validate([
+            'plan_id' => ['required', 'uuid'],
+            'currency' => ['sometimes', Rule::in(['PEN', 'USD'])],
+        ]);
+
+        return response()->json(['data' => $this->checkout->vpsOptionsFor($this->site($request), (string) $data['plan_id'], (string) ($data['currency'] ?? 'PEN'))])
+            ->header('Cache-Control', 'no-store');
     }
 
     /** Previsualiza el descuento de un cupón para un plan (sin crear ni cobrar nada). */

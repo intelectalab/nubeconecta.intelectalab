@@ -37,6 +37,8 @@ final class SyncStubVpsGateway implements VpsGateway
     }
 
     public function createSecret(string $name, string $type, string $value): array { return ['ok' => true, 'secret_id' => 42]; }
+
+    public function listImages(): array { return ['ok' => true, 'images' => []]; }
 }
 
 final class SyncVpsInstanceTest extends SalesFlowTestCase

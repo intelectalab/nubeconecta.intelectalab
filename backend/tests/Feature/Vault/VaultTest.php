@@ -49,6 +49,13 @@ final class VaultTest extends IdentityTestCase
         $grantId = $this->getJson("/api/v1/admin/vault/secrets/{$id}/grants")->json('data.0.id');
         $this->deleteJson("/api/v1/admin/vault/secrets/{$id}/grants/{$grantId}")->assertNoContent();
         $this->assertProblem($this->postJson("/api/v1/admin/vault/secrets/{$id}/reveal", ['reason' => 'otra vez']), 403, 'forbidden');
+
+        // Toda escritura de la bóveda queda en audit_events (regla #7), sin el valor del secreto.
+        $events = \Illuminate\Support\Facades\DB::table('audit_events')->where('entity_type', 'secret')->orWhere('entity_type', 'secret_grant')->pluck('action')->all();
+        $this->assertContains('vault.secret.created', $events);
+        $this->assertContains('vault.secret_grant.created', $events);
+        $this->assertContains('vault.secret_grant.revoked', $events);
+        $this->assertStringNotContainsString(self::VALUE, json_encode(\Illuminate\Support\Facades\DB::table('audit_events')->get()->all()));
     }
 
     public function test_reveal_requires_recent_mfa(): void

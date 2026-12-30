@@ -3392,6 +3392,60 @@
       "notes": "Propuesta del kit."
     },
     {
+      "key": "orders.online.email_verification_ttl_minutes",
+      "group": "Compra en línea",
+      "description": "Minutos que vale el código de verificación de correo enviado al comprador invitado antes de pedir uno nuevo.",
+      "type": "integer",
+      "default": 15,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "minutes",
+      "notes": "Propuesta del kit."
+    },
+    {
+      "key": "orders.online.email_verification_resend_seconds",
+      "group": "Compra en línea",
+      "description": "Segundos mínimos entre reenvíos del código de verificación de correo al comprador invitado.",
+      "type": "integer",
+      "default": 60,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "seconds",
+      "notes": "Propuesta del kit."
+    },
+    {
+      "key": "orders.online.email_verification_max_attempts",
+      "group": "Compra en línea",
+      "description": "Intentos fallidos del código de verificación de correo antes de invalidarlo y pedir uno nuevo (antifuerza bruta del comprador invitado).",
+      "type": "integer",
+      "default": 5,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "attempts",
+      "notes": "Propuesta del kit."
+    },
+    {
       "key": "orders.online.voucher_validation_alert_hours",
       "group": "Compra en línea",
       "description": "Horas tras las cuales una compra con voucher sin validar alerta a finanzas.",
@@ -3462,6 +3516,57 @@
       ],
       "edit_permission": "settings.setting.update",
       "origin": "§25"
+    },
+    {
+      "key": "orders.online.vps.os_images",
+      "group": "Compra en línea",
+      "description": "Imágenes de sistema operativo ofrecidas al comprar un VPS en línea cuando el proveedor no las lista en vivo (respaldo). Cada una: id (referencia del proveedor, p. ej. imageId de Contabo) y label (nombre visible).",
+      "type": "json",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29",
+      "notes": "Respaldo: si la organización tiene una cuenta de proveedor que lista imágenes en vivo (Contabo), se usa esa; esta lista cubre cuando no hay cuenta o la API falla."
+    },
+    {
+      "key": "orders.online.vps.regions",
+      "group": "Compra en línea",
+      "description": "Regiones o ubicaciones ofrecidas al comprar un VPS en línea. Cada una: id (referencia del proveedor, p. ej. EU, US-central) y label (nombre visible). Vacío = no se ofrece elegir región (se usa la predeterminada del sistema).",
+      "type": "json",
+      "default": [],
+      "requires_definition": false,
+      "levels": [
+        "global",
+        "brand"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29"
+    },
+    {
+      "key": "orders.online.vps.require_os",
+      "group": "Compra en línea",
+      "description": "Exigir que el comprador elija un sistema operativo al comprar un VPS en línea.",
+      "type": "boolean",
+      "default": true,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§29"
     },
     {
       "key": "orders.online.captcha_provider",

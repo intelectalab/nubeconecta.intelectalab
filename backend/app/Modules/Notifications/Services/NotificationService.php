@@ -68,7 +68,8 @@ final class NotificationService
             $delivery = NotificationDelivery::query()->where('dedupe_key', $dedupeKey)->firstOrFail();
             $this->recordEvent($delivery, 'queued');
             [$fromAddress, $fromName] = $this->brandFrom($params['brand_id'] ?? null, $orgId);
-            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId, $fromAddress, $fromName, $attachments));
+            $theme = $this->brandPresentation($params['brand_id'] ?? null, $orgId);
+            Mail::to($recipient)->queue(new NotificationMail($subject, $body, $template->content_format === 'html', $delivery->id, $orgId, $fromAddress, $fromName, $attachments, $theme));
             return $delivery;
             });
         } catch (QueryException $exception) {
@@ -110,6 +111,48 @@ final class NotificationService
         $name = trim((string) ($brand->email_from_name ?? ''));
 
         return [$from !== '' ? $from : null, $name !== '' ? $name : null];
+    }
+
+    /**
+     * Presentación de marca para la envoltura HTML del correo (nombre, colores y
+     * correo de soporte), tomada de la marca del aviso. Los colores vienen de
+     * `brands.theme` (paleta clara); sin marca o sin tema, se devuelve vacío y la
+     * plantilla usa su paleta neutra por defecto.
+     *
+     * @return array{name?: string, primary?: string, on_primary?: string, accent?: string, muted?: string, support_email?: string}
+     */
+    private function brandPresentation(?string $brandId, string $orgId): array
+    {
+        if ($brandId === null) {
+            return [];
+        }
+        $brand = DB::table('brands')->where('id', $brandId)->where('organization_id', $orgId)->first(['name', 'theme', 'support_email']);
+        if ($brand === null) {
+            return [];
+        }
+        $out = [];
+        $name = trim((string) ($brand->name ?? ''));
+        if ($name !== '') {
+            $out['name'] = $name;
+        }
+        $support = trim((string) ($brand->support_email ?? ''));
+        if ($support !== '') {
+            $out['support_email'] = $support;
+        }
+        $theme = is_string($brand->theme ?? null) ? json_decode((string) $brand->theme, true) : (array) ($brand->theme ?? []);
+        $light = $theme['tokens']['colors']['light'] ?? ($theme['tokens']['colors']['dark'] ?? []);
+        foreach (['primary', 'on_primary', 'accent'] as $key) {
+            $value = trim((string) ($light[$key] ?? ''));
+            if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $value) === 1) {
+                $out[$key] = $value;
+            }
+        }
+        $textMuted = trim((string) ($light['text_muted'] ?? ''));
+        if (preg_match('/^#[0-9a-fA-F]{3,8}$/', $textMuted) === 1) {
+            $out['muted'] = $textMuted;
+        }
+
+        return $out;
     }
 
     private function resolveTemplate(string $code, ?string $brandId, string $locale): NotificationTemplate

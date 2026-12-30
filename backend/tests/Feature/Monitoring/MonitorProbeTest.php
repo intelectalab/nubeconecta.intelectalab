@@ -6,6 +6,7 @@ namespace Tests\Feature\Monitoring;
 
 use App\Models\User;
 use App\Modules\Monitoring\Jobs\RunMonitorChecks;
+use App\Shared\Http\OutboundUrlGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -20,6 +21,10 @@ final class MonitorProbeTest extends IdentityTestCase
     {
         parent::setUp();
         $this->admin = $this->makeUser(['admin'], mfa: true);
+        // El sondeo valida el destino contra OutboundUrlGuard (SSRF). En pruebas no hay DNS
+        // real: se inyecta un guard con resolutor fijo a una IP pública. La prueba de bloqueo
+        // usa el guard real con un destino interno.
+        $this->app->instance(OutboundUrlGuard::class, new OutboundUrlGuard(fn (): array => ['93.184.216.34']));
     }
 
     private function monitor(array $over = []): string
@@ -64,6 +69,21 @@ final class MonitorProbeTest extends IdentityTestCase
         $this->assertSame('down', DB::table('monitors')->find($a)->status);
         $this->assertSame('down', DB::table('monitors')->find($b)->status);
         $this->assertSame(2, $res['down']);
+    }
+
+    public function test_internal_targets_are_blocked_as_down_without_probing(): void
+    {
+        $this->app->instance(OutboundUrlGuard::class, new OutboundUrlGuard); // guard real
+        config(['hub.outbound.allow_private_targets' => false]);
+        Http::fake(['*' => Http::response('ok', 200)]);
+        $meta = $this->monitor(['target' => 'http://169.254.169.254/latest/meta-data/']);
+        $loop = $this->monitor(['type' => 'port', 'target' => '127.0.0.1:6379']);
+
+        $this->run_job();
+
+        $this->assertSame('down', DB::table('monitors')->find($meta)->status);
+        $this->assertSame('down', DB::table('monitors')->find($loop)->status);
+        Http::assertNothingSent(); // el destino interno se rechaza antes de salir a la red
     }
 
     public function test_only_due_monitors_are_probed(): void

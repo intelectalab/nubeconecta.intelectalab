@@ -44,7 +44,7 @@ Desde docs/00 §25 también lleva la **compra en línea** de los productos marca
 | `provisioning_runs` | order_item_id, attempt, connector, operation, status, idempotency_key, request, external_id, started_at, finished_at, last_error, error_class (`transient`/`credentials`/`validation`/`unknown`) | Un intento por fila |
 | `carts` | brand_id, wp_site_id, token_hash, customer_id, user_id, currency, status (`open`/`abandoned`/`converted`/`expired`), coupon_id, subtotal_minor, discount_minor, tax_minor, total_minor, contact_email, attribution, last_activity_at, abandoned_at, abandoned_notice_sent_at, expires_at, converted_at | Anónimo hasta iniciar sesión |
 | `cart_items` | cart_id, product_id, plan_id, parent_item_id, quantity, unit_price_minor, currency, domain_name, domain_action (`register`/`transfer`/`existing`), availability_checked_at, config | Precio leído del catálogo |
-| `checkout_sessions` | cart_id, customer_id, user_id, brand_id, idempotency_key, status (`open`/`manual_review`/`awaiting_payment`/`awaiting_validation`/`paid`/`completed`/`expired`/`cancelled`), currency, total_minor, snapshot, terms_contract_id, terms_accepted_at, email_verified_at, captcha_verified_at, risk_flags, review_reason, reviewed_by, reviewed_at, payment_method_id, payment_id, order_id, expires_at, paid_at, completed_at | Una compra en curso por carrito; un pedido por compra |
+| `checkout_sessions` | cart_id, customer_id, user_id, brand_id, idempotency_key, status (`open`/`manual_review`/`awaiting_payment`/`awaiting_validation`/`paid`/`completed`/`expired`/`cancelled`), currency, total_minor, snapshot, terms_contract_id, terms_accepted_at, email_verified_at, email_verification_code_hash, email_verification_expires_at, email_verification_sent_at, captcha_verified_at, risk_flags, review_reason, reviewed_by, reviewed_at, payment_method_id, payment_id, order_id, expires_at, paid_at, completed_at | Una compra en curso por carrito; un pedido por compra |
 
 ## 4. Casos de uso y flujos
 
@@ -96,7 +96,7 @@ Cada transición valida permiso, registra auditoría y emite evento; "revisión 
 | `orders.checkout_session.update` (reintentar la creación del pedido de una compra pagada) | admin, finance |
 | `portal.order.create` / `portal.order.view` | customer_admin; customer_user si su administrador se lo otorga (ver) |
 
-El carrito, el alta de cuenta y la consulta de disponibilidad son públicos (`/public/carts`, `/public/accounts`, `/public/domain-availability`), con límites por IP y captcha.
+El carrito, el alta de cuenta y la consulta de disponibilidad son públicos (`/public/carts`, `/public/accounts`, `/public/domain-availability`), con límites por IP y captcha. La confirmación de compra del invitado también es pública (`/public/checkout-sessions`: crear, consultar, verificar el correo, reenviar el código, anular y cobrar con tarjeta); la credencial es el token del carrito y la organización sale del host, nunca del cuerpo. El pago exige el correo verificado; el usuario y sus credenciales del portal se crean recién al validarse el pago (RN-BIL-074). La superficie central de la tienda (`/tienda/*`) se sirve en el host del inquilino y consume estas rutas; el widget de la marca solo redirige a ella.
 
 El paso a `payment_validated` lo provoca `billing.payment.validate` en BIL; la excepción manual requiere `orders.order.approve` del administrador.
 

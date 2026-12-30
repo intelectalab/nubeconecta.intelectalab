@@ -68,6 +68,9 @@ final class ServiceLifecycle
                 $cycle = $config['cycle'] ?? null;
                 $domain = isset($config['domain']) && is_string($config['domain']) && trim($config['domain']) !== ''
                     ? strtolower(trim($config['domain'])) : null;
+                // VPS: SO (imageId del proveedor) y región elegidos al comprar; el aprovisionador los lee de custom.os/custom.region.
+                $os = isset($config['os']) && is_string($config['os']) && trim($config['os']) !== '' ? trim($config['os']) : null;
+                $region = isset($config['region']) && is_string($config['region']) && trim($config['region']) !== '' ? trim($config['region']) : null;
                 $service = new Service;
                 $service->forceFill([
                     'code' => $this->nextCode(), 'customer_id' => $event->customerId, 'brand_id' => $event->brandId,
@@ -80,7 +83,9 @@ final class ServiceLifecycle
                         'quantity' => (string) $item->quantity, 'unit_price_minor' => (int) $item->unit_price_minor, 'currency' => trim((string) $item->currency),
                         // Dominio elegido en la línea (lo usa WhmProvisioner); null si la línea no lo trae.
                         'domain' => $domain,
-                    ]],
+                    ]]
+                        // SO y región del VPS en el nivel superior (VpsProvisioner lee custom.os / custom.region).
+                        + ($os !== null ? ['os' => $os] : []) + ($region !== null ? ['region' => $region] : []),
                 ])->save();
                 DB::table('order_items')->where('id', $item->id)->update(['service_id' => $service->id, 'updated_at' => now()]);
                 $this->history($service, null, 'pending', null, 'order');

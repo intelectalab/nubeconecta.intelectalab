@@ -7,13 +7,17 @@ namespace App\Modules\WebConnector\Services;
 use App\Modules\Billing\Models\Invoice;
 use App\Modules\Billing\Services\CardPaymentService;
 use App\Modules\Billing\Services\InvoiceService;
+use App\Modules\Catalog\Models\VpsPlanSpec;
 use App\Modules\Customers\Models\Customer;
 use App\Modules\Customers\Services\CustomerService;
 use App\Modules\Orders\Services\OrderTotals;
+use App\Modules\Services\Contracts\OrgConnectorGateways;
 use App\Modules\Services\Support\Cycle;
 use App\Modules\WebConnector\Models\WpSite;
 use App\Shared\Http\Problem\ProblemException;
+use App\Shared\Settings\SettingsReader;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -59,7 +63,7 @@ final class CheckoutService
 
         // 4) Factura del primer periodo (IGV incluido), marcada como autoservicio.
         $recurring = Cycle::isRecurring($plan->cycle);
-        $label = (string) ($plan->display_name ?: $plan->name);
+        $label = $this->localizedName($plan->display_name) ?: $this->localizedName($plan->name);
         $lines = [[
             'kind' => $recurring ? 'service' : 'one_time',
             'service_id' => null, 'subscription_id' => null, 'product_id' => $plan->product_id,
@@ -78,11 +82,16 @@ final class CheckoutService
 
         $addonIds = array_values(array_map(static fn (array $a): string => $a['id'], $addonLines));
 
+        // 4b-bis) VPS/servidor: el comprador elige sistema operativo (y región si se ofrece). El
+        // precio SIEMPRE del servidor; el `os`/`region` elegidos se validan contra lo ofrecido y
+        // viajan en la factura → pedido → servicio para que el aprovisionador cree la instancia.
+        $vpsCustom = $this->validateVpsSelection($site, (string) $plan->id, $currency, $in);
+
         // 4c) Idempotencia: un reenvío del MISMO carrito (doble clic, botón "atrás", reintento
         // tras abandonar el pago) reusa la factura de autoservicio aún impaga en vez de emitir un
         // duplicado. Así el cliente no acumula varias facturas idénticas —ni recibe varios avisos
         // de cobranza por ellas (una factura por carrito dentro de una ventana de 24 h).
-        $cartHash = self::cartHash($plan->id, $currency, $addonIds, $coupon?->code, $in);
+        $cartHash = self::cartHash($plan->id, $currency, $addonIds, $coupon?->code, $in, $vpsCustom);
         $invoice = Invoice::query()
             ->where('customer_id', $customer->id)
             ->whereIn('status', ['draft', 'issued', 'partially_paid', 'overdue'])
@@ -102,7 +111,7 @@ final class CheckoutService
                 'coupon_code' => $coupon?->code,
                 'coupon_discount_minor' => $firstDiscount ?: null,
                 'cart_hash' => $cartHash,
-            ]);
+            ] + $vpsCustom);
 
             // Reserva el uso del cupón (si nadie paga, se libera al descartar el borrador), de forma atómica: el update
             // condicional (y el CHECK uses_count <= max_uses) evita pasarse del límite en carrera.
@@ -137,7 +146,29 @@ final class CheckoutService
      * @param  list<string>  $addonIds
      * @param  array<string, mixed>  $in
      */
-    private static function cartHash(string|int $planId, string $currency, array $addonIds, ?string $couponCode, array $in): string
+    /**
+     * Nombre legible de un valor que puede venir como texto plano o como JSON i18n
+     * ({"es": "...", "en": "..."}). Evita que el comprobante y el correo muestren el
+     * objeto crudo. Prefiere español; si no, el primer idioma disponible.
+     */
+    private function localizedName(mixed $value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+        if ($value[0] === '{') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return trim((string) ($decoded['es'] ?? (reset($decoded) ?: '')));
+            }
+        }
+
+        return $value;
+    }
+
+    /** @param array<string, mixed> $vpsCustom */
+    private static function cartHash(string|int $planId, string $currency, array $addonIds, ?string $couponCode, array $in, array $vpsCustom = []): string
     {
         $addons = $addonIds;
         sort($addons);
@@ -148,6 +179,9 @@ final class CheckoutService
             'addons' => array_values($addons),
             'coupon' => $couponCode !== null ? mb_strtoupper(trim($couponCode)) : null,
             'domain' => isset($in['domain']) ? mb_strtolower(trim((string) $in['domain'])) : null,
+            // Un VPS con distinto SO o región es otro carrito (no deduplica con el anterior).
+            'os' => $vpsCustom['os'] ?? null,
+            'region' => $vpsCustom['region'] ?? null,
         ], JSON_UNESCAPED_UNICODE));
     }
 
@@ -326,6 +360,141 @@ final class CheckoutService
                 'tax_included' => $factor > 1.0,
             ],
         ], $this->addonCatalog((string) $site->brand_id, (string) $plan->product_id, $currency, (string) $plan->cycle));
+    }
+
+    /**
+     * Opciones de un plan VPS/servidor para el configurador: specs del hardware, imágenes de SO
+     * y regiones ofrecidas. is_vps=false si el plan no es VPS (el configurador no muestra esos
+     * pasos). Las imágenes salen EN VIVO del proveedor de la organización (Contabo), en caché;
+     * si no hay cuenta o la API falla, de la lista de respaldo en ajustes. Las regiones, de ajustes.
+     *
+     * @return array<string, mixed>
+     */
+    public function vpsOptionsFor(WpSite $site, string $planId, string $currency): array
+    {
+        $currency = in_array($currency, ['PEN', 'USD'], true) ? $currency : 'PEN';
+        $spec = $this->vpsSpecForPlan($site, $planId);
+        if ($spec === null) {
+            return ['is_vps' => false];
+        }
+        $settings = app(SettingsReader::class);
+        $osImages = $this->vpsOsImages($site, $spec);
+        $regions = $this->normalizeOptions($settings->get('orders.online.vps.regions'));
+
+        return [
+            'is_vps' => true,
+            'specs' => [
+                'vcpu' => (int) $spec->vcpu, 'ram_mb' => (int) $spec->ram_mb, 'disk_gb' => (int) $spec->disk_gb,
+                'transfer_gb' => (int) $spec->transfer_gb, 'cpu_model' => $spec->cpu_model, 'disk_type' => $spec->disk_type,
+                'is_managed' => (bool) $spec->is_managed, 'location' => $spec->location,
+            ],
+            'os_images' => $osImages,
+            'regions' => $regions,
+            'requires_os' => $settings->bool('orders.online.vps.require_os', true) && $osImages !== [],
+        ];
+    }
+
+    /** Ficha VPS del plan (solo si el producto es de categoría vps/dedicated_server); null si no es VPS. */
+    private function vpsSpecForPlan(WpSite $site, string $planId): ?VpsPlanSpec
+    {
+        $productId = DB::table('plans as pl')
+            ->join('products as p', 'p.id', '=', 'pl.product_id')
+            ->join('product_categories as c', 'c.id', '=', 'p.category_id')
+            ->where('pl.id', $planId)
+            ->where('p.organization_id', $site->organization_id)
+            ->whereIn('c.kind', ['vps', 'dedicated_server'])
+            ->whereNull('pl.deleted_at')->whereNull('p.deleted_at')
+            ->value('pl.product_id');
+        if ($productId === null) {
+            return null;
+        }
+
+        return VpsPlanSpec::query()->where('product_id', (string) $productId)->first();
+    }
+
+    /**
+     * Imágenes de SO ofrecidas: en vivo del proveedor de la organización (en caché 6 h); si queda
+     * vacío, la lista de respaldo en ajustes. Si la ficha del plan acota os_options (etiquetas), se
+     * filtra a esas.
+     *
+     * @return list<array{id: string, label: string}>
+     */
+    private function vpsOsImages(WpSite $site, VpsPlanSpec $spec): array
+    {
+        $org = (string) $site->organization_id;
+        $live = Cache::remember("vps:os_images:{$org}", now()->addHours(6), static function () use ($org): array {
+            $gateway = app(OrgConnectorGateways::class)->vpsForOrg($org);
+            $r = $gateway?->listImages();
+
+            return (is_array($r) && ($r['ok'] ?? false) && is_array($r['images'] ?? null)) ? array_values($r['images']) : [];
+        });
+        if ($live === []) {
+            $live = $this->normalizeOptions(app(SettingsReader::class)->get('orders.online.vps.os_images'));
+        }
+        $allowed = array_values(array_filter(array_map('strval', (array) ($spec->os_options ?? []))));
+        if ($allowed !== []) {
+            $allowedLower = array_map('mb_strtolower', $allowed);
+            $live = array_values(array_filter($live, static fn (array $img): bool => in_array(mb_strtolower((string) $img['label']), $allowedLower, true)));
+        }
+
+        return array_values($live);
+    }
+
+    /**
+     * Valida el SO/región elegidos contra lo ofrecido para un plan VPS y los devuelve para la
+     * factura. [] si el plan no es VPS. 422 si falta el SO obligatorio o la opción no se ofrece.
+     *
+     * @param  array<string, mixed>  $in
+     * @return array<string, mixed>  os/region a guardar en invoice.custom
+     */
+    private function validateVpsSelection(WpSite $site, string $planId, string $currency, array $in): array
+    {
+        $vps = $this->vpsOptionsFor($site, $planId, $currency);
+        if (! ($vps['is_vps'] ?? false)) {
+            return [];
+        }
+        $out = [];
+        $os = isset($in['os']) ? trim((string) $in['os']) : '';
+        $offeredOs = array_map(static fn (array $i): string => (string) $i['id'], $vps['os_images']);
+        if (($vps['requires_os'] ?? false) && $os === '') {
+            throw ProblemException::validation(['os' => ['Elige un sistema operativo para tu VPS.']]);
+        }
+        if ($os !== '' && ! in_array($os, $offeredOs, true)) {
+            throw ProblemException::validation(['os' => ['El sistema operativo elegido no está disponible.']]);
+        }
+        if ($os !== '') {
+            $out['os'] = $os;
+        }
+        $region = isset($in['region']) ? trim((string) $in['region']) : '';
+        $offeredRegions = array_map(static fn (array $i): string => (string) $i['id'], $vps['regions']);
+        if ($region !== '' && $offeredRegions !== [] && ! in_array($region, $offeredRegions, true)) {
+            throw ProblemException::validation(['region' => ['La región elegida no está disponible.']]);
+        }
+        if ($region !== '') {
+            $out['region'] = $region;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Normaliza una lista de opciones {id,label} (de ajustes JSON) a una lista limpia.
+     *
+     * @return list<array{id: string, label: string}>
+     */
+    private function normalizeOptions(mixed $raw): array
+    {
+        $out = [];
+        foreach ((array) $raw as $item) {
+            $id = is_array($item) ? trim((string) ($item['id'] ?? '')) : '';
+            if ($id === '') {
+                continue;
+            }
+            $label = trim((string) ($item['label'] ?? '')) ?: $id;
+            $out[] = ['id' => $id, 'label' => $label];
+        }
+
+        return $out;
     }
 
     /**

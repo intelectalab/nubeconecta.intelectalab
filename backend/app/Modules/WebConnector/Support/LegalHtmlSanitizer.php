@@ -25,6 +25,21 @@ final class LegalHtmlSanitizer
         'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => [], 'td' => [],
     ];
 
+    /**
+     * Etiquetas que se eliminan CON su contenido (no se desenvuelven): son de
+     * texto crudo (RAWTEXT/RCDATA) o peligrosas por sí mismas. Desenvolverlas
+     * sacaría su contenido —parseado como texto, no como nodos— y lo reinyectaría
+     * como HTML (p. ej. `<style><img onerror=...></style>` → `<img onerror=...>`),
+     * un XSS almacenado. Para el resto de etiquetas no permitidas se conserva el
+     * texto (se desenvuelven), porque sus hijos ya pasaron por el saneado.
+     */
+    private const DROP_WITH_CONTENT = [
+        'script', 'style', 'template', 'noscript', 'iframe', 'object', 'embed',
+        'svg', 'math', 'title', 'textarea', 'xmp', 'noembed', 'noframes',
+        'frame', 'frameset', 'applet', 'canvas', 'form', 'select', 'button',
+        'input', 'link', 'meta', 'base', 'head', 'audio', 'video', 'source',
+    ];
+
     public static function clean(string $html): string
     {
         $html = trim($html);
@@ -66,6 +81,12 @@ final class LegalHtmlSanitizer
             }
 
             $tag = strtolower($child->nodeName);
+            if (in_array($tag, self::DROP_WITH_CONTENT, true)) {
+                // Texto crudo o peligrosa: se elimina junto con su contenido.
+                $node->removeChild($child);
+
+                continue;
+            }
             if (! array_key_exists($tag, self::ALLOWED)) {
                 // Etiqueta no permitida: la desenvuelve (conserva su contenido ya saneado).
                 self::walk($child, $dom);

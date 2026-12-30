@@ -191,6 +191,52 @@ final class ContaboConnector implements VpsGateway, ServerLister
         }
     }
 
+    /**
+     * Lista las imágenes de SO estándar de Contabo (solo lectura; para mostrarlas al comprar).
+     * Pagina /v1/compute/images y devuelve id (imageId) + label (nombre). Nunca lanza.
+     *
+     * @return array{ok: bool, images?: list<array{id: string, label: string}>, error?: string}
+     */
+    public function listImages(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'error' => 'El conector de VPS (Contabo) no está configurado.'];
+        }
+        try {
+            $token = $this->token();
+            if ($token === null) {
+                return ['ok' => false, 'error' => 'No se pudo autenticar con Contabo.'];
+            }
+            $size = 100;
+            $images = [];
+            for ($page = 1; $page <= 50; $page++) {
+                $response = $this->http($token)->get($this->apiUrl('/v1/compute/images'), ['standardImage' => 'true', 'size' => $size, 'page' => $page]);
+                $json = $response->json();
+                if (! $response->successful() || ! is_array($json)) {
+                    return ['ok' => false, 'error' => $this->httpError($response->status(), $json)];
+                }
+                $data = data_get($json, 'data');
+                $data = is_array($data) ? $data : [];
+                foreach ($data as $row) {
+                    $id = is_array($row) ? data_get($row, 'imageId') : null;
+                    $name = is_array($row) ? data_get($row, 'name') : null;
+                    if (is_string($id) && $id !== '') {
+                        $images[] = ['id' => $id, 'label' => is_string($name) && $name !== '' ? $name : $id];
+                    }
+                }
+                if (count($data) < $size) {
+                    break;
+                }
+            }
+
+            return ['ok' => true, 'images' => $images];
+        } catch (Throwable $e) {
+            Log::warning('contabo.images_failed', ['exception' => $e::class]);
+
+            return ['ok' => false, 'error' => 'No se pudo conectar con Contabo.'];
+        }
+    }
+
     public function createSecret(string $name, string $type, string $value): array
     {
         if (! $this->isConfigured()) {

@@ -24,6 +24,11 @@ final class UnconfiguredContaboConnector implements VpsGateway
         return $this->error();
     }
 
+    public function listImages(): array
+    {
+        return $this->error();
+    }
+
     public function createSecret(string $name, string $type, string $value): array
     {
         return $this->error();

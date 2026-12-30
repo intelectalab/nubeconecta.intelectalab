@@ -30,6 +30,8 @@ final class NotificationMail extends Mailable implements ShouldQueue
         public readonly ?string $fromName = null,
         /** @var list<array{name: string, mime: string, content: string}> contenido en base64 (viaja en la cola) */
         public readonly array $files = [],
+        /** @var array{name?: string, primary?: string, on_primary?: string, accent?: string, muted?: string, support_email?: string} presentación de marca para la envoltura HTML */
+        public readonly array $brandTheme = [],
     ) {
         $this->onQueue('notifications');
         $this->afterCommit();
@@ -39,7 +41,25 @@ final class NotificationMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return $this->isHtml ? new Content(htmlString: $this->body) : new Content(text: 'mail.notifications-plain', with: ['body' => $this->body]);
+        if (! $this->isHtml) {
+            return new Content(text: 'mail.notifications-plain', with: ['body' => $this->body]);
+        }
+        // Si la plantilla ya trae un documento HTML completo, se respeta tal cual;
+        // si es solo contenido (lo habitual), se envuelve en la plantilla de marca.
+        if (preg_match('/<html[\s>]/i', $this->body) === 1) {
+            return new Content(htmlString: $this->body);
+        }
+
+        return new Content(view: 'mail.notification', with: [
+            'body' => $this->body,
+            'brandName' => $this->brandTheme['name'] ?? ($this->fromName !== null && $this->fromName !== '' ? $this->fromName : config('app.name')),
+            'primary' => $this->brandTheme['primary'] ?? '#1f2937',
+            'onPrimary' => $this->brandTheme['on_primary'] ?? '#ffffff',
+            'accent' => $this->brandTheme['accent'] ?? '#2563eb',
+            'muted' => $this->brandTheme['muted'] ?? '#646973',
+            'supportEmail' => $this->brandTheme['support_email'] ?? null,
+            'year' => date('Y'),
+        ]);
     }
 
     /** @return list<Attachment> */

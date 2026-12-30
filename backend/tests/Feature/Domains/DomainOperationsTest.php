@@ -97,6 +97,24 @@ final class DomainOperationsTest extends IdentityTestCase
         return $raw;
     }
 
+    public function test_portal_never_leaks_registrar_text_in_rejection_reason(): void
+    {
+        $domain = $this->domain();
+        // Motivo crudo tal como lo deja un conector al rechazar: incluye el nombre del registrador.
+        DomainOperation::query()->create([
+            'domain_id' => $domain->id, 'customer_id' => $this->customerId, 'type' => 'renewal',
+            'status' => 'rejected', 'rejection_reason' => 'Namecheap: domain is locked (code 525) at reg-host-01.internal',
+        ]);
+
+        $this->asCustomer();
+        $body = $this->getJson('/api/v1/portal/domain-operations')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('Namecheap', $body);
+        $this->assertStringNotContainsString('internal', $body);
+        $this->assertStringNotContainsString('525', $body);
+        $this->assertStringContainsString('No se pudo completar la operaci', $body); // mensaje genérico seguro (JSON escapa la ó)
+    }
+
     public function test_portal_transfer_out_requests_then_confirmation_moves_to_in_review(): void
     {
         $domain = $this->domain();
