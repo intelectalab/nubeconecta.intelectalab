@@ -396,7 +396,16 @@
             couponBtn.disabled = false; coupon = { code: r.code, discount: Math.max(0, currentPlan().price.amount_minor - r.amount_minor) }; couponBtn.textContent = 'Aplicado'; couponNote.textContent = coupon.discount ? 'Cupón aplicado.' : 'Este cupón no da descuento en este plan.'; renderSummary();
           }).catch(function (e) { couponBtn.disabled = false; f.show(e); });
         });
-        function onPlanChange() { renderPlans(); renderPeriods(); renderAddons(); resetCoupon(); couponInput.value = ''; renderSummary(); }
+        // Renumera los pasos visibles de forma correlativa (1, 2, 3…), saltando los
+        // que estén ocultos (p. ej. el periodo cuando el plan tiene un solo ciclo).
+        function renumber() {
+          var secs = main.querySelectorAll('.hub-cfg-sec'); var n = 0;
+          for (var i = 0; i < secs.length; i++) {
+            if (secs[i].style.display === 'none') continue;
+            n++; var badge = secs[i].querySelector('.hub-cfg-n'); if (badge) badge.textContent = String(n);
+          }
+        }
+        function onPlanChange() { renderPlans(); renderPeriods(); renumber(); renderAddons(); resetCoupon(); couponInput.value = ''; renderSummary(); }
 
         f.onSubmit('/checkout', function () {
           var c = f.ctl; var p = currentPlan();
