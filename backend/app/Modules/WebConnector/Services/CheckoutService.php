@@ -59,7 +59,7 @@ final class CheckoutService
 
         // 4) Factura del primer periodo (IGV incluido), marcada como autoservicio.
         $recurring = Cycle::isRecurring($plan->cycle);
-        $label = (string) ($plan->display_name ?: $plan->name);
+        $label = $this->localizedName($plan->display_name) ?: $this->localizedName($plan->name);
         $lines = [[
             'kind' => $recurring ? 'service' : 'one_time',
             'service_id' => null, 'subscription_id' => null, 'product_id' => $plan->product_id,
@@ -137,6 +137,27 @@ final class CheckoutService
      * @param  list<string>  $addonIds
      * @param  array<string, mixed>  $in
      */
+    /**
+     * Nombre legible de un valor que puede venir como texto plano o como JSON i18n
+     * ({"es": "...", "en": "..."}). Evita que el comprobante y el correo muestren el
+     * objeto crudo. Prefiere español; si no, el primer idioma disponible.
+     */
+    private function localizedName(mixed $value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+        if ($value[0] === '{') {
+            $decoded = json_decode($value, true);
+            if (is_array($decoded)) {
+                return trim((string) ($decoded['es'] ?? (reset($decoded) ?: '')));
+            }
+        }
+
+        return $value;
+    }
+
     private static function cartHash(string|int $planId, string $currency, array $addonIds, ?string $couponCode, array $in): string
     {
         $addons = $addonIds;
