@@ -3392,6 +3392,42 @@
       "notes": "Propuesta del kit."
     },
     {
+      "key": "orders.online.email_verification_ttl_minutes",
+      "group": "Compra en línea",
+      "description": "Minutos que vale el código de verificación de correo enviado al comprador invitado antes de pedir uno nuevo.",
+      "type": "integer",
+      "default": 15,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "minutes",
+      "notes": "Propuesta del kit."
+    },
+    {
+      "key": "orders.online.email_verification_resend_seconds",
+      "group": "Compra en línea",
+      "description": "Segundos mínimos entre reenvíos del código de verificación de correo al comprador invitado.",
+      "type": "integer",
+      "default": 60,
+      "requires_definition": false,
+      "levels": [
+        "global"
+      ],
+      "edit_roles": [
+        "admin"
+      ],
+      "edit_permission": "settings.setting.update",
+      "origin": "§25",
+      "unit": "seconds",
+      "notes": "Propuesta del kit."
+    },
+    {
       "key": "orders.online.voucher_validation_alert_hours",
       "group": "Compra en línea",
       "description": "Horas tras las cuales una compra con voucher sin validar alerta a finanzas.",

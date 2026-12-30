@@ -22,6 +22,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Al pagarse una factura del checkout de autoservicio de la web (custom.self_service):
@@ -123,6 +124,18 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                 ]);
             }
 
+            // 4b) Cierra la compra del carrito (Tramo 3b) si la factura vino de una checkout_session:
+            //     pedido, pago y fechas, en el mismo commit que crea el pedido (sin carrera entre listeners).
+            if (! empty($custom['checkout_session_id'])) {
+                $this->closeCheckoutSession((string) $custom['checkout_session_id'], $invoice, $registered['order'] ?? null);
+                // Respaldo legal del comprador INVITADO: en el checkout sin usuario no se pudo
+                // registrar la aceptación (legal_acceptances.user_id es obligatorio). Ahora que el
+                // usuario existe, se asienta contra las versiones vigentes que aceptó al confirmar.
+                if ($hasEmail) {
+                    $this->recordCheckoutLegalAcceptance((string) $custom['checkout_session_id'], $customer, $email);
+                }
+            }
+
             // 5) Marca la factura como cumplida (idempotencia).
             $invoice->forceFill(['custom' => $custom + ['self_service_fulfilled' => true]])->save();
         });
@@ -131,6 +144,81 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
         //    Best-effort: un fallo de notificación no debe deshacer el cumplimiento ya confirmado.
         if ($hasEmail) {
             $this->sendPurchaseConfirmation($invoice, $customer);
+        }
+    }
+
+    /**
+     * Sella la checkout_session (M-ORD, Tramo 3b): `completed` con el pedido si se creó, o `paid`
+     * si el plan ya no existía (quedó la tarea manual). El pago se toma de la asignación del
+     * comprobante. El CHECK del esquema exige pago y fecha para `paid`/`completed`, y pedido para
+     * `completed`; si falta el pago (no debería), no se avanza y queda para revisión.
+     */
+    private function closeCheckoutSession(string $sessionId, Invoice $invoice, mixed $order): void
+    {
+        $paymentId = DB::table('payment_allocations')->where('invoice_id', $invoice->id)->value('payment_id');
+        if ($paymentId === null) {
+            Log::warning('Compra en línea pagada sin asignación de pago; sesión sin cerrar', ['invoice_id' => $invoice->id, 'checkout_session_id' => $sessionId]);
+
+            return;
+        }
+        $orderId = $order?->id !== null ? (string) $order->id : null;
+        $completed = $orderId !== null;
+        DB::table('checkout_sessions')
+            ->where('id', $sessionId)
+            ->whereIn('status', ['open', 'manual_review', 'awaiting_payment', 'awaiting_validation', 'paid'])
+            ->update([
+                'status' => $completed ? 'completed' : 'paid',
+                'order_id' => $orderId,
+                'payment_id' => (string) $paymentId,
+                'paid_at' => now(),
+                'completed_at' => $completed ? now() : null,
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
+     * Asienta la aceptación legal del comprador invitado tras el pago (M-ORD, Tramo E). El checkout
+     * sin usuario no pudo escribir en `legal_acceptances` (user_id obligatorio); aquí se registra
+     * contra las versiones PUBLICADAS de la marca (términos y privacidad) que el comprador aceptó al
+     * confirmar (`terms_accepted_at`). Idempotente por `checkout_session_id`; para el checkout con
+     * sesión iniciada la aceptación ya quedó en la confirmación, así que no se duplica.
+     */
+    private function recordCheckoutLegalAcceptance(string $sessionId, Customer $customer, string $email): void
+    {
+        $userId = User::query()->whereRaw('lower(email) = ?', [$email])->value('id');
+        if ($userId === null) {
+            return;
+        }
+        if (DB::table('legal_acceptances')->where('checkout_session_id', $sessionId)->exists()) {
+            return;
+        }
+        $session = DB::table('checkout_sessions')->where('id', $sessionId)
+            ->first(['organization_id', 'brand_id', 'ip_hash', 'terms_accepted_at']);
+        if ($session === null || $session->terms_accepted_at === null) {
+            return;
+        }
+
+        $versionIds = DB::table('legal_documents')
+            ->where('organization_id', $session->organization_id)
+            ->where(fn ($q) => $q->where('brand_id', $session->brand_id)->orWhereNull('brand_id'))
+            ->whereIn('kind', ['terms', 'privacy'])
+            ->whereNull('deleted_at')
+            ->whereNotNull('published_version_id')
+            ->pluck('published_version_id');
+
+        foreach ($versionIds as $versionId) {
+            DB::table('legal_acceptances')->insert([
+                'id' => (string) Str::uuid(),
+                'organization_id' => (string) $session->organization_id,
+                'legal_document_version_id' => (string) $versionId,
+                'customer_id' => (string) $customer->id,
+                'user_id' => (string) $userId,
+                'context' => 'checkout',
+                'checkout_session_id' => $sessionId,
+                'ip_hash' => $session->ip_hash,
+                'user_agent_hash' => null,
+                'created_at' => now(),
+            ]);
         }
     }
 

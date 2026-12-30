@@ -293,10 +293,15 @@ Tabla generada desde `database/seeds/settings.json` (no editar a mano; se regene
 | `orders.online.new_customer_window_days` | Días desde el alta durante los que un cliente se considera nuevo para el límite de compras en línea. | `30` | global | admin |
 | `orders.online.manual_review_rules` | Reglas que mandan una compra en línea a revisión manual: total máximo por moneda, cantidad máxima de dominios, país del cliente distinto del de la IP, correo de dominio desechable. | JSON, ver detalle | global, brand | admin |
 | `orders.online.checkout_expiry_hours` | Horas que una compra en línea abierta o esperando el pago con tarjeta o PayPal queda vigente antes de vencer. | `48` | global | admin |
+| `orders.online.email_verification_ttl_minutes` | Minutos que vale el código de verificación de correo enviado al comprador invitado antes de pedir uno nuevo. | `15` | global | admin |
+| `orders.online.email_verification_resend_seconds` | Segundos mínimos entre reenvíos del código de verificación de correo al comprador invitado. | `60` | global | admin |
 | `orders.online.voucher_validation_alert_hours` | Horas tras las cuales una compra con voucher sin validar alerta a finanzas. | `24` | global | admin |
 | `orders.online.cart_expiry_days` | Días sin actividad tras los que un carrito vence. | `30` | global | admin |
 | `orders.online.abandoned_cart_after_hours` | Horas sin actividad tras las que un carrito se marca abandonado. | `24` | global, brand | admin |
 | `orders.online.abandoned_cart_notice_enabled` | Enviar un aviso de carrito abandonado, solo a quien aceptó comunicaciones comerciales. | `true` | global, brand | admin |
+| `orders.online.vps.os_images` | Imágenes de sistema operativo ofrecidas al comprar un VPS en línea cuando el proveedor no las lista en vivo (respaldo). Cada una: id (referencia del proveedor, p. ej. imageId de Contabo) y label (nombre visible). | `[]` | global, brand | admin |
+| `orders.online.vps.regions` | Regiones o ubicaciones ofrecidas al comprar un VPS en línea. Cada una: id (referencia del proveedor, p. ej. EU, US-central) y label (nombre visible). Vacío = no se ofrece elegir región (se usa la predeterminada del sistema). | `[]` | global, brand | admin |
+| `orders.online.vps.require_os` | Exigir que el comprador elija un sistema operativo al comprar un VPS en línea. | `true` | global | admin |
 | `orders.online.captcha_provider` | Servicio de captcha del alta de cuenta, la compra y el asistente público. | null (por definir) | global | admin |
 | `orders.online.domain_check_limit_per_ip_per_hour` | Consultas de disponibilidad de dominio por IP y hora en la web pública. | `60` | global | admin |
 | `assistant.enabled` | Asistente con IA activo en la web y el portal de la marca. Apagado hasta definir modelo, instrucciones y tope. | `false` | global, brand | admin |

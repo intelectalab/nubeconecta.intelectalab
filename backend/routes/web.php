@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Landing\LandingController;
+use App\Http\Controllers\Tienda\TiendaController;
+use App\Modules\Identity\Http\Middleware\ResolveTenantFromHost;
 use App\Modules\Tenancy\Support\TenantDomainHostResolver;
 use App\Modules\WebConnector\Http\Controllers\SiteRenderController;
 use Illuminate\Http\Request;
@@ -41,6 +43,20 @@ Route::controller(LandingController::class)->name('landing.')->group(function ()
  * `ver/{install}` sirve el sitio ya publicado (404 si aún no se publicó). El enrutado por
  * host del inquilino a su sitio publicado llega en una fase posterior (requiere wildcard).
  */
+/*
+ * Tienda servida por el Hub: superficie del carrito (prototipo del brief del carrito).
+ * Vive en el host del inquilino; ResolveTenantFromHost fija la org por subdominio para
+ * las páginas sin token. Las páginas con token toman la org del propio carrito.
+ */
+Route::controller(TiendaController::class)->prefix('tienda')->name('tienda.')
+    ->middleware(ResolveTenantFromHost::class)->group(function () {
+        Route::get('configurar', 'configurar')->name('configurar');
+        Route::get('carrito', 'carrito')->name('carrito');
+        Route::get('cuenta', 'cuenta')->name('cuenta');
+        Route::get('pago', 'pago')->name('pago');
+        Route::get('confirmacion', 'confirmacion')->name('confirmacion');
+    });
+
 Route::controller(SiteRenderController::class)->prefix('sitio')->name('sitio.')->group(function () {
     // `p` y `ciclo` eligen la página dentro de la misma vista previa: no forman parte de la firma.
     Route::get('preview/{install}', 'preview')->whereUuid('install')->middleware('signed:p,ciclo')->name('preview');

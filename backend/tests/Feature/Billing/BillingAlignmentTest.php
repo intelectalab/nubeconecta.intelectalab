@@ -72,7 +72,12 @@ final class BillingAlignmentTest extends SalesFlowTestCase
     public function test_new_service_prorates_to_unified_date(): void
     {
         // Fecha única a 150 días (>= min 30): primera factura prorrateada hasta la fecha única.
+        // El ancla admite día 1..28 (RN: debe existir en todos los meses); si +150 días
+        // cae en 29/30/31, usa el 28 de ese mes para no depender de la fecha de ejecución.
         $target = now()->addDays(150);
+        if ((int) $target->day > 28) {
+            $target = $target->copy()->day(28);
+        }
         $this->setUnified((int) $target->month, (int) $target->day);
         $serviceId = $this->orderAnnual();
         $anchor = $target->toDateString();
@@ -87,6 +92,9 @@ final class BillingAlignmentTest extends SalesFlowTestCase
     {
         // Fecha única a 10 días (< min 30): la primera factura cubre además el ciclo siguiente completo.
         $target = now()->addDays(10);
+        if ((int) $target->day > 28) {
+            $target = $target->copy()->day(28);
+        }
         $this->setUnified((int) $target->month, (int) $target->day);
         $serviceId = $this->orderAnnual();
         $anchorNextYear = \App\Modules\Services\Support\Cycle::add($target->toDateString(), 'annual');

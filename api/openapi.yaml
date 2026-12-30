@@ -34042,6 +34042,213 @@ paths:
         '429':
           $ref: '#/components/responses/E429'
       security: []
+  /public/checkout-sessions:
+    post:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicCreateCheckoutSession
+      summary: Confirmar compra de invitado
+      description: Congela el carrito del comprador invitado en una checkout_session (sin usuario) y envía un código de verificación a su correo. La credencial es el token del carrito; la organización sale del host.
+      x-module: ORD
+      parameters:
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cart_token, name, email, doc_type, doc_number, accept_terms, accepted_legal_document_version_ids]
+              properties:
+                cart_token: { type: string, description: Token del carrito del comprador. }
+                name: { type: string, maxLength: 200 }
+                email: { type: string, format: email, maxLength: 200 }
+                doc_type: { type: string, enum: [dni, ruc, ce, passport, foreign_tax_id] }
+                doc_number: { type: string, maxLength: 20 }
+                accept_terms: { type: boolean }
+                captcha_token: { type: string, nullable: true }
+                accepted_legal_document_version_ids:
+                  type: array
+                  items: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Compra confirmada; código de verificación enviado.
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/E400' }
+        '404': { $ref: '#/components/responses/E404' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
+  /public/checkout-sessions/{id}:
+    get:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicGetCheckoutSession
+      summary: Estado de la compra de invitado
+      x-module: ORD
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: cart_token
+        in: query
+        required: true
+        schema: { type: string }
+        description: Token del carrito (credencial del invitado).
+      - $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        '200':
+          description: Operación exitosa.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/E404' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
+  /public/checkout-sessions/{id}/verify-email:
+    post:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicVerifyCheckoutEmail
+      summary: Verificar el correo con el código
+      x-module: ORD
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cart_token, code]
+              properties:
+                cart_token: { type: string }
+                code: { type: string, maxLength: 12 }
+      responses:
+        '200':
+          description: Correo verificado.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/E404' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
+  /public/checkout-sessions/{id}/resend-verification:
+    post:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicResendCheckoutVerification
+      summary: Reenviar el código de verificación
+      x-module: ORD
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cart_token]
+              properties:
+                cart_token: { type: string }
+      responses:
+        '200':
+          description: Código reenviado.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/E404' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
+  /public/checkout-sessions/{id}/cancel:
+    post:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicCancelCheckoutSession
+      summary: Anular la compra de invitado
+      x-module: ORD
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/AcceptLanguage'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cart_token]
+              properties:
+                cart_token: { type: string }
+      responses:
+        '200':
+          description: Compra anulada.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/E404' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
+  /public/checkout-sessions/{id}/pay:
+    post:
+      tags:
+      - Orders (ORD)
+      - API pública
+      operationId: publicPayCheckoutSession
+      summary: Cobrar la compra de invitado con tarjeta
+      description: Arranca el pago con tarjeta por el total congelado de la sesión (requiere el correo verificado) y devuelve la URL de la pasarela.
+      x-module: ORD
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cart_token]
+              properties:
+                cart_token: { type: string }
+                return_url: { type: string, format: uri, nullable: true }
+      responses:
+        '200':
+          description: Pago iniciado; redirección a la pasarela.
+          content:
+            application/json:
+              schema: { type: object }
+        '404': { $ref: '#/components/responses/E404' }
+        '409': { $ref: '#/components/responses/E409' }
+        '422': { $ref: '#/components/responses/E422' }
+        '429': { $ref: '#/components/responses/E429' }
+      security: []
   /public/catalog:
     get:
       tags:

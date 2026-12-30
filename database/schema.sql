@@ -4592,7 +4592,7 @@ CREATE TABLE checkout_sessions (
     organization_id     uuid NOT NULL REFERENCES organizations(id),
     cart_id             uuid NOT NULL REFERENCES carts(id),
     customer_id         uuid NOT NULL REFERENCES customers(id),
-    user_id             uuid NOT NULL REFERENCES users(id),
+    user_id             uuid NULL REFERENCES users(id),           -- con sesión de portal; NULL en compra de invitado (el usuario y sus credenciales nacen al pagar)
     brand_id            uuid NOT NULL REFERENCES brands(id),     -- marca de origen: pasa al pedido y a la factura
     idempotency_key     text NOT NULL,
     status              text NOT NULL DEFAULT 'open' CHECK (status IN ('open','manual_review','awaiting_payment','awaiting_validation','paid','completed','expired','cancelled')),
@@ -4602,6 +4602,9 @@ CREATE TABLE checkout_sessions (
     terms_contract_id   uuid NULL REFERENCES contracts(id),       -- términos aceptados (contracts.kind = terms)
     terms_accepted_at   timestamptz NOT NULL,
     email_verified_at   timestamptz NULL,
+    email_verification_code_hash text NULL,                       -- compra de invitado: código enviado al correo (hash), su vencimiento y envío
+    email_verification_expires_at timestamptz NULL,
+    email_verification_sent_at    timestamptz NULL,
     captcha_verified_at timestamptz NOT NULL,
     risk_flags          jsonb NOT NULL DEFAULT '[]',             -- motivos de revisión manual detectados
     review_reason       text NULL,
