@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Vault\Http\Resources\SecretResource;
 use App\Modules\Vault\Models\Secret;
 use App\Modules\Vault\Services\VaultService;
+use App\Shared\Audit\AuditLogger;
 use App\Shared\Http\Problem\ProblemException;
 use App\Shared\Pagination\CursorPagination;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,7 @@ use Illuminate\Validation\Rule;
 /** /api/v1/admin/vault/secrets (M-VLT). El valor solo se devuelve en `reveal`, nunca en listado/vista. */
 final class SecretController
 {
-    public function __construct(private readonly VaultService $vault) {}
+    public function __construct(private readonly VaultService $vault, private readonly AuditLogger $audit) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -48,6 +49,10 @@ final class SecretController
     {
         $data = $request->validate($this->rules());
         $secret = $this->vault->create($data, $data['value']);
+        // Auditoría de escritura (regla #7): solo metadatos, nunca el valor del secreto.
+        $this->audit->record('vault.secret.created', 'secret', (string) $secret->id, null, [
+            'kind' => $secret->kind, 'owner_type' => $secret->owner_type, 'name' => $secret->name,
+        ], customerId: $secret->customer_id);
 
         return (new SecretResource($secret))->response()->setStatusCode(201);
     }
@@ -80,13 +85,20 @@ final class SecretController
         if (isset($data['value'])) {
             $this->vault->updateValue($secret, $data['value']);
         }
+        $this->audit->record('vault.secret.updated', 'secret', (string) $secret->id, null, [
+            'value_rotated' => isset($data['value']), 'name' => $secret->name,
+        ], customerId: $secret->customer_id);
 
         return new SecretResource($secret->refresh()->load('customer:id,code,legal_name,trade_name'));
     }
 
     public function destroy(string $id): JsonResponse
     {
-        Secret::query()->findOrFail($id)->delete();
+        $secret = Secret::query()->findOrFail($id);
+        $secret->delete();
+        $this->audit->record('vault.secret.deleted', 'secret', (string) $secret->id, null, [
+            'kind' => $secret->kind, 'name' => $secret->name,
+        ], customerId: $secret->customer_id);
 
         return response()->json(status: 204);
     }

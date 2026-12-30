@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Monitoring\Services;
 
 use App\Modules\Monitoring\Models\Monitor;
+use App\Shared\Http\OutboundUrlGuard;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -13,11 +14,24 @@ use Throwable;
  * cuando el tipo no se sondea desde aquí (heartbeat es PUSH; mail_reputation y external
  * dependen de integraciones): el job solo refresca `last_checked_at` y deja el estado.
  * Nunca lanza: cualquier fallo de red/timeout cuenta como `down`.
+ *
+ * SSRF: el `target` lo configura el usuario, así que antes de sondear se valida que el
+ * host resuelva a una IP pública (OutboundUrlGuard). Un destino privado, local, de
+ * metadatos o reservado se trata como `down`; así el sondeo no sirve de escáner de
+ * puertos ni de oráculo de vida sobre la red interna.
  */
 final class MonitorProbe
 {
     private const SLOW_SECONDS = 3.0;
     private const SSL_WARN_DAYS = 14;
+
+    public function __construct(private readonly OutboundUrlGuard $guard) {}
+
+    /** El host de destino no resuelve o resuelve a una dirección no pública. */
+    private function targetIsBlocked(string $host): bool
+    {
+        return $host === '' || $this->guard->error('https://'.$host) !== null;
+    }
 
     public function check(Monitor $monitor): ?string
     {
@@ -42,7 +56,14 @@ final class MonitorProbe
         $url = preg_match('#^https?://#i', $target) ? $target : 'https://'.$target;
         $start = microtime(true);
         try {
-            $res = Http::timeout(10)->withoutRedirecting()->get($url);
+            $pins = $this->guard->pins($url, $this->guard->check($url)); // valida y fija las IP verificadas
+        } catch (Throwable) {
+            return 'down'; // destino privado/reservado o host que no resuelve
+        }
+        try {
+            $res = Http::timeout(10)->withoutRedirecting()
+                ->withOptions($pins !== [] ? ['curl' => [CURLOPT_RESOLVE => $pins]] : [])
+                ->get($url);
         } catch (Throwable) {
             return 'down';
         }
@@ -82,6 +103,9 @@ final class MonitorProbe
     private function port(string $target): string
     {
         [$host, $port] = $this->hostPort($target, 0);
+        if ($this->targetIsBlocked($host)) {
+            return 'down';
+        }
 
         return $this->tcp($host, $port, 5.0) ? 'up' : 'down';
     }
@@ -90,6 +114,9 @@ final class MonitorProbe
     private function ping(string $target): string
     {
         [$host] = $this->hostPort($target, 443);
+        if ($this->targetIsBlocked($host)) {
+            return 'down';
+        }
 
         return ($this->tcp($host, 443, 3.0) || $this->tcp($host, 80, 3.0)) ? 'up' : 'down';
     }
@@ -97,7 +124,7 @@ final class MonitorProbe
     private function dns(string $target): string
     {
         [$host] = $this->hostPort($target, 0);
-        if ($host === '') {
+        if ($this->targetIsBlocked($host)) {
             return 'down';
         }
         $records = @dns_get_record($host, DNS_A | DNS_AAAA | DNS_CNAME);
@@ -111,6 +138,9 @@ final class MonitorProbe
     private function ssl(string $target): string
     {
         [$host, $port] = $this->hostPort($target, 443);
+        if ($this->targetIsBlocked($host)) {
+            return 'down';
+        }
         $ctx = stream_context_create(['ssl' => [
             'capture_peer_cert' => true, 'verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true, 'peer_name' => $host,
         ]]);

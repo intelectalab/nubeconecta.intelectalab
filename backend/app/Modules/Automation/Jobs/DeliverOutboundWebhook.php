@@ -90,7 +90,15 @@ final class DeliverOutboundWebhook implements ShouldQueue
         $timeout = max(1, $settings->int('automation.webhooks.timeout_seconds', 10));
 
         try {
-            $response = Http::withHeaders($headers)->timeout($timeout)->withBody($body, 'application/json')->post($endpoint->url);
+            // SSRF: validar el destino (rechaza IP privada/local/metadatos; falla cerrada si
+            // no resuelve) y fijar la conexión a la IP verificada, sin seguir redirecciones
+            // (una URL pública podría redirigir a un host interno). Mismo patrón que
+            // WebConnector\Services\CacheInvalidator.
+            $guard = app(\App\Shared\Http\OutboundUrlGuard::class);
+            $pins = $guard->pins($endpoint->url, $guard->check($endpoint->url));
+            $response = Http::withHeaders($headers)->timeout($timeout)
+                ->withOptions(['allow_redirects' => false] + ($pins !== [] ? ['curl' => [CURLOPT_RESOLVE => $pins]] : []))
+                ->withBody($body, 'application/json')->post($endpoint->url);
             $ok = $response->successful();
             $status = $response->status();
             $excerpt = Str::limit((string) $response->body(), 500, '');

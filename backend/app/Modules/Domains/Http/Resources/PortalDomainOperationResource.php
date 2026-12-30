@@ -12,6 +12,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Recurso de PORTAL de una operación de dominio: lista blanca. Nunca expone datos
  * internos (revisor, tarea, enlace, clave de idempotencia ni token de confirmación).
  *
+ * El motivo de rechazo puede contener texto crudo del registrador ($result['error'],
+ * $status['message']) que incluiría su nombre o detalles internos; por la regla #5 el
+ * portal NO lo reenvía: muestra un mensaje genérico según el estado. El motivo completo
+ * queda en el panel (recurso interno) para el staff.
+ *
  * @mixin DomainOperation
  */
 final class PortalDomainOperationResource extends JsonResource
@@ -29,8 +34,18 @@ final class PortalDomainOperationResource extends JsonResource
             'email_confirmed_at' => $iso($this->email_confirmed_at),
             'sent_at' => $iso($this->sent_at),
             'completed_at' => $iso($this->completed_at),
-            'rejection_reason' => $this->rejection_reason,
+            'rejection_reason' => $this->safeReason(),
             'created_at' => $iso($this->created_at),
         ];
+    }
+
+    /** Mensaje seguro para el cliente, sin reenviar texto del registrador. */
+    private function safeReason(): ?string
+    {
+        return match ($this->status) {
+            'rejected' => 'No se pudo completar la operación. Escríbenos y te ayudamos a resolverlo.',
+            'cancelled' => 'La operación se canceló.',
+            default => null,
+        };
     }
 }

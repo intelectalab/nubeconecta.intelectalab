@@ -7,6 +7,7 @@ namespace App\Modules\Vault\Http\Controllers;
 use App\Modules\Vault\Http\Resources\SecretGrantResource;
 use App\Modules\Vault\Models\Secret;
 use App\Modules\Vault\Models\SecretGrant;
+use App\Shared\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 /** /api/v1/admin/vault/secrets/{id}/grants: concesiones de acceso a un secreto. */
 final class SecretGrantController
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     public function index(string $secretId): AnonymousResourceCollection
     {
         Secret::query()->findOrFail($secretId); // 404 si el secreto no es de la organización
@@ -48,6 +51,11 @@ final class SecretGrantController
             'starts_at' => now(),
             'expires_at' => $data['expires_at'] ?? null,
         ]);
+        // Quién puede revelar qué secreto es sensible: se audita el otorgamiento (regla #7).
+        $this->audit->record('vault.secret_grant.created', 'secret_grant', (string) $grant->id, null, [
+            'secret_id' => $secretId, 'user_id' => $grant->user_id, 'role_id' => $grant->role_id,
+            'expires_at' => $grant->expires_at?->toIso8601String(),
+        ]);
 
         return (new SecretGrantResource($grant->load(['user:id,name', 'role:id,code,name'])))->response()->setStatusCode(201);
     }
@@ -57,6 +65,9 @@ final class SecretGrantController
         $grant = SecretGrant::query()->where('secret_id', $secretId)->findOrFail($grantId);
         if ($grant->revoked_at === null) {
             $grant->forceFill(['revoked_at' => now(), 'revoked_by' => Auth::id()])->save();
+            $this->audit->record('vault.secret_grant.revoked', 'secret_grant', (string) $grant->id, null, [
+                'secret_id' => $secretId, 'user_id' => $grant->user_id, 'role_id' => $grant->role_id,
+            ]);
         }
 
         return response()->json(status: 204);
