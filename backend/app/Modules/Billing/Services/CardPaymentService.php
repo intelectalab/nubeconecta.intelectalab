@@ -39,12 +39,22 @@ final class CardPaymentService
         private readonly InvoiceService $invoices,
     ) {}
 
-    /** Pasarela de la organización EN CONTEXTO (D-46): el inquilino cobra con la suya; la operadora con la suya. */
+    /**
+     * Pasarela de la organización EN CONTEXTO (D-46): el inquilino cobra con la suya; la operadora con la suya.
+     *
+     * Solo se memoriza un conector YA configurado. Un conector «sin configurar» (p. ej. resuelto
+     * antes de que la organización conectara su cuenta) NO se cachea: así, si la cuenta se conecta
+     * durante la vida de esta instancia (reúso bajo Octane, o varias llamadas en la misma petición),
+     * la siguiente lectura lo vuelve a resolver y refleja el estado real en vez de uno negativo viejo.
+     */
     private function gateway(): CardGatewayConnector
     {
         $org = (string) $this->organization->id();
+        if (isset($this->gatewayByOrg[$org]) && $this->gatewayByOrg[$org]->isConfigured()) {
+            return $this->gatewayByOrg[$org];
+        }
 
-        return $this->gatewayByOrg[$org] ??= $this->gateways->forOrganization($this->organization->id());
+        return $this->gatewayByOrg[$org] = $this->gateways->forOrganization($this->organization->id());
     }
 
     public function enabled(): bool
