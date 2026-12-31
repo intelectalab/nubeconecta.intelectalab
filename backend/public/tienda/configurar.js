@@ -67,6 +67,14 @@
     document.querySelectorAll('.addon-check').forEach(function (c) { c.addEventListener('change', recompute); });
     recompute();
 
+    // VPS: refleja el sistema operativo elegido en el resumen.
+    var osSelEl = el('vps-os');
+    if (osSelEl) {
+        var syncOs = function () { var o = el('sum-os'); if (o) { o.textContent = osSelEl.value || '—'; } };
+        osSelEl.addEventListener('change', syncOs);
+        syncOs();
+    }
+
     // Agregar al carrito
     var add = el('add-cart');
     var err = el('cfg-err');
@@ -98,14 +106,22 @@
         post('/public/carts', { brand: BRAND, currency: CURRENCY }).then(function (res) {
             if (res.status !== 201) { throw { msg: (res.body && (res.body.detail || res.body.title)) || 'No se pudo iniciar el carrito.' }; }
             token = res.body.token || (res.body.data && res.body.data.token);
-            return post('/public/carts/' + token + '/items', { product_id: PRODUCT, plan_id: selectedCycle, quantity: 1 });
+            var planBody = { product_id: PRODUCT, plan_id: selectedCycle, quantity: 1 };
+            if (D.isVps) {
+                planBody.config = {};
+                var osSel = el('vps-os');
+                if (osSel && osSel.value) { planBody.config.os = osSel.value; }
+                if (D.vpsLocation) { planBody.config.location = D.vpsLocation; }
+            }
+            return post('/public/carts/' + token + '/items', planBody);
         }).then(function (res) {
             if (res.status < 200 || res.status >= 300) { throw { msg: firstError(res.body) || 'No se pudo agregar el plan.' }; }
             var cart = res.body.data || res.body;
             (cart.items || []).forEach(function (it) { if (it.plan_id === selectedCycle && !it.parent_item_id) { planItemId = it.id; } });
 
-            // Dominio (si se escribió)
-            var dom = (el('dom-name').value || '').trim().toLowerCase().replace(/^www\./, '');
+            // Dominio (si se escribió; ausente en VPS)
+            var domInput = el('dom-name');
+            var dom = domInput ? (domInput.value || '').trim().toLowerCase().replace(/^www\./, '') : '';
             var chain = Promise.resolve();
             if (dom && planItemId) {
                 var body = { domain_name: dom, domain_action: domAction(), parent_item_id: planItemId };

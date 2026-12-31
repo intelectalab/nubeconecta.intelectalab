@@ -150,6 +150,7 @@ final class TiendaController extends Controller
             return redirect()->to(url('/tienda/carrito'));
         }
         $addons = $this->productAddons($productId, $orgId, (string) $brandId, $currency);
+        $vps = $this->vpsSpecs($productId, $orgId);
 
         $brand = $this->brandPresentation((string) $brandId, $orgId, $currency);
         $selected = $this->defaultCycle($cycles);
@@ -166,6 +167,7 @@ final class TiendaController extends Controller
             'cycles' => $cycles,
             'selectedCycleId' => $selected,
             'addons' => $addons,
+            'vps' => $vps,
             'apiBase' => '/api/v1',
             'storeUrl' => $brand['store_url'],
             'carritoUrl' => url('/tienda/carrito'),
@@ -280,6 +282,59 @@ final class TiendaController extends Controller
         }
 
         return $rows;
+    }
+
+    /**
+     * Ficha técnica del VPS/dedicado (vps_plan_specs) para que el configurador muestre
+     * especificaciones, sistema operativo y ubicación. Null si el producto no es un VPS
+     * (sin ficha): el configurador se comporta como hosting (dominio). No inventa datos.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function vpsSpecs(string $productId, string $orgId): ?array
+    {
+        $s = DB::table('vps_plan_specs')->where('product_id', $productId)->where('organization_id', $orgId)
+            ->first(['vcpu', 'ram_mb', 'disk_gb', 'transfer_gb', 'os_options', 'is_managed', 'location', 'cpu_model', 'disk_type']);
+        if ($s === null) {
+            return null;
+        }
+
+        $ram = (int) $s->ram_mb >= 1024 && (int) $s->ram_mb % 1024 === 0
+            ? ((int) $s->ram_mb / 1024).' GB'
+            : (int) $s->ram_mb.' MB';
+        $transfer = $s->transfer_gb === null
+            ? 'Sin límite'
+            : ((int) $s->transfer_gb >= 1024 && (int) $s->transfer_gb % 1024 === 0 ? ((int) $s->transfer_gb / 1024).' TB' : (int) $s->transfer_gb.' GB');
+        $diskType = $s->disk_type !== null ? strtoupper((string) $s->disk_type) : null;
+
+        return [
+            'vcpu' => (int) $s->vcpu,
+            'ram' => $ram,
+            'disk' => (int) $s->disk_gb.' GB'.($diskType !== null ? ' '.$diskType : ''),
+            'transfer' => $transfer,
+            'cpu_model' => $s->cpu_model !== null ? (string) $s->cpu_model : null,
+            'managed' => (bool) $s->is_managed,
+            'location' => $s->location !== null && trim((string) $s->location) !== '' ? (string) $s->location : null,
+            'os_options' => $this->pgTextArray($s->os_options),
+        ];
+    }
+
+    /**
+     * Convierte un `text[]` de PostgreSQL (`{a,b,c}`, tal como lo entrega el driver) a lista PHP.
+     *
+     * @return list<string>
+     */
+    private function pgTextArray(mixed $value): array
+    {
+        $raw = trim((string) ($value ?? ''), '{}');
+        if ($raw === '') {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            static fn (string $v): string => trim($v, " \"'"),
+            str_getcsv($raw),
+        ), static fn (string $v): bool => $v !== ''));
     }
 
     /** @param list<array<string,mixed>> $cycles */

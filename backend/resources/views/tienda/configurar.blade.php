@@ -9,7 +9,7 @@
     </div>
 
     <h1 class="page-title">Configurar {{ $product['name'] }} <span class="sku mono" style="font-size:14px;color:var(--muted)">{{ $product['code'] }}</span></h1>
-    <p class="page-sub">Elige el ciclo de facturación, agrega un dominio si lo necesitas y selecciona complementos antes de continuar al carrito.</p>
+    <p class="page-sub">@if($vps)Revisa las especificaciones, elige el ciclo de facturación y el sistema operativo antes de continuar al carrito.@else Elige el ciclo de facturación, agrega un dominio si lo necesitas y selecciona complementos antes de continuar al carrito.@endif</p>
 
     <div class="cols">
         <div>
@@ -36,6 +36,52 @@
                 </div>
             </div>
 
+            @if($vps)
+            {{-- Especificaciones del VPS (de vps_plan_specs; no editables) --}}
+            <div class="card">
+                <div class="section-head">
+                    <span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+                    <h2>Especificaciones</h2>
+                </div>
+                <div class="card-body">
+                    <div class="specs">
+                        <div><span class="sk">vCPU</span><span class="sv">{{ $vps['vcpu'] }}</span></div>
+                        <div><span class="sk">Memoria</span><span class="sv">{{ $vps['ram'] }}</span></div>
+                        <div><span class="sk">Disco</span><span class="sv">{{ $vps['disk'] }}</span></div>
+                        <div><span class="sk">Transferencia</span><span class="sv">{{ $vps['transfer'] }}</span></div>
+                        @if($vps['cpu_model'])<div><span class="sk">Procesador</span><span class="sv">{{ $vps['cpu_model'] }}</span></div>@endif
+                        <div><span class="sk">Gestión</span><span class="sv">{{ $vps['managed'] ? 'Administrado' : 'Autogestionado' }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 2. Sistema operativo y ubicación --}}
+            <div class="card">
+                <div class="section-head">
+                    <span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+                    <h2>2. Sistema operativo</h2>
+                </div>
+                <div class="card-body">
+                    @if(count($vps['os_options']))
+                        <div class="field full">
+                            <label for="vps-os">Elige el sistema operativo</label>
+                            <select id="vps-os" class="input">
+                                @foreach($vps['os_options'] as $os)<option value="{{ $os }}">{{ $os }}</option>@endforeach
+                            </select>
+                            <p class="help">Lo instalamos al aprovisionar tu servidor tras el pago.</p>
+                        </div>
+                    @else
+                        <p class="help">Coordinamos el sistema operativo contigo tras la compra.</p>
+                    @endif
+                    @if($vps['location'])
+                        <div class="field full" style="margin-top:12px">
+                            <label>Ubicación del centro de datos</label>
+                            <p class="help" style="font-weight:600;color:var(--text)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="14" height="14" style="vertical-align:-2px"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg> {{ $vps['location'] }}</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+            @else
             {{-- 2. Dominio (opcional) --}}
             <div class="card">
                 <div class="section-head">
@@ -72,6 +118,7 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 3. Complementos --}}
             @if(count($addons))
@@ -103,7 +150,12 @@
                     <div style="margin-top:10px">
                         <div class="srow"><span class="k" id="sum-plan-k">Plan</span><span class="v tnum" id="sum-plan">—</span></div>
                         <div id="sum-addons"></div>
-                        <div class="srow"><span class="k">Dominio</span><span class="v" id="sum-domain" style="color:var(--muted);font-weight:500">Se calcula al agregar</span></div>
+                        @if($vps)
+                            <div class="srow"><span class="k">Sistema operativo</span><span class="v" id="sum-os" style="font-weight:600">—</span></div>
+                            @if($vps['location'])<div class="srow"><span class="k">Ubicación</span><span class="v" style="font-weight:600">{{ $vps['location'] }}</span></div>@endif
+                        @else
+                            <div class="srow"><span class="k">Dominio</span><span class="v" id="sum-domain" style="color:var(--muted);font-weight:500">Se calcula al agregar</span></div>
+                        @endif
                         <div class="srow sdiv"><span class="k">Subtotal</span><span class="v tnum" id="sum-subtotal">—</span></div>
                         <div class="srow"><span class="k">IGV 18 %</span><span class="v tnum" id="sum-igv">—</span></div>
                     </div>
@@ -111,7 +163,7 @@
                         <span class="k">Total del plan (incl. IGV)</span>
                         <span class="v" id="sum-total">—</span>
                     </div>
-                    <p class="srenew" id="sum-note">El dominio y los complementos se confirman en el carrito.</p>
+                    <p class="srenew" id="sum-note">@if($vps)El sistema operativo y los complementos se confirman en el carrito.@else El dominio y los complementos se confirman en el carrito.@endif</p>
                     <div style="display:flex; flex-direction:column; gap:10px">
                         <button type="button" class="btn btn-primary btn-block" id="add-cart">Agregar al carrito</button>
                         <a class="btn btn-ghost btn-block" href="{{ $storeUrl }}">Volver al catálogo</a>
@@ -133,9 +185,11 @@
         'productId' => $product['id'],
         'carritoUrl' => $carritoUrl,
         'selectedCycleId' => $selectedCycleId,
+        'isVps' => $vps !== null,
+        'vpsLocation' => $vps['location'] ?? null,
     ];
 @endphp
 @push('scripts')
 <script type="application/json" id="tienda-data">@json($tiendaData)</script>
-<script src="/tienda/configurar.js?v=3"></script>
+<script src="/tienda/configurar.js?v=4"></script>
 @endpush
