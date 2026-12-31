@@ -151,9 +151,26 @@ final class TiendaController extends Controller
         }
         $addons = $this->productAddons($productId, $orgId, (string) $brandId, $currency);
         $vps = $this->vpsSpecs($productId, $orgId);
+        $vpsCfg = $vps !== null ? $this->vpsConfigurator($orgId, $vps['location'], $currency) : null;
 
         $brand = $this->brandPresentation((string) $brandId, $orgId, $currency);
         $selected = $this->defaultCycle($cycles);
+
+        // Preselección opcional por query (retroceso/editar y cambio de tier conservan la elección).
+        $preselect = [
+            'cycle' => trim((string) $request->query('cycle', '')) ?: null,
+            'os' => trim((string) $request->query('os', '')) ?: null,
+            'loc' => trim((string) $request->query('loc', '')) ?: null,
+            'disk' => trim((string) $request->query('disk', '')) ?: null,
+        ];
+        if ($preselect['cycle'] !== null) {
+            foreach ($cycles as $c) {
+                if ((string) ($c['id'] ?? '') === $preselect['cycle']) {
+                    $selected = $preselect['cycle'];
+                    break;
+                }
+            }
+        }
 
         // El API del carrito resuelve la marca por su `code` (no por id); pásalo tal cual.
         $brandCode = (string) DB::table('brands')->where('id', $brandId)->where('organization_id', $orgId)->value('code');
@@ -168,6 +185,8 @@ final class TiendaController extends Controller
             'selectedCycleId' => $selected,
             'addons' => $addons,
             'vps' => $vps,
+            'vpsCfg' => $vpsCfg,
+            'preselect' => $preselect,
             'apiBase' => '/api/v1',
             'storeUrl' => $brand['store_url'],
             'carritoUrl' => url('/tienda/carrito'),
@@ -291,6 +310,90 @@ final class TiendaController extends Controller
      *
      * @return array<string,mixed>|null
      */
+    /**
+     * Opciones configurables del VPS (bloques del configurador): ubicaciones, tipo de disco,
+     * extras reales (backups/IP/almacenamiento) y mejoras ficticias de RAM/CPU (tarea asistida).
+     * Los precios y las listas se leen de `settings` (placeholders editables); si falta el ajuste
+     * se usan estos valores por defecto. Importes en minor (céntimos) de la misma moneda del plan.
+     *
+     * @return array{locations: list<array<string,mixed>>, location_default: ?string, disk_types: list<array<string,mixed>>, extras: list<array<string,mixed>>, ram: list<array<string,mixed>>, cpu: list<array<string,mixed>>}
+     */
+    private function vpsConfigurator(string $orgId, ?string $planLocation, string $currency): array
+    {
+        $settings = app(\App\Shared\Settings\SettingsReader::class);
+        $get = static fn (string $key, mixed $default): mixed => $settings->get($key, $default) ?? $default;
+
+        // Ubicaciones reales de Contabo (9 regiones / 11 ubicaciones). Sin Perú (Contabo no tiene DC ahí).
+        $locations = (array) $get('tienda.vps.locations', [
+            ['code' => 'eu_de', 'name' => 'Europa (Alemania)', 'flag' => '🇩🇪', 'fee_minor' => 0],
+            ['code' => 'uk', 'name' => 'Reino Unido (Londres)', 'flag' => '🇬🇧', 'fee_minor' => 0],
+            ['code' => 'us_east', 'name' => 'EE. UU. Este (Nueva York)', 'flag' => '🇺🇸', 'fee_minor' => 0],
+            ['code' => 'us_central', 'name' => 'EE. UU. Centro (St. Louis)', 'flag' => '🇺🇸', 'fee_minor' => 0],
+            ['code' => 'us_west', 'name' => 'EE. UU. Oeste (Seattle)', 'flag' => '🇺🇸', 'fee_minor' => 0],
+            ['code' => 'sg', 'name' => 'Singapur', 'flag' => '🇸🇬', 'fee_minor' => 0],
+            ['code' => 'jp', 'name' => 'Japón (Tokio)', 'flag' => '🇯🇵', 'fee_minor' => 0],
+            ['code' => 'in', 'name' => 'India', 'flag' => '🇮🇳', 'fee_minor' => 0],
+            ['code' => 'au', 'name' => 'Australia (Sídney)', 'flag' => '🇦🇺', 'fee_minor' => 0],
+        ]);
+        $locDefault = (string) $get('tienda.vps.location_default', 'us_east');
+
+        // Tipo de disco: NVMe (más rápido, menos GB) vs SSD (más capacidad). Opción real de Contabo.
+        $diskTypes = (array) $get('tienda.vps.disk_types', [
+            ['code' => 'nvme', 'name' => 'NVMe', 'note' => 'Más rápido', 'delta_minor' => 0],
+            ['code' => 'ssd', 'name' => 'SSD', 'note' => 'El doble de capacidad', 'delta_minor' => 0],
+        ]);
+
+        // Extras reales (precios placeholder, editables en Ajustes). 'assisted' = tarea asistida.
+        $extras = (array) $get('tienda.vps.extras', [
+            ['code' => 'backups', 'name' => 'Backups automáticos', 'note' => 'Copias diarias gestionadas', 'price_minor' => 0, 'assisted' => true],
+            ['code' => 'ipv4', 'name' => 'IPv4 adicional', 'note' => 'Una dirección IP extra', 'price_minor' => 0, 'assisted' => true],
+            ['code' => 'storage', 'name' => 'Almacenamiento extra 100 GB', 'note' => 'Disco adicional', 'price_minor' => 0, 'assisted' => true],
+        ]);
+
+        // Mejoras ficticias de RAM/CPU (Contabo no las da a la carta → tarea asistida).
+        $ram = (array) $get('tienda.vps.ram_upgrades', [
+            ['code' => '8', 'label' => '+8 GB', 'delta_minor' => 0, 'assisted' => true],
+            ['code' => '16', 'label' => '+16 GB', 'delta_minor' => 0, 'assisted' => true],
+            ['code' => '32', 'label' => '+32 GB', 'delta_minor' => 0, 'assisted' => true],
+        ]);
+        $cpu = (array) $get('tienda.vps.cpu_upgrades', [
+            ['code' => '2', 'label' => '+2 vCPU', 'delta_minor' => 0, 'assisted' => true],
+            ['code' => '4', 'label' => '+4 vCPU', 'delta_minor' => 0, 'assisted' => true],
+        ]);
+
+        // Si la ubicación por defecto no está en la lista, cae a la primera.
+        $codes = array_column($locations, 'code');
+        if (! in_array($locDefault, $codes, true)) {
+            $locDefault = $codes[0] ?? null;
+        }
+
+        // Preformatea los importes para la vista (los placeholders en 0 no muestran precio).
+        $withFee = function (array $rows, string $key): array {
+            return array_map(function (array $r) use ($key) {
+                $minor = (int) ($r[$key] ?? 0);
+                $r['fee_minor'] = $minor;
+                $r['fee'] = $minor > 0 ? $this->fmtMoney($r['__cur'] ?? 'PEN', $minor) : null;
+                unset($r['__cur']);
+
+                return $r;
+            }, $rows);
+        };
+        $tag = static fn (array $rows): array => array_map(static function (array $r) use ($currency) {
+            $r['__cur'] = $currency;
+
+            return $r;
+        }, $rows);
+
+        return [
+            'locations' => $withFee($tag(array_values($locations)), 'fee_minor'),
+            'location_default' => $locDefault,
+            'disk_types' => $withFee($tag(array_values($diskTypes)), 'delta_minor'),
+            'extras' => $withFee($tag(array_values($extras)), 'price_minor'),
+            'ram' => $withFee($tag(array_values($ram)), 'delta_minor'),
+            'cpu' => $withFee($tag(array_values($cpu)), 'delta_minor'),
+        ];
+    }
+
     private function vpsSpecs(string $productId, string $orgId): ?array
     {
         $s = DB::table('vps_plan_specs')->where('product_id', $productId)->where('organization_id', $orgId)
@@ -311,6 +414,7 @@ final class TiendaController extends Controller
             'vcpu' => (int) $s->vcpu,
             'ram' => $ram,
             'disk' => (int) $s->disk_gb.' GB'.($diskType !== null ? ' '.$diskType : ''),
+            'disk_type_code' => $s->disk_type !== null ? strtolower((string) $s->disk_type) : null,
             'transfer' => $transfer,
             'cpu_model' => $s->cpu_model !== null ? (string) $s->cpu_model : null,
             'managed' => (bool) $s->is_managed,
