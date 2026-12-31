@@ -13,6 +13,36 @@
 
     <div class="cols">
         <div>
+            @if($vps && count($vpsTiers))
+            {{-- Elige tu plan (tiers VPS 1→4) --}}
+            <div class="card">
+                <div class="section-head">
+                    <span class="sico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9zM2 10v4M22 10v4M10 2h4M10 22h4"/></svg></span>
+                    <h2>Elige tu plan</h2>
+                </div>
+                <div class="card-body">
+                    <div class="blocks cols4 tiergrid">
+                        @foreach($vpsTiers as $t)
+                            @if($t['current'])
+                                <div class="blk tierb on" aria-current="true">
+                                    <span class="blk-t">{{ $t['name'] }}</span>
+                                    <span class="blk-s">{{ $t['vcpu'] }} vCPU · {{ $t['ram'] }} · {{ $t['disk'] }}</span>
+                                    <span class="blk-p">desde {{ $t['from_price'] }}</span>
+                                </div>
+                            @else
+                                <a class="blk tierb" href="{{ $t['url'] }}" data-base="{{ $t['url'] }}">
+                                    <span class="blk-t">{{ $t['name'] }}</span>
+                                    <span class="blk-s">{{ $t['vcpu'] }} vCPU · {{ $t['ram'] }} · {{ $t['disk'] }}</span>
+                                    <span class="blk-p">desde {{ $t['from_price'] }}</span>
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                    <p class="help">Al cambiar de plan conservamos el sistema operativo y la ubicación que elegiste.</p>
+                </div>
+            </div>
+            @endif
+
             {{-- 1. Ciclo de facturación --}}
             <div class="card">
                 <div class="section-head">
@@ -292,5 +322,5 @@
 @endphp
 @push('scripts')
 <script type="application/json" id="tienda-data">@json($tiendaData)</script>
-<script src="/tienda/configurar.js?v=6"></script>
+<script src="/tienda/configurar.js?v=7"></script>
 @endpush

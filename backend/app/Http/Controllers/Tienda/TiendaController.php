@@ -172,6 +172,7 @@ final class TiendaController extends Controller
         $addons = $this->productAddons($productId, $orgId, (string) $brandId, $currency);
         $vps = $this->vpsSpecs($productId, $orgId);
         $vpsCfg = $vps !== null ? $this->vpsConfigurator($orgId, $vps['location'], $currency) : null;
+        $vpsTiers = $vps !== null ? $this->vpsTiers($orgId, (string) $brandId, $currency, $productId) : [];
 
         $brand = $this->brandPresentation((string) $brandId, $orgId, $currency);
         $selected = $this->defaultCycle($cycles);
@@ -206,6 +207,7 @@ final class TiendaController extends Controller
             'addons' => $addons,
             'vps' => $vps,
             'vpsCfg' => $vpsCfg,
+            'vpsTiers' => $vpsTiers,
             'preselect' => $preselect,
             'editToken' => trim((string) $request->query('c', '')) ?: null,
             'editItemId' => trim((string) $request->query('edit', '')) ?: null,
@@ -359,6 +361,16 @@ final class TiendaController extends Controller
         ]);
         $locDefault = (string) $get('tienda.vps.location_default', 'us_east');
 
+        // Si el plan anuncia una ubicación propia (p. ej. "Lima, Perú"), ofrécela como
+        // primera opción y por defecto; las regiones del proveedor quedan como alternativas.
+        if ($planLocation !== null && trim($planLocation) !== '') {
+            $names = array_map(static fn ($l) => $l['name'] ?? '', $locations);
+            if (! in_array($planLocation, $names, true)) {
+                array_unshift($locations, ['code' => 'plan', 'name' => $planLocation, 'flag' => '🇵🇪', 'fee_minor' => 0]);
+                $locDefault = 'plan';
+            }
+        }
+
         // Tipo de disco: NVMe (más rápido, menos GB) vs SSD (más capacidad). Opción real de Contabo.
         $diskTypes = (array) $get('tienda.vps.disk_types', [
             ['code' => 'nvme', 'name' => 'NVMe', 'note' => 'Más rápido', 'delta_minor' => 0],
@@ -414,6 +426,63 @@ final class TiendaController extends Controller
             'ram' => $withFee($tag(array_values($ram)), 'delta_minor'),
             'cpu' => $withFee($tag(array_values($cpu)), 'delta_minor'),
         ];
+    }
+
+    /**
+     * Escalera de planes VPS (tiers) de la misma marca, para elegir VPS 1→4 como bloques.
+     * Devuelve [] si solo hay un tier (no tiene sentido comparar). El actual se marca.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function vpsTiers(string $orgId, string $brandId, string $currency, string $currentProductId): array
+    {
+        $rows = DB::table('vps_plan_specs as v')
+            ->join('products as pr', 'pr.id', '=', 'v.product_id')
+            ->join('product_listings as l', function ($j) use ($brandId) {
+                $j->on('l.product_id', '=', 'pr.id')->where('l.brand_id', '=', $brandId);
+            })
+            ->where('v.organization_id', $orgId)
+            ->where('l.sellable_online', true)
+            ->whereNull('l.deleted_at')
+            ->whereNull('pr.deleted_at')
+            ->orderBy('v.vcpu')->orderBy('v.ram_mb')
+            ->get(['pr.id', 'pr.name', 'pr.code', 'v.vcpu', 'v.ram_mb', 'v.disk_gb', 'v.disk_type', 'v.transfer_gb']);
+
+        if ($rows->count() < 2) {
+            return [];
+        }
+
+        $tiers = [];
+        foreach ($rows as $r) {
+            $pid = (string) $r->id;
+            $cycles = $this->productCycles($pid, $orgId, $brandId, $currency);
+            if ($cycles === []) {
+                continue;
+            }
+            $minNet = null;
+            $minPlan = null;
+            foreach ($cycles as $c) {
+                $net = (int) ($c['net_minor'] ?? 0);
+                if ($minNet === null || $net < $minNet) {
+                    $minNet = $net;
+                    $minPlan = (string) ($c['id'] ?? '');
+                }
+            }
+            $ram = (int) $r->ram_mb >= 1024 && (int) $r->ram_mb % 1024 === 0 ? ((int) $r->ram_mb / 1024).' GB' : (int) $r->ram_mb.' MB';
+            $disk = (int) $r->disk_gb.' GB'.($r->disk_type !== null ? ' '.strtoupper((string) $r->disk_type) : '');
+            $tiers[] = [
+                'product_id' => $pid,
+                'name' => (string) $r->name,
+                'vcpu' => (int) $r->vcpu,
+                'ram' => $ram,
+                'disk' => $disk,
+                'from_price' => $this->fmtMoney($currency, (int) $minNet),
+                'url' => url('/tienda/configurar').'?plan='.rawurlencode((string) $minPlan),
+                'current' => $pid === $currentProductId,
+            ];
+        }
+
+        return count($tiers) >= 2 ? $tiers : [];
     }
 
     private function vpsSpecs(string $productId, string $orgId): ?array

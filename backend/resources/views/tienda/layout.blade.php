@@ -35,7 +35,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Tienda') · {{ $b['name'] ?? 'NubeConecta' }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/tienda/store.css?v=3">
+    <link rel="stylesheet" href="/tienda/store.css?v=4">
     <style>:root{ --primary: {{ $primary }}; --deep-navy: {{ $navy }}; }</style>
     @stack('head')
 </head>

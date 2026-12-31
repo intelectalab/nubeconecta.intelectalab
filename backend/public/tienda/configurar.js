@@ -67,6 +67,22 @@
         if (el('sum-subtotal')) { el('sum-subtotal').textContent = money(sub); }
         if (el('sum-igv')) { el('sum-igv').textContent = money(igv); }
         if (el('sum-total')) { el('sum-total').textContent = money(sub + igv); }
+        syncTierLinks();
+    }
+
+    // Al cambiar de tier conservamos SO/ubicación/disco (y el contexto de edición).
+    function syncTierLinks() {
+        var tiers = document.querySelectorAll('.tierb[data-base]');
+        if (!tiers.length) { return; }
+        var q = [];
+        var os = document.querySelector('.osb.on'); if (os) { q.push('os=' + encodeURIComponent(os.getAttribute('data-os'))); }
+        var loc = document.querySelector('.locb.on'); if (loc) { q.push('loc=' + encodeURIComponent(loc.getAttribute('data-loc'))); }
+        var disk = document.querySelector('.diskb.on'); if (disk) { q.push('disk=' + encodeURIComponent(disk.getAttribute('data-disk'))); }
+        if (D.editToken && D.editItemId) { q.push('c=' + encodeURIComponent(D.editToken)); q.push('edit=' + encodeURIComponent(D.editItemId)); }
+        tiers.forEach(function (a) {
+            var base = a.getAttribute('data-base');
+            a.setAttribute('href', q.length ? base + '&' + q.join('&') : base);
+        });
     }
 
     // Selección de ciclo
