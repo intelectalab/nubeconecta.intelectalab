@@ -110,7 +110,7 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
                     'title' => 'Activar servicio comprado en línea'.$number,
                     'description' => 'Compra directa pagada por '.$customer->legal_name.$domain.'. '.($registered === null
                         ? 'El plan comprado ya no existe en el catálogo: registre el pedido y el servicio a mano.'
-                        : 'Pedido '.$registered['order']->number.'. Active: '.implode(', ', array_map(static fn ($s): string => $s->code.' · '.$s->label, $pending)).'.'),
+                        : 'Pedido '.$registered['order']->number.'. Active: '.implode(', ', array_map(fn ($s): string => $s->code.' · '.$s->label.$this->selectionSummary($s), $pending)).'.'),
                     'priority' => 'high', 'customer_id' => $customer->id,
                     'service_id' => $pending !== [] ? $pending[0]->id : null,
                     'assignee_id' => $assigneeId !== null ? (string) $assigneeId : null,
@@ -212,6 +212,45 @@ final class FulfillSelfServiceCheckout implements ShouldQueue
         }
 
         return ! empty($custom['domain']) ? ' · dominio '.$custom['domain'] : '';
+    }
+
+    /**
+     * Resumen legible de la configuración que el comprador eligió en la línea (VPS: SO, ubicación,
+     * disco, RAM/CPU y extras), tomada de `service.custom.selection`, para que el personal sepa qué
+     * aprovisionar sin abrir el pedido. Cadena vacía si la línea no trae selección.
+     */
+    private function selectionSummary(mixed $service): string
+    {
+        $sel = (array) (data_get($service->custom, 'selection') ?? []);
+        if ($sel === []) {
+            return '';
+        }
+        $parts = [];
+        if (! empty($sel['os'])) {
+            $parts[] = 'SO '.$sel['os'];
+        }
+        if (! empty($sel['location'])) {
+            $parts[] = (string) $sel['location'];
+        }
+        if (! empty($sel['disk_type'])) {
+            $parts[] = mb_strtoupper((string) $sel['disk_type']);
+        }
+        if (! empty($sel['ram_upgrade'])) {
+            $parts[] = '+'.$sel['ram_upgrade'].' GB RAM';
+        }
+        if (! empty($sel['cpu_upgrade'])) {
+            $parts[] = '+'.$sel['cpu_upgrade'].' vCPU';
+        }
+        if (! empty($sel['extras'])) {
+            $labels = ['backups' => 'Backups', 'ipv4' => 'IPv4 extra', 'storage' => 'Almacenamiento extra'];
+            $extras = array_values(array_filter(array_map('trim', explode(',', (string) $sel['extras']))));
+            $extras = array_map(static fn (string $c): string => $labels[$c] ?? $c, $extras);
+            if ($extras !== []) {
+                $parts[] = implode(' + ', $extras);
+            }
+        }
+
+        return $parts === [] ? '' : ' ['.implode(' · ', $parts).']';
     }
 
     /**

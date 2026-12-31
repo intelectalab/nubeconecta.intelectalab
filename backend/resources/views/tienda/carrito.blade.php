@@ -69,6 +69,12 @@
                             @endif
 
                             <div class="lactions">
+                                @if(!empty($row['edit_url']))
+                                <a class="edit" href="{{ $row['edit_url'] }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>
+                                    Editar
+                                </a>
+                                @endif
                                 <button type="button" class="danger" data-remove="{{ $row['id'] }}">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
                                     Eliminar

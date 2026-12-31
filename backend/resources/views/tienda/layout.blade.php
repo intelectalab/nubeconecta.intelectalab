@@ -18,6 +18,13 @@
     $b = $brand ?? [];
     $primary = $b['primary'] ?? '#0F5FA8';
     $navy = $b['deep_navy'] ?? '#0B2239';
+    // Pasos a los que se puede volver (solo hacia atrás): Catálogo y Carrito son
+    // anclas seguras disponibles en toda la superficie. Un paso con URL es un enlace.
+    $stepUrls = [
+        1 => $b['store_url'] ?? null,
+        2 => $configurarUrl ?? null,
+        3 => $cartUrl ?? null,
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -28,7 +35,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Tienda') · {{ $b['name'] ?? 'NubeConecta' }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/tienda/store.css?v=1">
+    <link rel="stylesheet" href="/tienda/store.css?v=4">
     <style>:root{ --primary: {{ $primary }}; --deep-navy: {{ $navy }}; }</style>
     @stack('head')
 </head>
@@ -73,31 +80,20 @@
                 </span>
             </a>
 
-            <nav class="topnav">
-                <a href="{{ $b['store_url'] ?? '#' }}" class="active">Tienda</a>
-                <a href="{{ $b['portal_url'] ?? '#' }}">Mis servicios</a>
-                <a href="{{ $b['portal_url'] ?? '#' }}">Facturas</a>
-                <a href="{{ $b['support_url'] ?? '#' }}">Soporte</a>
-            </nav>
-
-            @isset($cart)
-            <a class="cartpill" href="{{ $cartUrl ?? '#' }}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5h2l1.6 10h9.8L20 8H7"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>
-                <span class="count tnum">{{ $cart['count'] ?? 0 }}</span>
-                <span class="tnum">{{ $cart['total'] ?? '' }}</span>
-            </a>
-            @endisset
+            {{-- Checkout: sin menú de portal ni pill de carrito (el stepper y el
+                 resumen ya indican el estado). El comprador vuelve con el stepper. --}}
         </div>
     </header>
 
-    {{-- Stepper --}}
+    {{-- Stepper: los pasos ya completados enlazan hacia atrás para modificar. --}}
     <div class="stepper">
         <div class="wrap">
             @foreach($steps as $i => $s)
-                <div class="step {{ $i < $active ? 'done' : ($i === $active ? 'active' : '') }}">
+                @php $back = $i < $active && !empty($stepUrls[$i] ?? null); @endphp
+                <{{ $back ? 'a' : 'div' }} @if($back)href="{{ $stepUrls[$i] }}"@endif class="step {{ $i < $active ? 'done' : ($i === $active ? 'active' : '') }} {{ $back ? 'back' : '' }}">
                     <span class="dot">@if($i < $active)<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="13" height="13"><path d="m5 12 4 4 10-10"/></svg>@else{{ $i }}@endif</span>
                     <span class="st"><span class="t">{{ $s['t'] }}</span><span class="c">{{ $s['c'] }}</span></span>
-                </div>
+                </{{ $back ? 'a' : 'div' }}>
             @endforeach
         </div>
     </div>
