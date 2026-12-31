@@ -158,12 +158,24 @@ final class CheckoutSessionPayments implements CheckoutPayments
 
         // Planes a cumplir: el plan_id EXACTO de cada línea (no el producto re-resuelto por ciclo), con
         // el principal primero, para que todo lo cobrado se entregue con su plan tal cual.
+        // `line_configs` lleva la CONFIGURACIÓN que el comprador eligió en cada línea (p. ej. de un VPS:
+        // SO, ubicación, disco, RAM/CPU y extras) para que llegue al servicio y a la tarea de activación
+        // (si no, el personal no sabría qué aprovisionar). Mapa por plan_id (orden irrelevante).
         $planLines = [(string) $primary['plan_id']];
         $addons = [];
+        $lineConfigs = [];
+        $primaryCfg = $this->cleanLineConfig($primary['config'] ?? []);
+        if ($primaryCfg !== []) {
+            $lineConfigs[(string) $primary['plan_id']] = $primaryCfg;
+        }
         foreach ($plans as $k => $plan) {
             if ($k !== $primaryIndex) {
                 $planLines[] = (string) $plan['plan_id'];
                 $addons[] = (string) $plan['product_id']; // compat: cumplimiento antiguo por producto
+                $cfg = $this->cleanLineConfig($plan['config'] ?? []);
+                if ($cfg !== []) {
+                    $lineConfigs[(string) $plan['plan_id']] = $cfg;
+                }
             }
         }
 
@@ -178,8 +190,31 @@ final class CheckoutSessionPayments implements CheckoutPayments
             'coupon_discount_minor' => $discount ?: null,
             'cart_id' => (string) ($snapshot['cart_id'] ?? ''),
         ];
+        if ($lineConfigs !== []) {
+            $custom['line_configs'] = $lineConfigs;
+        }
 
         return [$lines, $custom];
+    }
+
+    /**
+     * Deja del `config` del ítem del carrito solo las claves de configuración del servicio (las que el
+     * personal o el aprovisionador necesitan), descartando lo auxiliar del carrito (p. ej. `years` del
+     * dominio). Todo a texto, saneado para guardarse en `invoices.custom`.
+     *
+     * @return array<string, mixed>
+     */
+    private function cleanLineConfig(mixed $config): array
+    {
+        $config = (array) $config;
+        $out = [];
+        foreach (['os', 'location', 'location_code', 'disk_type', 'ram_upgrade', 'cpu_upgrade', 'extras', 'assisted'] as $key) {
+            if (array_key_exists($key, $config) && $config[$key] !== null && $config[$key] !== '') {
+                $out[$key] = is_scalar($config[$key]) ? (string) $config[$key] : $config[$key];
+            }
+        }
+
+        return $out;
     }
 
     /** Reserva el uso del cupón del snapshot de forma atómica (si lo hay y descuenta). */

@@ -58,19 +58,27 @@ final class OnlineOrderService
                 'notes' => 'Compra directa en la web. Comprobante '.($invoice->fullNumber() ?? $invoice->id).'.',
             ])->save();
 
+            // Configuración elegida por línea (SO/ubicación/disco/RAM/CPU/extras del VPS), por plan_id.
+            $lineConfigs = (array) ($custom['line_configs'] ?? []);
             $itemByProduct = [];
             foreach ($this->resolvePlans($main, $custom) as $index => $plan) {
+                $base = ($index === 0 ? array_filter([
+                    'domain' => ! empty($custom['domain']) ? (string) $custom['domain'] : null,
+                    'os' => ! empty($custom['os']) ? (string) $custom['os'] : null,
+                    'region' => ! empty($custom['region']) ? (string) $custom['region'] : null,
+                ], static fn ($v): bool => $v !== null) : []) + ['cycle' => $plan->cycle];
+                // La selección de la línea (si la hay) viaja al servicio y a la tarea de activación.
+                $selection = (array) ($lineConfigs[(string) $plan->id] ?? []);
+                if ($selection !== []) {
+                    $base['selection'] = $selection;
+                }
                 $item = new OrderItem;
                 $item->forceFill([
                     'order_id' => $order->id, 'product_id' => $plan->product_id, 'plan_id' => $plan->id,
                     'description' => "{$plan->product->name} · {$plan->name}", 'quantity' => '1',
                     'unit_price_minor' => (int) ($this->prices->current($plan->id, $currency)?->price_minor ?? 0), 'currency' => $currency,
                     // La primera línea lleva el dominio y, para un VPS, el SO y la región elegidos (los usa el aprovisionador).
-                    'config' => ($index === 0 ? array_filter([
-                        'domain' => ! empty($custom['domain']) ? (string) $custom['domain'] : null,
-                        'os' => ! empty($custom['os']) ? (string) $custom['os'] : null,
-                        'region' => ! empty($custom['region']) ? (string) $custom['region'] : null,
-                    ], static fn ($v): bool => $v !== null) : []) + ['cycle' => $plan->cycle],
+                    'config' => $base,
                 ])->save();
                 $itemByProduct[(string) $plan->product_id] = (string) $item->id;
             }

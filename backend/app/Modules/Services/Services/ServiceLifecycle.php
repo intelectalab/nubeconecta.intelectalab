@@ -71,6 +71,8 @@ final class ServiceLifecycle
                 // VPS: SO (imageId del proveedor) y región elegidos al comprar; el aprovisionador los lee de custom.os/custom.region.
                 $os = isset($config['os']) && is_string($config['os']) && trim($config['os']) !== '' ? trim($config['os']) : null;
                 $region = isset($config['region']) && is_string($config['region']) && trim($config['region']) !== '' ? trim($config['region']) : null;
+                // Selección del comprador (SO/ubicación/disco/RAM/CPU/extras) para el registro y la tarea de activación.
+                $selection = isset($config['selection']) && is_array($config['selection']) && $config['selection'] !== [] ? $config['selection'] : null;
                 $service = new Service;
                 $service->forceFill([
                     'code' => $this->nextCode(), 'customer_id' => $event->customerId, 'brand_id' => $event->brandId,
@@ -85,7 +87,9 @@ final class ServiceLifecycle
                         'domain' => $domain,
                     ]]
                         // SO y región del VPS en el nivel superior (VpsProvisioner lee custom.os / custom.region).
-                        + ($os !== null ? ['os' => $os] : []) + ($region !== null ? ['region' => $region] : []),
+                        + ($os !== null ? ['os' => $os] : []) + ($region !== null ? ['region' => $region] : [])
+                        // Selección completa del comprador (la lee la tarea de activación asistida).
+                        + ($selection !== null ? ['selection' => $selection] : []),
                 ])->save();
                 DB::table('order_items')->where('id', $item->id)->update(['service_id' => $service->id, 'updated_at' => now()]);
                 $this->history($service, null, 'pending', null, 'order');
