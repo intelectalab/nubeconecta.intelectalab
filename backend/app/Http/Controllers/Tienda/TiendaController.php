@@ -50,6 +50,25 @@ final class TiendaController extends Controller
 
         $carritoUrl = url('/tienda/carrito').'?c='.$token;
 
+        // Retroceso/editar: cada línea de plan puede reabrir Configurar con su elección
+        // (ciclo, SO, ubicación, disco) para modificarla; al guardar reemplaza esa línea.
+        $editMap = [];
+        foreach ($cart->items as $it) {
+            if ($it->parent_item_id !== null || $it->domain_name !== null || $it->plan_id === null) {
+                continue;
+            }
+            $cfg = is_array($it->config) ? $it->config : [];
+            $q = ['plan' => (string) $it->plan_id, 'cycle' => (string) $it->plan_id, 'c' => $token, 'edit' => (string) $it->id];
+            if (! empty($cfg['os'])) { $q['os'] = (string) $cfg['os']; }
+            if (! empty($cfg['location_code'])) { $q['loc'] = (string) $cfg['location_code']; }
+            if (! empty($cfg['disk_type'])) { $q['disk'] = (string) $cfg['disk_type']; }
+            $editMap[(string) $it->id] = url('/tienda/configurar').'?'.http_build_query($q);
+        }
+        foreach ($d['rows'] as $i => $row) {
+            $d['rows'][$i]['edit_url'] = ($row['kind'] === 'plan') ? ($editMap[$row['id']] ?? null) : null;
+        }
+        $configurarUrl = $editMap !== [] ? reset($editMap) : null;
+
         return view('tienda.carrito', [
             'brand' => $brand,
             'currency' => (string) $cart->currency,
@@ -62,6 +81,7 @@ final class TiendaController extends Controller
             'accountUrl' => url('/tienda/cuenta').'?c='.$token,
             'cart' => ['count' => $d['count'], 'total' => $d['money']['total']],
             'cartUrl' => $carritoUrl,
+            'configurarUrl' => $configurarUrl,
         ]);
     }
 
@@ -187,6 +207,8 @@ final class TiendaController extends Controller
             'vps' => $vps,
             'vpsCfg' => $vpsCfg,
             'preselect' => $preselect,
+            'editToken' => trim((string) $request->query('c', '')) ?: null,
+            'editItemId' => trim((string) $request->query('edit', '')) ?: null,
             'apiBase' => '/api/v1',
             'storeUrl' => $brand['store_url'],
             'carritoUrl' => url('/tienda/carrito'),

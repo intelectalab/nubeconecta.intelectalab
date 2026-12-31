@@ -22,6 +22,7 @@
     // anclas seguras disponibles en toda la superficie. Un paso con URL es un enlace.
     $stepUrls = [
         1 => $b['store_url'] ?? null,
+        2 => $configurarUrl ?? null,
         3 => $cartUrl ?? null,
     ];
 @endphp

@@ -180,11 +180,14 @@
         return cfg;
     }
 
-    // Agregar al carrito
+    // Agregar al carrito (o guardar cambios si venimos a editar una línea)
     var add = el('add-cart');
     var err = el('cfg-err');
     var domErr = el('dom-err');
-    function resetBtn() { add.disabled = false; add.textContent = 'Agregar al carrito'; }
+    var EDITING = !!(D.editToken && D.editItemId);
+    var ADD_LABEL = EDITING ? 'Guardar cambios' : 'Agregar al carrito';
+    if (EDITING) { add.textContent = ADD_LABEL; }
+    function resetBtn() { add.disabled = false; add.textContent = ADD_LABEL; }
     function fail(msg) { err.textContent = msg || 'No pudimos agregar al carrito. Inténtalo de nuevo.'; err.classList.add('show'); resetBtn(); }
     function failDomain(msg) {
         domErr.textContent = (msg || 'No pudimos agregar ese dominio.') + ' Prueba con otro, o deja el campo en blanco para continuar solo con el plan.';
@@ -207,9 +210,21 @@
         add.innerHTML = '<span class="spin"></span> Agregando…';
 
         var token = null, planItemId = null;
-        post('/public/carts', { brand: BRAND, currency: CURRENCY }).then(function (res) {
-            if (res.status !== 201) { throw { msg: (res.body && (res.body.detail || res.body.title)) || 'No se pudo iniciar el carrito.' }; }
-            token = res.body.token || (res.body.data && res.body.data.token);
+
+        // En edición reutilizamos el carrito actual: borramos la línea anterior (sus hijas
+        // caen con ella) y volvemos a agregar la selección. Si no, iniciamos un carrito nuevo.
+        var ensureCart;
+        if (EDITING) {
+            ensureCart = window.hubFetch('DELETE', API + '/public/carts/' + D.editToken + '/items/' + D.editItemId)
+                .then(function () { token = D.editToken; }, function () { token = D.editToken; });
+        } else {
+            ensureCart = post('/public/carts', { brand: BRAND, currency: CURRENCY }).then(function (res) {
+                if (res.status !== 201) { throw { msg: (res.body && (res.body.detail || res.body.title)) || 'No se pudo iniciar el carrito.' }; }
+                token = res.body.token || (res.body.data && res.body.data.token);
+            });
+        }
+
+        ensureCart.then(function () {
             var planBody = { product_id: PRODUCT, plan_id: selectedCycle, quantity: 1 };
             if (D.isVps) { planBody.config = vpsConfig(); }
             return post('/public/carts/' + token + '/items', planBody);

@@ -286,9 +286,11 @@
         'selectedCycleId' => $selectedCycleId,
         'isVps' => $vps !== null,
         'preselect' => $preselect ?? ['cycle' => null, 'os' => null, 'loc' => null, 'disk' => null],
+        'editToken' => $editToken ?? null,
+        'editItemId' => $editItemId ?? null,
     ];
 @endphp
 @push('scripts')
 <script type="application/json" id="tienda-data">@json($tiendaData)</script>
-<script src="/tienda/configurar.js?v=5"></script>
+<script src="/tienda/configurar.js?v=6"></script>
 @endpush
