@@ -111,6 +111,7 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
 
     public function test_full_journey_from_zero_to_a_published_store(): void
     {
+        putenv('STORE_DIAG=1');
         // Nada listo al empezar.
         $this->getJson(self::READINESS)->assertOk()->assertJsonPath('data.ready', false);
         $this->getJson(self::STORE)->assertOk()->assertJsonPath('data.published', false)->assertJsonPath('data.can_publish', false);
