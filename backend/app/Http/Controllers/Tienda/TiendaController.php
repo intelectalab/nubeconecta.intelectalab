@@ -452,8 +452,22 @@ final class TiendaController extends Controller
             return [];
         }
 
+        // Familia del producto actual: su nombre sin el número de tier final (p. ej. "VPS 2" → "VPS",
+        // "VPS Windows 3" → "VPS Windows"). El ladder compara solo tiers de la misma familia.
+        $family = static fn (string $name): string => trim((string) preg_replace('/\s*\d+\s*$/', '', $name));
+        $currentFamily = null;
+        foreach ($rows as $r) {
+            if ((string) $r->id === $currentProductId) {
+                $currentFamily = $family((string) $r->name);
+                break;
+            }
+        }
+
         $tiers = [];
         foreach ($rows as $r) {
+            if ($currentFamily !== null && $family((string) $r->name) !== $currentFamily) {
+                continue; // otra familia (p. ej. Windows o Storage): no es el mismo tipo de plan
+            }
             $pid = (string) $r->id;
             $cycles = $this->productCycles($pid, $orgId, $brandId, $currency);
             if ($cycles === []) {
