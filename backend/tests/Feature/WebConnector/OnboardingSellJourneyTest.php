@@ -111,6 +111,7 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
 
     public function test_full_journey_from_zero_to_a_published_store(): void
     {
+        putenv('STORE_DIAG=1');
         // Nada listo al empezar.
         $this->getJson(self::READINESS)->assertOk()->assertJsonPath('data.ready', false);
         $this->getJson(self::STORE)->assertOk()->assertJsonPath('data.published', false)->assertJsonPath('data.can_publish', false);
@@ -153,7 +154,22 @@ final class OnboardingSellJourneyTest extends IdentityTestCase
 
         // 8) Publicar la tienda (tramo 5).
         $this->app->forgetScopedInstances();
-        $this->getJson(self::STORE)->assertOk()->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
+        $store = $this->getJson(self::STORE)->assertOk();
+        if ($store->json('data.can_publish') !== true) {
+            $accts = DB::table('provider_accounts')->get(['id', 'organization_id', 'connector', 'connector_enabled'])->map(fn ($a) => (array) $a)->all();
+            $curOrg = app(CurrentOrganization::class)->id();
+            $mpId = DB::table('provider_accounts')->where('connector', 'mercadopago')->value('id');
+            $secrets = DB::table('secrets')->where('owner_type', 'provider_account')->where('owner_id', $mpId)->get(['organization_id', 'is_connector_credential', 'deleted_at', 'last_rotated_at', 'kind'])->map(fn ($s) => (array) $s)->all();
+            $cards = app(\App\Modules\Billing\Services\CardPaymentService::class);
+            $en = $cards->enabled();
+            $meth = $cards->method();
+            $driver = config('hub.billing.card_gateway.driver');
+            $prov = app(\App\Shared\Settings\SettingsReader::class)->get('billing.card_gateway.provider');
+            $reReadiness = collect($this->getJson(self::READINESS)->json('data.items'))->firstWhere('key', 'gateway')['done'] ?? null;
+            $reStore = $this->getJson(self::STORE)->json('data.missing');
+            fwrite(STDERR, "\n[STORE-DIAG] missing=".json_encode($store->json('data.missing'))."\n[STORE-DIAG] testOrg=".$this->org." curOrg=".$curOrg."\n[STORE-DIAG] provider_accounts=".json_encode($accts)."\n[STORE-DIAG] mp_secrets=".json_encode($secrets)."\n[STORE-DIAG] enabled=".var_export($en, true)." method_org=".var_export($meth?->organization_id, true)." driver=".var_export($driver, true)." provider_setting=".var_export($prov, true)."\n[STORE-DIAG] reReadiness_gateway=".var_export($reReadiness, true)." reStore_missing=".json_encode($reStore)."\n");
+        }
+        $store->assertJsonPath('data.can_publish', true)->assertJsonPath('data.published', false);
         $this->postJson(self::STORE.'/publish', [])->assertOk()->assertJsonPath('data.published', true);
 
         // Ahora el readiness está completo (incluye el interruptor).

@@ -44,6 +44,16 @@ final class OnlineSalesReadiness
         $terms = $has('legal_documents', fn ($q) => $q->where('kind', 'terms')->whereNotNull('published_version_id')->whereNull('deleted_at'));
         $mode = in_array($mode, self::MODES, true) ? $mode : ($this->settings->get('onboarding.sales_mode', 'panel') === 'online' ? 'online' : 'panel');
 
+        if (getenv('STORE_DIAG')) {
+            $r = app(\App\Modules\Billing\Services\CardGatewayResolver::class);
+            fwrite(STDERR, '[RDN-DIAG] mode='.$mode.' org='.$org.' cards#'.spl_object_id($this->cards)
+                .' enabled='.var_export($this->cards->enabled(), true)
+                .' method='.var_export($this->cards->method()?->id, true)
+                .' isCfg='.var_export($r->forOrganization((string) $org)->isConfigured(), true)
+                .' driver='.var_export(config('hub.billing.card_gateway.driver'), true)
+                .' provSetting='.var_export($this->settings->get('billing.card_gateway.provider'), true)."\n");
+        }
+
         /** @var callable(string, string, bool, string, ?string, list<string>): array{key: string, title: string, done: bool, help: string, screen: ?string, modes: list<string>} $item */
         $item = static fn (string $key, string $title, bool $done, string $help, ?string $screen, array $modes): array => compact('key', 'title', 'done', 'help', 'screen', 'modes');
 
